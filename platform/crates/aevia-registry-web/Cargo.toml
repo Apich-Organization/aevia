@@ -9,7 +9,12 @@ repository.workspace = true
 
 [dependencies]
 aevia-registry-core.workspace = true
+aevia-registry-docs.workspace = true
 leptos.workspace = true
+
+[[bin]]
+name = "aevia-book-export"
+path = "src/bin/aevia-book-export.rs"
 
 [lints]
 workspace = true

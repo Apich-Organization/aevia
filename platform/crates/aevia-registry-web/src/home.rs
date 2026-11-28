@@ -26,7 +26,7 @@ use crate::thousands;
 /// three lines that show a signature, a `##` doc comment and a call with a
 /// dimensioned literal, which is the shortest honest sample of what a package
 /// on this registry contains.
-const SNIPPET: &str = "fn fall_time(h: Real[L]): Real[T] = sqrt(2 * h / g)\n\n## The time a body takes to fall from height `h` under gravity `g`.\nlet t = fall_time(3.2 m)";
+const SNIPPET: &str = "let g_earth = 9.80665 m/s^2\n\n## The time a body takes to fall from height `h` under gravity `g_earth`.\nfn fall_time(h: Float[Length]): Float[Time] = sqrt(2.0 * h / g_earth)\n\nfn main(): IO Unit = do\n    println(fall_time(3.2 m))";
 
 const TITLE: Msg = Msg::new(
     "signed packages for the Aevia language",
@@ -47,6 +47,9 @@ const INSTALL_UNIX: Msg = Msg::new("macOS / Linux", "macOS / Linux");
 const INSTALL_WINDOWS: Msg = Msg::new("Windows PowerShell", "Windows PowerShell");
 const INSTALL_PKG: Msg = Msg::new("package", "安装包");
 const BROWSE: Msg = Msg::new("browse crates", "浏览包");
+const READ_BOOK: Msg = Msg::new("Read the Book", "阅读入门手册");
+const PLAYGROUND_CTA: Msg = Msg::new("Playground", "在线演练场");
+const OPEN_IN_PLAYGROUND: Msg = Msg::new("Open in Playground", "在演练场中打开");
 const CLI_GUIDE: Msg = Msg::new("command line", "命令行");
 const READ_DOCS: Msg = Msg::new("read the docs", "阅读文档");
 const STAT_PACKAGES: Msg = Msg::new("packages", "包");
@@ -150,13 +153,26 @@ pub fn home(
                     </div>
                 </div>
                 <div class="actions">
-                    <a class="btn" href="/crates">{BROWSE.of(lang)}</a>
+                    <a class="btn" href="/book">{READ_BOOK.of(lang)}</a>
+                    <a class="btn btn-ghost" href="/playground">{PLAYGROUND_CTA.of(lang)}</a>
+                    <a class="btn btn-ghost" href="/crates">{BROWSE.of(lang)}</a>
                     <a class="btn btn-ghost" href="/docs">{READ_DOCS.of(lang)}</a>
                     <a class="btn btn-ghost" href="/cli">{CLI_GUIDE.of(lang)}</a>
                 </div>
             </section>
             <div class="hero-grid">
-                <pre class="code"><code>{SNIPPET}</code></pre>
+                <div class="hero-code-wrap">
+                    <pre class="code"><code class="language-aevia" id="hero-snippet">{SNIPPET}</code></pre>
+                    <div class="hero-code-actions">
+                        <a
+                            class="btn btn-ghost small"
+                            href="/playground"
+                            data-open-playground="#hero-snippet"
+                        >
+                            {OPEN_IN_PLAYGROUND.of(lang)}
+                        </a>
+                    </div>
+                </div>
                 <div class="stats">
                     <div class="stat">
                         <span class="stat-value">{packages}</span>

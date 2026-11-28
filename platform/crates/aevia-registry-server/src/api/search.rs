@@ -96,7 +96,7 @@ pub async fn detail(
     Path((owner, name)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> ApiResult<Json<CratePage>> {
-    let page = build_crate_page(&state, &headers, &owner, &name, None)
+    let (page, _) = build_crate_page(&state, &headers, &owner, &name, None)
         .await
         .map_err(|error| ApiError::new(error.status, "E_NOT_FOUND", error.message))?;
     Ok(Json(page))

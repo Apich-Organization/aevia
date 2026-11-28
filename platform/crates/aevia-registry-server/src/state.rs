@@ -10,6 +10,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 use chrono::Utc;
 use hmac::Hmac;
+use hmac::KeyInit as _;
 use hmac::Mac as _;
 use sha2::Sha256;
 use sqlx::PgPool;
@@ -48,6 +49,8 @@ pub struct AppState {
     pub manuals: Arc<RwLock<Arc<ManualStore>>>,
     /// The outbound HTTP client.
     pub http: reqwest::Client,
+    /// Dedicated outbound HTTP client for playground worker requests (15s timeout).
+    pub playground_http: reqwest::Client,
     /// Limits simultaneous decompression and publication of large archives.
     pub(crate) publish_slots: Arc<Semaphore>,
     pub(crate) download_slots: Arc<Semaphore>,
@@ -74,6 +77,13 @@ impl AppState {
             .user_agent(concat!("aevia-registry/", env!("CARGO_PKG_VERSION")))
             .build()
             .unwrap_or_default();
+        let playground_http = reqwest::Client::builder()
+            // Exceeds RUN_TIMEOUT (7s) + CLEANUP_TIMEOUT (2s) + Podman startup overhead.
+            .timeout(std::time::Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none())
+            .user_agent(concat!("aevia-registry/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_default();
         Self {
             pool,
             config,
@@ -82,6 +92,7 @@ impl AppState {
             stdlib_docs: Arc::new(RwLock::new(stdlib_docs)),
             manuals: Arc::new(RwLock::new(manuals)),
             http,
+            playground_http,
             publish_slots: Arc::new(Semaphore::new(2)),
             download_slots: Arc::new(Semaphore::new(8)),
             download_counts: Arc::new(DownloadCounts::default()),

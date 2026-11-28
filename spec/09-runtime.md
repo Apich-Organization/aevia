@@ -414,8 +414,8 @@ REPL 诊断显示原始输入，不显示生成的表达式绑定。当前输入
 ## 9.9 CLI
 
 ```
-aevia run [--example NAME] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
-aevia check [--all] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
+aevia run [--example NAME] [--no-cache] [--relax-result] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
+aevia check [--all] [--no-cache] [--relax-result] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
 aevia lint [--all] [--fix] [--format human|json|sarif] [-A|-W|-D|-F LINT] [file.aev…]
                                                    运行编译器/正确性/风格/pedantic lint（支持 `--list`、`--explain`）
 aevia watch [file] [--once | --runs N]             反复检查，只重检变化的模块（§9.11.1）
@@ -439,6 +439,7 @@ aevia completions <bash|zsh|fish|powershell|elvish>  生成 shell 补全脚本
 aevia toolchain <command>                          安装、更新与切换工具链
 aevia rssn [--audit] [--emit [--out DIR] [--namespaces]]   审计 Kernel Manifest / 生成 Rssn 模块（第 13 章）
 aevia rssn --describe OPERATOR                     查看当前清单的算子文档、重载和 Aevia 绑定
+aevia rssn --manifest-json                         将已链接内核的完整 RSSN 清单输出为 JSON
 aevia devices                                      查看 CPU SIMD、JIT 与已注册的 RSSN/GPU 设备
 aevia login                                        用浏览器把签名密钥绑定到 registry 账户
 aevia publish [--owner HANDLE] [--no-verify] [--dry-run] [选项…]  检查、签名并上传本包
@@ -469,7 +470,7 @@ aevia --version
 | `--locked` | 拒绝改写过期的 `aevia.lock`（`update`/`add`/…） |
 | `--release` | 执行前优化已检查的 Core IR：折叠常量布尔表达式、传播局部已知布尔条件并消除不可达分支；保留运行时检查、执行预算和数值表示（JIT 见 §9.6） |
 
-子命令选项包括 `--no-cache`（`run`、`check`、`lint`、`test`）和 `--out PATH`（`rssn --emit`、`doc`）。
+子命令选项包括 `--no-cache`（`run`、`check`、`lint`、`test`）、`--relax-result`（`run`、`check`、`test`）和 `--out PATH`（`rssn --emit`、`doc`）。`--relax-result` 是 `-A W0202` 的别名，仅允许丢弃 IO 动作结果而不报 `W0202` 警告；若要放宽 `Result`/`Option` 检查（`W0204`–`W0206`），需在具体声明上标注 `@relax_result` 属性（§6.8.1）。
 
 - **程序参数**：`aevia run [file] -- args…` 只把 `--` **之后**的字符串交给程序，程序用 `args()` 读取
   （§8.1.8，返回 `Tensor<1, String>`；无参数为 `[]`）。`check`/`test`/`bench` 不转发参数。

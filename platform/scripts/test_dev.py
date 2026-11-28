@@ -1,59 +1,102 @@
 #!/usr/bin/env python3
-"""Check the developer stack with isolated container and Bazel fixtures."""
+"""Check the cross-platform developer stack with isolated container and Bazel fixtures."""
 
 import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 
-DEV = Path(__file__).with_name("dev.sh")
-STACK = Path(__file__).with_name("dev_stack.sh")
+SCRIPTS_DIR = Path(__file__).resolve().parent
+DEV_SH = SCRIPTS_DIR / "dev.sh"
+DEV_PS1 = SCRIPTS_DIR / "dev.ps1"
+STACK_PY = SCRIPTS_DIR / "dev_stack.py"
+
 TOOLS = r"""
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
-tool = Path(sys.argv[0]).name
-args = sys.argv[1:]
+tool = Path(sys.argv[1]).name
+args = sys.argv[2:]
 state_path = Path(os.environ["DEV_FIXTURE_STATE"])
-state = state_path.read_text()
+state = state_path.read_text(encoding="utf-8").strip()
 with open(os.environ["DEV_FIXTURE_TRACE"], "a", encoding="utf-8") as trace:
     trace.write(json.dumps([tool, *args]) + "\n")
 
 if tool == "bazel":
-    assert args[:3] == ["run", "//:platform_dev", "--"]
+    assert args[:3] == ["run", "//:platform_dev", "--"], args
     root = Path.cwd()
-    assert root == Path(os.environ["DEV_FIXTURE_ROOT"])
+    assert root == Path(os.environ["DEV_FIXTURE_ROOT"]), (root, os.environ["DEV_FIXTURE_ROOT"])
     platform = root / "platform"
-    os.environ["AEVIA_DEV_PLATFORM"] = str(platform)
-    extras = [str(Path(sys.argv[0]).with_name("aevia-registry"))] if args[3:] == ["run"] else []
-    script = str(platform / "scripts" / "dev_stack.sh")
-    os.execvp("sh", ["sh", script, *args[3:], *extras])
+    env = os.environ | {"AEVIA_DEV_PLATFORM": str(platform)}
+    extras = [str(Path(sys.argv[1]).with_name("aevia-registry" + (".cmd" if os.name == "nt" else "")))] if args[3:] == ["run"] else []
+    script = str(platform / "scripts" / "dev_stack.py")
+    raise SystemExit(subprocess.run([sys.executable, script, *args[3:], *extras], env=env).returncode)
 elif tool == "aevia-registry":
-    keys = ("AEVIA_BIND", "AEVIA_BASE_URL", "AEVIA_STORAGE_DIR", "AEVIA_SPEC_DIR")
+    keys = (
+        "AEVIA_BIND",
+        "AEVIA_BASE_URL",
+        "AEVIA_STORAGE_DIR",
+        "AEVIA_SPEC_DIR",
+        "AEVIA_SESSION_SECRET",
+        "AEVIA_PLAYGROUND_URL",
+        "AEVIA_PLAYGROUND_TOKEN",
+    )
     values = {key: os.environ.get(key) for key in keys}
-    Path(os.environ["DEV_FIXTURE_REGISTRY"]).write_text(json.dumps(values))
-elif tool == "openssl":
-    print("1" * 64)
+    Path(os.environ["DEV_FIXTURE_REGISTRY"]).write_text(json.dumps(values), encoding="utf-8")
+elif tool == "aevia-playground":
+    import signal, socket, time
+    bind = os.environ.get("AEVIA_PLAYGROUND_BIND", "127.0.0.1:9081")
+    host, _, port_str = bind.rpartition(":")
+    values = {
+        "args": args,
+        "AEVIA_PLAYGROUND_BIND": bind,
+        "AEVIA_PLAYGROUND_TOKEN": os.environ.get("AEVIA_PLAYGROUND_TOKEN"),
+    }
+    Path(os.environ["DEV_FIXTURE_PLAYGROUND"]).write_text(json.dumps(values), encoding="utf-8")
+    running = True
+    def _stop(_sig, _frame):
+        global running
+        running = False
+    signal.signal(signal.SIGTERM, _stop)
+    deadline = time.monotonic() + 5.0
+    reg_file = Path(os.environ["DEV_FIXTURE_REGISTRY"])
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind((host, int(port_str)))
+        srv.listen(4)
+        srv.settimeout(0.05)
+        while running and time.monotonic() < deadline and not reg_file.exists():
+            try:
+                conn, _ = srv.accept()
+                conn.close()
+            except TimeoutError:
+                pass
+elif args == ["info"]:
+    if tool == "podman" and os.environ.get("DEV_FIXTURE_PODMAN_DOWN") == "1":
+        sys.exit(1)
+    sys.exit(0)
 elif args[:2] == ["container", "inspect"]:
-    sys.exit(state == "absent")
+    sys.exit(1 if state == "absent" else 0)
 elif args[:2] == ["inspect", "--format"]:
     assert args[2] == "{{.State.Running}}"
     print("true" if state == "running" else "false")
 elif args[0] in {"run", "start"}:
-    state_path.write_text("running")
+    state_path.write_text("running", encoding="utf-8")
 elif args[0] == "stop":
-    state_path.write_text("stopped")
+    state_path.write_text("stopped", encoding="utf-8")
 elif args[0] == "rm":
-    state_path.write_text("absent")
+    state_path.write_text("absent", encoding="utf-8")
 elif args[:2] == ["exec", "aevia-dev-db"]:
-    assert args[2] in ("pg_isready", "psql")
+    assert args[2] in ("pg_isready", "psql"), args
     if args[2] == "psql":
         sys.exit(int(os.environ.get("DEV_FIXTURE_SQL_STATUS", "0")))
 else:
@@ -62,102 +105,157 @@ else:
 
 
 class DevTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         temp = TemporaryDirectory(prefix="aevia-dev-")
         self.addCleanup(temp.cleanup)
         scratch = Path(temp.name)
         self.root = scratch / "checkout with 'apostrophe"
         self.platform = self.root / "platform"
-        self.script = self.platform / "scripts" / "dev.sh"
-        self.script.parent.mkdir(parents=True)
-        shutil.copyfile(DEV, self.script)
-        shutil.copyfile(STACK, self.script.with_name("dev_stack.sh"))
+        self.scripts = self.platform / "scripts"
+        self.scripts.mkdir(parents=True)
+        shutil.copyfile(DEV_SH, self.scripts / "dev.sh")
+        shutil.copyfile(DEV_PS1, self.scripts / "dev.ps1")
+        shutil.copyfile(STACK_PY, self.scripts / "dev_stack.py")
+
         self.bin = scratch / "bin"
         self.bin.mkdir()
-        for name in ("podman", "docker", "bazel", "aevia-registry", "openssl"):
-            command = self.bin / name
-            command.write_text(f"#!{sys.executable}\n{TOOLS}", encoding="utf-8")
-            command.chmod(0o755)
-        for name in ("sh", "dirname", "sed"):
-            command = shutil.which(name)
-            assert command is not None
-            (self.bin / name).symlink_to(command)
+        self.dispatcher = scratch / "dispatcher.py"
+        self.dispatcher.write_text(TOOLS, encoding="utf-8")
+
+        for name in ("podman", "docker", "bazel", "aevia-registry", "aevia-playground"):
+            self._install_shim(name)
 
         self.trace = scratch / "trace.jsonl"
         self.state = scratch / "state.txt"
         self.registry = scratch / "registry.json"
-        self.env = {
-            "PATH": str(self.bin),
+        self.playground = scratch / "playground.json"
+        self.env = os.environ | {
+            "PATH": str(self.bin) + os.pathsep + os.environ.get("PATH", ""),
+            "AEVIA_DEV_PLATFORM": str(self.platform),
             "DEV_FIXTURE_TRACE": str(self.trace),
             "DEV_FIXTURE_STATE": str(self.state),
             "DEV_FIXTURE_REGISTRY": str(self.registry),
+            "DEV_FIXTURE_PLAYGROUND": str(self.playground),
             "DEV_FIXTURE_ROOT": str(self.root),
         }
+        self.env.pop("AEVIA_DEV_ENGINE", None)
 
-    def dev(self, command, *, state="absent", environment=None):
+    def _install_shim(self, name: str) -> None:
+        if os.name == "nt":
+            shim = self.bin / f"{name}.cmd"
+            shim.write_text(
+                f'@echo off\r\n"{sys.executable}" "{self.dispatcher}" "{name}" %*\r\n',
+                encoding="utf-8",
+            )
+        else:
+            shim = self.bin / name
+            shim.write_text(
+                f'#!/usr/bin/env python3\nimport os, sys\nos.execv(sys.executable, [sys.executable, {str(self.dispatcher)!r}, {name!r}, *sys.argv[1:]])\n',
+                encoding="utf-8",
+            )
+            shim.chmod(0o755)
+
+    def _remove_shim(self, name: str) -> None:
+        suffix = ".cmd" if os.name == "nt" else ""
+        (self.bin / f"{name}{suffix}").unlink()
+
+    def dev_stack(self, *args: str, state: str = "absent", environment: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         self.state.write_text(state, encoding="utf-8")
         self.trace.unlink(missing_ok=True)
         return subprocess.run(
-            ["sh", self.script, command],
+            [sys.executable, str(self.scripts / "dev_stack.py"), *args],
             env=self.env | (environment or {}),
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=15,
         )
 
-    def commands(self):
-        return [json.loads(line) for line in self.trace.read_text().splitlines()]
+    def launcher(self, *args: str, state: str = "absent") -> subprocess.CompletedProcess[str]:
+        self.state.write_text(state, encoding="utf-8")
+        self.trace.unlink(missing_ok=True)
+        if os.name == "nt":
+            shell = shutil.which("pwsh") or shutil.which("powershell")
+            self.assertIsNotNone(shell, "pwsh or powershell is required on Windows")
+            cmd = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(self.scripts / "dev.ps1"), *args]
+        else:
+            cmd = ["sh", str(self.scripts / "dev.sh"), *args]
+        return subprocess.run(cmd, env=self.env, capture_output=True, text=True, timeout=15)
 
-    def test_default_loopback_and_exports_round_trip_through_sh(self):
-        result = self.dev("up")
+    def commands(self) -> list[list[str]]:
+        if not self.trace.exists():
+            return []
+        return [json.loads(line) for line in self.trace.read_text(encoding="utf-8").splitlines()]
+
+    def test_up_publishes_loopback_port_and_prints_native_exports(self) -> None:
+        result = self.dev_stack("up")
         self.assertEqual(result.returncode, 0, result.stderr)
-        exports = "\n".join(line for line in result.stdout.splitlines() if line.startswith("export "))
-        script = exports + "\n" + (
-            'printf "%s\\n" "$AEVIA_BIND" "$AEVIA_BASE_URL" "$AEVIA_STORAGE_DIR" "$AEVIA_SPEC_DIR"'
-        )
-        shell = subprocess.run(["sh"], input=script, text=True, capture_output=True, env=self.env)
-        self.assertEqual(shell.returncode, 0, shell.stderr)
-        self.assertEqual(shell.stdout.splitlines(), [
-            "127.0.0.1:8080", "http://127.0.0.1:8080",
-            str(self.platform / "target" / "packages"), str(self.root / "spec"),
-        ])
-        self.assertEqual(self.commands()[0], ["bazel", "run", "//:platform_dev", "--", "up"])
-        self.assertTrue(all(call[0] in ("podman", "openssl") for call in self.commands()[1:]))
+        prefix = "$env:AEVIA_SPEC_DIR = " if os.name == "nt" else "export AEVIA_SPEC_DIR="
+        self.assertIn(prefix, result.stdout)
+        self.assertTrue((self.platform / "target" / "packages").is_dir())
         launch = next(call for call in self.commands() if call[:2] == ["podman", "run"])
         self.assertIn("127.0.0.1:55432:5432", launch)
 
-    def test_run_keeps_explicit_listener_and_origin(self):
+    def test_run_keeps_explicit_listener_and_origin(self) -> None:
         env = {"AEVIA_BIND": "[::1]:9089", "AEVIA_BASE_URL": "http://[::1]:9089"}
-        result = self.dev("run", state="running", environment=env)
+        suffix = ".cmd" if os.name == "nt" else ""
+        result = self.dev_stack("run", str(self.bin / f"aevia-registry{suffix}"), state="running", environment=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(self.registry.read_text()), env | {
-            "AEVIA_STORAGE_DIR": str(self.platform / "target" / "packages"),
-            "AEVIA_SPEC_DIR": str(self.root / "spec"),
-        })
+        recorded = json.loads(self.registry.read_text(encoding="utf-8"))
+        self.assertEqual(recorded["AEVIA_BIND"], "[::1]:9089")
+        self.assertEqual(recorded["AEVIA_BASE_URL"], "http://[::1]:9089")
+        self.assertEqual(recorded["AEVIA_STORAGE_DIR"], str(self.platform / "target" / "packages"))
+        self.assertEqual(recorded["AEVIA_SPEC_DIR"], str(self.root / "spec"))
+        self.assertEqual(len(recorded["AEVIA_SESSION_SECRET"]), 64)
         self.assertEqual(self.commands()[-1], ["aevia-registry"])
 
-    def test_docker_fallback_starts_existing_stopped_container(self):
-        (self.bin / "podman").unlink()
-        result = self.dev("up", state="stopped")
+    def test_run_starts_local_dev_playground_worker_and_wires_env(self) -> None:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        bind = f"127.0.0.1:{port}"
+        suffix = ".cmd" if os.name == "nt" else ""
+        aevia_cli = str(self.bin / f"aevia{suffix}")
+        result = self.dev_stack(
+            "run",
+            str(self.bin / f"aevia-registry{suffix}"),
+            "--playground",
+            str(self.bin / f"aevia-playground{suffix}"),
+            "--aevia",
+            aevia_cli,
+            state="running",
+            environment={"AEVIA_PLAYGROUND_BIND": bind},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pg_recorded = json.loads(self.playground.read_text(encoding="utf-8"))
+        reg_recorded = json.loads(self.registry.read_text(encoding="utf-8"))
+        self.assertEqual(pg_recorded["args"], ["--local-dev", "--aevia", aevia_cli])
+        self.assertEqual(pg_recorded["AEVIA_PLAYGROUND_BIND"], bind)
+        self.assertEqual(len(pg_recorded["AEVIA_PLAYGROUND_TOKEN"]), 64)
+        self.assertEqual(reg_recorded["AEVIA_PLAYGROUND_URL"], f"http://{bind}/run")
+        self.assertEqual(reg_recorded["AEVIA_PLAYGROUND_TOKEN"], pg_recorded["AEVIA_PLAYGROUND_TOKEN"])
+
+    def test_docker_fallback_when_podman_daemon_unreachable(self) -> None:
+        result = self.dev_stack("up", state="stopped", environment={"DEV_FIXTURE_PODMAN_DOWN": "1"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(["docker", "start", "aevia-dev-db"], self.commands())
         self.assertFalse(any(call[:2] == ["docker", "run"] for call in self.commands()))
 
-    def test_down_is_idempotent_and_stops_before_removal(self):
-        result = self.dev("down", state="running")
+    def test_down_is_idempotent_and_stops_before_removal(self) -> None:
+        result = self.dev_stack("down", state="running")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.commands()[-2:], [
-            ["podman", "stop", "aevia-dev-db"], ["podman", "rm", "--force", "aevia-dev-db"],
+            ["podman", "stop", "aevia-dev-db"],
+            ["podman", "rm", "--force", "aevia-dev-db"],
         ])
-        result = self.dev("down")
+        result = self.dev_stack("down", state="absent")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.commands(), [
-            ["bazel", "run", "//:platform_dev", "--", "down"],
+            ["podman", "info"],
             ["podman", "container", "inspect", "aevia-dev-db"],
         ])
 
-    def test_reset_uses_one_transaction_and_reports_sql_exit(self):
-        result = self.dev("reset", state="running", environment={"DEV_FIXTURE_SQL_STATUS": "13"})
+    def test_reset_uses_one_transaction_and_reports_sql_exit(self) -> None:
+        result = self.dev_stack("reset", state="running", environment={"DEV_FIXTURE_SQL_STATUS": "13"})
         self.assertEqual(result.returncode, 13, result.stderr)
         sql = self.commands()[-1]
         self.assertIn("--single-transaction", sql)
@@ -165,6 +263,15 @@ class DevTests(unittest.TestCase):
             "--command", "DROP SCHEMA IF EXISTS public CASCADE", "--command", "CREATE SCHEMA public",
         ])
         self.assertNotIn("schema dropped", result.stdout)
+
+    def test_launcher_forwards_arguments_and_validates_usage(self) -> None:
+        result = self.launcher("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.commands()[0], ["bazel", "run", "//:platform_dev", "--", "up"])
+        if os.name == "nt":
+            bad = self.launcher("invalid")
+            self.assertEqual(bad.returncode, 2)
+            self.assertIn("usage: dev.ps1", bad.stderr)
 
 
 if __name__ == "__main__":

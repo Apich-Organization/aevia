@@ -47,7 +47,7 @@ pub async fn robots(State(state): State<AppState>) -> Response {
     ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response()
 }
 
-const LANDING: [&str; 3] = ["/", "/cli", "/docs"];
+const LANDING: [&str; 4] = ["/", "/cli", "/docs", "/playground"];
 
 /// Routes that serve first-party text and have reproducible language URLs.
 fn handbook_path(path: &str) -> bool {
@@ -303,7 +303,7 @@ pub async fn llms(
             },
         };
     let mut body = format!(
-        "# Aevia\n\n> {overview}\n\n## {documentation}\n\n- [CLI]({base}/cli?lang={code})\n- [{specification}]({base}/spec?lang={code})\n- [{library}]({base}/stdlib?lang={code})\n- [{registry}]({base}/crates)\n"
+        "# Aevia\n\n> {overview}\n\n## {documentation}\n\n- [CLI]({base}/cli?lang={code})\n- [Playground]({base}/playground?lang={code})\n- [{specification}]({base}/spec?lang={code})\n- [{library}]({base}/stdlib?lang={code})\n- [{registry}]({base}/crates)\n"
     );
     let spec = state.spec.read().await.clone();
     for chapter in &spec.book().chapters {

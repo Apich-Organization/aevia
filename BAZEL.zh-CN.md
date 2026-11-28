@@ -23,6 +23,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | 命令 | 用途 |
 | --- | --- |
 | `bazel build //:toolchain` | 构建 CLI 和 LSP |
+| `bazel build //:toolchain_minimal //:toolchain_profiling` | 禁用默认特性构建 CLI，或使用 profiling Cargo 配置构建 |
 | `bazel run //:aevia -- --version` | 运行 Bazel 构建的 CLI |
 | `bazel run //:aevia -- rssn --manifest-json > manifest.json` | 导出实际链接的 RSSN 清单，供审计与绑定工具使用 |
 | `bazel run @rssn//:refresh_bindings_from_manifest -- --manifest manifest.json` | 用导出的清单刷新实际链接版本的各语言接口 |
@@ -74,10 +75,11 @@ bazel run --config=release-max //:package_release -- \
   --distribution 0.1.0-beta.1 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
 ```
 
-Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。此发布目标启用 Aevia 和 RSSN 的全部特性、LLVM 优化插件、通用 CPU 参数、fat LTO 和单个 CGU。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI 和 LSP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 需要 `mesa-vulkan-drivers` 提供 Lavapipe，以验证 wgpu 适配器。CI 使用同一个发布目标，并从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建使用的源码快照与打包输入。版本化发行包的版本须与选定的 Aevia 提交一致，夜间构建使用有效的日历日期命名。两种发行包均检查包内 CLI 版本和记录的 RSSN 提交。发布镜像使用的 Linux x86-64 registry 二进制文件位于 `dist/registry/`。
+Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。发布构建启用 Aevia 和 RSSN 的全部特性、LLVM 优化插件、x86-64-v3（AVX2/FMA）或 AArch64 Advanced SIMD（NEON）、fat LTO 和单个 CGU。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI、LSP 和 DAP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 冒烟测试使用 `mesa-vulkan-drivers` 提供的 Lavapipe 验证 wgpu 适配器。CI 使用同一个发布目标，并从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建使用的源码快照与打包输入。版本化发行包的版本须与选定的 Aevia 提交一致，夜间构建使用日历日期命名。两种发行包均检查包内 CLI 版本和记录的 RSSN 提交。发布镜像使用的 Linux x86-64 registry 二进制文件位于 `dist/registry/`。
 
 `bazel/rssn_suites.bzl` 统一定义 `//:contracts_test` 和发布冒烟测试所用的 RSSN 用例。每个入选用例都在 AST 和 IR 下运行。两个打包目标和 `//:release_smoke` 共用发布用例清单。
-Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。发布启用 Aevia 和 RSSN 的全部特性、LLVM 插件、fat LTO 和单个 CGU。x86-64 使用包含 AVX2/FMA 的 x86-64-v3，AArch64 使用 Advanced SIMD（NEON）。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI、LSP 和 DAP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 需要 `mesa-vulkan-drivers` 提供 Lavapipe，以验证 wgpu 适配器。CI 从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建用的源码快照。两种 Linux 架构的包均包含 registry 和 playground。Bazel 用同一份原生发布二进制构建并验证 registry 镜像，CI 附上两种镜像的归档，并为版本发布生成多架构镜像清单。
+
+两种 Linux 架构的包均包含 registry 和 playground。CI 在 Linux 上向 `//:package_release` 传入 `--registry-image`，Bazel 用同一份原生发布二进制构建并验证 registry 镜像，CI 附上两种镜像的归档，并为版本发布生成多架构镜像清单。
 
 `bazel run --config=release-max //:editor_packages` 打包 VS Code、JetBrains、Zed 的 WASI 扩展，以及 Emacs、Helix、Kate、Sublime Text、Tree-sitter 和 Vim 的支持文件。CI 把测试过的编辑器包及校验文件附到发布。
 

@@ -156,12 +156,8 @@ pub async fn crate_detail(
     Path((owner, name)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> PageResult<Html<String>> {
-    let page = build_crate_page(&state, &headers, &owner, &name, None).await?;
-    Ok(Html(web::crate_page(
-        lang,
-        &page,
-        state.viewer(&headers).await.as_ref(),
-    )))
+    let (page, viewer) = build_crate_page(&state, &headers, &owner, &name, None).await?;
+    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())))
 }
 
 /// `GET /crates/{owner}/{name}/{version}`
@@ -175,12 +171,8 @@ pub async fn crate_version(
     Path((owner, name, version)): Path<(String, String, String)>,
     headers: HeaderMap,
 ) -> PageResult<Html<String>> {
-    let page = build_crate_page(&state, &headers, &owner, &name, Some(version)).await?;
-    Ok(Html(web::crate_page(
-        lang,
-        &page,
-        state.viewer(&headers).await.as_ref(),
-    )))
+    let (page, viewer) = build_crate_page(&state, &headers, &owner, &name, Some(version)).await?;
+    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())))
 }
 
 pub(crate) async fn build_crate_page(
@@ -189,7 +181,7 @@ pub(crate) async fn build_crate_page(
     owner: &str,
     name: &str,
     version: Option<String>,
-) -> PageResult<CratePage> {
+) -> PageResult<(CratePage, Option<aevia_registry_core::vm::Viewer>)> {
     let id = PackageId::new(owner, name)?;
     let Some((package, owner_row)) =
         repo::package_by_handle(&state.pool, id.owner(), &id.name_key()).await?
@@ -247,32 +239,36 @@ pub(crate) async fn build_crate_page(
                 }
             })
             .collect();
-    Ok(CratePage {
-        id: package_id,
-        edition: package.edition.clone(),
-        authors: package.authors.clone(),
-        description: package.description.clone(),
-        license: package.license.clone(),
-        license_file: package.license_file.clone(),
-        repository: package.repository.clone(),
-        homepage: package.homepage.clone(),
-        documentation: package.documentation.clone(),
-        keywords: package.keywords.clone(),
-        categories: package.categories.clone(),
-        readme_html: selected
-            .readme
-            .as_deref()
-            .map(aevia_registry_docs::render_markdown),
-        versions: versions.iter().map(version_view).collect(),
-        selected: version_view(&selected),
-        owners: vec![owner_view(&owner_row)],
-        dependencies,
-        dependents,
-        created_at: package.created_at.to_rfc3339(),
-        updated_at: package.updated_at.to_rfc3339(),
-        downloads,
-        can_manage,
-    })
+    let viewer_view = viewer.as_ref().map(|(_, publisher)| crate::state::viewer_of(publisher));
+    Ok((
+        CratePage {
+            id: package_id,
+            edition: package.edition.clone(),
+            authors: package.authors.clone(),
+            description: package.description.clone(),
+            license: package.license.clone(),
+            license_file: package.license_file.clone(),
+            repository: package.repository.clone(),
+            homepage: package.homepage.clone(),
+            documentation: package.documentation.clone(),
+            keywords: package.keywords.clone(),
+            categories: package.categories.clone(),
+            readme_html: selected
+                .readme
+                .as_deref()
+                .map(aevia_registry_docs::render_markdown),
+            versions: versions.iter().map(version_view).collect(),
+            selected: version_view(&selected),
+            owners: vec![owner_view(&owner_row)],
+            dependencies,
+            dependents,
+            created_at: package.created_at.to_rfc3339(),
+            updated_at: package.updated_at.to_rfc3339(),
+            downloads,
+            can_manage,
+        },
+        viewer_view,
+    ))
 }
 
 /// `GET /cli`
@@ -284,6 +280,19 @@ pub async fn cli(
     Html(web::cli_page(
         lang,
         &state.config.base_url,
+        state.viewer(&headers).await.as_ref(),
+    ))
+}
+
+/// `GET /playground`
+pub async fn playground(
+    State(state): State<AppState>,
+    Language(lang): Language,
+    headers: HeaderMap,
+) -> Html<String> {
+    Html(web::playground_page(
+        lang,
+        state.config.playground.is_some(),
         state.viewer(&headers).await.as_ref(),
     ))
 }
@@ -526,10 +535,11 @@ async fn resolve_version(
 pub async fn account(
     State(state): State<AppState>,
     Language(lang): Language,
+    Query(query): Query<BTreeMap<String, String>>,
     headers: HeaderMap,
-) -> PageResult<Html<String>> {
+) -> PageResult<Response> {
     let Some((_, publisher)) = state.current(&headers).await else {
-        return Err(PageError::forbidden("Sign in to see your account: /login"));
+        return Ok(Redirect::to("/login?next=/account").into_response());
     };
     let keys = repo::signing_keys(&state.pool, publisher.id).await?;
     let packages = repo::packages_for_publisher(&state.pool, publisher.id).await?;
@@ -550,7 +560,8 @@ pub async fn account(
             .collect(),
         packages: cards_of(&packages),
     };
-    Ok(Html(web::account(lang, &page)))
+    let key_notice = query.get("key").map(String::as_str);
+    Ok(Html(web::account_with_notice(lang, &page, key_notice)).into_response())
 }
 
 /// The form of `POST /account/keys`.
@@ -730,6 +741,7 @@ pub async fn spec_all(
         spec.book(),
         lang,
         state.viewer(&headers).await.as_ref(),
+        state.config.playground.is_some(),
     )))
 }
 
@@ -772,6 +784,7 @@ pub async fn spec_chapter(
         chapter,
         lang,
         state.viewer(&headers).await.as_ref(),
+        state.config.playground.is_some(),
     ))
     .into_response())
 }
@@ -910,27 +923,57 @@ pub async fn set_language(
 }
 
 /// `GET /static/site.css`
-pub async fn site_css() -> impl IntoResponse {
-    (
-        StatusCode::OK,
-        [
-            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=300"),
-        ],
+pub async fn site_css(Query(query): Query<BTreeMap<String, String>>) -> impl IntoResponse {
+    static_asset(
+        "text/css; charset=utf-8",
         web::SITE_CSS,
+        web::site_css_hash(),
+        query.get("v").map(String::as_str),
     )
 }
 
 /// `GET /static/app.js`
-pub async fn app_js() -> impl IntoResponse {
+pub async fn app_js(Query(query): Query<BTreeMap<String, String>>) -> impl IntoResponse {
+    static_asset(
+        "text/javascript; charset=utf-8",
+        web::APP_JS,
+        web::app_js_hash(),
+        query.get("v").map(String::as_str),
+    )
+}
+
+/// `GET /static/mermaid.min.js`
+pub async fn mermaid_js(Query(query): Query<BTreeMap<String, String>>) -> impl IntoResponse {
+    static_asset(
+        "text/javascript; charset=utf-8",
+        web::MERMAID_JS,
+        web::mermaid_js_hash(),
+        query.get("v").map(String::as_str),
+    )
+}
+
+fn static_asset(
+    content_type: &'static str,
+    body: &'static str,
+    hash: &str,
+    version: Option<&str>,
+) -> Response {
+    let cache_control = if version == Some(hash) {
+        "public, max-age=31536000, immutable"
+    } else {
+        "public, max-age=300"
+    };
+    let etag = format!("\"{hash}\"");
     (
         StatusCode::OK,
         [
-            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=300"),
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, cache_control),
+            (header::ETAG, &etag),
         ],
-        web::APP_JS,
+        body,
     )
+        .into_response()
 }
 
 /// `GET /healthz`

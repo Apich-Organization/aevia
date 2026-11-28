@@ -89,12 +89,8 @@ Both verify the packaged CLI's version and the archive's RSSN commit. The Linux
 x86-64 registry binary used for the published image is written to `dist/registry/`.
 
 The shared `bazel/rssn_suites.bzl` plan selects which RSSN fixtures run in `//:contracts_test` and which also run against release binaries. The plan runs each selected fixture under AST and IR. Both packaging targets and `//:release_smoke` use the same release fixture list.
-this release target with clean Aevia and RSSN checkouts. Packaging verifies the
-requested commits and compares the source snapshot of each binary build with
-the packaging inputs. Linux packages for both architectures contain the registry
-and playground. CI passes `--registry-image` to `//:package_release` on Linux.
-Bazel builds and tests that image using the same native release binary. CI attaches both image archives and publishes a
-multi-architecture manifest for versioned releases.
+
+Linux packages for both architectures contain the registry and playground. CI passes `--registry-image` to `//:package_release` on Linux. Bazel builds and tests that image using the same native release binary. CI attaches both image archives and publishes a multi-architecture manifest for versioned releases.
 
 `bazel run --config=release-max //:editor_packages` produces the VS Code and
 JetBrains plugins, the Zed WASI extension, and archives for Emacs, Helix, Kate,

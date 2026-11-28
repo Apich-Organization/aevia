@@ -14,34 +14,10 @@ const CHAPTERS: Msg = Msg::new("Chapters", "章节");
 const ON_PAGE: Msg = Msg::new("On this page", "本页目录");
 const SINGLE_PAGE: Msg = Msg::new("Read on one page", "单页阅读");
 const DOWNLOAD: Msg = Msg::new("Download HTML", "下载 HTML");
+const SEARCH_CHAPTERS: Msg = Msg::new("Filter chapters…", "筛选章节…");
 const PREVIOUS: Msg = Msg::new("Previous chapter", "上一章");
 const NEXT: Msg = Msg::new("Next chapter", "下一章");
 const UNAVAILABLE: Msg = Msg::new("This manual is unavailable.", "暂时无法阅读本手册。");
-const PLAYGROUND_LABEL: Msg = Msg::new("Aevia source code", "Aevia 源代码");
-const PLAYGROUND_RUN: Msg = Msg::new("Run", "运行");
-const PLAYGROUND_RUNNING: Msg = Msg::new("Running…", "正在运行…");
-const PLAYGROUND_TIMEOUT: Msg = Msg::new(
-    "The program reached the time limit.",
-    "程序达到运行时间上限。",
-);
-const PLAYGROUND_LIMIT: Msg = Msg::new(
-    "The program reached the output limit.",
-    "程序达到输出量上限。",
-);
-const PLAYGROUND_EMPTY: Msg = Msg::new("Completed with no output.", "程序运行结束，无输出。");
-const PLAYGROUND_FAILED: Msg = Msg::new(
-    "The program did not complete successfully.",
-    "程序未能成功运行。",
-);
-const PLAYGROUND_BUSY: Msg = Msg::new(
-    "The runner is busy. Try again shortly.",
-    "运行服务繁忙，请稍后重试。",
-);
-const PLAYGROUND_INPUT: Msg = Msg::new(
-    "Enter up to 16 KiB of Aevia source.",
-    "请输入不超过 16 KiB 的 Aevia 源代码。",
-);
-const PLAYGROUND_UNAVAILABLE: Msg = Msg::new("The runner is unavailable.", "运行服务暂不可用。");
 
 fn link(
     kind: ManualKind,
@@ -107,6 +83,14 @@ pub fn manual_index(
                         <a href=link(kind, "/all", lang)>{SINGLE_PAGE.of(lang)}</a>
                         <a href=link(kind, "/download", lang)>{DOWNLOAD.of(lang)}</a>
                     </p>
+                    <div class="search manual-search">
+                        <input
+                            type="search"
+                            placeholder=SEARCH_CHAPTERS.of(lang)
+                            aria-label=SEARCH_CHAPTERS.of(lang)
+                            data-filter-list=".manual-toc"
+                        />
+                    </div>
                     {chapters(kind, edition, lang, None, false)}
                 }.into_any()
             }}
@@ -152,20 +136,7 @@ pub fn manual_chapter(
                         </ul>
                     </nav>
                 })}
-                <div class="prose"
-                    data-playground=playground.then_some("/api/v1/playground/run")
-                    data-label=playground.then_some(PLAYGROUND_LABEL.of(lang))
-                    data-run=playground.then_some(PLAYGROUND_RUN.of(lang))
-                    data-running=playground.then_some(PLAYGROUND_RUNNING.of(lang))
-                    data-timeout=playground.then_some(PLAYGROUND_TIMEOUT.of(lang))
-                    data-limit=playground.then_some(PLAYGROUND_LIMIT.of(lang))
-                    data-empty=playground.then_some(PLAYGROUND_EMPTY.of(lang))
-                    data-failed=playground.then_some(PLAYGROUND_FAILED.of(lang))
-                    data-busy=playground.then_some(PLAYGROUND_BUSY.of(lang))
-                    data-input=playground.then_some(PLAYGROUND_INPUT.of(lang))
-                    data-unavailable=playground.then_some(PLAYGROUND_UNAVAILABLE.of(lang))
-                    inner_html=chapter.html.clone()
-                ></div>
+                {crate::prose_block(lang, playground, chapter.html.clone())}
                 <nav class="manual-actions" aria-label=CHAPTERS.of(lang)>
                     {index.checked_sub(1).and_then(|i| edition.get(i)).map(|previous| view! {
                         <a rel="prev" href=chapter_link(kind, &previous.slug, lang)>{PREVIOUS.of(lang)}</a>
@@ -184,7 +155,9 @@ fn single_page(
     kind: ManualKind,
     edition: &[ManualChapter],
     lang: Lang,
+    playground: bool,
 ) -> impl RenderHtml {
+    let playground = playground && kind == ManualKind::Book;
     view! {
         <article class="manual-index manual-combined">
             <h1>{kind.title(lang)}</h1>
@@ -196,7 +169,7 @@ fn single_page(
                     {edition.iter().map(|chapter| view! {
                         <section class="spec-chapter" id=format!("section-{}", chapter.slug)>
                             <h2>{chapter.title.clone()}</h2>
-                            <div class="prose" inner_html=chapter.combined_html.clone()></div>
+                            {crate::prose_block(lang, playground, chapter.combined_html.clone())}
                         </section>
                     }).collect_view()}
                 }.into_any()
@@ -213,13 +186,14 @@ pub fn manual_all(
     edition: &[ManualChapter],
     lang: Lang,
     viewer: Option<&Viewer>,
+    playground: bool,
 ) -> String {
     page(
         lang,
         kind.title(lang),
         kind.route(),
         viewer,
-        single_page(kind, edition, lang),
+        single_page(kind, edition, lang, playground),
     )
 }
 
@@ -239,7 +213,7 @@ pub fn manual_download(
                     <title>{kind.title(lang)}</title>
                     <style>{SITE_CSS}</style>
                 </head>
-                <body><main>{single_page(kind, edition, lang)}</main></body>
+                <body><main>{single_page(kind, edition, lang, false)}</main></body>
             </html>
         }
     });

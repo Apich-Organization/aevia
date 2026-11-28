@@ -666,6 +666,8 @@ unit EUR : Currency = 1      # 单位声明
 
 type Vec2 = { x: Real[L], y: Real[L] }
 
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / g)
 ```
 
@@ -777,7 +779,10 @@ fn softplus(x: Real[1]): Real[1] = ln(1 + exp(x))
 
 - 已知属性：`@stable`、`@experimental`、`@deprecated`（稳定性，§13.8）、`@jit`（请求 JIT；
   后端没有 `core.jit` 时 `E1001`）、`@op`、`@rule`（注册 RSSN 算子与重写规则，§13.5）、
-  `@bench`（§9.12）、`@allow`/`@warn`/`@deny`/`@forbid`（lint 级别，接收一个或多个 lint/组名与可选 `reason = "..."`）。
+  `@bench`（§9.12）、`@allow`/`@warn`/`@deny`/`@forbid`（lint 级别，接收一个或多个 lint/组名与可选 `reason = "..."`）、
+  `@doc(hidden)` / `@doc(hidden = true)` 与 `@hidden`（从 `aevia doc` 生成的文档中隐藏声明）、
+  `@private`（在 `module` 头前等价于 `private module`，§A.2）、
+  `@relax_result`（在声明作用域内放宽 `Result`/`Option` 检查，§6.8.1）。
 - 未知属性是 `E0210`；属性参数必须是编译期常量（lint 属性允许直接写 `unused-variable` 等 lint/组名）；试图降低 `forbid` 级别是 `E0211`，未知 lint/组名是 `E0212`。
 
 ## 2.3 表达式
@@ -3012,6 +3017,8 @@ TensorData {
 结果；嵌套函数有自己的返回边界。目标必须是同一容器家族，`Result` 的错误类型必须相同，没有隐式错误
 转换（未标注返回类型的函数同样受约束）。所以 `IO (Result<U,E>)` 的 `do` 可传播 `Result<T,E>`，而
 `IO Unit` 不能。提前返回跳过块内剩余语句，外层 IO 仍可绑定并处理这个失败值。
+
+在声明上标注 `@relax_result` 时，检查器仅在该声明的作用域内放宽 `Result`/`Option` 的严格检查：丢弃 `Result` 值报 `W0204` 而非错误；无法传播时对 `Result`/`Option` 使用 `?` 退化为隐式解包并警告 `W0205`（而非 `E0702`）；对 `Result`/`Option` 的非穷尽 `match` 降级为警告 `W0206`（而非 `E0309`）。该属性不影响全局，也不等同于 CLI 标志 `--relax-result`（见 §9.9）。
 
 ### 6.8.2 常用动作
 
@@ -5566,8 +5573,8 @@ REPL 诊断显示原始输入，不显示生成的表达式绑定。当前输入
 ## 9.9 CLI
 
 ```
-aevia run [--example NAME] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
-aevia check [--all] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
+aevia run [--example NAME] [--no-cache] [--relax-result] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
+aevia check [--all] [--no-cache] [--relax-result] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
 aevia lint [--all] [--fix] [--format human|json|sarif] [-A|-W|-D|-F LINT] [file.aev…]
                                                    运行编译器/正确性/风格/pedantic lint（支持 `--list`、`--explain`）
 aevia watch [file] [--once | --runs N]             反复检查，只重检变化的模块（§9.11.1）
@@ -5591,6 +5598,7 @@ aevia completions <bash|zsh|fish|powershell|elvish>  生成 shell 补全脚本
 aevia toolchain <command>                          安装、更新与切换工具链
 aevia rssn [--audit] [--emit [--out DIR] [--namespaces]]   审计 Kernel Manifest / 生成 Rssn 模块（第 13 章）
 aevia rssn --describe OPERATOR                     查看当前清单的算子文档、重载和 Aevia 绑定
+aevia rssn --manifest-json                         将已链接内核的完整 RSSN 清单输出为 JSON
 aevia devices                                      查看 CPU SIMD、JIT 与已注册的 RSSN/GPU 设备
 aevia login                                        用浏览器把签名密钥绑定到 registry 账户
 aevia publish [--owner HANDLE] [--no-verify] [--dry-run] [选项…]  检查、签名并上传本包
@@ -5621,7 +5629,7 @@ aevia --version
 | `--locked` | 拒绝改写过期的 `aevia.lock`（`update`/`add`/…） |
 | `--release` | 执行前优化已检查的 Core IR：折叠常量布尔表达式、传播局部已知布尔条件并消除不可达分支；保留运行时检查、执行预算和数值表示（JIT 见 §9.6） |
 
-子命令选项包括 `--no-cache`（`run`、`check`、`lint`、`test`）和 `--out PATH`（`rssn --emit`、`doc`）。
+子命令选项包括 `--no-cache`（`run`、`check`、`lint`、`test`）、`--relax-result`（`run`、`check`、`test`）和 `--out PATH`（`rssn --emit`、`doc`）。`--relax-result` 是 `-A W0202` 的别名，仅允许丢弃 IO 动作结果而不报 `W0202` 警告；若要放宽 `Result`/`Option` 检查（`W0204`–`W0206`），需在具体声明上标注 `@relax_result` 属性（§6.8.1）。
 
 - **程序参数**：`aevia run [file] -- args…` 只把 `--` **之后**的字符串交给程序，程序用 `args()` 读取
   （§8.1.8，返回 `Tensor<1, String>`；无参数为 `[]`）。`check`/`test`/`bench` 不转发参数。
@@ -7457,7 +7465,7 @@ block_stmt   ::= let_decl | fn_decl
 ```
 program        ::= [ module_decl ] { import_decl } { top_decl } EOF
 
-module_decl    ::= "module" module_path NEWLINE
+module_decl    ::= [ "private" | "@" "private" ] "module" module_path [ "with" "units" IDENT ] NEWLINE
 module_path    ::= UIDENT { "." UIDENT }
 
 import_decl    ::= [ "export" | "pub" ] ( "import" | "open" ) module_path
@@ -7467,7 +7475,7 @@ name           ::= IDENT | UIDENT
 
 top_decl       ::= { attribute } [ "private" ] decl
 attr_arg       ::= [ IDENT "=" ] expr
-attribute      ::= "@" IDENT [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
+attribute      ::= "@" ( IDENT | UIDENT | "private" ) [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
 decl           ::= dimension_decl
                  | unit_decl
                  | type_decl
@@ -7491,7 +7499,7 @@ type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
                  | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
@@ -7499,12 +7507,12 @@ kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
 class_decl     ::= "class" UIDENT type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
-method_sig     ::= IDENT ":" type
-                 | IDENT "(" [ params ] ")" [ ":" type ]
+method_sig     ::= [ "private" ] IDENT ":" type
+                 | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
 instance_decl  ::= "instance" UIDENT "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
-method_def     ::= IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
+method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
 derive_decl    ::= "derive" name_list "for" type NEWLINE
 

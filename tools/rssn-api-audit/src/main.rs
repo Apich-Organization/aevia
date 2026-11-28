@@ -80,12 +80,12 @@ struct TypeAudit {
     opaque: bool,
 }
 impl<'ast> syn::visit::Visit<'ast> for TypeAudit {
-    fn visit_type_bare_fn(
+    fn visit_type_fn_ptr(
         &mut self,
-        node: &'ast syn::TypeBareFn,
+        node: &'ast syn::TypeFnPtr,
     ) {
         self.callback = true;
-        syn::visit::visit_type_bare_fn(self, node);
+        syn::visit::visit_type_fn_ptr(self, node);
     }
 
     fn visit_trait_bound(

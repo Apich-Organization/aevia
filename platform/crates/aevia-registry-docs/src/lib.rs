@@ -66,6 +66,7 @@ use aevia_doc::ModuleDoc as Module;
 
 pub use markdown::render_manual_markdown;
 pub use markdown::render_markdown;
+pub use markdown::render_spec_markdown;
 
 #[cfg(feature = "compiler")]
 pub use html::render_module_html;

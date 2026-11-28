@@ -2,11 +2,14 @@
 
 命令行与编辑器经过同一个前端，因而对源码含义有相同的判断。
 
-```text
-源码与包上下文
-  → 解析导入 → 记号及布局 → AST
-  → 名字、类型、量纲与形状检查 → CheckedModule
-  → Core IR → 求值器 → 值、IO 动作及诊断
+```mermaid
+flowchart LR
+    Src["源码与包上下文"] --> Res["aevia-resolve + driver.rs"]
+    Res --> Lex["aevia-syntax: 记号、布局与 AST"]
+    Lex --> Check["aevia-types + aevia-dim: CheckedModule"]
+    Check --> IR["aevia-ir: ANF + 闭包转换 + BooleanFacts"]
+    IR --> Eval["aevia-core: eval_ir / JIT / wgpu / parallel"]
+    Eval --> Out["值、IO 动作与诊断"]
 ```
 
 ## 前端保留的信息
@@ -19,14 +22,14 @@
 
 依赖解析器为待处理的依赖维护一个可回滚的优先队列。选定或移除版本时，只更新受影响包的依赖要求。解析器为选中的要求构造候选版本列表，并限制保留的冲突细节数量。
 
-```text
-按依赖排序的模块图
-    → 声明：量纲、单位和类型
-    → 签名：名称与前向引用
-    → 函数体：类型、行、形状、效果与量纲约束
-    → 默认化与泛化 → 导出接口与类型证据
-                        │               │
-                   供依赖者导入      降低检查后的代码
+```mermaid
+flowchart TD
+    Graph["按依赖排序的模块图"] --> Decls["声明：量纲、单位和类型 (aevia-dim)"]
+    Decls --> Sigs["签名：名称与前向引用"]
+    Sigs --> Bodies["函数体：类型、行、形状、效果与 DimUnifier 约束"]
+    Bodies --> Gen["默认化与泛化 -> 导出接口与类型证据"]
+    Gen --> Importers["供依赖者导入"]
+    Gen --> Lower["降低检查后的代码至 Core IR"]
 ```
 
 函数证据记录泛型参数确定后才能执行的约束。类型类操作保留字典选择，RSSN 调用可记录稳定的重载键。检查后的类型携带张量形状和量纲，动态下标和宿主接口另外执行边界检查。不同模块即使声明相同字段，名义构造器仍保留各自的声明身份。
@@ -34,6 +37,14 @@
 张量尺寸求解器按尚未确定的变量为延迟方程建立索引。变量绑定后，按原顺序重试受影响的方程。发现延迟冲突时，诊断指出实际不相容的方程。
 
 ## 值、调度和效果
+
+```mermaid
+flowchart LR
+    IR["Core IR (ANF + Capture)"] --> Trampoline["eval_ir.rs: 槽位栈帧与尾调用跳板"]
+    IR --> JIT["jit.rs: LIR -> Cranelift (@jit 标量)"]
+    IR --> GPU["jit.rs: 直线指令带 -> wgpu map_floats"]
+    IR --> Par["parallel.rs: Rayon 解释器副本"]
+```
 
 降低阶段构造基于槽位的 IR，显式保留绑定和闭包捕获。尾调用经跳板替换当前调用。参数较多且当前栈帧即将释放时，求值器先记录每个局部值最后一次作为参数出现的位置，再移动这些值。紧凑栈帧复用槽位缓冲区。参数只涉及少量槽位时，索引大小随参数数目增长。IR 与类型化 AST 解释器共用算术、IO、模式和内核操作。程序构造 IO 动作，由宿主在执行边界运行。源码插件和可移植任务继承调用方权限。可变宿主对象和内核句柄绑定到本会话及线程。
 

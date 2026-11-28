@@ -374,6 +374,13 @@ scientific_test(
             [],
         ),
         (
+            "doc_snippets_test",
+            "doc-snippets",
+            [":toolchain"],
+            [],
+            [],
+        ),
+        (
             "rssn_api_audit_test",
             "rssn-api-audit",
             [],
@@ -411,6 +418,7 @@ test_suite(
     name = "test",
     tests = [
         ":contracts_test",
+        ":doc_snippets_test",
         ":release_inputs_test",
         ":rust_tests",
         ":toolchain_test",
@@ -534,8 +542,9 @@ scientific_run(
 scientific_run(
     name = "platform_dev",
     aevia = ":sources",
-    data = _TASKS,
+    data = _TASKS + [":toolchain"],
     project = "aevia",
+    rssn = "@rssn//:sources",
     scope = "platform",
     workflow = "platform-dev",
 )

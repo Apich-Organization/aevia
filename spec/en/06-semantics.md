@@ -336,6 +336,13 @@ without a return annotation). So the `do` of an `IO (Result<U,E>)` can propagate
 `Result<T,E>` while an `IO Unit` cannot. An early return skips the rest of the block, and the
 enclosing IO can still bind and handle the failure value.
 
+When a declaration carries `@relax_result`, the type checker relaxes `Result`/`Option` strictness
+for that declaration's scope only: discarding a `Result` value emits `W0204` instead of an error;
+using `?` on `Result`/`Option` where the enclosing return type cannot propagate it performs an
+implicit unwrap with `W0205` instead of `E0702`; and a non-exhaustive `match` on `Result`/`Option`
+emits `W0206` instead of `E0309`. This attribute is per-declaration and distinct from the CLI flag
+`--relax-result` (§9.9).
+
 ### 6.8.2 Common actions
 
 ```

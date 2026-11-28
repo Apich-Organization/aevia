@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -498,22 +499,39 @@ def platform_test(build):
 
 def editors(build):
     build.python("editors/test/configs.py")
-    build.run(["bash", "-n", "editors/helix/scripts/install.sh"])
-    build.run(["bash", "editors/helix/test/install.sh"])
+    if os.name != "nt":
+        build.run(["bash", "-n", "editors/helix/scripts/install.sh"])
+    else:
+        ps = shutil.which("pwsh") or shutil.which("powershell")
+        if ps:
+            for ps1 in ("editors/helix/scripts/install.ps1", "platform/scripts/dev.ps1"):
+                build.run([
+                    ps, "-NoProfile", "-Command",
+                    f"$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('{(build.root / ps1)}', [ref]$null, [ref]$e); if ($e.Count) {{ $e | ForEach-Object {{ Write-Error $_ }}; exit 1 }}",
+                ])
+    build.python("editors/helix/test/test_install.py")
     tree = build.root / "editors/tree-sitter-aevia"
     build.run(["node", "--check", "grammar.js"], cwd=tree)
-    build.run(["cc", "-std=c11", "-fsyntax-only", "-I", "src", "src/parser.c", "src/scanner.c"], cwd=tree)
-    build.run([
-        "vim", "-Nu", "NONE", "-i", "NONE", "-n", "-es",
-        "--cmd", f"set runtimepath^={build.root / 'editors/vim'}",
-        "--cmd", "filetype plugin indent on", "--cmd", "syntax enable", "examples/symbolic.aev",
-        "-c", "if &filetype !=# 'aevia' || &syntax !=# 'aevia' || exists(':AeviaRun') != 2 || exists(':AeviaTest') != 2 || exists(':AeviaRepl') != 2 | cquit | endif",
-        "-c", "quit",
-    ])
-    build.run([
-        "emacs", "--batch", "-Q", "-l", "editors/emacs/aevia-mode.el", "examples/symbolic.aev",
-        "--eval", "(unless (and (derived-mode-p 'aevia-mode) (commandp 'aevia-run-file) (commandp 'aevia-test-file) (commandp 'aevia-repl)) (error \"Aevia mode failed to register\"))",
-    ])
+    if os.name == "nt":
+        if shutil.which("cl"):
+            build.run(["cl", "/nologo", "/Zs", "/I", "src", "src/parser.c", "src/scanner.c"], cwd=tree)
+        elif shutil.which("cc"):
+            build.run(["cc", "-std=c11", "-fsyntax-only", "-I", "src", "src/parser.c", "src/scanner.c"], cwd=tree)
+    else:
+        build.run(["cc", "-std=c11", "-fsyntax-only", "-I", "src", "src/parser.c", "src/scanner.c"], cwd=tree)
+    if os.name != "nt" or shutil.which("vim"):
+        build.run([
+            "vim", "-Nu", "NONE", "-i", "NONE", "-n", "-es",
+            "--cmd", f"set runtimepath^={build.root / 'editors/vim'}",
+            "--cmd", "filetype plugin indent on", "--cmd", "syntax enable", "examples/symbolic.aev",
+            "-c", "if &filetype !=# 'aevia' || &syntax !=# 'aevia' || exists(':AeviaRun') != 2 || exists(':AeviaTest') != 2 || exists(':AeviaRepl') != 2 | cquit | endif",
+            "-c", "quit",
+        ])
+    if os.name != "nt" or shutil.which("emacs"):
+        build.run([
+            "emacs", "--batch", "-Q", "-l", "editors/emacs/aevia-mode.el", "examples/symbolic.aev",
+            "--eval", "(unless (and (derived-mode-p 'aevia-mode) (commandp 'aevia-run-file) (commandp 'aevia-test-file) (commandp 'aevia-repl)) (error \"Aevia mode failed to register\"))",
+        ])
 
 def format_workspaces(build, args):
     if args not in ([], ["--check"]):
@@ -531,19 +549,28 @@ def format_workspaces(build, args):
 def platform_dev(build, args):
     if len(args) != 1 or args[0] not in ("up", "down", "reset", "run"):
         raise ValueError("platform_dev expects up, down, reset or run")
-    script = str(build.root / "platform/scripts/dev_stack.sh")
+    script = str(build.root / "platform/scripts/dev_stack.py")
     env = {"AEVIA_DEV_PLATFORM": str(build.checkout("aevia") / "platform")}
-    command = ["sh", script, *args]
+    command = [sys.executable, script, *args]
     if args[0] != "run":
         build.run(command, env=env)
         return
     build.assert_native()
-    build.cargo(["build", "-p", "aevia-registry-server", "--bin", "aevia-registry"],
-                cwd=build.root / "platform")
+    build.cargo(
+        ["build", "-p", "aevia-registry-server", "--bin", "aevia-registry", "--bin", "aevia-playground"],
+        cwd=build.root / "platform",
+    )
     suffix = ".exe" if "windows" in build.target else ""
-    command.append(str(build.cargo_output() / ("aevia-registry" + suffix)))
-    # The process replacement closes the cache lock before the server starts.
-    os.execvpe(command[0], command, build.env | env)
+    output = build.cargo_output()
+    cli, _ = bins(build)
+    command.extend([
+        str(output / ("aevia-registry" + suffix)),
+        "--playground",
+        str(output / ("aevia-playground" + suffix)),
+        "--aevia",
+        str(cli),
+    ])
+    subprocess.run(command, env=build.env | env, check=True)
 
 
 def zed_wasm(build):
@@ -803,6 +830,10 @@ def dispatch(build, workflow, args):
     elif workflow == "contracts":
         build.assert_native()
         contracts(build)
+    elif workflow == "doc-snippets":
+        build.assert_native()
+        cli, _ = bins(build)
+        build.python("tools/check_doc_snippets.py", "--aevia", cli, *args)
     elif workflow == "rssn-api-audit":
         build.assert_runnable()
         options = list(args or ["--verify"])

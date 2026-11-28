@@ -62,3 +62,8 @@ Replace the constant acceleration term with a cubic term representing a constant
 ## Check your understanding
 
 Choose a point away from singularities and evaluate the symbolic derivative there. Approximate the same derivative with a centered difference using the original function. Halve the step and compare again. Agreement checks your model in that neighborhood. Domain assumptions and a successful evaluation at one point have distinct roles in the symbolic calculation.
+
+## Common pitfalls
+
+- **`Real` vs `Float` in symbolic expressions**: Annotate symbolic parameters with `Real[...]` so decimal literals remain exact rationals instead of rounding to binary `Float` before RSSN simplifies them.
+- **Explicit `approx`**: Exact roots and integrals can remain symbolic (`sqrt(2)`, `pi`); call `approx` only at the numerical boundary where you need a `Float`. See [Symbolic and numeric workflows](24-symbolic-and-numeric-workflows.md) for end-to-end patterns.

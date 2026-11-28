@@ -2,8 +2,8 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.1.20"
-    id("org.jetbrains.intellij.platform") version "2.10.2"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
 group = "dev.aevia"
@@ -23,7 +23,7 @@ dependencies {
         if (local != null) local(local) else intellijIdeaCommunity("2025.2")
         bundledPlugin("org.jetbrains.plugins.textmate")
         bundledPlugin("org.jetbrains.plugins.terminal")
-        plugin("com.redhat.devtools.lsp4ij", "0.19.1")
+        plugin("com.redhat.devtools.lsp4ij", "0.21.0")
     }
 }
 

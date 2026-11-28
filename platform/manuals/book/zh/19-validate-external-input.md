@@ -42,3 +42,28 @@ fn main(): IO Unit = do
 ## 检查边界
 
 为 `10000`、`10001`、`-1` 与空字符串补上测试，先预测分支再执行。处理测量时可改用 `parse_float`，在输入边界明确选择单位，再将带量纲的参数交给模型。 [量纲和单位](03-dimensions-and-units.md)
+
+## 在输入边界附着单位
+
+当外部文件或表单提供以毫米为单位的原始数字时，应在同一个边界函数中将其解析为 `Float`、校验其为正数并乘以 `1.0 mm`。下游函数只接收 `Float[Length]`，从而在类型层面杜绝单位混淆或负长度。
+
+~~~aevia,run
+fn parse_positive_mm(text: String): Result<Float[Length], String> =
+    match parse_float(text) with
+    | Err(_) -> Err("invalid float: {text}")
+    | Ok(v) ->
+        if v > 0.0 then Ok(v * 1.0 mm)
+        else Err("length must be positive")
+
+test "valid millimetre string converts to Length" =
+    parse_positive_mm("25.0") == Ok(25.0 mm)
+
+test "non-positive length is rejected" =
+    parse_positive_mm("0.0") == Err("length must be positive")
+
+fn main(): IO Unit = do
+    println(parse_positive_mm("12.5"))
+    println(parse_positive_mm("-3.0"))
+~~~
+
+> **常见陷阱：** 不要把无量纲 `Float` 一直传到物理公式深处、仅在输出时才补写单位。一旦中间缺少量纲约束，调用方误传米而非毫米时编译器将无法察觉。

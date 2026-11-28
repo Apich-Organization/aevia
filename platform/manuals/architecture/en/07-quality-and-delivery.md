@@ -37,15 +37,17 @@ The installers match the Aevia archive name to the Rust target triple, using ZIP
 
 ## Artifact lineage
 
-~~~text
-source commit + lockfiles + pinned kernel
-    ├→ lint, Rust tests, PostgreSQL and portable C/C++ contracts
-    ├→ generated references and executable examples
-    ├→ editor protocol tests → verified editor extension packages
-    └→ native matrix → runtime probes → archives and SHA-256
-                         ↓ all required gates succeed
-                 versioned draft or dated nightly
-~~~
+```mermaid
+flowchart TD
+    Commit["Source commit + lockfiles + pinned RSSN"] --> Gate1["Lint, Rust tests, PostgreSQL & C/C++ contracts"]
+    Commit --> Gate2["Bazel contracts_test, stdlib catalog & check_manuals.py"]
+    Commit --> Gate3["LSP/DAP protocol tests -> verified editor extensions"]
+    Commit --> Gate4["Native matrix -> runtime probes -> archives & SHA-256"]
+    Gate1 --> Release["All required gates succeed -> versioned draft or dated nightly"]
+    Gate2 --> Release
+    Gate3 --> Release
+    Gate4 --> Release
+```
 
 Default and all-feature language jobs have distinct cache keys. Platform tests can require real database and signing fixtures. RSSN exercises native numerical code and the software Vulkan path on Linux. Each C/C++ smoke runs with the platform linker and ABI. These executable boundaries complement reference values, metamorphic tests and checked error contracts.
 

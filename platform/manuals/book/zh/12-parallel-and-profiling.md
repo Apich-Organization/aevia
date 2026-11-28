@@ -78,4 +78,4 @@ Remove-Item Env:AEVIA_PROF_FOLDED
 
 ## 动手检验
 
-先用两种线程数执行同一个固定任务，保存结果再进行计时。保持模型不变并增大任务，比较并行何时开始有收益，随计时结果记录工作量与特性参数。 [可复现参数扫描](21-sweep-and-compare.md)
+先用两种线程数执行同一个固定任务，保存结果再进行计时。保持模型不变并增大任务，比较并行何时开始有收益，随计时结果记录工作量与特性参数。 [可复现参数扫描](21-sweep-and-compare.md) · [性能、JIT 与并行计算](25-performance-jit-and-parallelism.md)

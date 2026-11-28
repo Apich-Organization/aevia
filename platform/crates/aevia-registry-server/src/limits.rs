@@ -19,11 +19,13 @@ const WINDOW: Duration = Duration::from_secs(60);
 enum Bucket {
     Challenge,
     Publish,
+    BrowserMutation,
     DeviceStart,
     DevicePoll,
     Oauth,
     Resolve,
     Playground,
+    Search,
 }
 
 impl Bucket {
@@ -37,24 +39,36 @@ impl Bucket {
                 Some(Self::Challenge)
             },
             | (&Method::POST, "/api/v1/publish" | "/api/v1/yank") => Some(Self::Publish),
+            | (&Method::POST, "/account/keys" | "/activate") => Some(Self::BrowserMutation),
+            | (&Method::POST, path)
+                if path.starts_with("/account/keys/") && path.ends_with("/revoke") =>
+            {
+                Some(Self::BrowserMutation)
+            },
+            | (&Method::POST, path)
+                if path.starts_with("/crates/") && path.ends_with("/yank") =>
+            {
+                Some(Self::BrowserMutation)
+            },
             | (&Method::POST, "/api/v1/auth/device") => Some(Self::DeviceStart),
             | (&Method::GET, path) if path.starts_with("/api/v1/auth/device/") => {
                 Some(Self::DevicePoll)
             },
             | (&Method::GET, path) if path.starts_with("/auth/") => Some(Self::Oauth),
             | (&Method::POST, "/api/v1/resolve") => Some(Self::Resolve),
-            | (&Method::POST, "/api/v1/playground/run") => Some(Self::Playground),
+            | (_, path) if path.starts_with("/api/v1/playground/") => Some(Self::Playground),
+            | (&Method::GET, "/api/v1/search" | "/crates") => Some(Self::Search),
             | _ => None,
         }
     }
 
     const fn allowances(self) -> (u32, u32) {
         match self {
-            | Self::Challenge => (60, 1200),
+            | Self::Challenge | Self::Search => (60, 1200),
             | Self::Publish => (20, 240),
+            | Self::BrowserMutation | Self::Oauth => (30, 600),
             | Self::DeviceStart | Self::Playground => (12, 240),
             | Self::DevicePoll => (180, 3600),
-            | Self::Oauth => (30, 600),
             | Self::Resolve => (60, 600),
         }
     }
@@ -130,12 +144,7 @@ impl RateLimits {
             .get::<ConnectInfo<SocketAddr>>()
             .map_or_else(|| Ipv4Addr::LOCALHOST.into(), |peer| peer.0.ip());
         let client = if trust_proxy {
-            request
-                .headers()
-                .get("x-forwarded-for")
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<IpAddr>().ok())
-                .unwrap_or(peer)
+            forwarded_client_ip(request.headers()).unwrap_or(peer)
         } else {
             peer
         };
@@ -144,6 +153,21 @@ impl RateLimits {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .allow(bucket, network(client), Instant::now())
     }
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "forwarded header parsing isolates the proxy trust boundary"
+)]
+fn forwarded_client_ip(headers: &axum::http::HeaderMap) -> Option<IpAddr> {
+    headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .rev()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.rsplit(','))
+        .map(str::trim)
+        .find_map(|part| part.parse::<IpAddr>().ok())
 }
 
 #[allow(
@@ -230,9 +254,39 @@ mod tests {
             assert!(limits.allow(&run, false));
         }
         assert!(!limits.allow(&run, false));
-        let other_method = request(Method::GET, "/api/v1/playground/run");
+        let other_method = request(Method::GET, "/crates");
         let other_bucket = request(Method::POST, "/api/v1/auth/device");
         assert!(limits.allow(&other_method, false));
         assert!(limits.allow(&other_bucket, false));
+    }
+
+    #[test]
+    fn x_forwarded_for_uses_rightmost_valid_ip_when_proxy_is_trusted() {
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            "x-forwarded-for",
+            axum::http::HeaderValue::from_static("198.51.100.1, 203.0.113.5, garbage"),
+        );
+        assert_eq!(
+            forwarded_client_ip(&headers),
+            Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 5)))
+        );
+
+        let limits = RateLimits::new();
+        let make_req = |xff: &'static str| {
+            Request::builder()
+                .method(Method::POST)
+                .uri("/account/keys")
+                .header("x-forwarded-for", xff)
+                .body(axum::body::Body::empty())
+                .expect("valid request")
+        };
+        let client_a = make_req("198.51.100.1, 203.0.113.10");
+        let client_b = make_req("198.51.100.1, 203.0.113.20");
+        for _ in 0..Bucket::BrowserMutation.allowances().0 {
+            assert!(limits.allow(&client_a, true));
+        }
+        assert!(!limits.allow(&client_a, true));
+        assert!(limits.allow(&client_b, true));
     }
 }

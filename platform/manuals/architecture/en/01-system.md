@@ -29,16 +29,24 @@ The [language specification](/spec?lang=en) is the reference for user-visible se
 
 ## Runtime and process boundaries
 
-```text
-Source file or editor buffer
-    → resolution + parser → checked module → Core IR → interpreter
-                                                      ↕ checked values
-                                                 RSSN session
-Browser / aevia-pkg
-    → HTTPS origin → Axum registry → PostgreSQL catalogue + durable archives
-                          ├→ package documentation queue
-                          ├→ mounted documentation snapshots
-                          └→ private worker → disposable rootless container
+```mermaid
+flowchart TD
+    subgraph Lang["Language & Tooling (Cargo.toml)"]
+        Src["Source file or editor buffer"] --> Front["aevia-resolve + aevia-syntax + aevia-types/dim"]
+        Front --> Checked["CheckedModule (.aevi disk cache)"]
+        Checked --> IR["aevia-ir (ANF + BooleanFacts)"]
+        IR --> Eval["aevia-core (eval_ir / Cranelift JIT / wgpu)"]
+        Eval <-->|"checked values & HostWitness"| RSSN["RSSN Session (aevia-rssn)"]
+    end
+
+    subgraph Platform["Platform & Registry (platform/Cargo.toml)"]
+        Client["Browser / aevia-pkg"] --> Proxy["HTTPS Origin -> Axum Registry"]
+        Proxy --> PG["PostgreSQL Catalogue + Transparency Log"]
+        Proxy --> Store["Durable Tarball Store"]
+        Proxy --> DocsQ["Package Docs Queue (aevia-registry-docs)"]
+        Proxy --> Mounts["Mounted Spec, Stdlib & Manual Snapshots"]
+        Proxy --> Worker["Private Worker -> Rootless Podman"]
+    end
 ```
 
 The top and bottom flows share package and documentation syntax through path dependencies. They meet at the signed archive and generated interfaces. The web registry never evaluates a published package when it renders that package's documentation. The book runner compiles and executes only the source submitted to its separate endpoint. A developer's interpreter holds local capabilities and kernel objects, while the runner starts a new restricted process for each program.

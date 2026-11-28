@@ -4,14 +4,24 @@ Axum 服务器向客户端提供 API，向浏览器提供 HTML。PostgreSQL 保�
 
 ## 发布事务
 
-~~~text
-名称、版本和 SHA-256 → 挑战 → 规范声明 ← 签名密钥
-    签名声明与归档
-        → 验签并消耗 nonce → 检查所有者、归档和依赖
-        → 数据库事务 → 插入目录行与待生成文档状态
-        → 归档持久化 → 追加透明日志 → 提交
-                                      → 唤醒文档工作线程
-~~~
+```mermaid
+sequenceDiagram
+    participant CLI as aevia-pkg CLI
+    participant Srv as Axum 注册中心
+    participant DB as PostgreSQL (目录与透明日志)
+    participant Store as 持久归档存储
+    participant Docs as 文档队列工作线程
+
+    CLI->>Srv: 请求挑战 (名称、版本、SHA-256)
+    Srv-->>CLI: Nonce 挑战与规范声明
+    CLI->>Srv: 已签名声明与归档包
+    Srv->>Srv: 验签、消耗 nonce、检查所有者与依赖
+    Srv->>Store: 写入持久归档 (SHA-256)
+    Srv->>DB: 事务：插入版本、依赖、待生成文档并追加透明日志
+    DB-->>Srv: 提交
+    Srv-->>Docs: 唤醒文档工作线程
+    Docs->>DB: 认领待处理版本并写入清理后的 HTML 文档
+```
 
 授权检查签名密钥、发布者和包所有者，包括明确授权的组织身份。解析源码前先检查归档结构和大小。只有存储成功，才提交版本、关系和透明日志。提交失败可能留下无引用的摘要，相同字节的重试可复用该归档。已消耗的挑战不能重放。下载使用记录的摘要，提供条件请求和 HEAD。计数在发布事务外单独批量提交。
 
@@ -23,12 +33,13 @@ Axum 服务器向客户端提供 API，向浏览器提供 HTML。PostgreSQL 保�
 
 官方 Markdown 与标准库 JSON 目录来自公共 HTML 使用的同一份受验证快照。读者可经 `/llms.txt` 或网页响应链接发现这些入口。站点地图列出已发布章节与译本。包有独立的 JSON 搜索、解析和索引入口。这些接口供读取数据。
 
-~~~text
-浏览器 POST /api/v1/playground/run
-    → 来源、速率与大小检查 → 认证的私有工作服务
-    → rootless Podman、无网络、只读镜像及受限 /work
-    → 截断输出、超时或退出 → 浏览器文本
-~~~
+```mermaid
+flowchart LR
+    Browser["浏览器 POST /api/v1/playground/run"] --> Checks["来源、速率与大小检查 (limits.rs)"]
+    Checks --> Worker["认证的私有工作服务 (playground.rs)"]
+    Worker --> Container["Rootless Podman: 无网络、只读镜像、受限 /work (sandbox.rs)"]
+    Container --> Result["截断输出、超时或退出 -> 浏览器文本"]
+```
 
 注册中心没有容器控制 socket。工作服务接收源码，并以本地镜像执行固定入口。用户命名空间、丢弃能力以及 CPU、内存、进程和输出限制独立于语言权限约束子进程。
 

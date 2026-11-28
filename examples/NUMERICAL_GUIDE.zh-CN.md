@@ -584,6 +584,14 @@ test "稳定的一阶传递函数" =
 `Rssn_Control.prepare_mpc` 创建离散预测控制计划。`mpc_closed_loop` 返回初态及后续控制状态。
 同一个计划可复用于多次轨迹计算，使用结束后调用 `release_mpc`。[MPC 示例和检查](../tests/domain_control_mpc.aev)
 
+## 精确十进制交换
+
+使用 `Rssn_Multiprecision.decimal_to_dyadic(text, precision)` 解析十进制文本。
+例如，将 `"1.25000000001"` 解析为 2 位二进制精度会精确得到 `1.5`。
+使用 `dyadic_to_decimal(value, digits)` 将其写回十进制字符串，或使用
+`round_decimal_text(text, digits, "nearest")` 执行十进制到十进制的舍入（例如两位有效数字的 `"1.3"`）。
+若要在区间中保留精确输入，可组合使用 `enclose_decimal` 和 `format_decimal_ball`。
+
 ### 预备目标函数与标量求根
 
 `Rssn_Optimizer` 可将内置函数、归一化计算带或回归模型预备为可重复使用的

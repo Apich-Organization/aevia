@@ -156,7 +156,10 @@ pub fn router() -> Router<AppState> {
             get(download::signature),
         )
         .route("/publish/challenge", post(publish::challenge))
-        .route("/publish", post(publish::publish))
+        .route(
+            "/publish",
+            post(publish::publish).layer(axum::extract::DefaultBodyLimit::max(20 * 1024 * 1024)),
+        )
         .route("/yank/challenge", post(yank::challenge))
         .route("/yank", post(yank::yank))
         .route("/auth/device", post(crate::auth::device::start))

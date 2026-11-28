@@ -1,11 +1,177 @@
-# System architecture · 系统架构
+# System Architecture
 
-The [Aevia and RSSN architecture manual](https://aevia.apich.org/architecture?lang=en) follows programs through the compiler, RSSN kernel, package registry, and release pipeline. The same chapters are available as [standalone HTML](https://aevia.apich.org/architecture/download?lang=en).
+[简体中文](ARCHITECTURE.zh-CN.md)
 
-[Aevia 与 RSSN 架构手册](https://aevia.apich.org/architecture?lang=zh)介绍语言工具链、RSSN 内核、包注册表和交付流程，也提供[独立 HTML](https://aevia.apich.org/architecture/download?lang=zh)。
+Aevia is a dimension-checked scientific programming language backed by the **RSSN** symbolic and numerical engine. Its implementation spans two Cargo workspaces in this repository plus the sibling `../rssn` repository, separating language semantics, scientific kernels, developer tooling, and the package registry platform.
 
-Sources are in [platform/manuals/architecture](platform/manuals/architecture). The [language specification](spec/en/README.md) defines observable language behavior.
+For narrative deep dives, read the [Aevia and RSSN architecture manual](platform/manuals/architecture/en/01-system.md) or the [hosted edition](https://aevia.apich.org/architecture?lang=en). Observable language semantics are defined in the [language specification](spec/en/README.md).
 
-RSSN numerical behavior is implemented in the Rust kernels. The kernel manifest carries the signatures and dimensions consumed by Aevia's `Rssn` bindings. The language implementation and package platform use separate Cargo workspaces. [Kernel bridge](platform/manuals/architecture/en/03-rssn-engine.md) · [ABI and persistence](platform/manuals/architecture/en/04-abi-and-persistence.md) · [API inventory](tools/rssn-api-audit/README.md)
+---
 
-数值行为由 RSSN 的 Rust 内核实现。Aevia 的 `Rssn` 绑定从内核清单读取签名与量纲。语言实现和包平台分别使用两个 Cargo 工作区。 [内核桥接](platform/manuals/architecture/zh/03-rssn-engine.md) · [ABI 与持久化](platform/manuals/architecture/zh/04-abi-and-persistence.md) · [API 清单](tools/rssn-api-audit/README.md)
+## 1. Dual-Workspace & Sibling `rssn` Crate Topology
+
+The root workspace (`Cargo.toml`) builds the compiler, runtime, standard library, and developer tools. The platform workspace (`platform/Cargo.toml`) builds the package CLI (`aevia-pkg`), registry server (`aevia-registry-server`), PostgreSQL store, Leptos SSR frontend, and documentation renderer—sharing only `aevia-syntax`, `aevia-doc`, and `aevia-resolve` via path dependencies so the web registry never links the numerical engine.
+
+```mermaid
+flowchart TD
+    subgraph RSSN["Sibling Repository: ../rssn"]
+        RssnAPI["rssn::api / graph / rules"]
+        RssnKernels["rssn::kernels / sim"]
+        RssnManifest["rssn::kernel::manifest + call + lir_jit"]
+    end
+
+    subgraph LangWS["Language Workspace (Cargo.toml)"]
+        Dim["aevia-dim"]
+        Syntax["aevia-syntax"]
+        Resolve["aevia-resolve"]
+        StdModel["aevia-stdlib-model"]
+        RssnBridge["aevia-rssn"]
+        Types["aevia-types"]
+        IR["aevia-ir"]
+        Std["aevia-std (41 modules)"]
+        Core["aevia-core"]
+        Analysis["aevia-analysis"]
+        Fmt["aevia-fmt"]
+        Doc["aevia-doc"]
+        Lint["aevia-lint"]
+        LSP["aevia-lsp"]
+        CLI["aevia-cli (aevia)"]
+    end
+
+    subgraph PlatformWS["Platform Workspace (platform/Cargo.toml)"]
+        RegCore["aevia-registry-core"]
+        RegDB["aevia-registry-db"]
+        RegDocs["aevia-registry-docs"]
+        RegWeb["aevia-registry-web"]
+        RegSrv["aevia-registry-server"]
+        Pkg["aevia-pkg"]
+    end
+
+    RssnManifest --> RssnBridge
+    RssnKernels --> Std
+    RssnAPI --> Core
+
+    Dim --> Syntax
+    Dim --> Types
+    RssnBridge --> Types
+    Syntax --> Types
+    Types --> IR
+    StdModel --> Std
+    Dim --> Core
+    Syntax --> Core
+    Types --> Core
+    IR --> Core
+    Resolve --> Core
+    RssnBridge --> Core
+    Std --> Core
+
+    Core --> Analysis
+    Analysis --> LSP
+    Core --> CLI
+    Fmt --> CLI
+    Doc --> CLI
+    Lint --> CLI
+    LSP --> CLI
+
+    Syntax --> RegDocs
+    Doc --> RegDocs
+    Resolve --> RegCore
+    RegCore --> RegDB
+    RegCore --> RegWeb
+    RegCore --> RegDocs
+    RegDB --> RegSrv
+    RegDocs --> RegSrv
+    RegWeb --> RegSrv
+    RegCore --> Pkg
+```
+
+---
+
+## 2. End-to-End Compiler & Execution Pipeline
+
+Every entry point (`aevia run`, `aevia test`, REPL, LSP, and DAP) drives `aevia-core/src/driver.rs` so diagnostics, module resolution, and dimension checking never diverge.
+
+```mermaid
+flowchart LR
+    Src["UTF-8 Source + Package Context"] --> Lex["aevia-syntax: lex + parse_module"]
+    Lex --> Resolve["aevia-resolve + driver.rs: post-order module graph"]
+    Resolve --> Check["aevia-types + aevia-dim: type, row, shape, DimUnifier"]
+    Check --> Cache["aevia-core/disk_cache.rs: .aevi cache (AEVI v4, FNV-1a)"]
+    Check --> Lower["aevia-ir/lower.rs: ANF + closure conversion + tail marks"]
+    Lower --> Opt["aevia-ir/optimize.rs: BooleanFacts dead-branch pass"]
+    Opt --> EvalIR["aevia-core/eval_ir.rs: slot-frame IR evaluator + trampoline"]
+    Check --> EvalAST["aevia-core/eval.rs: typed AST evaluator"]
+    EvalIR --> JIT["aevia-core/jit.rs: LIR -> Cranelift (@jit scalar)"]
+    EvalIR --> GPU["aevia-core/jit.rs + aevia-rssn/device.rs: wgpu tape offload"]
+    EvalIR --> Par["aevia-core/parallel.rs: Rayon worker replicas"]
+```
+
+- **`.aevi` Disk Cache (`crates/aevia-core/src/disk_cache.rs`)**: Persists `CheckedModule` and `ModuleInterface` via `aevia-types/src/persist.rs` (`bincode-next` 3.2). Its 40-byte header holds magic `"AEVI"`, `FORMAT_VERSION = 4`, a 128-bit dependency-closure key, body length, and an FNV-1a 64-bit checksum; nominal `AdtId` values re-intern on load.
+- **Core IR (`crates/aevia-ir`)**: Lowers typed ASTs to Administrative Normal Form (`Atom`, `Stmt`, `Tail`, `Block`), performs explicit closure conversion (`Capture`), marks tail calls for trampolined execution, and runs conservative `BooleanFacts` dead-branch elimination without reassociating floating-point math.
+- **Native & Parallel Execution (`crates/aevia-core/src/{jit,parallel}.rs`)**: Eligible pure `Float`/`Int`/`Bool` functions lower to RSSN LIR and compile via Cranelift (`@jit` or hot-call threshold); `map_floats` can emit a `Builder` tape for `wgpu` offload. Parallel tasks run interpreter replicas on Rayon with portable closures, avoiding shared thread-local `Rc` graphs.
+
+---
+
+## 3. RSSN Kernel Bridge, `aevia-std` & Witness Verification
+
+Aevia delegates computer algebra, rewrite rules, and heavy numerical kernels to `../rssn` across two seams:
+
+```mermaid
+flowchart TD
+    AeviaVal["aevia-core::Value + HostWitness"] --> Bridge["aevia-rssn/kernel.rs + value.rs"]
+    Manifest["RSSN Kernel Manifest (BLAKE3 hash)"] --> Registry["aevia-rssn/registry.rs (OpEntry, OpKey, UnitInfo)"]
+    Registry --> Codegen["aevia-rssn/codegen.rs -> Rssn module"]
+    Bridge --> Session["RSSN Session (NodeId, ClassId, rules, units)"]
+    AeviaStd["aevia-std (41 §8.20 modules: linalg, ode, fft, stats, ...)"] --> DirectKernels["rssn::kernels / rssn::sim"]
+    Session --> HostCB["aevia-core/callback.rs (@op / @rule callbacks)"]
+    HostCB --> Witness["aevia-core/host_witness.rs (constructor_fields, concrete schema)"]
+    Witness --> AeviaVal
+```
+
+- **Kernel Manifest & `OpKey`**: `aevia-rssn/src/registry.rs` indexes kernel operators, overload signatures, units, and physical constants from RSSN's manifest. `OpKey` pins resolved overloads at type-checking time (`aevia-types/src/rssn_resolve.rs`).
+- **41 Standard Library Modules (`crates/aevia-std`)**: Implements §8.1–§8.20 (`calc`, `complex`, `dist`, `fft`, `geom`, `interp`, `linalg`, `npy`, `number`, `ode`, `pde`, `sde`, `sim`, `sparse`, `special`, `stats`, `table`, and embedded `.aev` sources in `stdlib.rs`) without coupling to `aevia-core::Value`.
+- **Host Callbacks & `HostWitness` (`crates/aevia-core/src/{callback,host_witness}.rs`)**: `@op` and `@rule` callbacks cross the kernel boundary via capability-scoped callback banks. `host_witness.rs` ensures nominal constructor identity and tensor schemas are minted only by checked constructors and tensor creation, never inferred from raw kernel tags.
+
+---
+
+## 4. Tooling & IDE Layer
+
+`aevia-analysis` exposes a protocol-agnostic semantic layer over `aevia-core` and `aevia-types`, isolating LSP/JSON-RPC inside `aevia-lsp`.
+
+```mermaid
+flowchart LR
+    Core["aevia-core + aevia-types + aevia-syntax"] --> Analysis["aevia-analysis (AnalysisCache, cursor_index, occurrence, actions)"]
+    Analysis --> LSP["aevia-lsp (JSON-RPC stdio server)"]
+    Core --> Lint["aevia-lint (@allow / @warn / @deny / @forbid)"]
+    Syntax["aevia-syntax"] --> Fmt["aevia-fmt"]
+    Syntax --> Doc["aevia-doc"]
+    Core --> Debugger["aevia-core/debugger.rs + aevia-cli/debugger.rs (DAP)"]
+    LSP --> CLI["aevia-cli (run, test, bench, repl, fmt, doc, lint, lsp, dap)"]
+    Lint --> CLI
+    Fmt --> CLI
+    Doc --> CLI
+    Debugger --> CLI
+```
+
+- **`aevia-analysis` (`crates/aevia-analysis`)**: Maintains `AnalysisCache` snapshots and lazy `cursor_index` / `occurrence` tables for go-to-definition, references, rename, signature help, completion, and viewport semantic tokens.
+- **`aevia-lsp` (`crates/aevia-lsp`)**: Runs separate reader, writer, and dispatcher threads over channels so diagnostics never block incoming requests; supports unsaved multi-module buffer overlays.
+
+---
+
+## 5. Platform & Registry Architecture
+
+The platform workspace (`platform/crates/*`) serves package downloads, transparency logs, rendered documentation, and an isolated book playground.
+
+```mermaid
+flowchart LR
+    Client["Browser / aevia-pkg CLI"] --> Proxy["HTTPS Reverse Proxy"]
+    Proxy --> Server["aevia-registry-server (Axum)"]
+    Server --> DB["PostgreSQL (aevia-registry-db)"]
+    Server --> Archives["Durable Tarball Store"]
+    Server --> Web["aevia-registry-web (Leptos SSR)"]
+    Server --> DocsWorker["docs_queue.rs -> aevia-registry-docs (ammonia + aevia-doc)"]
+    Server --> Mounts["Read-only Spec / Manuals / Stdlib Mounts (reload.rs)"]
+    Server --> Playground["Private Worker -> Rootless Podman (no net, read-only root)"]
+```
+
+For publication flows, transparency logs, sandbox isolation, and deployment, see [platform/docs/ARCHITECTURE.md](platform/docs/ARCHITECTURE.md) and [Platform Manuals](platform/manuals/architecture/en/05-registry.md).

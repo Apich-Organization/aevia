@@ -46,14 +46,15 @@ matrix offload policy have separate controls and check GPU capability at use.
 
 A `NodeId` identifies a concrete term. The structural hash table interns an operator, payload and ordered concrete children so repeated subtrees share storage. A `ClassId` identifies an equivalence class. Union-find finds its canonical representative, and a linked member ring permits class merges without rewriting all concrete nodes. The congruence table compares operators over canonical child classes. A use list records parents affected by a merge. Rebuilding those parents can identify more congruent nodes while preserving existing term handles.
 
-```text
-Term creation → structural intern → concrete NodeId
-                                    ↓
-Rewrite or kernel proves equality → union classes → dirty parent use lists
-                                          ↑                   ↓
-                                   congruent parents ← rebuild canonical children
-                                          ↓
-                              cost extraction → concrete result
+```mermaid
+flowchart TD
+    Term["Term creation"] --> Intern["Structural intern -> concrete NodeId"]
+    Intern --> Rewrite["Rewrite or kernel proves equality"]
+    Rewrite --> Union["Union classes -> dirty parent use lists"]
+    Union --> Rebuild["Rebuild canonical children"]
+    Rebuild --> Congruent["Congruent parents"]
+    Congruent --> Union
+    Union --> Extract["Cost extraction -> concrete result"]
 ```
 
 Facts travel with classes. Numeric witnesses, sort, dimensional and structural facts provide evidence to rule guards and kernels. A rule guard is part of the identity's domain. Missing evidence can keep the request symbolic. A rejected numerical domain is reported through the typed call boundary rather than passed to an algorithm with invalid inputs.

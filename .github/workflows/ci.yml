@@ -300,7 +300,14 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
       - name: Verify contracts, documentation and editor protocols
-        run: bazel test //:contracts_test //:rssn_api_audit_test //:editor_protocol_test //:release_inputs_test
+        run: bazel test //:contracts_test //:doc_snippets_test //:rssn_api_audit_test //:editor_protocol_test //:release_inputs_test
+      - name: Install cargo-about
+        run: cargo install --locked cargo-about@0.9.3
+      - name: Verify third-party license attributions
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path platform/Cargo.toml
+          python3 tools/check_attributions.py
       - name: Install Podman for the playground image smoke test
         run: command -v podman >/dev/null || sudo apt-get install -y podman
       - run: bazel test //:playground_image_test

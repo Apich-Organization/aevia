@@ -156,7 +156,16 @@ impl Storage {
     ) -> Result<u64, Error> {
         self.read_archive(id, version, checksum, |file, _| {
             let mut digest = Sha256::new();
-            io::copy(file, &mut digest)?;
+            let mut buf = [0u8; 8192];
+            loop {
+                let n = io::Read::read(file, &mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                if let Some(chunk) = buf.get(..n) {
+                    digest.update(chunk);
+                }
+            }
             Ok(((), format!("sha256:{}", hex::encode(digest.finalize()))))
         })
         .map(|((), size)| size)
@@ -242,6 +251,10 @@ fn sync_directory(path: &Path) -> Result<(), Error> {
 }
 
 #[cfg(not(unix))]
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "matches the unix sync_directory signature"
+)]
 const fn sync_directory(_path: &Path) -> Result<(), Error> {
     Ok(())
 }

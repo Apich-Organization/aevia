@@ -42,3 +42,28 @@ Only pass a count tagged `Count` to code that allocates samples. Put the range i
 ## Work through boundaries
 
 Add tests for `10000`, `10001`, `-1` and the empty string. Predict the branch before running each test. For a measurement, use `parse_float` and introduce the chosen unit explicitly at the boundary. Give the model a dimensioned parameter so it can assume that conversion has happened. [Dimensions and units](03-dimensions-and-units.md)
+
+## Attach units at the boundary
+
+When an external file or form supplies a raw number in millimetres, parse it as a `Float`, validate that it is finite and positive, and multiply by `1.0 mm` in one boundary function. Everything downstream receives `Float[Length]` and cannot confuse units or accept negative lengths.
+
+~~~aevia,run
+fn parse_positive_mm(text: String): Result<Float[Length], String> =
+    match parse_float(text) with
+    | Err(_) -> Err("invalid float: {text}")
+    | Ok(v) ->
+        if v > 0.0 then Ok(v * 1.0 mm)
+        else Err("length must be positive")
+
+test "valid millimetre string converts to Length" =
+    parse_positive_mm("25.0") == Ok(25.0 mm)
+
+test "non-positive length is rejected" =
+    parse_positive_mm("0.0") == Err("length must be positive")
+
+fn main(): IO Unit = do
+    println(parse_positive_mm("12.5"))
+    println(parse_positive_mm("-3.0"))
+~~~
+
+> **Pitfall:** Avoid passing raw `Float` values deep into physical formulas and attaching units only when printing. A single unitless helper makes it invisible when a caller passes metres instead of millimetres.

@@ -32,3 +32,7 @@ fn main(): IO Unit =
 ## 动手检验
 
 数值回归用独立获得的预期结果，例如手工推导或精确解。至少验证一个边界和一个在表示变化后仍应成立的关系。带量纲的容差同时说明允许误差及其单位。
+
+## 下一步
+
+关于 `compile_fail` 断言、使用 `aevia test --doc` 验证 `##` 文档测试，以及使用 `@allow`/`@warn`/`@deny`/`@forbid` 控制 lint 诊断，请继续阅读[测试、文档测试与代码检查](26-testing-doctests-and-linting.md)。

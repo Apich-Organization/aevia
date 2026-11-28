@@ -31,6 +31,7 @@ const NAV_STDLIB: Msg = Msg::new("stdlib", "标准库");
 const NAV_CLI: Msg = Msg::new("cli", "命令行");
 const NAV_SPEC: Msg = Msg::new("spec", "语言规范");
 const NAV_BOOK: Msg = Msg::new("book", "教程");
+const NAV_PLAYGROUND: Msg = Msg::new("playground", "演练场");
 const NAV_ARCHITECTURE: Msg = Msg::new("architecture", "架构");
 const NAV_PRIMARY: Msg = Msg::new("Primary", "主导航");
 const SIGN_IN: Msg = Msg::new("sign in", "登录");
@@ -40,6 +41,10 @@ const FOOTER_WHAT: Msg = Msg::new("Aevia package registry", "Aevia 包注册中�
 const FOOTER_TEXT: Msg = Msg::new("Documentation in plain text", "纯文本文档");
 const FOOTER_SITES: Msg = Msg::new("Sibling sites", "相关站点");
 const SWITCH_TO: Msg = Msg::new("switch language", "切换语言");
+const THEME_TOGGLE: Msg = Msg::new("Toggle color theme", "切换明暗主题");
+const THEME_AUTO: Msg = Msg::new("Theme: System", "主题：跟随系统");
+const THEME_LIGHT: Msg = Msg::new("Theme: Light", "主题：浅色");
+const THEME_DARK: Msg = Msg::new("Theme: Dark", "主题：深色");
 
 /// Wraps a page body in the full document.
 ///
@@ -71,10 +76,10 @@ where
                 <meta name="description" content=description/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <title>{format!("{title} · aevia")}</title>
-                <link rel="stylesheet" href="/static/site.css"/>
+                <link rel="stylesheet" href=format!("/static/site.css?v={}", crate::site_css_hash())/>
                 <link rel="icon" href="data:,"/>
             </head>
-            <body>
+            <body data-mermaid-src=format!("/static/mermaid.min.js?v={}", crate::mermaid_js_hash())>
                 <a class="skip" href="#main">{SKIP.of(lang)}</a>
                 <header class="topbar">
                     <a class="wordmark" href="/">"aevia"</a>
@@ -85,12 +90,25 @@ where
                         {nav_link(lang, "/cli", NAV_CLI, here)}
                         {nav_link(lang, "/spec", NAV_SPEC, here)}
                         {nav_link(lang, "/book", NAV_BOOK, here)}
+                        {nav_link(lang, "/playground", NAV_PLAYGROUND, here)}
                         {nav_link(lang, "/architecture", NAV_ARCHITECTURE, here)}
                         <a href="https://github.com/Apich-Organization/aevia" rel="noreferrer">
                             "github"
                         </a>
                     </nav>
                     <div class="topbar-right">
+                        <button
+                            type="button"
+                            class="btn btn-ghost theme-toggle"
+                            id="theme-toggle"
+                            aria-label=THEME_TOGGLE.of(lang)
+                            title=THEME_TOGGLE.of(lang)
+                            data-label-auto=THEME_AUTO.of(lang)
+                            data-label-light=THEME_LIGHT.of(lang)
+                            data-label-dark=THEME_DARK.of(lang)
+                        >
+                            "◐"
+                        </button>
                         {language_switch(lang)}
                         {viewer_chrome(lang, viewer)}
                     </div>
@@ -106,7 +124,7 @@ where
                         </nav>
                     </div>
                 </footer>
-                <script src="/static/app.js" defer></script>
+                <script src=format!("/static/app.js?v={}", crate::app_js_hash()) defer></script>
             </body>
         </html>
     };
@@ -149,7 +167,7 @@ fn language_switch(lang: Lang) -> AnyView {
         .into_any()
     };
     view! {
-        <div class="langswitch" aria-label=SWITCH_TO.of(lang)>
+        <div class="langswitch" role="group" aria-label=SWITCH_TO.of(lang)>
             {link(Lang::En)}
             {link(Lang::Zh)}
         </div>

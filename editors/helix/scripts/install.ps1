@@ -8,11 +8,15 @@ if (-not $ConfigDir) {
     $ConfigDir = Join-Path $baseConfig 'helix'
 }
 $here = Split-Path -Parent $PSScriptRoot
-$grammar = (Resolve-Path (Join-Path $here '..\tree-sitter-aevia')).Path -replace '\\', '/'
+$grammar = (Resolve-Path (Join-Path (Split-Path -Parent $here) 'tree-sitter-aevia')).Path -replace '\\', '/'
 
-New-Item -ItemType Directory -Force (Join-Path $ConfigDir 'runtime\queries\aevia') | Out-Null
-New-Item -ItemType Directory -Force (Join-Path $ConfigDir 'runtime\grammars') | Out-Null
-Copy-Item -Force (Join-Path $here 'runtime\queries\aevia\*.scm') (Join-Path $ConfigDir 'runtime\queries\aevia')
+$queriesDst = Join-Path (Join-Path (Join-Path $ConfigDir 'runtime') 'queries') 'aevia'
+$grammarsDst = Join-Path (Join-Path $ConfigDir 'runtime') 'grammars'
+$queriesSrc = Join-Path (Join-Path (Join-Path (Join-Path $here 'runtime') 'queries') 'aevia') '*.scm'
+
+New-Item -ItemType Directory -Force $queriesDst | Out-Null
+New-Item -ItemType Directory -Force $grammarsDst | Out-Null
+Copy-Item -Force $queriesSrc $queriesDst
 
 $target = Join-Path $ConfigDir 'languages.toml'
 $snippet = (Get-Content -Raw (Join-Path $here 'languages.toml')).Replace('../tree-sitter-aevia', $grammar.Replace('"', '\"'))
@@ -32,12 +36,13 @@ if ($existing -match [regex]::Escape($markerPrefix)) {
 }
 
 if ($Build) {
-    $grammarDir = (Resolve-Path -LiteralPath (Join-Path $ConfigDir 'runtime/grammars')).Path
+    $grammarDir = (Resolve-Path -LiteralPath (Join-Path (Join-Path $ConfigDir 'runtime') 'grammars')).Path
     $buildRoot = Join-Path $grammarDir ('.aevia-build-' + [guid]::NewGuid())
     $buildConfig = Join-Path $buildRoot 'config'
     $buildHelix = Join-Path $buildConfig 'helix'
     try {
-        New-Item -ItemType Directory -Force -Path (Join-Path $buildRoot '.helix'), (Join-Path $buildHelix 'runtime/grammars') | Out-Null
+        $buildGrammars = Join-Path (Join-Path $buildHelix 'runtime') 'grammars'
+        New-Item -ItemType Directory -Force -Path (Join-Path $buildRoot '.helix'), $buildGrammars | Out-Null
         [IO.File]::WriteAllText((Join-Path $buildHelix 'languages.toml'), "$grammarSelection`n$snippet")
 
         $start = New-Object Diagnostics.ProcessStartInfo
@@ -47,7 +52,8 @@ if ($Build) {
         $start.UseShellExecute = $false
         $start.EnvironmentVariables.Remove('CARGO_MANIFEST_DIR')
         $cache = Join-Path $buildRoot 'cache'
-        if ($IsWindows) {
+        $onWindows = ($env:OS -eq 'Windows_NT') -or ($IsWindows -eq $true)
+        if ($onWindows) {
             $start.EnvironmentVariables['APPDATA'] = $buildConfig
             $start.EnvironmentVariables['LOCALAPPDATA'] = $cache
             $parser = 'aevia.dll'
@@ -63,7 +69,7 @@ if ($Build) {
         } finally {
             $process.Dispose()
         }
-        [IO.File]::Move((Join-Path $buildHelix "runtime/grammars/$parser"), (Join-Path $grammarDir $parser), $true)
+        Move-Item -Force -Path (Join-Path $buildGrammars $parser) -Destination (Join-Path $grammarDir $parser)
         Write-Host 'Next: hx --health aevia'
     } finally {
         if (Test-Path -LiteralPath $buildRoot) { Remove-Item -Recurse -Force -LiteralPath $buildRoot }

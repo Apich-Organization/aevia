@@ -33,7 +33,7 @@ block_stmt   ::= let_decl | fn_decl
 ```
 program        ::= [ module_decl ] { import_decl } { top_decl } EOF
 
-module_decl    ::= "module" module_path NEWLINE
+module_decl    ::= [ "private" | "@" "private" ] "module" module_path [ "with" "units" IDENT ] NEWLINE
 module_path    ::= UIDENT { "." UIDENT }
 
 import_decl    ::= [ "export" | "pub" ] ( "import" | "open" ) module_path
@@ -43,7 +43,7 @@ name           ::= IDENT | UIDENT
 
 top_decl       ::= { attribute } [ "private" ] decl
 attr_arg       ::= [ IDENT "=" ] expr
-attribute      ::= "@" IDENT [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
+attribute      ::= "@" ( IDENT | UIDENT | "private" ) [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
 decl           ::= dimension_decl
                  | unit_decl
                  | type_decl
@@ -67,7 +67,7 @@ type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
                  | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
@@ -75,12 +75,12 @@ kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
 class_decl     ::= "class" UIDENT type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
-method_sig     ::= IDENT ":" type
-                 | IDENT "(" [ params ] ")" [ ":" type ]
+method_sig     ::= [ "private" ] IDENT ":" type
+                 | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
 instance_decl  ::= "instance" UIDENT "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
-method_def     ::= IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
+method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
 derive_decl    ::= "derive" name_list "for" type NEWLINE
 

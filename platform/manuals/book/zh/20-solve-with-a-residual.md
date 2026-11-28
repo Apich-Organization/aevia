@@ -35,3 +35,24 @@ fn main(): IO Unit = do
 ## 比较两个系统
 
 把第二行换为 `[4.0, 2.0]`，先预测第二条方程增加了多少信息。再改为 `[4.0, 2.000001]`，将第二条观测变动一微米，比较所得解。说明哪个输出衡量拟合，哪个变化反映敏感程度。 [张量运算](06-tensors.md)
+
+## 检查奇异与病态系统
+
+奇异矩阵的行线性相关，求解会直接返回 `Err(_)`；而近奇异（病态）矩阵即使返回 `Ok(x)` 且残差极小，也可能将观测噪声放大数个数量级。对比右端项微小扰动前后的解，可以把这种敏感性显式量化出来。
+
+~~~aevia,run
+import LinearAlgebra as LA
+
+fn main(): IO Unit = do
+    let singular = [[2.0, 1.0], [4.0, 2.0]]
+    let b = [5.0 m, 10.0 m]
+    println(LA.linsolve(singular, b))
+
+    let near = [[2.0, 1.0], [4.0, 2.000001]]
+    let b_perturbed = [5.0 m, 10.000001 m]
+    match (LA.linsolve(near, b), LA.linsolve(near, b_perturbed)) with
+    | (Ok(x1), Ok(x2)) -> println(LA.norm(x2 - x1))
+    | _ -> println("solve failed")
+~~~
+
+> **实践建议：** 当矩阵各行来自近共线传感器时，除了校验残差 `LA.norm(a @ x - b)`，还应做一次微扰或条件数检查。

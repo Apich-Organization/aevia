@@ -1,9 +1,22 @@
-# Registry architecture · 注册表架构
+# Registry Architecture
 
-Read [Package registry and documentation](https://aevia.apich.org/architecture/05-registry?lang=en) and [Platform operations](https://aevia.apich.org/architecture/06-operations?lang=en). Their source editions live in [the architecture manual](../manuals/architecture).
+[简体中文](ARCHITECTURE.zh.md)
 
-阅读[包注册表与文档](https://aevia.apich.org/architecture/05-registry?lang=zh)及[平台运行维护](https://aevia.apich.org/architecture/06-operations?lang=zh)。两种语言的源码位于[架构手册](../manuals/architecture)。
+The platform workspace (`platform/Cargo.toml`) hosts the package CLI (`aevia-pkg`), the Axum registry server (`aevia-registry-server`), PostgreSQL persistence (`aevia-registry-db`), Leptos SSR views (`aevia-registry-web`), and the sanitized documentation renderer (`aevia-registry-docs`). It links `aevia-syntax`, `aevia-doc`, and `aevia-resolve` from the language workspace without linking the RSSN numerical engine.
 
-For the CLI's numerical execution, see [RSSN graph, rules and numerical backends](https://aevia.apich.org/architecture/03-rssn-engine?lang=en) and [backend selection and profiling](https://aevia.apich.org/book/12-parallel-and-profiling?lang=en).
+```mermaid
+flowchart LR
+    CLI["aevia-pkg / Browser"] --> Axum["aevia-registry-server (Axum)"]
+    Axum --> Core["aevia-registry-core (statement, tarball, index, signature)"]
+    Axum --> DB["aevia-registry-db (PostgreSQL catalogue + transparency log)"]
+    Axum --> Store["storage.rs (SHA-256 tarball store)"]
+    Axum --> DocsQ["docs_queue.rs -> aevia-registry-docs (aevia-doc + ammonia)"]
+    Axum --> Web["aevia-registry-web (Leptos SSR)"]
+    Axum --> Reload["reload.rs (spec, manuals, stdlib snapshots)"]
+    Axum --> Sandbox["playground.rs -> Rootless Podman Worker"]
+```
 
-CLI 数值执行见 [RSSN 图、规则与数值后端](https://aevia.apich.org/architecture/03-rssn-engine?lang=zh)及[后端选择与性能分析](https://aevia.apich.org/book/12-parallel-and-profiling?lang=zh)。
+## Detailed Chapters
+
+- [Package registry and documentation](https://aevia.apich.org/architecture/05-registry?lang=en) · [Platform operations](https://aevia.apich.org/architecture/06-operations?lang=en) · [RSSN graph, rules and numerical backends](https://aevia.apich.org/architecture/03-rssn-engine?lang=en) · [Backend selection and profiling](https://aevia.apich.org/book/12-parallel-and-profiling?lang=en)
+- Source editions live in [the architecture manual](../manuals/architecture/en/05-registry.md).

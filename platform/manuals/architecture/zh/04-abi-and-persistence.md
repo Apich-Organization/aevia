@@ -26,13 +26,14 @@ Aevia 已检查模块缓存使用 bincode-next 3.2 原生 trait 与模式指纹�
 
 ## 算子身份随调用传播
 
-~~~text
-实际注册的算子、签名和单位 → 排序后的清单 → BLAKE3 身份
-                                      ↓
-源码调用 → 受检查的重载 → 值转换 → RSSN 调用
-                                      ↓
-                                值、见证或诊断
-~~~
+```mermaid
+flowchart TD
+    Reg["实际注册的算子、签名和单位"] --> Manifest["排序后的清单 -> BLAKE3 身份"]
+    Manifest --> Call["源码调用 -> 受检查的 OpKey 重载"]
+    Call --> Lower["类型化值转换 + HostWitness"]
+    Lower --> RssnCall["RSSN 调用"]
+    RssnCall --> Out["值、见证或诊断"]
+```
 
 动态分派可按名称查询。`OpKey` 固定期望签名，避免相同拼写选中已经改变的重载。适配器降低实参，按声明的表示、形状与量纲检查取回的值。回调句柄只有在活动回调表中才有意义。项及原生对象句柄属于注册它的会话。
 

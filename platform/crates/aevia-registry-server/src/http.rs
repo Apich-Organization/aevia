@@ -20,7 +20,7 @@ use axum::response::IntoResponse as _;
 use axum::response::Response;
 
 use aevia_registry_core::Lang;
-use rand::RngCore as _;
+use rand::Rng as _;
 use rand::seq::IndexedRandom as _;
 
 use crate::error::ApiError;
@@ -207,6 +207,20 @@ pub(crate) async fn site_policy(
 ) -> Response {
     let uri = request.uri().clone();
     let path = uri.path();
+    let is_get = request.method() == Method::GET;
+    let has_session = cookie(request.headers(), SESSION_COOKIE).is_some()
+        || cookie(request.headers(), SECURE_SESSION_COOKIE).is_some();
+    let is_account = path == "/account" || path.starts_with("/account/");
+    let is_public_doc = is_get
+        && (path == "/playground"
+            || ["/book", "/spec", "/stdlib", "/architecture"]
+                .into_iter()
+                .any(|prefix| {
+                    path == prefix
+                        || path
+                            .strip_prefix(prefix)
+                            .is_some_and(|suffix| suffix.starts_with('/'))
+                }));
     let auth = path.starts_with("/auth/")
         || path.starts_with("/api/v1/auth/")
         || matches!(path, "/login" | "/logout" | "/activate");
@@ -253,7 +267,7 @@ pub(crate) async fn site_policy(
     if is_secure(&state.config.base_url) {
         headers.insert(
             header::STRICT_TRANSPORT_SECURITY,
-            HeaderValue::from_static("max-age=31536000"),
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
         );
     }
     headers.insert(
@@ -274,7 +288,18 @@ pub(crate) async fn site_policy(
             HeaderValue::from_static(lang.code()),
         );
     }
-    if html || auth || headers.contains_key(header::SET_COOKIE) {
+    if has_session || auth || is_account || !is_get || headers.contains_key(header::SET_COOKIE) {
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("private, no-store"),
+        );
+    } else if html && is_public_doc {
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=60, stale-while-revalidate=300"),
+        );
+        headers.append(header::VARY, HeaderValue::from_static("Cookie"));
+    } else if html {
         headers.insert(
             header::CACHE_CONTROL,
             HeaderValue::from_static("private, no-store"),

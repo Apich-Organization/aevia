@@ -2,11 +2,14 @@
 
 Source travels through one front end so the command line and editor agree on the meaning of a file.
 
-```text
-source + package context
-  → resolution → tokens and layout → AST
-  → name, type, dimension and shape checking → CheckedModule
-  → Core IR → evaluator → values, IO actions and diagnostics
+```mermaid
+flowchart LR
+    Src["Source + Package Context"] --> Res["aevia-resolve + driver.rs"]
+    Res --> Lex["aevia-syntax: tokens, layout, AST"]
+    Lex --> Check["aevia-types + aevia-dim: CheckedModule"]
+    Check --> IR["aevia-ir: ANF + closure conversion + BooleanFacts"]
+    IR --> Eval["aevia-core: eval_ir / JIT / wgpu / parallel"]
+    Eval --> Out["Values, IO actions & diagnostics"]
 ```
 
 ## What the front end preserves
@@ -19,14 +22,14 @@ Incremental checks reuse syntax when the source text and file identifier match. 
 
 The resolver keeps one reversible priority queue for pending dependencies. Installing or removing a version updates only requirements for the affected package. It builds candidate lists for the selected requirement and limits the amount of conflict detail it retains.
 
-```text
-Module graph in dependency order
-    → declarations: dimensions, units, types
-    → signatures: names and forward references
-    → bodies: type, row, shape, effect and dimension constraints
-    → defaulting/generalization → exports + typed side tables
-                         │                  │
-              imported by dependants       └→ lower checked code
+```mermaid
+flowchart TD
+    Graph["Module graph in dependency order"] --> Decls["Declarations: dimensions, units, types (aevia-dim)"]
+    Decls --> Sigs["Signatures: names & forward references"]
+    Sigs --> Bodies["Bodies: type, row, shape, effect & DimUnifier constraints"]
+    Bodies --> Gen["Defaulting & generalization -> exports + typed side tables"]
+    Gen --> Importers["Imported by dependants"]
+    Gen --> Lower["Lower checked code to Core IR"]
 ```
 
 Function evidence records requirements that cannot be executed until a generic argument is known. Class operations track dictionary choices, and RSSN calls can record a stable overload key. Array shapes and dimensions are carried by checked types, with validation at dynamic indices and host interfaces. Nominal constructors preserve declaration identity across module boundaries, even when two declarations use identical field names.
@@ -34,6 +37,14 @@ Function evidence records requirements that cannot be executed until a generic a
 The tensor extent solver indexes deferred equations by the variables they still depend on. Binding a variable retries the affected equations in their original order. A deferred contradiction reports the equation that became inconsistent.
 
 ## Values, scheduling and effects
+
+```mermaid
+flowchart LR
+    IR["Core IR (ANF + Capture)"] --> Trampoline["eval_ir.rs: slot frame & tail trampoline"]
+    IR --> JIT["jit.rs: LIR -> Cranelift (@jit scalar)"]
+    IR --> GPU["jit.rs: straight-line tape -> wgpu map_floats"]
+    IR --> Par["parallel.rs: Rayon interpreter replicas"]
+```
 
 Lowering builds slot-oriented IR with explicit bindings and closure captures. A tail call replaces the active call through the trampoline. For wide calls that release the current frame, the evaluator indexes the final argument use of each local before moving values. Compact frames use a reusable slot buffer, while sparse arguments use an index proportional to the number of arguments. Both the IR evaluator and the typed AST evaluator use the same arithmetic, IO, pattern and kernel operations. Checked programs construct IO actions that the host runs at effect boundaries. Capabilities flow from the caller into source plugins and portable tasks. Mutable host objects and kernel handles belong to a session and thread.
 

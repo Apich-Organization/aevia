@@ -77,6 +77,9 @@ const APPROVE_NOTE: Msg = Msg::new(
 );
 const KEY_KIND: Msg = Msg::new("key kind", "密钥类型");
 const CANCEL: Msg = Msg::new("cancel", "取消");
+const NOTICE_ADDED: Msg = Msg::new("Signing key added to your account.", "签名密钥已添加到你的账户。");
+const NOTICE_REVOKED: Msg = Msg::new("Signing key revoked.", "签名密钥已吊销。");
+const NOTICE_BOUND: Msg = Msg::new("Device signing key bound to your account.", "设备签名密钥已绑定到你的账户。");
 
 /// Renders `/account`.
 ///
@@ -87,6 +90,16 @@ const CANCEL: Msg = Msg::new("cancel", "取消");
 pub fn account(
     lang: Lang,
     page: &AccountPage,
+) -> String {
+    account_with_notice(lang, page, None)
+}
+
+/// Renders `/account` with an optional `?key=` confirmation banner.
+#[must_use]
+pub fn account_with_notice(
+    lang: Lang,
+    page: &AccountPage,
+    key_notice: Option<&str>,
 ) -> String {
     let owner = page.viewer.as_owner();
     let handle = page.viewer.handle.clone();
@@ -193,6 +206,16 @@ pub fn account(
         KEY_SUFFIX.of(lang)
     );
 
+    let banner = match key_notice {
+        | Some("added") => Some(NOTICE_ADDED.of(lang)),
+        | Some("revoked") => Some(NOTICE_REVOKED.of(lang)),
+        | Some("bound") => Some(NOTICE_BOUND.of(lang)),
+        | _ => None,
+    }
+    .map(|msg| {
+        view! { <p class="notice-ok" role="status">{msg}</p> }
+    });
+
     layout::page(
         lang,
         TITLE.of(lang),
@@ -203,6 +226,7 @@ pub fn account(
                 <h1>{TITLE.of(lang)}</h1>
                 <p>{LEDE.of(lang)}</p>
             </section>
+            {banner}
             <div class="viewer-card">
                 {avatar(&owner)}
                 <div>

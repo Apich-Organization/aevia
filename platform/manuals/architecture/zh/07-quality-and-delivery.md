@@ -35,15 +35,17 @@ AST 与 IR 求值器执行选定的 RSSN 数值域用例。发布入口为 `//:p
 
 ## 产物流向
 
-~~~text
-源码提交、锁文件与固定内核
-    ├→ lint、Rust、PostgreSQL 与跨平台 C/C++ 契约测试
-    ├→ 生成参考和可执行示例
-    ├→ 编辑器协议测试 → 已验证的编辑器发行包
-    └→ 原生目标矩阵 → 运行探针 → 归档与 SHA-256
-                         ↓ 所有必需门槛通过
-                     版本草稿或每日构建
-~~~
+```mermaid
+flowchart TD
+    Commit["源码提交、锁文件与固定 RSSN"] --> Gate1["Lint、Rust 测试、PostgreSQL 与 C/C++ 契约测试"]
+    Commit --> Gate2["Bazel contracts_test、标准库目录与 check_manuals.py"]
+    Commit --> Gate3["LSP/DAP 协议测试 -> 已验证的编辑器发行包"]
+    Commit --> Gate4["原生目标矩阵 -> 运行探针 -> 归档与 SHA-256"]
+    Gate1 --> Release["所有必需门槛通过 -> 版本草稿或每日构建"]
+    Gate2 --> Release
+    Gate3 --> Release
+    Gate4 --> Release
+```
 
 默认与全特性的语言任务使用独立缓存键。平台测试可要求真实数据库及签名工具。RSSN 在 Linux 验证数值代码和软件 Vulkan 路径。每个 C/C++ 冒烟任务通过本平台链接器和 ABI 运行。可执行边界与参考值、性质及错误契约检查互相补充。
 

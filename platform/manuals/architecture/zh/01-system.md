@@ -29,16 +29,24 @@ RSSN 管理算子标识和科学元数据。Aevia 定义语法、语言类型与
 
 ## 运行时与进程边界
 
-```text
-源码文件或编辑器缓冲区
-    → 解析导入与语法 → 检查后的模块 → Core IR → 解释器
-                                               ↕ 受检查的值
-                                               RSSN 会话
-浏览器或 aevia-pkg
-    → HTTPS 公共来源 → Axum 注册中心 → PostgreSQL 目录与持久归档
-                            ├→ 包文档队列
-                            ├→ 挂载文档快照
-                            └→ 私有执行服务 → 一次性 rootless 容器
+```mermaid
+flowchart TD
+    subgraph Lang["语言与工具链 (Cargo.toml)"]
+        Src["源码文件或编辑器缓冲区"] --> Front["aevia-resolve + aevia-syntax + aevia-types/dim"]
+        Front --> Checked["CheckedModule (.aevi 磁盘缓存)"]
+        Checked --> IR["aevia-ir (ANF + BooleanFacts)"]
+        IR --> Eval["aevia-core (eval_ir / Cranelift JIT / wgpu)"]
+        Eval <-->|"受检查的值与 HostWitness"| RSSN["RSSN 会话 (aevia-rssn)"]
+    end
+
+    subgraph Platform["平台与注册表 (platform/Cargo.toml)"]
+        Client["浏览器或 aevia-pkg"] --> Proxy["HTTPS 公共来源 -> Axum 注册中心"]
+        Proxy --> PG["PostgreSQL 目录与透明日志"]
+        Proxy --> Store["持久归档存储"]
+        Proxy --> DocsQ["包文档队列 (aevia-registry-docs)"]
+        Proxy --> Mounts["挂载规范、标准库与手册快照"]
+        Proxy --> Worker["私有执行服务 -> Rootless Podman"]
+    end
 ```
 
 上下两条流程通过路径依赖共用包和文档语法，交接点是签名归档和生成的接口。注册中心从已发布包提取注释来渲染文档。教程执行器在独立入口编译执行本次提交的源码。开发者的解释器保留本地权限和内核对象，教程执行器为每个程序建立独立的受限进程。

@@ -563,8 +563,8 @@ not type-checked in the REPL. Accepted-history warnings are not replayed. A stan
 ## 9.9 CLI
 
 ```
-aevia run [--example NAME] [file.aev] [-- args…]   run the package entry, a file or an example (program arguments follow `--`)
-aevia check [--all] [-A|-W|-D|-F LINT] [file.aev…]  type/dimension check without running
+aevia run [--example NAME] [--no-cache] [--relax-result] [file.aev] [-- args…]   run the package entry, a file or an example (program arguments follow `--`)
+aevia check [--all] [--no-cache] [--relax-result] [-A|-W|-D|-F LINT] [file.aev…]  type/dimension check without running
 aevia lint [--all] [--fix] [--format human|json|sarif] [-A|-W|-D|-F LINT] [file.aev…]
                                                    run compiler, correctness, style, and pedantic lints (`--list`, `--explain`)
 aevia watch [file] [--once | --runs N]             check repeatedly, re-checking only changed modules (§9.11.1)
@@ -588,6 +588,7 @@ aevia completions <bash|zsh|fish|powershell|elvish>  generate shell completion s
 aevia toolchain <command>                          install, update, and select toolchains
 aevia rssn [--audit] [--emit [--out DIR] [--namespaces]]   audit a Kernel Manifest / generate the Rssn module (chapter 13)
 aevia rssn --describe OPERATOR                     show the live manifest documentation, overloads, and Aevia bindings
+aevia rssn --manifest-json                         write the linked kernel's complete RSSN manifest as JSON
 aevia devices                                      inspect CPU SIMD, JIT, and registered RSSN/GPU devices
 aevia login                                        bind a signing key to your registry account (browser)
 aevia publish [--owner HANDLE] [--no-verify] [--dry-run] [options…]  check, sign and upload this package
@@ -618,7 +619,7 @@ Global flags (before the program-argument separator `--`):
 | `--locked` | refuse to rewrite an out-of-date `aevia.lock` (`update`/`add`/…) |
 | `--release` | optimize checked Core IR before execution: fold constant boolean expressions, propagate locally known boolean conditions, and eliminate unreachable constant branches; runtime checks, budgets and numeric representations are preserved (JIT: §9.6) |
 
-Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`) and `--out PATH` (`rssn --emit`, `doc`).
+Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`), `--relax-result` (`run`, `check`, `test`), and `--out PATH` (`rssn --emit`, `doc`). CLI `--relax-result` is an alias for `-A W0202` and only silences discarded IO action result warnings (`W0202`); to relax `Result`/`Option` checks (`W0204`–`W0206`), annotate the specific declaration with `@relax_result` (§6.8.1).
 
 - **Program arguments**: `aevia run [file] -- args…` hands only the strings **after** `--` to the
   program, which reads them with `args()` (§8.1.8, a `Tensor<1, String>`; `[]` when there are

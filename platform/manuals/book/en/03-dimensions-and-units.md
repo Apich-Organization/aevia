@@ -44,3 +44,8 @@ Try to call `pace` with pressure and time. Keep the diagnostic as a reminder of 
 ## Check your understanding
 
 Compare `100 cm` with `1 m`, and write down what should agree before evaluating both. Repeat with the physical expression `2.0 m / 4.0 s` and a deliberately mismatched input. The first pair checks conversion, while the second checks compatibility. Keep dimensions on the public function, and choose the display unit where you report the result.
+
+## Common pitfalls
+
+- **Adding affine temperatures**: `20.0 °C + 5.0 °C` is rejected because `°C` is an absolute point; add a temperature difference in `K` (e.g., `20.0 °C + 5.0 K`) instead.
+- **Dimensionless transcendental inputs**: Functions like `exp`, `log`, `sin`, and `cos` require dimensionless arguments; always divide by a reference scale (e.g., `exp(-t / tau)`) before calling them.

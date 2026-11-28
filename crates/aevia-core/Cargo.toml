@@ -31,7 +31,7 @@ serde.workspace = true
 bincode-next.workspace = true
 unicode-segmentation.workspace = true
 # Worker pool for parallel evaluation (§9.7); already in the build through faer.
-rayon = "1"
+rayon.workspace = true
 
 [[bench]]
 name = "interp"

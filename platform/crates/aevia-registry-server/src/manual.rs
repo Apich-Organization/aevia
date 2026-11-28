@@ -275,6 +275,7 @@ pub fn router(kind: ManualKind) -> axum::Router<AppState> {
                             edition,
                             lang,
                             viewer.as_ref(),
+                            state.config.playground.is_some(),
                         ))
                     }
                 },

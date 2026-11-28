@@ -6,7 +6,7 @@
   "publisher": "apich",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/Apich-Organization/aevia" },
-  "engines": { "vscode": "^1.82.0" },
+  "engines": { "vscode": "^1.91.0" },
   "categories": ["Programming Languages", "Formatters", "Linters"],
   "keywords": ["aevia", "units", "dimensions", "scientific computing"],
   "main": "./extension.js",
@@ -183,10 +183,10 @@
     "test": "node --test"
   },
   "dependencies": {
-    "vscode-languageclient": "9.0.1"
+    "vscode-languageclient": "12.0.0"
   },
   "devDependencies": {
-    "@vscode/vsce": "3.2.1",
+    "@vscode/vsce": "4.1.1",
     "vscode-oniguruma": "1.7.0",
     "vscode-textmate": "9.0.0"
   }

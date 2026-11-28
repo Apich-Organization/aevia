@@ -71,7 +71,7 @@
  "signature":{"kind":"openpgp","fingerprint":"7AECB528…","signature":"-----BEGIN PGP SIGNATURE-----…"}}
 ```
 
-每条依赖中的 `package` 为小写 `owner/name`，`req` 为规范化版本要求，例如 `^1.2`、`~1.2.3`、`>=1.2, <2`、`1.*`、`=1.2.3` 或 `*`。导入根不同于包的默认值时，`import` 给出实际名称。包 `units-extra` 的默认导入根为 `UnitsExtra`。 [模块与依赖规范](../../spec/07-modules.md)
+每条依赖中的 `package` 为小写 `owner/name`，`req` 为规范化版本要求，例如 `^1.2`、`~1.2.3`、`>=1.2, <2`、`1.*`、`=1.2.3` 或 `*`。导入根不同于包的默认值时，`import` 给出实际名称。包 `units-extra` 的默认导入根为 `UnitsExtra`。[模块与依赖规范](../../spec/07-modules.md)
 
 将索引的 `ETag` 随 `If-None-Match` 发回。目录记录未变时，服务器返回 304。响应的 `Cache-Control` 为 `no-cache`，客户端重新验证索引条目时即可看到撤回。普通命令行解析可以复用本地条目，`aevia pkg update` 会刷新所选的缓存索引。
 

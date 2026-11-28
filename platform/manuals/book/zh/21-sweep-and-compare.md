@@ -31,3 +31,26 @@ fn main(): IO Unit = do
 ## 扩展实验
 
 增加两个已知参考长度，让三个观测共用增益。决定最小化绝对误差之和还是平方误差，改代码前先推导误差单位。用第四个观测检查增益在标定集外的表现。保存结果时附上策略、候选网格、工具链版本和线程数。
+
+## 多点平方误差扫描
+
+在多组 `(reading, reference)` 观测上标定时，平方误差的量纲是 `Length^2`，对较大离群点的惩罚比绝对误差更强。将候选网格与对应损失一并打印，可以稳定复现整条响应曲线。
+
+~~~aevia,run
+fn squared_loss(gain: Float): Float[Length^2] =
+    let r1 = (gain * 2.0 m - 3.0 m)^2
+    let r2 = (gain * 4.0 m - 6.1 m)^2
+    let r3 = (gain * 6.0 m - 8.9 m)^2
+    r1 + r2 + r3
+
+test "ideal 1.5 gain leaves only small residual" =
+    squared_loss(1.5) < 0.05 m^2
+
+fn main(): IO Unit = do
+    let gains = [1.4, 1.45, 1.5, 1.55]
+    let losses = par_map(squared_loss, gains)
+    println(gains)
+    println(losses)
+~~~
+
+> **实践建议：** 保持目标函数纯且自包含，这样 `map` 与 `par_map` 在 `--jobs 1` 和 `--jobs 4` 下都能给出逐位一致的结果。

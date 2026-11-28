@@ -651,6 +651,8 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 
 <span class="kw">type</span> Vec2 = { x: Real[L], y: Real[L] }
 
+<span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+
 <span class="kw">fn</span> fall_time(h: Float[L]): Float[T] = sqrt(<span class="n">2</span> * h / g)</code></pre>
 <p>一个文件是一个模块。顶层声明的顺序不影响名字解析（单位名在全部声明解析后统一解析）。 顶层可以是 <code>module</code>（至多一次，且第一）、<code>import</code>/<code>open</code>、<code>dimension</code>/<code>unit</code>、 <code>type</code>/<code>class</code>/<code>instance</code>/<code>derive</code>、<code>fn</code>/<code>let</code>、<code>test</code>。<code>private</code> 可加在 <code>type</code>、 <code>dimension</code>、<code>unit</code>、<code>fn</code>、<code>let</code>、<code>class</code> 前表示不导出，默认全部导出。<code>open</code> 的操作数 是模块路径，不能是 <code>import … as</code> 引入的别名（§7.2）。</p>
 <h2 id="02-syntax--22-声明">2.2 声明</h2>
@@ -722,7 +724,7 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 @op(&quot;mydomain/softplus&quot;)
 <span class="kw">fn</span> softplus(x: Real[<span class="n">1</span>]): Real[<span class="n">1</span>] = ln(<span class="n">1</span> + exp(x))</code></pre>
 <ul>
-<li>已知属性：<code>@stable</code>、<code>@experimental</code>、<code>@deprecated</code>（稳定性，§13.8）、<code>@jit</code>（请求 JIT； 后端没有 <code>core.jit</code> 时 <code>E1001</code>）、<code>@op</code>、<code>@rule</code>（注册 RSSN 算子与重写规则，§13.5）、 <code>@bench</code>（§9.12）、<code>@allow</code>/<code>@warn</code>/<code>@deny</code>/<code>@forbid</code>（lint 级别，接收一个或多个 lint/组名与可选 <code>reason = "..."</code>）。</li>
+<li>已知属性：<code>@stable</code>、<code>@experimental</code>、<code>@deprecated</code>（稳定性，§13.8）、<code>@jit</code>（请求 JIT； 后端没有 <code>core.jit</code> 时 <code>E1001</code>）、<code>@op</code>、<code>@rule</code>（注册 RSSN 算子与重写规则，§13.5）、 <code>@bench</code>（§9.12）、<code>@allow</code>/<code>@warn</code>/<code>@deny</code>/<code>@forbid</code>（lint 级别，接收一个或多个 lint/组名与可选 <code>reason = "..."</code>）、 <code>@doc(hidden)</code> / <code>@doc(hidden = true)</code> 与 <code>@hidden</code>（从 <code>aevia doc</code> 生成的文档中隐藏声明）、 <code>@private</code>（在 <code>module</code> 头前等价于 <code>private module</code>，§A.2）、 <code>@relax_result</code>（在声明作用域内放宽 <code>Result</code>/<code>Option</code> 检查，§6.8.1）。</li>
 <li>未知属性是 <code>E0210</code>；属性参数必须是编译期常量（lint 属性允许直接写 <code>unused-variable</code> 等 lint/组名）；试图降低 <code>forbid</code> 级别是 <code>E0211</code>，未知 lint/组名是 <code>E0212</code>。</li>
 </ul>
 <h2 id="02-syntax--23-表达式">2.3 表达式</h2>
@@ -3159,6 +3161,7 @@ nsolve_f : (Float[d] -&gt; Float[e]) -&gt; Float[d] -&gt; Result&lt;Float[d], Ma
 <p>运行时执行 <code>main : IO Unit</code>：初始化标准库和模块（纯求值）→ 构造 <code>main</code> 的动作 → 执行动作 （<code>print</code> 写标准输出，<code>read_file</code> 读文件，<code>plot</code> 写 HTML）→ 动作返回 <code>()</code>；未捕获的 <code>panic</code> 终止并打印调用栈。</p>
 <p><code>do</code> 构造时保存程序及其词法环境，不执行块内的纯表达式。执行时按源码顺序求值每条语句：一个 IO 动作 完成后才求值下一条，包括后面的 <code>let</code>、动作参数及字符串插值；插入未使用的 <code>let</code> 不改变效果顺序。 同一个动作可以重放，每次运行有独立的绑定及执行位置。块的结果是最后一条动作的结果；最后一条是 <code>let</code> 或 <code>&lt;-</code> 绑定时返回 <code>Unit</code>。</p>
 <p><code>?</code> 只能用于 <code>Result&lt;T,E&gt;</code> 或 <code>Option&lt;T&gt;</code>。纯函数中的失败返回该函数；<code>do</code> 内的失败返回当前 IO 程序的 结果；嵌套函数有自己的返回边界。目标必须是同一容器家族，<code>Result</code> 的错误类型必须相同，没有隐式错误 转换（未标注返回类型的函数同样受约束）。所以 <code>IO (Result&lt;U,E&gt;)</code> 的 <code>do</code> 可传播 <code>Result&lt;T,E&gt;</code>，而 <code>IO Unit</code> 不能。提前返回跳过块内剩余语句，外层 IO 仍可绑定并处理这个失败值。</p>
+<p>在声明上标注 <code>@relax_result</code> 时，检查器仅在该声明的作用域内放宽 <code>Result</code>/<code>Option</code> 的严格检查：丢弃 <code>Result</code> 值报 <code>W0204</code> 而非错误；无法传播时对 <code>Result</code>/<code>Option</code> 使用 <code>?</code> 退化为隐式解包并警告 <code>W0205</code>（而非 <code>E0702</code>）；对 <code>Result</code>/<code>Option</code> 的非穷尽 <code>match</code> 降级为警告 <code>W0206</code>（而非 <code>E0309</code>）。该属性不影响全局，也不等同于 CLI 标志 <code>--relax-result</code>（见 §9.9）。</p>
 <h3 id="06-semantics--682-常用动作">6.8.2 常用动作</h3>
 <pre class="code"><code>print    : Show a =&gt; a -&gt; IO Unit
 println  : Show a =&gt; a -&gt; IO Unit
@@ -5268,8 +5271,8 @@ sqrt : forall t0, d0. Scalar&lt;ρ0, d0&gt; -&gt; Scalar&lt;ρ0, d0^(1/2)&gt;</c
 <p>条目帮助使用已接受声明的 <code>##</code> 文档、推导签名及已冻结的导入源码，不执行表达式。<code>:help :COMMAND</code> 显式查询命令帮助；<code>:apropos TEXT</code> 搜索条目。<code>:format show|repr|pretty|latex|typst</code> 控制普通结果和 <code>:time</code>，在 <code>:reset</code> 后保留；渲染命令对表达式和 IO 仅执行一次。</p>
 <p>REPL 诊断显示原始输入，不显示生成的表达式绑定。当前输入按提交内行号定位，旧定义标记为 <code>&lt;repl #N&gt;</code>， <code>:load</code> 保留文件名与行号；<code>:source [N]</code> 查看对应快照。语法恢复保留独立错误；REPL 不检查语法损坏模块及其依赖者的类型， 也不重复已接受源码的警告。单独的 <code>:cancel</code> 可丢弃未完成的管道输入（字符串/注释内除外）。</p>
 <h2 id="09-runtime--99-cli">9.9 CLI</h2>
-<pre class="code"><code>aevia run [--example NAME] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
-aevia check [--all] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
+<pre class="code"><code>aevia run [--example NAME] [--no-cache] [--relax-result] [file.aev] [-- args…]   运行包入口/文件/示例（`--` 之后是程序参数）
+aevia check [--all] [--no-cache] [--relax-result] [-A|-W|-D|-F LINT] [file.aev…]  类型/量纲检查，不运行
 aevia lint [--all] [--fix] [--format human|json|sarif] [-A|-W|-D|-F LINT] [file.aev…]
                                                    运行编译器/正确性/风格/pedantic lint（支持 `--list`、`--explain`）
 aevia watch [file] [--once | --runs N]             反复检查，只重检变化的模块（§9.11.1）
@@ -5293,6 +5296,7 @@ aevia completions &lt;bash|zsh|fish|powershell|elvish&gt;  生成 shell 补全�
 aevia toolchain &lt;command&gt;                          安装、更新与切换工具链
 aevia rssn [--audit] [--emit [--out DIR] [--namespaces]]   审计 Kernel Manifest / 生成 Rssn 模块（第 13 章）
 aevia rssn --describe OPERATOR                     查看当前清单的算子文档、重载和 Aevia 绑定
+aevia rssn --manifest-json                         将已链接内核的完整 RSSN 清单输出为 JSON
 aevia devices                                      查看 CPU SIMD、JIT 与已注册的 RSSN/GPU 设备
 aevia login                                        用浏览器把签名密钥绑定到 registry 账户
 aevia publish [--owner HANDLE] [--no-verify] [--dry-run] [选项…]  检查、签名并上传本包
@@ -5352,7 +5356,7 @@ aevia --version</code></pre>
 </tr>
 </tbody>
 </table>
-<p>子命令选项包括 <code>--no-cache</code>（<code>run</code>、<code>check</code>、<code>lint</code>、<code>test</code>）和 <code>--out PATH</code>（<code>rssn --emit</code>、<code>doc</code>）。</p>
+<p>子命令选项包括 <code>--no-cache</code>（<code>run</code>、<code>check</code>、<code>lint</code>、<code>test</code>）、<code>--relax-result</code>（<code>run</code>、<code>check</code>、<code>test</code>）和 <code>--out PATH</code>（<code>rssn --emit</code>、<code>doc</code>）。<code>--relax-result</code> 是 <code>-A W0202</code> 的别名，仅允许丢弃 IO 动作结果而不报 <code>W0202</code> 警告；若要放宽 <code>Result</code>/<code>Option</code> 检查（<code>W0204</code>–<code>W0206</code>），需在具体声明上标注 <code>@relax_result</code> 属性（§6.8.1）。</p>
 <ul>
 <li><strong>程序参数</strong>：<code>aevia run [file] -- args…</code> 只把 <code>--</code> <strong>之后</strong>的字符串交给程序，程序用 <code>args()</code> 读取 （§8.1.8，返回 <code>Tensor&lt;1, String&gt;</code>；无参数为 <code>[]</code>）。<code>check</code>/<code>test</code>/<code>bench</code> 不转发参数。</li>
 <li><strong>注册中心命令。</strong> Aevia 将 <code>login</code>、<code>search</code>、<code>info</code>、<code>yank</code>、<code>verify</code>、<code>key</code>、<code>status</code>、<code>lock</code> 和 <code>index</code> 转发给 <code>aevia-pkg</code>。<code>add</code>、<code>update</code>、<code>fetch</code> 和 <code>tree</code> 由工具链在本地处理依赖， 并委托配套客户端处理网络请求。用 <code>AEVIA_PKG</code> 指定可执行文件。默认依次在 Aevia 可执行文件所在目录、 <code>PATH</code> 和源码工作区的平台构建目录中查找。转发命令的注册中心依次取 <code>--registry URL</code>、 <code>AEVIA_REGISTRY</code>、客户端配置和公共注册中心。</li>
@@ -7082,7 +7086,7 @@ block_stmt   ::= let_decl | fn_decl</code></pre>
 <h2 id="appendix-a-grammar--a2-程序与声明">A.2 程序与声明</h2>
 <pre class="code"><code>program        ::= [ module_decl ] { import_decl } { top_decl } EOF
 
-module_decl    ::= &quot;module&quot; module_path NEWLINE
+module_decl    ::= [ &quot;private&quot; | &quot;@&quot; &quot;private&quot; ] &quot;module&quot; module_path [ &quot;with&quot; &quot;units&quot; IDENT ] NEWLINE
 module_path    ::= UIDENT { &quot;.&quot; UIDENT }
 
 import_decl    ::= [ &quot;export&quot; | &quot;pub&quot; ] ( &quot;import&quot; | &quot;open&quot; ) module_path
@@ -7092,7 +7096,7 @@ name           ::= IDENT | UIDENT
 
 top_decl       ::= { attribute } [ &quot;private&quot; ] decl
 attr_arg       ::= [ IDENT &quot;=&quot; ] expr
-attribute      ::= &quot;@&quot; IDENT [ &quot;(&quot; [ attr_arg { &quot;,&quot; attr_arg } ] &quot;)&quot; ] NEWLINE?
+attribute      ::= &quot;@&quot; ( IDENT | UIDENT | &quot;private&quot; ) [ &quot;(&quot; [ attr_arg { &quot;,&quot; attr_arg } ] &quot;)&quot; ] NEWLINE?
 decl           ::= dimension_decl
                  | unit_decl
                  | type_decl
@@ -7116,7 +7120,7 @@ type_decl      ::= &quot;type&quot; UIDENT [ type_params ] [ &quot;=&quot; type_
 type_body      ::= type
                  | &quot;|&quot; constructor { &quot;|&quot; constructor }
                  | NEWLINE INDENT { &quot;|&quot; constructor NEWLINE } DEDENT
-constructor    ::= UIDENT [ &quot;(&quot; [ type { &quot;,&quot; type } [ &quot;,&quot; ] ] &quot;)&quot; ]
+constructor    ::= [ &quot;private&quot; ] UIDENT [ &quot;(&quot; [ type { &quot;,&quot; type } [ &quot;,&quot; ] ] &quot;)&quot; ]
 
 type_params    ::= &quot;&lt;&quot; type_param { &quot;,&quot; type_param } &quot;&gt;&quot;
 type_param     ::= IDENT [ &quot;:&quot; kind ]
@@ -7124,12 +7128,12 @@ kind           ::= &quot;Type&quot; | &quot;Dim&quot; | &quot;Nat&quot; | &quot;
 
 class_decl     ::= &quot;class&quot; UIDENT type_param { type_param } &quot;where&quot;
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
-method_sig     ::= IDENT &quot;:&quot; type
-                 | IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ]
+method_sig     ::= [ &quot;private&quot; ] IDENT &quot;:&quot; type
+                 | [ &quot;private&quot; ] IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ]
 
 instance_decl  ::= &quot;instance&quot; UIDENT &quot;for&quot; type
                    [ &quot;where&quot; NEWLINE INDENT { method_def NEWLINE } DEDENT ]
-method_def     ::= IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ] &quot;=&quot; expr NEWLINE?
+method_def     ::= [ &quot;private&quot; ] IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ] &quot;=&quot; expr NEWLINE?
 
 derive_decl    ::= &quot;derive&quot; name_list &quot;for&quot; type NEWLINE
 

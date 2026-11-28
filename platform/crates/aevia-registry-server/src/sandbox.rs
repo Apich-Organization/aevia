@@ -2,6 +2,8 @@
 
 use std::io;
 use std::net::SocketAddr;
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,6 +30,7 @@ use crate::error::ApiError;
 use crate::error::ApiResult;
 use crate::playground::MAX_JSON;
 use crate::playground::MAX_OUTPUT;
+use crate::playground::PlaygroundMode;
 use crate::playground::Program;
 use crate::playground::RunResult;
 use crate::playground::RunStatus;
@@ -38,37 +41,79 @@ use crate::playground::validate_token;
 const RUN_TIMEOUT: Duration = Duration::from_secs(7);
 const CLEANUP_TIMEOUT: Duration = Duration::from_secs(2);
 const CONTAINER_TIMEOUT: &str = "10";
-const PROGRAM_ENTRY: &str = "/bin/cat > main.aev && exec /usr/local/bin/aevia --max-stack 16 --budget 100000 --jobs 1 --color never --caps= run main.aev </dev/null";
+const ENTRY_RUN: &str = "/bin/cat > main.aev && exec /usr/local/bin/aevia --max-stack 16 --budget 100000 --jobs 1 --color never --caps= run main.aev </dev/null";
+const ENTRY_CHECK: &str = "/bin/cat > main.aev && exec /usr/local/bin/aevia --max-stack 16 --budget 100000 --jobs 1 --color never check main.aev </dev/null";
+const ENTRY_TEST: &str = "/bin/cat > main.aev && exec /usr/local/bin/aevia --max-stack 16 --budget 100000 --jobs 1 --color never --caps= test main.aev </dev/null";
+const ENTRY_FORMAT: &str = "/bin/cat > main.aev && /usr/local/bin/aevia fmt main.aev </dev/null >/dev/null && exec /bin/cat main.aev";
 
-/// Configuration for the dedicated, rootless Podman worker.
+#[allow(
+    clippy::single_call_fn,
+    reason = "maps playground mode to a fixed shell command template"
+)]
+const fn entry_for_mode(mode: PlaygroundMode) -> &'static str {
+    match mode {
+        | PlaygroundMode::Run => ENTRY_RUN,
+        | PlaygroundMode::Check => ENTRY_CHECK,
+        | PlaygroundMode::Test => ENTRY_TEST,
+        | PlaygroundMode::Format => ENTRY_FORMAT,
+    }
+}
+
+/// Execution backend for the playground worker.
+pub enum WorkerBackend {
+    /// Rootless Podman container with cgroup v2 and no network.
+    Podman {
+        /// Local runtime container image name.
+        image: String,
+    },
+    /// Unsandboxed local Aevia CLI binary for loopback-only development.
+    LocalDev {
+        /// Path to the `aevia` CLI binary.
+        aevia_bin: PathBuf,
+    },
+}
+
+/// Configuration for the playground worker.
 pub struct WorkerConfig {
     /// Private HTTP socket reached by the registry or its private TLS proxy.
     pub bind: SocketAddr,
-    image: String,
+    /// Execution backend (rootless Podman or local-dev CLI).
+    pub backend: WorkerBackend,
     token: String,
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "shared loopback bind and bearer token parsing for all worker backends"
+)]
+fn bind_and_token_from_env() -> Result<(SocketAddr, String), ConfigError> {
+    let bind = var("AEVIA_PLAYGROUND_BIND")
+        .as_deref()
+        .unwrap_or("127.0.0.1:9081")
+        .parse::<SocketAddr>()
+        .map_err(|_| {
+            ConfigError {
+                message: "AEVIA_PLAYGROUND_BIND must be a socket address".to_string(),
+            }
+        })?;
+    if !bind.ip().is_loopback() {
+        return Err(ConfigError {
+            message: "AEVIA_PLAYGROUND_BIND must be loopback; use a private TLS proxy for remote access".to_string(),
+        });
+    }
+    let token = required("AEVIA_PLAYGROUND_TOKEN")?;
+    validate_token(&token)?;
+    Ok((bind, token))
+}
+
 impl WorkerConfig {
-    /// Reads the bind address, preinstalled image and bearer key.
+    /// Reads the bind address, preinstalled image and bearer key for Podman mode.
     ///
     /// # Errors
     ///
     /// Returns a configuration error for a missing or malformed setting.
     pub fn from_env() -> Result<Self, ConfigError> {
-        let bind = var("AEVIA_PLAYGROUND_BIND")
-            .as_deref()
-            .unwrap_or("127.0.0.1:9081")
-            .parse::<SocketAddr>()
-            .map_err(|_| {
-                ConfigError {
-                    message: "AEVIA_PLAYGROUND_BIND must be a socket address".to_string(),
-                }
-            })?;
-        if !bind.ip().is_loopback() {
-            return Err(ConfigError {
-                message: "AEVIA_PLAYGROUND_BIND must be loopback; use a private TLS proxy for remote access".to_string(),
-            });
-        }
+        let (bind, token) = bind_and_token_from_env()?;
         let image = required("AEVIA_PLAYGROUND_IMAGE")?;
         if !image.starts_with(|character: char| character.is_ascii_alphanumeric())
             || image.contains(char::is_whitespace)
@@ -77,44 +122,85 @@ impl WorkerConfig {
                 message: "AEVIA_PLAYGROUND_IMAGE must name the local runtime image".to_string(),
             });
         }
-        let token = required("AEVIA_PLAYGROUND_TOKEN")?;
-        validate_token(&token)?;
-        Ok(Self { bind, image, token })
+        Ok(Self {
+            bind,
+            backend: WorkerBackend::Podman { image },
+            token,
+        })
+    }
+
+    /// Reads the loopback bind address and bearer key for `--local-dev` mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns a configuration error for a missing or malformed setting.
+    pub fn local_dev_from_env(aevia_bin: PathBuf) -> Result<Self, ConfigError> {
+        let (bind, token) = bind_and_token_from_env()?;
+        Ok(Self {
+            bind,
+            backend: WorkerBackend::LocalDev { aevia_bin },
+            token,
+        })
     }
 
     /// Checks the worker host before accepting requests.
     ///
     /// # Errors
     ///
-    /// Returns an error when local rootless Podman with cgroup v2 or the
-    /// preinstalled image is unavailable.
+    /// Returns an error when the configured runtime (rootless Podman with cgroup
+    /// v2 and the preinstalled image, or the local-dev `aevia` binary) is unavailable.
     pub async fn check_runtime(&self) -> io::Result<()> {
-        let info = tokio::time::timeout(
-            Duration::from_secs(20),
-            podman()
-                .args([
-                    "info",
-                    "--format",
-                    "{{.Host.Security.Rootless}} {{.Host.CgroupsVersion}}",
-                ])
-                .output(),
-        )
-        .await??;
-        let host = String::from_utf8_lossy(&info.stdout);
-        if !info.status.success() || host.trim() != "true v2" {
-            return Err(io::Error::other(
-                "the Aevia worker requires local rootless Podman with cgroup v2",
-            ));
-        }
-        let image = tokio::time::timeout(
-            Duration::from_secs(10),
-            podman().args(["image", "exists", &self.image]).status(),
-        )
-        .await??;
-        if !image.success() {
-            return Err(io::Error::other(
-                "the configured Aevia runtime image is not installed",
-            ));
+        match &self.backend {
+            | WorkerBackend::Podman { image } => {
+                let info = tokio::time::timeout(
+                    Duration::from_secs(20),
+                    podman()
+                        .args([
+                            "info",
+                            "--format",
+                            "{{.Host.Security.Rootless}} {{.Host.CgroupsVersion}}",
+                        ])
+                        .output(),
+                )
+                .await??;
+                let host = String::from_utf8_lossy(&info.stdout);
+                if !info.status.success() || host.trim() != "true v2" {
+                    return Err(io::Error::other(
+                        "the Aevia worker requires local rootless Podman with cgroup v2",
+                    ));
+                }
+                let image_status = tokio::time::timeout(
+                    Duration::from_secs(10),
+                    podman().args(["image", "exists", image]).status(),
+                )
+                .await??;
+                if !image_status.success() {
+                    return Err(io::Error::other(
+                        "the configured Aevia runtime image is not installed",
+                    ));
+                }
+            },
+            | WorkerBackend::LocalDev { aevia_bin } => {
+                tracing::warn!(
+                    aevia = %aevia_bin.display(),
+                    bind = %self.bind,
+                    "playground worker running in --local-dev mode (unsandboxed, loopback only)"
+                );
+                let status = tokio::time::timeout(
+                    Duration::from_secs(10),
+                    Command::new(aevia_bin)
+                        .arg("--version")
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status(),
+                )
+                .await??;
+                if !status.success() {
+                    return Err(io::Error::other(
+                        "the configured local-dev Aevia binary could not execute --version",
+                    ));
+                }
+            },
         }
         Ok(())
     }
@@ -132,7 +218,7 @@ pub fn router(config: WorkerConfig) -> Router {
         .layer(DefaultBodyLimit::max(MAX_JSON))
         .with_state(Arc::new(Worker {
             config,
-            slots: Arc::new(Semaphore::new(2)),
+            slots: Arc::new(Semaphore::new(crate::playground::concurrency())),
         }))
 }
 
@@ -166,7 +252,10 @@ async fn execute(
     // Let cleanup finish even when the upstream HTTP request is dropped.
     let result = tokio::spawn(async move {
         let _slot = slot;
-        run(&worker.config.image, program).await
+        match &worker.config.backend {
+            | WorkerBackend::Podman { image } => run_podman(image, program).await,
+            | WorkerBackend::LocalDev { aevia_bin } => run_local_dev(aevia_bin, program).await,
+        }
     })
     .await
     .map_err(|error| {
@@ -189,6 +278,7 @@ fn podman() -> Command {
 fn launch(
     image: &str,
     name: &str,
+    entry: &'static str,
 ) -> Command {
     let mut command = podman();
     command
@@ -225,7 +315,7 @@ fn launch(
             "--",
             image,
             "-c",
-            PROGRAM_ENTRY,
+            entry,
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -237,12 +327,14 @@ fn launch(
     clippy::single_call_fn,
     reason = "process supervision keeps the child and all output readers under the same deadline"
 )]
-async fn run(
+async fn run_podman(
     image: &str,
     program: Program,
 ) -> ApiResult<RunResult> {
+    let started = std::time::Instant::now();
+    let mode = program.mode;
     let name = format!("aevia-playground-{}", crate::http::random_hex(16));
-    let mut child = launch(image, &name)
+    let mut child = launch(image, &name, entry_for_mode(mode))
         .spawn()
         .map_err(|error| worker_error(&error))?;
     let mut input = child.stdin.take().ok_or_else(unavailable)?;
@@ -271,22 +363,159 @@ async fn run(
         drop(child);
         remove_container(&name).await;
     }
-    let status = match result {
-        | Ok(Ok(status)) if status.success() => RunStatus::Success,
+    let (status, exit_code) = match result {
+        | Ok(Ok(status)) if status.success() => (RunStatus::Success, status.code()),
         | Ok(Ok(status)) if matches!(status.code(), Some(125..=127)) => {
             remove_container(&name).await;
             tracing::warn!(?status, "Podman could not start the Aevia runtime");
             return Err(unavailable());
         },
-        | Ok(Ok(_)) => RunStatus::Failed,
-        | Ok(Err(ProcessError::Limit)) => RunStatus::OutputLimit,
+        | Ok(Ok(status)) => (RunStatus::Failed, status.code()),
+        | Ok(Err(ProcessError::Limit)) => (RunStatus::OutputLimit, None),
         | Ok(Err(ProcessError::Io(error))) => return Err(worker_error(&error)),
-        | Err(_) => RunStatus::Timeout,
+        | Err(_) => (RunStatus::Timeout, None),
+    };
+    let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let stdout_text = String::from_utf8_lossy(&stdout).into_owned();
+    let formatted = (mode == PlaygroundMode::Format && matches!(status, RunStatus::Success))
+        .then(|| stdout_text.clone());
+    Ok(RunResult {
+        status,
+        stdout: if formatted.is_some() {
+            String::new()
+        } else {
+            stdout_text
+        },
+        stderr: String::from_utf8_lossy(&stderr).into_owned(),
+        exit_code,
+        duration_ms,
+        formatted,
+    })
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "maps playground mode to fixed local-dev CLI arguments"
+)]
+const fn local_args_for_mode(mode: PlaygroundMode) -> &'static [&'static str] {
+    match mode {
+        | PlaygroundMode::Run => {
+            &[
+                "--max-stack",
+                "16",
+                "--budget",
+                "100000",
+                "--jobs",
+                "1",
+                "--color",
+                "never",
+                "--caps=",
+                "run",
+                "main.aev",
+            ]
+        },
+        | PlaygroundMode::Check => {
+            &[
+                "--max-stack",
+                "16",
+                "--budget",
+                "100000",
+                "--jobs",
+                "1",
+                "--color",
+                "never",
+                "check",
+                "main.aev",
+            ]
+        },
+        | PlaygroundMode::Test => {
+            &[
+                "--max-stack",
+                "16",
+                "--budget",
+                "100000",
+                "--jobs",
+                "1",
+                "--color",
+                "never",
+                "--caps=",
+                "test",
+                "main.aev",
+            ]
+        },
+        | PlaygroundMode::Format => &["fmt", "main.aev"],
+    }
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "local-dev execution isolates temp directory lifecycle and timeout handling"
+)]
+async fn run_local_dev(
+    aevia_bin: &Path,
+    program: Program,
+) -> ApiResult<RunResult> {
+    let started = std::time::Instant::now();
+    let mode = program.mode;
+    let temp = tempfile::tempdir().map_err(|error| worker_error(&error))?;
+    let source_path = temp.path().join("main.aev");
+    tokio::fs::write(&source_path, program.source.as_bytes())
+        .await
+        .map_err(|error| worker_error(&error))?;
+
+    let mut command = Command::new(aevia_bin);
+    command
+        .args(local_args_for_mode(mode))
+        .current_dir(temp.path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let mut child = command.spawn().map_err(|error| worker_error(&error))?;
+    let mut output = child.stdout.take().ok_or_else(unavailable)?;
+    let mut diagnostics = child.stderr.take().ok_or_else(unavailable)?;
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let result = tokio::time::timeout(RUN_TIMEOUT, async {
+        tokio::try_join!(
+            read_capped(&mut output, &mut stdout),
+            read_capped(&mut diagnostics, &mut stderr),
+            async { child.wait().await.map_err(ProcessError::Io) },
+        )
+        .map(|((), (), status)| status)
+    })
+    .await;
+    if matches!(&result, Ok(Err(_)) | Err(_)) {
+        let _ = child.kill().await;
+    }
+    let (status, exit_code) = match result {
+        | Ok(Ok(status)) if status.success() => (RunStatus::Success, status.code()),
+        | Ok(Ok(status)) => (RunStatus::Failed, status.code()),
+        | Ok(Err(ProcessError::Limit)) => (RunStatus::OutputLimit, None),
+        | Ok(Err(ProcessError::Io(error))) => return Err(worker_error(&error)),
+        | Err(_) => (RunStatus::Timeout, None),
+    };
+    let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let formatted = if mode == PlaygroundMode::Format && matches!(status, RunStatus::Success) {
+        Some(
+            tokio::fs::read_to_string(&source_path)
+                .await
+                .map_err(|error| worker_error(&error))?,
+        )
+    } else {
+        None
     };
     Ok(RunResult {
         status,
-        stdout: String::from_utf8_lossy(&stdout).into_owned(),
+        stdout: if formatted.is_some() {
+            String::new()
+        } else {
+            String::from_utf8_lossy(&stdout).into_owned()
+        },
         stderr: String::from_utf8_lossy(&stderr).into_owned(),
+        exit_code,
+        duration_ms,
+        formatted,
     })
 }
 

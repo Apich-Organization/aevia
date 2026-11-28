@@ -35,3 +35,24 @@ If the solver returns an error, inspect the input dimensions and the matrix rank
 ## Compare two systems
 
 Replace the second row with `[4.0, 2.0]`. Predict what information the second equation adds before running the solver. Then change the row to `[4.0, 2.000001]` and compare the solutions when the second observation changes by one micrometre. Explain which number in the output measures fit and which measures sensitivity. [Tensor operations](06-tensors.md)
+
+## Check singular and ill-conditioned cases
+
+A singular matrix has linearly dependent rows and fails immediately with `Err(_)`, whereas a nearly singular matrix can return `Ok(x)` with a tiny residual while amplifying measurement noise by orders of magnitude. Comparing two slightly perturbed right-hand sides makes that sensitivity explicit.
+
+~~~aevia,run
+import LinearAlgebra as LA
+
+fn main(): IO Unit = do
+    let singular = [[2.0, 1.0], [4.0, 2.0]]
+    let b = [5.0 m, 10.0 m]
+    println(LA.linsolve(singular, b))
+
+    let near = [[2.0, 1.0], [4.0, 2.000001]]
+    let b_perturbed = [5.0 m, 10.000001 m]
+    match (LA.linsolve(near, b), LA.linsolve(near, b_perturbed)) with
+    | (Ok(x1), Ok(x2)) -> println(LA.norm(x2 - x1))
+    | _ -> println("solve failed")
+~~~
+
+> **Tip:** Always pair a residual check (`LA.norm(a @ x - b)`) with a perturbation or condition check when rows represent nearly collinear sensors.

@@ -23,6 +23,18 @@ pub(crate) const MAX_JSON: usize = MAX_SOURCE * 6 + 128;
 pub(crate) const MAX_OUTPUT: usize = 16 * 1024;
 const MAX_RESPONSE: usize = MAX_OUTPUT * 2 * 6 + 128;
 
+const DEFAULT_CONCURRENCY: usize = 4;
+const MAX_CONCURRENCY: usize = 32;
+
+/// Reads `AEVIA_PLAYGROUND_CONCURRENCY` (default 4, clamped to `1..=32`).
+#[must_use]
+pub(crate) fn concurrency() -> usize {
+    var("AEVIA_PLAYGROUND_CONCURRENCY")
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .unwrap_or(DEFAULT_CONCURRENCY)
+        .clamp(1, MAX_CONCURRENCY)
+}
+
 /// Where the registry forwards playground requests.
 #[derive(Clone)]
 pub struct PlaygroundConfig {
@@ -83,7 +95,7 @@ impl PlaygroundConfig {
         Ok(Self {
             url,
             token,
-            permits: Arc::new(Semaphore::new(2)),
+            permits: Arc::new(Semaphore::new(concurrency())),
         })
     }
 }
@@ -100,9 +112,21 @@ pub(crate) fn validate_token(token: &str) -> Result<(), ConfigError> {
     }
 }
 
+#[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PlaygroundMode {
+    #[default]
+    Run,
+    Check,
+    Test,
+    Format,
+}
+
 #[derive(Deserialize, Serialize)]
 pub(crate) struct Program {
     pub source: String,
+    #[serde(default)]
+    pub mode: PlaygroundMode,
 }
 
 impl Program {
@@ -138,6 +162,12 @@ pub(crate) struct RunResult {
     pub status: RunStatus,
     pub stdout: String,
     pub stderr: String,
+    #[serde(default)]
+    pub exit_code: Option<i32>,
+    #[serde(default)]
+    pub duration_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formatted: Option<String>,
 }
 
 #[allow(
@@ -162,7 +192,7 @@ async fn run(
     program.validate()?;
     let _permit = config.permits.try_acquire().map_err(|_| busy())?;
     let mut response = state
-        .http
+        .playground_http
         .post(config.url.clone())
         .bearer_auth(&config.token)
         .json(&program)
@@ -230,6 +260,23 @@ mod tests {
             "https://worker.example.com/run?secret",
         ] {
             assert!(PlaygroundConfig::new(endpoint, token.clone()).is_err());
+        }
+    }
+
+    #[test]
+    fn program_mode_defaults_to_run_and_deserializes_variants() {
+        let default_prog: Program = serde_json::from_str(r#"{"source":"let x = 1"}"#).unwrap();
+        assert!(default_prog.mode == PlaygroundMode::Run);
+
+        for (raw, expected) in [
+            ("run", PlaygroundMode::Run),
+            ("check", PlaygroundMode::Check),
+            ("test", PlaygroundMode::Test),
+            ("format", PlaygroundMode::Format),
+        ] {
+            let json = format!(r#"{{"source":"let x = 1","mode":"{raw}"}}"#);
+            let prog: Program = serde_json::from_str(&json).unwrap();
+            assert!(prog.mode == expected);
         }
     }
 }

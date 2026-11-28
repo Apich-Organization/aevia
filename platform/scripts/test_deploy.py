@@ -102,6 +102,7 @@ def write_archive(path, payload):
         archive.addfile(entry, io.BytesIO(payload))
 
 
+@unittest.skipIf(os.name == "nt", "deploy.sh targets POSIX Linux hosts")
 class BackupTests(unittest.TestCase):
     def setUp(self):
         fixture = TemporaryDirectory(prefix="aevia-deploy-")

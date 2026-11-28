@@ -35,7 +35,7 @@ aevia run examples/kinematics.aev
 
 本机工具链默认启用 RSSN 的 JIT、wgpu 和 NumPy IO 功能。运行 `aevia devices` 可查看宿主 SIMD 能力和已注册设备。自动执行可为符合条件的热点标量函数启用 Cranelift，也可在不损失精度的情况下将合适的稠密 `Float` 矩阵乘法交给 GPU。运行 `aevia --rssn-backend cranelift devices` 可选择 RSSN 表达式编译器并确认当前选项。`--backend` 控制 Aevia 求值器与矩阵计算卸载策略。在 REPL 中，`:rssn-backend` 显示可用选项，`:rssn-backend auto` 恢复自动选择。
 
-Aevia 自动探测语言并行求值可用的 CPU。`--jobs` 设置单次运行的线程数，`AEVIA_JOBS` 可供当前 shell 会话使用。`RAYON_NUM_THREADS` 控制默认 Rayon 池，未指定 Aevia 线程数时也用作语言工作线程数。 [并行求值与性能测量](platform/manuals/book/zh/12-parallel-and-profiling.md)
+Aevia 自动探测语言并行求值可用的 CPU。`--jobs` 设置单次运行的线程数，`AEVIA_JOBS` 可供当前 shell 会话使用。`RAYON_NUM_THREADS` 控制默认 Rayon 池，未指定 Aevia 线程数时也用作语言工作线程数。[并行求值与性能测量](platform/manuals/book/zh/12-parallel-and-profiling.md)
 
 文本客户端可从[文档索引](https://aevia.apich.org/llms.txt?lang=zh)读取本地化 Markdown 章节和生成的标准库目录。
 
@@ -67,7 +67,7 @@ curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0-beta.1
 & ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0-beta.1
 ```
 
-在 macOS 和 Linux 上使用 `--channel nightly`，在 Windows 上使用 `-Channel nightly`，即可安装最新每日构建。使用 `--version nightly-YYYY-MM-DD` 或 `-Version nightly-YYYY-MM-DD` 可以固定到特定日期的构建。同样的选项适用于源码目录中的 [Unix 安装脚本](platform/install.sh)和 [PowerShell 安装脚本](platform/install.ps1)。
+在 macOS 和 Linux 上使用 `--channel nightly`，在 Windows 上使用 `-Channel nightly`，即可安装最新每日构建。使用 `--version nightly-YYYY-MM-DD` 或 `-Version nightly-YYYY-MM-DD` 可以固定到特定日期的构建。同样的选项适用于源码目录中的 [Unix 安装脚本](platform/install.sh) 和 [PowerShell 安装脚本](platform/install.ps1)。
 
 首次安装后，使用 `aevia toolchain COMMAND` 管理工具链。使用 `aevia toolchain run VERSION` 时，将语言选项和参数写在 `VERSION` 后，交给该版本的 Aevia。
 

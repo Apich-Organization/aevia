@@ -109,6 +109,7 @@ pub fn router(state: AppState) -> Router {
         .route("/spec/{slug}", get(pages::spec_chapter))
         .nest("/book", manual::router(ManualKind::Book))
         .nest("/architecture", manual::router(ManualKind::Architecture))
+        .route("/playground", get(pages::playground))
         .merge(playground::router())
         .route("/stdlib", get(pages::stdlib_index))
         .route("/stdlib/catalog.json", get(seo::catalog))
@@ -126,10 +127,11 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/orcid/callback", get(auth::orcid::callback))
         .route("/static/site.css", get(pages::site_css))
         .route("/static/app.js", get(pages::app_js))
+        .route("/static/mermaid.min.js", get(pages::mermaid_js))
         .route("/healthz", get(pages::healthz))
         .nest("/api/v1", api::router())
         .fallback(not_found)
-        .layer(DefaultBodyLimit::max(20 * 1024 * 1024))
+        .layer(DefaultBodyLimit::max(256 * 1024))
         .layer(CompressionLayer::new())
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,

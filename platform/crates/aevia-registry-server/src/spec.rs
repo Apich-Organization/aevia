@@ -374,7 +374,7 @@ fn render_chapter(
     let title = first_heading(text).unwrap_or_else(|| slug.to_string());
     let body = strip_first_heading(text);
     let rewritten = rewrite_links(&body);
-    let html = aevia_registry_docs::render_markdown(&rewritten);
+    let html = aevia_registry_docs::render_spec_markdown(&rewritten);
     let (html, toc) = inject_heading_ids(&html);
     SpecChapter {
         slug: slug.to_string(),
@@ -413,7 +413,7 @@ fn attach_english(
     text: &str,
 ) {
     let body = rewrite_links(&strip_first_heading(text));
-    let html = aevia_registry_docs::render_markdown(&body);
+    let html = aevia_registry_docs::render_spec_markdown(&body);
     let (html, toc) = inject_heading_ids(&html);
     if let Some(heading) = first_heading(text) {
         // `00 — Overview: what Aevia is` is listed as `Overview`.

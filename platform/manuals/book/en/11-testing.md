@@ -32,3 +32,7 @@ Choose a tolerance from the problem and report it in the same dimension as the r
 ## Check your understanding
 
 For a numerical regression, keep an expected result obtained independently, such as a hand derivation or an exact solution. Exercise at least one boundary and one relation that should survive changes to representation. A dimension-specific tolerance states how much error is acceptable and guards against comparing an error to an unrelated unit.
+
+## Next steps
+
+For `compile_fail` assertions, `##` doctest verification with `aevia test --doc`, and controlling diagnostics with `@allow`/`@warn`/`@deny`/`@forbid`, continue to [Testing, doctests, and linting](26-testing-doctests-and-linting.md).

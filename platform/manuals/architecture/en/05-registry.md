@@ -4,14 +4,24 @@ The Axum server serves an API for clients and HTML for browsers. PostgreSQL stor
 
 ## The publication transaction
 
-~~~text
-name + version + SHA-256 → challenge → canonical statement ← signing key
-    signed statement + archive
-        → verify and consume nonce → check owner, archive and dependencies
-        → DB transaction → insert catalogue rows and pending docs state
-        → write durable archive → append transparency record → commit
-                                                             → wake docs worker
-~~~
+```mermaid
+sequenceDiagram
+    participant CLI as aevia-pkg CLI
+    participant Srv as Axum Registry Server
+    participant DB as PostgreSQL (catalogue + transparency log)
+    participant Store as Durable Archive Store
+    participant Docs as Docs Queue Worker
+
+    CLI->>Srv: Request challenge (name, version, SHA-256)
+    Srv-->>CLI: Nonce challenge + canonical statement
+    CLI->>Srv: Signed statement + tarball archive
+    Srv->>Srv: Verify signature, consume nonce, check owner & deps
+    Srv->>Store: Write durable archive (SHA-256)
+    Srv->>DB: TX: insert version, deps, pending docs, append transparency log
+    DB-->>Srv: Commit
+    Srv-->>Docs: Wake docs worker
+    Docs->>DB: Claim pending version & write sanitized HTML docs
+```
 
 The authorization checks the signing key, publisher and package owner, including explicitly authorized organization ownership. Archive structure and size are checked before source parsing. The database transaction commits the version, relations and transparency entry only after archive storage succeeds. A transaction failure can leave an unreferenced digest, which a retry with identical bytes can reuse. A consumed challenge cannot be replayed. Downloads serve the recorded checksum and implement conditional requests and HEAD. Counts are batched separately from package publication.
 
@@ -23,12 +33,13 @@ Simple Markdown paragraphs render directly from escaped text and inline formatti
 
 The first-party Markdown representations and the JSON standard-library catalog come from the same validated snapshots as the public HTML. Readers can discover them through `/llms.txt` or HTML response links. The sitemap lists published chapters and translations. Package data has independent JSON search, resolution and index routes. These endpoints publish data and require no execution permissions.
 
-~~~text
-browser POST /api/v1/playground/run
-    → origin, rate and size checks → authenticated private worker
-    → rootless Podman, no network, read-only image, small writable /work
-    → capped output, timeout or process exit → text in browser
-~~~
+```mermaid
+flowchart LR
+    Browser["Browser POST /api/v1/playground/run"] --> Checks["Origin, rate & size checks (limits.rs)"]
+    Checks --> Worker["Authenticated Private Worker (playground.rs)"]
+    Worker --> Container["Rootless Podman: no net, read-only root, small /work (sandbox.rs)"]
+    Container --> Result["Capped output, timeout or exit -> text in browser"]
+```
 
 The registry has no container-control socket. The worker accepts source, not a host path, and starts a fixed entry point in a locally available image. A user namespace, capability dropping and CPU, memory, process and output limits constrain the child independently of language capabilities.
 

@@ -57,6 +57,7 @@ const CHAPTERS: Msg = Msg::new("chapters", "章");
 const CHAPTER_COLUMN: Msg = Msg::new("chapter", "章节");
 const TITLE_COLUMN: Msg = Msg::new("title", "标题");
 const WORDS_COLUMN: Msg = Msg::new("words", "字数");
+const SEARCH_CHAPTERS: Msg = Msg::new("Filter chapters…", "筛选章节…");
 
 /// Renders `/spec`.
 ///
@@ -140,6 +141,14 @@ pub fn spec_index(
                     <a class="btn" href="/spec/all">{SINGLE_PAGE.of(lang)}</a>
                 </p>
             </section>
+            <div class="search manual-search">
+                <input
+                    type="search"
+                    placeholder=SEARCH_CHAPTERS.of(lang)
+                    aria-label=SEARCH_CHAPTERS.of(lang)
+                    data-filter-list=".spec-table tbody"
+                />
+            </div>
             <table class="spec-table">
                 <thead>
                     <tr>
@@ -164,6 +173,7 @@ pub fn spec_page(
     chapter: &SpecChapter,
     lang: Lang,
     viewer: Option<&Viewer>,
+    playground: bool,
 ) -> String {
     let sidebar = sidebar(book, Some(&chapter.slug), lang);
     let title = primary_title(chapter, lang).to_string();
@@ -238,7 +248,7 @@ pub fn spec_page(
                     </header>
                     {abstract_block}
                     {toc}
-                    <div class="prose" inner_html=html></div>
+                    {crate::prose_block(lang, playground, html)}
                     {chapter_nav(lang, previous, next)}
                 </article>
             </div>
@@ -252,6 +262,7 @@ pub fn spec_all(
     book: &SpecBook,
     lang: Lang,
     viewer: Option<&Viewer>,
+    playground: bool,
 ) -> String {
     let sidebar = sidebar(book, None, lang);
     let toc: Vec<AnyView> = book
@@ -292,7 +303,7 @@ pub fn spec_all(
                 <section class="spec-chapter" id=id>
                     <h2>{title}</h2>
                     <p class="subtitle">{other}</p>
-                    <div class="prose" inner_html=html></div>
+                    {crate::prose_block(lang, playground, html)}
                 </section>
             }
             .into_any()

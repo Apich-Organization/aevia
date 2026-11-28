@@ -722,7 +722,7 @@ type OdeOpts<s> = {
     rtol: Float[1],
     atol: Float[1],
     method: OdeMethod,
-    steps: Option<Int>,                 # Rk4 / 几何积分器：定步长子步数
+    steps: Option<Int>,                 # Rk4 / geometric integrators: fixed-step substeps per interval
     events: Option<(Float[T], s) -> Float[1]>,
 }
 ```
@@ -805,15 +805,15 @@ Use the following entries for arbitrary-time queries, several directed events or
 
 ```
 type OdeEvent<s> = {
-    g: (Float[T], s) -> Float[1],   # 变号即事件；必须返回无量纲数
-    terminal: Bool,                 # true：积分在该事件处停止
-    direction: Int,                 # -1 只认下降穿越，0 两个方向，1 只认上升穿越
+    g: (Float[T], s) -> Float[1],   # sign change triggers an event; must return dimensionless
+    terminal: Bool,                 # true: stop integration at this event
+    direction: Int,                 # -1 falling crossings only, 0 both directions, 1 rising only
 }
 type OdeHit<s> = { index: Int, t: Float[T], y: s }
 type OdeSolution<s> = {
-    t: Tensor<1, Float[T]>, y: Tensor<1, s>,        # 接受的步节点
-    at: (Float[T]) -> s,                            # 连续扩展：任意 t 处取值
-    events: Tensor<1, OdeHit<s>>,                   # 按时间排序的事件
+    t: Tensor<1, Float[T]>, y: Tensor<1, s>,        # accepted step nodes
+    at: (Float[T]) -> s,                            # continuous extension: evaluate at any t
+    events: Tensor<1, OdeHit<s>>,                   # events sorted by time
     nfev: Int, rejected: Int, method: String,
 }
 
@@ -848,7 +848,7 @@ The checker and runtime validate structure/dimensions (`E0302`/`E0401`). Result 
 
 ```
 let sol = odeint_order(fn (_t, x, v) => -(k / m) * x, (1.0 m, 0.0 m/s), times)
-# x : Float[L]，v : Float[L/T]，返回值 Float[L/T^2]
+# x : Float[L], v : Float[L/T], return value Float[L/T^2]
 ```
 
 **Single shooting.** `ode_bvp` applies Newton to the initial state, with a forward-difference Jacobian and backtracking,
@@ -882,16 +882,16 @@ type SdeMethod =
     | DriftImplicitEuler | ThetaMaruyama | DriftImplicitMilstein
 
 type SdeStructure =
-    | Diagonal                     # 每个状态分量一个噪声通道，m = n
-    | General(Int)                 # (m)；调用者声明噪声可交换
-    | GeneralNoncommutative(Int)   # (m)；噪声不可交换：方法名分派到 Lévy 面积内核
+    | Diagonal                     # one noise channel per state component, m = n
+    | General(Int)                 # (m); caller asserts commutative noise
+    | GeneralNoncommutative(Int)   # (m); noncommutative noise: method dispatches to Lévy-area kernel
 
 type SdeFixedOpts<T> = {
     structure: SdeStructure,
     method: SdeMethod,
     seed: Int,
     t0: Float[T], dt: Float[T], steps: Int,
-    terms: Int,                    # Lévy 面积的 Fourier 模数；0 = 默认 clamp(ceil(1/√h), 16, 4096)，h 为步长
+    terms: Int,                    # Fourier modes for Lévy area; 0 = default clamp(ceil(1/√h), 16, 4096), h = step size
 }
 
 type SdeAdaptiveOpts<T> = {
@@ -901,8 +901,8 @@ type SdeAdaptiveOpts<T> = {
     t0: Float[T], t1: Float[T],
     rtol: Float[1], atol: Float[1],
     max_steps: Int,
-    cells: Int,                    # 所有自适应方法的最细噪声 cell；向上取二次幂，0 = 4096
-    terms: Int,                    # 同上；h 取 cell 宽度 (t1 - t0)/cells
+    cells: Int,                    # finest noise cells for all adaptive methods; rounded up to power of 2, 0 = 4096
+    terms: Int,                    # same as above; h = cell width (t1 - t0)/cells
 }
 
 type SdeOpts<T> = | Fixed(SdeFixedOpts<T>) | Adaptive(SdeAdaptiveOpts<T>)
@@ -922,20 +922,20 @@ sdeint_general : (((Float[T], s) -> RateOf<s>),
                   s, SdeOpts<T>) -> Result<SdePath<s>, SdeError>
                   # s = Float[d]       : GeneralDiffusionOf<s> = Tensor<2, Scalar<ρ, d/T^(1/2)>>  (1×m)
                   # s = Tensor<1, τ>   : Tensor<2, DiffusionOf<τ>>                               (n×m)
-                  # s = { l: τ, … }    : { l: GeneralDiffusionOf<τ>, … }（记录状态，见下）
+                  # s = { l: τ, … }    : { l: GeneralDiffusionOf<τ>, … } (record state, see below)
 
 wiener           : (Int, Int, Int, Float[T]) -> Tensor<2, Float[T^(1/2)]>
-                   # (seed, m, steps, dt)；与 manifest 的 sde_wiener(seed, m, steps, h) 同序
+                   # (seed, m, steps, dt); same order as manifest's sde_wiener(seed, m, steps, h)
 sde_order        : SdeMethod -> { strong: Float[1], weak: Float[1] }
-                   # 可交换噪声下的阶
+                   # order under commutative noise
 sde_order_with   : (SdeMethod, SdeStructure) -> { strong: Float[1], weak: Float[1] }
-                   # 按结构给阶：HeunStratonovich 在不可交换噪声上只有强 1/2
-sde_ensemble_seed: (Int, Int) -> Int     # (seed, index)，纯函数
+                   # order by structure: HeunStratonovich is only strong 1/2 on noncommutative noise
+sde_ensemble_seed: (Int, Int) -> Int     # (seed, index), pure function
 
 type SdeEvent<s> = {
-    g: (Float[T], s) -> Float[1],  # 变号即事件，无量纲
-    terminal: Bool,                # true：路径在第一个这样的事件处截断
-    direction: Int,                # -1 下降，0 两个方向，1 上升
+    g: (Float[T], s) -> Float[1],  # sign change triggers an event, dimensionless
+    terminal: Bool,                # true: truncate path at the first such event
+    direction: Int,                # -1 falling, 0 both directions, 1 rising
 }
 type SdeHit<s> = { index: Int, t: Float[T], y: s }
 

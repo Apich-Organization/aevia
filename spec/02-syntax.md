@@ -17,6 +17,8 @@ unit EUR : Currency = 1      # 单位声明
 
 type Vec2 = { x: Real[L], y: Real[L] }
 
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / g)
 ```
 
@@ -128,7 +130,10 @@ fn softplus(x: Real[1]): Real[1] = ln(1 + exp(x))
 
 - 已知属性：`@stable`、`@experimental`、`@deprecated`（稳定性，§13.8）、`@jit`（请求 JIT；
   后端没有 `core.jit` 时 `E1001`）、`@op`、`@rule`（注册 RSSN 算子与重写规则，§13.5）、
-  `@bench`（§9.12）、`@allow`/`@warn`/`@deny`/`@forbid`（lint 级别，接收一个或多个 lint/组名与可选 `reason = "..."`）。
+  `@bench`（§9.12）、`@allow`/`@warn`/`@deny`/`@forbid`（lint 级别，接收一个或多个 lint/组名与可选 `reason = "..."`）、
+  `@doc(hidden)` / `@doc(hidden = true)` 与 `@hidden`（从 `aevia doc` 生成的文档中隐藏声明）、
+  `@private`（在 `module` 头前等价于 `private module`，§A.2）、
+  `@relax_result`（在声明作用域内放宽 `Result`/`Option` 检查，§6.8.1）。
 - 未知属性是 `E0210`；属性参数必须是编译期常量（lint 属性允许直接写 `unused-variable` 等 lint/组名）；试图降低 `forbid` 级别是 `E0211`，未知 lint/组名是 `E0212`。
 
 ## 2.3 表达式

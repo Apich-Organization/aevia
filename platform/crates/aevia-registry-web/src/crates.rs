@@ -71,6 +71,7 @@ const DOWNLOAD_SUFFIX: Msg = Msg::new("downloads", "次下载");
 const DOCS: Msg = Msg::new("docs", "文档");
 const REPOSITORY: Msg = Msg::new("repository", "仓库");
 const YANK: Msg = Msg::new("yank", "撤回");
+const UNYANK: Msg = Msg::new("Unyank / Restore", "恢复版本");
 const YANKED: Msg = Msg::new("yanked", "已撤回");
 const COPY: Msg = Msg::new("copy", "复制");
 const COPY_COMMAND: Msg = Msg::new("Copy the install command", "复制安装命令");
@@ -255,19 +256,21 @@ pub fn crate_list(
         .into_any()
     } else {
         view! {
-            <table id="crate-table">
-                <caption>{summary}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{PACKAGE.of(lang)}</th>
-                        <th scope="col">{DESCRIPTION.of(lang)}</th>
-                        <th scope="col">{VERSION.of(lang)}</th>
-                        <th scope="col">{UPDATED.of(lang)}</th>
-                        <th scope="col">{DOWNLOADS.of(lang)}</th>
-                    </tr>
-                </thead>
-                <tbody>{rows}</tbody>
-            </table>
+            <div class="table-wrap">
+                <table id="crate-table">
+                    <caption>{summary}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{PACKAGE.of(lang)}</th>
+                            <th scope="col">{DESCRIPTION.of(lang)}</th>
+                            <th scope="col">{VERSION.of(lang)}</th>
+                            <th scope="col">{UPDATED.of(lang)}</th>
+                            <th scope="col">{DOWNLOADS.of(lang)}</th>
+                        </tr>
+                    </thead>
+                    <tbody>{rows}</tbody>
+                </table>
+            </div>
             <p id="crate-filter-empty" class="muted" hidden>
                 {FILTER_EMPTY.of(lang)}
             </p>
@@ -336,6 +339,38 @@ pub fn crate_list(
     )
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates the conditional yank and restore form"
+)]
+fn yank_control(
+    lang: Lang,
+    id: &str,
+    page: &CratePage,
+) -> Option<AnyView> {
+    page.can_manage.then(|| {
+        let version = page.selected.version.clone();
+        if page.selected.yanked {
+            view! {
+                <form class="inline" method="post" action=format!("/crates/{id}/yank")>
+                    <input type="hidden" name="version" value=version/>
+                    <button type="submit" class="btn btn-ghost">{UNYANK.of(lang)}</button>
+                </form>
+            }
+            .into_any()
+        } else {
+            view! {
+                <form class="inline" method="post" action=format!("/crates/{id}/yank")>
+                    <input type="hidden" name="version" value=version/>
+                    <input type="hidden" name="yanked" value="true"/>
+                    <button type="submit" class="btn btn-ghost btn-warn">{YANK.of(lang)}</button>
+                </form>
+            }
+            .into_any()
+        }
+    })
+}
+
 /// Renders `/crates/{owner}/{name}`.
 ///
 /// The page is one document with three anchor sections rather than three
@@ -396,15 +431,7 @@ pub fn crate_page(
             <a class="btn btn-ghost" href=url.clone() rel="noreferrer">{REPOSITORY.of(lang)}</a>
         }
     });
-    let yank_button = page.can_manage.then(|| {
-        let version = page.selected.version.clone();
-        view! {
-            <form class="inline" method="post" action=format!("/crates/{id}/yank")>
-                <input type="hidden" name="version" value=version/>
-                <button type="submit" class="btn btn-ghost btn-warn">{YANK.of(lang)}</button>
-            </form>
-        }
-    });
+    let yank_button = yank_control(lang, &id, page);
 
     let readme = match &page.readme_html {
         | Some(html) => view! { <div class="readme" inner_html=html.clone()></div> }.into_any(),
@@ -647,20 +674,22 @@ pub fn crate_page(
                         </section>
                         <section id="versions">
                             <h2>{VERSIONS.of(lang)}</h2>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{VERSION.of(lang)}</th>
-                                        <th scope="col">{PUBLISHED.of(lang)}</th>
-                                        <th scope="col">{SIZE.of(lang)}</th>
-                                        <th scope="col">{KEY.of(lang)}</th>
-                                        <th scope="col">{STATUS.of(lang)}</th>
-                                        <th scope="col">{DOCS.of(lang)}</th>
-                                        <th scope="col">{ARCHIVE.of(lang)}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>{version_rows}</tbody>
-                            </table>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">{VERSION.of(lang)}</th>
+                                            <th scope="col">{PUBLISHED.of(lang)}</th>
+                                            <th scope="col">{SIZE.of(lang)}</th>
+                                            <th scope="col">{KEY.of(lang)}</th>
+                                            <th scope="col">{STATUS.of(lang)}</th>
+                                            <th scope="col">{DOCS.of(lang)}</th>
+                                            <th scope="col">{ARCHIVE.of(lang)}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>{version_rows}</tbody>
+                                </table>
+                            </div>
                         </section>
                         <section id="dependencies">
                             <h2>{DEPENDENCIES.of(lang)}</h2>
@@ -850,6 +879,26 @@ mod tests {
         );
         assert!(html.contains("science"), "categories are shown");
         assert!(html.contains("yank"), "a manager sees the yank control");
+    }
+
+    #[test]
+    fn yank_form_conditionally_includes_yanked_field() {
+        let mut p = page();
+        p.selected = version("1.1.0", false);
+        let unyanked_html = crate_page(Lang::En, &p, None);
+        assert!(
+            unyanked_html.contains(r#"<input type="hidden" name="yanked" value="true""#),
+            "yanking an active version must send yanked=true"
+        );
+        assert!(unyanked_html.contains(">yank</button>"));
+
+        p.selected = version("1.2.0", true);
+        let yanked_html = crate_page(Lang::En, &p, None);
+        assert!(
+            !yanked_html.contains(r#"name="yanked""#),
+            "restoring a yanked version must omit the yanked field"
+        );
+        assert!(yanked_html.contains(">Unyank / Restore</button>"));
     }
 
     #[test]

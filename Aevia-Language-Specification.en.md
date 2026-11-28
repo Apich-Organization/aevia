@@ -727,6 +727,8 @@ unit EUR : Currency = 1      # a unit declaration
 
 type Vec2 = { x: Real[L], y: Real[L] }
 
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / g)
 ```
 
@@ -851,7 +853,10 @@ fn softplus(x: Real[1]): Real[1] = ln(1 + exp(x))
 - Known attributes: `@stable`, `@experimental`, `@deprecated` (stability, §13.8); `@jit`
   (request JIT; `E1001` if the backend lacks `core.jit`); `@op` and `@rule` (register an RSSN
   operator and a rewrite rule, §13.5); `@bench` (§9.12); `@allow`, `@warn`, `@deny`, `@forbid`
-  (lint levels, taking one or more lint/group names and an optional `reason = "..."`).
+  (lint levels, taking one or more lint/group names and an optional `reason = "..."`);
+  `@doc(hidden)` / `@doc(hidden = true)` and `@hidden` (hide a declaration from `aevia doc` output);
+  `@private` (equivalent to `private` on a `module` header, §A.2); and `@relax_result`
+  (scope-limited relaxation of `Result`/`Option` checks on a declaration, §6.8.1).
 - An unknown attribute is `E0210`. Attribute arguments MUST be compile-time constants (with
   lint-attribute targets permitting bare lint/group names such as `unused-variable`); lowering a
   `forbid` lint is `E0211`, and an unknown lint or group name is `E0212`.
@@ -3398,6 +3403,13 @@ without a return annotation). So the `do` of an `IO (Result<U,E>)` can propagate
 `Result<T,E>` while an `IO Unit` cannot. An early return skips the rest of the block, and the
 enclosing IO can still bind and handle the failure value.
 
+When a declaration carries `@relax_result`, the type checker relaxes `Result`/`Option` strictness
+for that declaration's scope only: discarding a `Result` value emits `W0204` instead of an error;
+using `?` on `Result`/`Option` where the enclosing return type cannot propagate it performs an
+implicit unwrap with `W0205` instead of `E0702`; and a non-exhaustive `match` on `Result`/`Option`
+emits `W0206` instead of `E0309`. This attribute is per-declaration and distinct from the CLI flag
+`--relax-result` (§9.9).
+
 ### 6.8.2 Common actions
 
 ```
@@ -4674,7 +4686,7 @@ type OdeOpts<s> = {
     rtol: Float[1],
     atol: Float[1],
     method: OdeMethod,
-    steps: Option<Int>,                 # Rk4 / 几何积分器：定步长子步数
+    steps: Option<Int>,                 # Rk4 / geometric integrators: fixed-step substeps per interval
     events: Option<(Float[T], s) -> Float[1]>,
 }
 ```
@@ -4757,15 +4769,15 @@ Use the following entries for arbitrary-time queries, several directed events or
 
 ```
 type OdeEvent<s> = {
-    g: (Float[T], s) -> Float[1],   # 变号即事件；必须返回无量纲数
-    terminal: Bool,                 # true：积分在该事件处停止
-    direction: Int,                 # -1 只认下降穿越，0 两个方向，1 只认上升穿越
+    g: (Float[T], s) -> Float[1],   # sign change triggers an event; must return dimensionless
+    terminal: Bool,                 # true: stop integration at this event
+    direction: Int,                 # -1 falling crossings only, 0 both directions, 1 rising only
 }
 type OdeHit<s> = { index: Int, t: Float[T], y: s }
 type OdeSolution<s> = {
-    t: Tensor<1, Float[T]>, y: Tensor<1, s>,        # 接受的步节点
-    at: (Float[T]) -> s,                            # 连续扩展：任意 t 处取值
-    events: Tensor<1, OdeHit<s>>,                   # 按时间排序的事件
+    t: Tensor<1, Float[T]>, y: Tensor<1, s>,        # accepted step nodes
+    at: (Float[T]) -> s,                            # continuous extension: evaluate at any t
+    events: Tensor<1, OdeHit<s>>,                   # events sorted by time
     nfev: Int, rejected: Int, method: String,
 }
 
@@ -4800,7 +4812,7 @@ The checker and runtime validate structure/dimensions (`E0302`/`E0401`). Result 
 
 ```
 let sol = odeint_order(fn (_t, x, v) => -(k / m) * x, (1.0 m, 0.0 m/s), times)
-# x : Float[L]，v : Float[L/T]，返回值 Float[L/T^2]
+# x : Float[L], v : Float[L/T], return value Float[L/T^2]
 ```
 
 **Single shooting.** `ode_bvp` applies Newton to the initial state, with a forward-difference Jacobian and backtracking,
@@ -4834,16 +4846,16 @@ type SdeMethod =
     | DriftImplicitEuler | ThetaMaruyama | DriftImplicitMilstein
 
 type SdeStructure =
-    | Diagonal                     # 每个状态分量一个噪声通道，m = n
-    | General(Int)                 # (m)；调用者声明噪声可交换
-    | GeneralNoncommutative(Int)   # (m)；噪声不可交换：方法名分派到 Lévy 面积内核
+    | Diagonal                     # one noise channel per state component, m = n
+    | General(Int)                 # (m); caller asserts commutative noise
+    | GeneralNoncommutative(Int)   # (m); noncommutative noise: method dispatches to Lévy-area kernel
 
 type SdeFixedOpts<T> = {
     structure: SdeStructure,
     method: SdeMethod,
     seed: Int,
     t0: Float[T], dt: Float[T], steps: Int,
-    terms: Int,                    # Lévy 面积的 Fourier 模数；0 = 默认 clamp(ceil(1/√h), 16, 4096)，h 为步长
+    terms: Int,                    # Fourier modes for Lévy area; 0 = default clamp(ceil(1/√h), 16, 4096), h = step size
 }
 
 type SdeAdaptiveOpts<T> = {
@@ -4853,8 +4865,8 @@ type SdeAdaptiveOpts<T> = {
     t0: Float[T], t1: Float[T],
     rtol: Float[1], atol: Float[1],
     max_steps: Int,
-    cells: Int,                    # 所有自适应方法的最细噪声 cell；向上取二次幂，0 = 4096
-    terms: Int,                    # 同上；h 取 cell 宽度 (t1 - t0)/cells
+    cells: Int,                    # finest noise cells for all adaptive methods; rounded up to power of 2, 0 = 4096
+    terms: Int,                    # same as above; h = cell width (t1 - t0)/cells
 }
 
 type SdeOpts<T> = | Fixed(SdeFixedOpts<T>) | Adaptive(SdeAdaptiveOpts<T>)
@@ -4874,20 +4886,20 @@ sdeint_general : (((Float[T], s) -> RateOf<s>),
                   s, SdeOpts<T>) -> Result<SdePath<s>, SdeError>
                   # s = Float[d]       : GeneralDiffusionOf<s> = Tensor<2, Scalar<ρ, d/T^(1/2)>>  (1×m)
                   # s = Tensor<1, τ>   : Tensor<2, DiffusionOf<τ>>                               (n×m)
-                  # s = { l: τ, … }    : { l: GeneralDiffusionOf<τ>, … }（记录状态，见下）
+                  # s = { l: τ, … }    : { l: GeneralDiffusionOf<τ>, … } (record state, see below)
 
 wiener           : (Int, Int, Int, Float[T]) -> Tensor<2, Float[T^(1/2)]>
-                   # (seed, m, steps, dt)；与 manifest 的 sde_wiener(seed, m, steps, h) 同序
+                   # (seed, m, steps, dt); same order as manifest's sde_wiener(seed, m, steps, h)
 sde_order        : SdeMethod -> { strong: Float[1], weak: Float[1] }
-                   # 可交换噪声下的阶
+                   # order under commutative noise
 sde_order_with   : (SdeMethod, SdeStructure) -> { strong: Float[1], weak: Float[1] }
-                   # 按结构给阶：HeunStratonovich 在不可交换噪声上只有强 1/2
-sde_ensemble_seed: (Int, Int) -> Int     # (seed, index)，纯函数
+                   # order by structure: HeunStratonovich is only strong 1/2 on noncommutative noise
+sde_ensemble_seed: (Int, Int) -> Int     # (seed, index), pure function
 
 type SdeEvent<s> = {
-    g: (Float[T], s) -> Float[1],  # 变号即事件，无量纲
-    terminal: Bool,                # true：路径在第一个这样的事件处截断
-    direction: Int,                # -1 下降，0 两个方向，1 上升
+    g: (Float[T], s) -> Float[1],  # sign change triggers an event, dimensionless
+    terminal: Bool,                # true: truncate path at the first such event
+    direction: Int,                # -1 falling, 0 both directions, 1 rising
 }
 type SdeHit<s> = { index: Int, t: Float[T], y: s }
 
@@ -5943,8 +5955,8 @@ not type-checked in the REPL. Accepted-history warnings are not replayed. A stan
 ## 9.9 CLI
 
 ```
-aevia run [--example NAME] [file.aev] [-- args…]   run the package entry, a file or an example (program arguments follow `--`)
-aevia check [--all] [-A|-W|-D|-F LINT] [file.aev…]  type/dimension check without running
+aevia run [--example NAME] [--no-cache] [--relax-result] [file.aev] [-- args…]   run the package entry, a file or an example (program arguments follow `--`)
+aevia check [--all] [--no-cache] [--relax-result] [-A|-W|-D|-F LINT] [file.aev…]  type/dimension check without running
 aevia lint [--all] [--fix] [--format human|json|sarif] [-A|-W|-D|-F LINT] [file.aev…]
                                                    run compiler, correctness, style, and pedantic lints (`--list`, `--explain`)
 aevia watch [file] [--once | --runs N]             check repeatedly, re-checking only changed modules (§9.11.1)
@@ -5968,6 +5980,7 @@ aevia completions <bash|zsh|fish|powershell|elvish>  generate shell completion s
 aevia toolchain <command>                          install, update, and select toolchains
 aevia rssn [--audit] [--emit [--out DIR] [--namespaces]]   audit a Kernel Manifest / generate the Rssn module (chapter 13)
 aevia rssn --describe OPERATOR                     show the live manifest documentation, overloads, and Aevia bindings
+aevia rssn --manifest-json                         write the linked kernel's complete RSSN manifest as JSON
 aevia devices                                      inspect CPU SIMD, JIT, and registered RSSN/GPU devices
 aevia login                                        bind a signing key to your registry account (browser)
 aevia publish [--owner HANDLE] [--no-verify] [--dry-run] [options…]  check, sign and upload this package
@@ -5998,7 +6011,7 @@ Global flags (before the program-argument separator `--`):
 | `--locked` | refuse to rewrite an out-of-date `aevia.lock` (`update`/`add`/…) |
 | `--release` | optimize checked Core IR before execution: fold constant boolean expressions, propagate locally known boolean conditions, and eliminate unreachable constant branches; runtime checks, budgets and numeric representations are preserved (JIT: §9.6) |
 
-Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`) and `--out PATH` (`rssn --emit`, `doc`).
+Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`), `--relax-result` (`run`, `check`, `test`), and `--out PATH` (`rssn --emit`, `doc`). CLI `--relax-result` is an alias for `-A W0202` and only silences discarded IO action result warnings (`W0202`); to relax `Result`/`Option` checks (`W0204`–`W0206`), annotate the specific declaration with `@relax_result` (§6.8.1).
 
 - **Program arguments**: `aevia run [file] -- args…` hands only the strings **after** `--` to the
   program, which reads them with `args()` (§8.1.8, a `Tensor<1, String>`; `[]` when there are
@@ -6289,7 +6302,7 @@ Aevia **does not maintain** binding tables such as `sin -> rssn::sin` or `det ->
 ```aevia
 Rssn.sin(0.5)                       # numeric overload of a Derived operator: Real
 Rssn.sin(x)                         # symbolic overload of a Derived operator: Dyn<term>
-Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
+Rssn.det(M)                         # Overlay: Tensor<[n,n],Real> -> Real
 Rssn.dynamic("myplugin_softplus", args)  # plugin/leaf: no signature
 ```
 
@@ -7746,8 +7759,8 @@ This appendix is the normative EBNF. Notation:
 
 - `{ X }` zero or more; `[ X ]` optional; `|` alternative.
 - Terminals are written `"..."`; `NEWLINE`, `INDENT`, `DEDENT` and `EOF` are layout tokens
-  （§1.4）。
-- `INT`、`FLOAT`、`STRING`、`IDENT`、`UIDENT`、`UNIT_NAME`、`SUPERSCRIPT`、
+  (§1.4).
+- `INT`, `FLOAT`, `STRING`, `IDENT`, `UIDENT`, `UNIT_NAME`, `SUPERSCRIPT`,
   `LT_APP` and `ELLIPSIS` are lexical tokens (§1.2). A `UIDENT` starts with an ASCII capital; other names are
   an `IDENT`. `qname` is a qualified name.
 
@@ -7775,7 +7788,7 @@ After `NEWLINE INDENT` the parser chooses `block` if it sees `let`/`fn` and `lay
 ```
 program        ::= [ module_decl ] { import_decl } { top_decl } EOF
 
-module_decl    ::= "module" module_path NEWLINE
+module_decl    ::= [ "private" | "@" "private" ] "module" module_path [ "with" "units" IDENT ] NEWLINE
 module_path    ::= UIDENT { "." UIDENT }
 
 import_decl    ::= [ "export" | "pub" ] ( "import" | "open" ) module_path
@@ -7785,7 +7798,7 @@ name           ::= IDENT | UIDENT
 
 top_decl       ::= { attribute } [ "private" ] decl
 attr_arg       ::= [ IDENT "=" ] expr
-attribute      ::= "@" IDENT [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
+attribute      ::= "@" ( IDENT | UIDENT | "private" ) [ "(" [ attr_arg { "," attr_arg } ] ")" ] NEWLINE?
 decl           ::= dimension_decl
                  | unit_decl
                  | type_decl
@@ -7809,7 +7822,7 @@ type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
                  | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
@@ -7817,12 +7830,12 @@ kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
 class_decl     ::= "class" UIDENT type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
-method_sig     ::= IDENT ":" type
-                 | IDENT "(" [ params ] ")" [ ":" type ]
+method_sig     ::= [ "private" ] IDENT ":" type
+                 | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
 instance_decl  ::= "instance" UIDENT "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
-method_def     ::= IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
+method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
 derive_decl    ::= "derive" name_list "for" type NEWLINE
 

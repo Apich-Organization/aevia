@@ -44,11 +44,11 @@ ctrlc = "3.5"
 
 [target.'cfg(unix)'.dependencies]
 # Poll foreground program input without blocking past an interrupt.
-nix = { version = "0.31", features = ["poll"] }
+nix = { version = "0.32", features = ["poll"] }
 
 [target.'cfg(windows)'.dependencies]
 crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
-windows-sys = { version = "0.61", features = [
+windows-sys = { workspace = true, features = [
     "Win32_System_Com",
     "Win32_System_Registry",
     "Win32_UI_Shell",

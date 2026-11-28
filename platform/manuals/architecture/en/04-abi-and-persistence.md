@@ -26,13 +26,14 @@ A wire change must account for data produced by an older binary and for language
 
 ## Operation identity travels with the call
 
-~~~text
-Registered operators + signatures + units → sorted manifest → BLAKE3 identity
-                                                   ↓
-Source call → checked overload → typed value conversion → RSSN call
-                                                             ↓
-                                                value, witness or diagnostic
-~~~
+```mermaid
+flowchart TD
+    Reg["Registered operators + signatures + units"] --> Manifest["Sorted manifest -> BLAKE3 identity"]
+    Manifest --> Call["Source call -> checked OpKey overload"]
+    Call --> Lower["Typed value conversion + HostWitness"]
+    Lower --> RssnCall["RSSN call"]
+    RssnCall --> Out["Value, witness or diagnostic"]
+```
 
 A named call supports dynamic dispatch. An `OpKey` pins the expected signature so a caller cannot silently select a different overload with the same spelling. The adapter lowers arguments and validates retrieved values against the declared representation, shape and dimensions. A callback handle is meaningful through its active callback bank. A term or native-object handle is scoped to the session that registered it.
 

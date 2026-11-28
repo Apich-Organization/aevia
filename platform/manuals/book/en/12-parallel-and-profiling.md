@@ -90,4 +90,4 @@ Increase the number of inputs and the cost per input separately. Record where th
 
 ## Check your understanding
 
-Run the same fixed task with two worker counts and save the results before measuring. Then increase the task size while keeping the model constant. Compare where parallel execution starts to help, and record the workload and feature flags with the timing. [Reproducible parameter sweeps](21-sweep-and-compare.md)
+Run the same fixed task with two worker counts and save the results before measuring. Then increase the task size while keeping the model constant. Compare where parallel execution starts to help, and record the workload and feature flags with the timing. [Reproducible parameter sweeps](21-sweep-and-compare.md) · [Performance, JIT, and parallelism](25-performance-jit-and-parallelism.md)

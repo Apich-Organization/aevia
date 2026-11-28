@@ -31,3 +31,9 @@ Next, learn how Aevia represents a calculation in [Values and functions](02-valu
 ## Check your understanding
 
 Save the same source you run in the browser and compare the two results. Use `aevia check` first after editing. If the checker reports a span, fix the first diagnostic and rerun before chasing later messages. If checking succeeds and running fails, change the input for a second run to distinguish a runtime domain error from a command-line mistake. Try one edit that produces a type error and one edit that only changes the result.
+
+## Scientific computing tips
+
+- **Check before running**: `aevia check` validates types, dimensions, and tensor ranks in milliseconds without executing expensive solvers.
+- **Keep units on literals**: Write `9.80665 m/s^2` instead of `9.80665` so dimensional errors surface at compile time rather than as silent scaling bugs.
+- **Next steps**: Continue to [Values and functions](02-values-and-functions.md), or jump ahead to [Error handling and `@relax_result`](23-error-handling-and-relax-result.md) when you encounter `Result` and `Option` diagnostics.

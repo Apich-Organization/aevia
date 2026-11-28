@@ -65,7 +65,14 @@ const OPTIONS: Options = Options::ENABLE_TABLES
 /// ```
 #[must_use]
 pub fn render_markdown(markdown: &str) -> String {
-    render(markdown, None)
+    render(markdown, false, None)
+}
+
+/// Renders a language specification chapter, marking `aevia,run` blocks for
+/// inline execution when the playground worker is configured.
+#[must_use]
+pub fn render_spec_markdown(markdown: &str) -> String {
+    render(markdown, true, None)
 }
 
 /// Renders a platform manual chapter with its edition-specific link resolver.
@@ -77,11 +84,12 @@ pub fn render_manual_markdown(
     markdown: &str,
     resolve_link: &dyn Fn(&str) -> String,
 ) -> String {
-    render(markdown, Some(resolve_link))
+    render(markdown, true, Some(resolve_link))
 }
 
 fn render(
     markdown: &str,
+    allow_interactive: bool,
     manual_links: Option<&dyn Fn(&str) -> String>,
 ) -> String {
     let mut needs_sanitiser = false;
@@ -90,7 +98,7 @@ fn render(
         &mut rendered,
         Parser::new_ext(markdown, OPTIONS).map(|event| {
             needs_sanitiser = needs_sanitiser || !is_plain_prose(&event);
-            adapt(event, manual_links)
+            adapt(event, allow_interactive, manual_links)
         }),
     );
     if needs_sanitiser {
@@ -129,6 +137,7 @@ fn is_plain_prose(event: &Event<'_>) -> bool {
 )]
 fn adapt<'a>(
     event: Event<'a>,
+    allow_interactive: bool,
     manual_links: Option<&dyn Fn(&str) -> String>,
 ) -> Event<'a> {
     match event {
@@ -142,14 +151,24 @@ fn adapt<'a>(
             if language.is_empty() {
                 return Event::Html(CowStr::Borrowed("<pre><code>"));
             }
-            let interactive =
-                manual_links.is_some() && language == "aevia" && words.any(|word| word == "run");
-            let extra = if interactive {
-                " interactive-example"
-            } else {
-                ""
-            };
-            let open = format!("<pre><code class=\"language-{language}{extra}\">");
+            let mut has_run = false;
+            let mut no_run = false;
+            if language == "aevia" {
+                for word in words {
+                    if word == "run" {
+                        has_run = true;
+                    } else if matches!(word, "ignore" | "no_run" | "no-run" | "compile_fail") {
+                        no_run = true;
+                    }
+                }
+            }
+            let mut classes = format!("language-{language}");
+            if no_run {
+                classes.push_str(" no-run");
+            } else if allow_interactive && has_run {
+                classes.push_str(" interactive-example");
+            }
+            let open = format!("<pre><code class=\"{classes}\">");
             Event::Html(CowStr::Boxed(open.into_boxed_str()))
         },
         | Event::End(TagEnd::CodeBlock) => Event::Html(CowStr::Borrowed("</code></pre>\n")),
@@ -351,7 +370,7 @@ mod tests {
                 let mut old_html = String::new();
                 pulldown_cmark::html::push_html(
                     &mut old_html,
-                    Parser::new_ext(source, OPTIONS).map(|event| adapt(event, None)),
+                    Parser::new_ext(source, OPTIONS).map(|event| adapt(event, false, None)),
                 );
                 assert_eq!(render_markdown(source), sanitise(&old_html), "{source:?}");
             }

@@ -21,11 +21,14 @@ Bazel 构建 `//:registry_server`，并用 `//:registry_image` 打包镜像。�
 
 ## 服务拓扑
 
-~~~text
-公共 TLS 代理 → 注册中心监听 → PostgreSQL 与持久归档
-                      ├→ 只读规范、标准库和手册挂载
-                      └→ 私有工作服务与令牌 → rootless 容器
-~~~
+```mermaid
+flowchart LR
+    Proxy["公共 TLS 代理"] --> Reg["注册中心监听 (Axum)"]
+    Reg --> PG["PostgreSQL 与持久归档"]
+    Reg --> Mounts["只读规范、标准库与手册挂载"]
+    Reg --> Worker["私有工作服务与令牌"]
+    Worker --> Podman["Rootless Podman 容器"]
+```
 
 配置的公开源决定 Cookie、安全检查与生成的 URL。只在代理会覆盖转发头时信任转发地址。PostgreSQL 与工作服务只连接所需调用方。HTTPS 会话使用主机专属 Cookie，认证响应关闭缓存和来源传递。语言 Cookie 记录偏好，显式 `lang` 参数提供可分享的固定链接。
 

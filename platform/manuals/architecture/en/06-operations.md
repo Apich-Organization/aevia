@@ -23,11 +23,14 @@ The mount directories provide canonical Markdown sources, or a generated JSON re
 
 ## Service topology
 
-~~~text
-Public TLS proxy → registry listener → PostgreSQL + durable archives
-                        ├→ read-only spec, stdlib and manual mounts
-                        └→ private worker + bearer token → rootless runtime
-~~~
+```mermaid
+flowchart LR
+    Proxy["Public TLS Proxy"] --> Reg["Registry Listener (Axum)"]
+    Reg --> PG["PostgreSQL + Durable Archives"]
+    Reg --> Mounts["Read-only Spec, Stdlib & Manual Mounts"]
+    Reg --> Worker["Private Worker + Bearer Token"]
+    Worker --> Podman["Rootless Podman Runtime"]
+```
 
 The configured public origin controls cookie security, origin checking and generated URLs. Trust forwarded addresses only when the proxy replaces the headers. Restrict PostgreSQL and the worker to the services that use them. HTTPS sessions use host-only cookies, and authentication responses suppress caching and referrer data. A language cookie records preference. An explicit `lang` query produces a stable URL that can be shared.
 

@@ -9,7 +9,7 @@ Aevia **does not maintain** binding tables such as `sin -> rssn::sin` or `det ->
 ```aevia
 Rssn.sin(0.5)                       # numeric overload of a Derived operator: Real
 Rssn.sin(x)                         # symbolic overload of a Derived operator: Dyn<term>
-Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
+Rssn.det(M)                         # Overlay: Tensor<[n,n],Real> -> Real
 Rssn.dynamic("myplugin_softplus", args)  # plugin/leaf: no signature
 ```
 

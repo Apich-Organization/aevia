@@ -18,6 +18,8 @@ unit EUR : Currency = 1      # a unit declaration
 
 type Vec2 = { x: Real[L], y: Real[L] }
 
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / g)
 ```
 
@@ -142,7 +144,10 @@ fn softplus(x: Real[1]): Real[1] = ln(1 + exp(x))
 - Known attributes: `@stable`, `@experimental`, `@deprecated` (stability, §13.8); `@jit`
   (request JIT; `E1001` if the backend lacks `core.jit`); `@op` and `@rule` (register an RSSN
   operator and a rewrite rule, §13.5); `@bench` (§9.12); `@allow`, `@warn`, `@deny`, `@forbid`
-  (lint levels, taking one or more lint/group names and an optional `reason = "..."`).
+  (lint levels, taking one or more lint/group names and an optional `reason = "..."`);
+  `@doc(hidden)` / `@doc(hidden = true)` and `@hidden` (hide a declaration from `aevia doc` output);
+  `@private` (equivalent to `private` on a `module` header, §A.2); and `@relax_result`
+  (scope-limited relaxation of `Result`/`Option` checks on a declaration, §6.8.1).
 - An unknown attribute is `E0210`. Attribute arguments MUST be compile-time constants (with
   lint-attribute targets permitting bare lint/group names such as `unused-variable`); lowering a
   `forbid` lint is `E0211`, and an unknown lint or group name is `E0212`.

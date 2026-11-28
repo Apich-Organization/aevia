@@ -49,12 +49,14 @@ mod layout;
 mod log;
 mod login;
 mod manual;
+mod playground;
 mod spec;
 mod stdlib;
 mod styles;
 mod user;
 
 pub use account::account;
+pub use account::account_with_notice;
 pub use account::activate;
 pub use cli::cli_page;
 pub use crates::crate_list;
@@ -71,19 +73,79 @@ pub use manual::manual_all;
 pub use manual::manual_chapter;
 pub use manual::manual_download;
 pub use manual::manual_index;
+pub use playground::playground_page;
 pub use spec::spec_all;
 pub use spec::spec_index;
 pub use spec::spec_page;
 pub use stdlib::stdlib_index;
 pub use stdlib::stdlib_module;
 pub use styles::APP_JS;
+pub use styles::MERMAID_JS;
 pub use styles::SITE_CSS;
+pub use styles::app_js_hash;
+pub use styles::mermaid_js_hash;
+pub use styles::site_css_hash;
 pub use user::user_page;
 
 use aevia_registry_core::Lang;
+use leptos::prelude::AnyView;
+use leptos::prelude::IntoAny as _;
 use leptos::prelude::Owner;
 use leptos::prelude::RenderHtml;
+use leptos::prelude::*;
 use std::fmt::Write as _;
+
+const PLAYGROUND_LABEL: Msg = Msg::new("Aevia source code", "Aevia 源代码");
+const PLAYGROUND_RUN: Msg = Msg::new("Run", "运行");
+const PLAYGROUND_RUNNING: Msg = Msg::new("Running…", "正在运行…");
+const PLAYGROUND_TIMEOUT: Msg = Msg::new(
+    "The program reached the time limit.",
+    "程序达到运行时间上限。",
+);
+const PLAYGROUND_LIMIT: Msg = Msg::new(
+    "The program reached the output limit.",
+    "程序达到输出量上限。",
+);
+const PLAYGROUND_EMPTY: Msg = Msg::new("Completed with no output.", "程序运行结束，无输出。");
+const PLAYGROUND_FAILED: Msg = Msg::new(
+    "The program did not complete successfully.",
+    "程序未能成功运行。",
+);
+const PLAYGROUND_BUSY: Msg = Msg::new(
+    "The runner is busy. Try again shortly.",
+    "运行服务繁忙，请稍后重试。",
+);
+const PLAYGROUND_INPUT: Msg = Msg::new(
+    "Enter up to 16 KiB of Aevia source.",
+    "请输入不超过 16 KiB 的 Aevia 源代码。",
+);
+const PLAYGROUND_UNAVAILABLE: Msg = Msg::new("The runner is unavailable.", "运行服务暂不可用。");
+
+/// Renders a `.prose` container with optional inline playground attributes.
+pub(crate) fn prose_block(
+    lang: Lang,
+    playground: bool,
+    html: String,
+) -> AnyView {
+    view! {
+        <div
+            class="prose"
+            data-playground=playground.then_some("/api/v1/playground/run")
+            data-label=playground.then_some(PLAYGROUND_LABEL.of(lang))
+            data-run=playground.then_some(PLAYGROUND_RUN.of(lang))
+            data-running=playground.then_some(PLAYGROUND_RUNNING.of(lang))
+            data-timeout=playground.then_some(PLAYGROUND_TIMEOUT.of(lang))
+            data-limit=playground.then_some(PLAYGROUND_LIMIT.of(lang))
+            data-empty=playground.then_some(PLAYGROUND_EMPTY.of(lang))
+            data-failed=playground.then_some(PLAYGROUND_FAILED.of(lang))
+            data-busy=playground.then_some(PLAYGROUND_BUSY.of(lang))
+            data-input=playground.then_some(PLAYGROUND_INPUT.of(lang))
+            data-unavailable=playground.then_some(PLAYGROUND_UNAVAILABLE.of(lang))
+            inner_html=html
+        ></div>
+    }
+    .into_any()
+}
 
 /// One string, in both languages.
 ///
