@@ -20,6 +20,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use aevia_registry_db::models::GithubOrganisation;
+use aevia_registry_db::models::LinkOutcome;
 use aevia_registry_db::repo;
 
 use crate::auth::Provider;
@@ -93,10 +94,38 @@ struct Organisation {
 ///
 /// # Errors
 ///
-/// `503` when no GitHub App is configured.
+/// `403` when no GitHub App is configured.
 pub async fn start(
     State(state): State<AppState>,
     Query(params): Query<StartParams>,
+) -> Result<Response, PageError> {
+    let next = safe_next(params.next.as_deref());
+    begin_oauth(&state, &next, None).await
+}
+
+/// `POST /auth/github/link`
+///
+/// Initiates a GitHub OAuth flow to bind or replace a GitHub account for the currently signed-in publisher.
+///
+/// # Errors
+///
+/// `403` when no GitHub App is configured or the viewer is not signed in.
+pub async fn link_start(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, PageError> {
+    let Some((_, publisher)) = state.current(&headers).await else {
+        return Err(PageError::forbidden(
+            "Sign in before linking a GitHub account.",
+        ));
+    };
+    begin_oauth(&state, "/account", Some(publisher.id)).await
+}
+
+async fn begin_oauth(
+    state: &AppState,
+    next: &str,
+    link_publisher_id: Option<i64>,
 ) -> Result<Response, PageError> {
     let Some(github) = state.config.github.as_ref() else {
         return Err(PageError::forbidden(
@@ -104,8 +133,7 @@ pub async fn start(
              AEVIA_GITHUB_CLIENT_SECRET.",
         ));
     };
-    let next = safe_next(params.next.as_deref());
-    let state_token = super::issue_state(&state, Provider::Github, &next).await?;
+    let state_token = super::issue_state(state, Provider::Github, next, link_publisher_id).await?;
     let redirect_uri = state.config.url("/auth/github/callback");
     let target = format!(
         "https://github.com/login/oauth/authorize?client_id={}&state={}&redirect_uri={}&allow_signup=false",
@@ -114,7 +142,7 @@ pub async fn start(
         urlencode(&redirect_uri),
     );
     let mut response = Redirect::temporary(&target).into_response();
-    super::set_state_cookie(&mut response, &state, Provider::Github, Some(&state_token));
+    super::set_state_cookie(&mut response, state, Provider::Github, Some(&state_token));
     Ok(response)
 }
 
@@ -142,7 +170,8 @@ pub async fn callback(
             "the sign-in callback is missing its code or state",
         ));
     };
-    let next = super::take_state(&state, Provider::Github, &state_token, &headers).await?;
+    let (next, link_publisher_id) =
+        super::take_state(&state, Provider::Github, &state_token, &headers).await?;
 
     let redirect_uri = state.config.url("/auth/github/callback");
     let token: TokenResponse = state
@@ -190,6 +219,72 @@ pub async fn callback(
         .json()
         .await
         .map_err(|error| PageError::internal(format!("GitHub's profile is not JSON: {error}")))?;
+
+    if let Some(target_publisher_id) = link_publisher_id {
+        let Some((_, active_publisher)) = state.current(&headers).await else {
+            return Err(PageError::forbidden(
+                "Sign in before completing the GitHub account link.",
+            ));
+        };
+        if active_publisher.id != target_publisher_id {
+            return Err(PageError::forbidden(
+                "This GitHub link attempt does not belong to the active session.",
+            ));
+        }
+        let outcome = repo::link_github_to_publisher(
+            &state.pool,
+            target_publisher_id,
+            user.id,
+            &user.login,
+            user.name.as_deref(),
+            user.avatar_url.as_deref(),
+        )
+        .await?;
+        let redirect_target = match outcome {
+            | LinkOutcome::Conflict => "/account?notice=link_conflict",
+            | LinkOutcome::Linked => {
+                let generation =
+                    repo::begin_membership_refresh(&state.pool, target_publisher_id).await?;
+                match tokio::time::timeout(
+                    Duration::from_secs(15),
+                    organisation_scopes(&state, &access_token),
+                )
+                .await
+                {
+                    | Ok(Ok(orgs)) => {
+                        if let Err(error) = repo::finish_membership_refresh(
+                            &state.pool,
+                            target_publisher_id,
+                            generation,
+                            &orgs,
+                        )
+                        .await
+                        {
+                            tracing::warn!(%error, "cannot persist GitHub organisation scopes");
+                        }
+                    },
+                    | Ok(Err(error)) => {
+                        tracing::warn!(%error, "cannot refresh GitHub organisation scopes");
+                    },
+                    | Err(_) => tracing::warn!("GitHub organisation scope lookup timed out"),
+                }
+                repo::append_log(
+                    &state.pool,
+                    "publisher",
+                    &format!("{} linked a GitHub account", active_publisher.handle),
+                    serde_json::json!({
+                        "publisher": active_publisher.handle,
+                        "github_login": user.login,
+                    }),
+                )
+                .await?;
+                "/account?notice=linked_github"
+            },
+        };
+        let mut response = Redirect::to(redirect_target).into_response();
+        super::set_state_cookie(&mut response, &state, Provider::Github, None);
+        return Ok(response);
+    }
 
     let publisher = repo::upsert_github_user(
         &state.pool,

@@ -2170,6 +2170,182 @@ a.provider:hover {
   }
 }
 
+/* Profiles, connected identities & passkeys */
+
+.profile-header {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.profile-summary {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-title-row h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.profile-handle {
+  margin: 4px 0 8px;
+}
+
+.profile-bio {
+  margin: 8px 0 12px;
+  font-size: 1rem;
+}
+
+.identity-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 0.8125rem;
+  color: var(--fg);
+}
+
+.identity-pill-k {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-stats {
+  margin-bottom: 28px;
+}
+
+.owner-overview {
+  margin-bottom: 10px;
+}
+
+.owner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.owner-bio {
+  margin: 4px 0 0 26px;
+}
+
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+
+.viewer-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.viewer-profile-btn {
+  margin-left: auto;
+}
+
+.identity-list {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.identity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  border-color: transparent;
+}
+
+.provider-btn {
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  background: var(--bg);
+  color: var(--fg);
+  width: 100%;
+}
+
+.passkey-form {
+  margin-top: 16px;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--fg);
+}
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.profile-about {
+  margin-bottom: 24px;
+}
+
+.passkey-status {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
 @media print {
   .topbar, .footer, .skip { display: none; }
   .manual-combined { max-width: none; }
@@ -2756,6 +2932,153 @@ pub const APP_JS: &str = r###"(function () {
       });
     });
   });
+
+  // Passkey (FIDO2 / WebAuthn) helpers
+  function b64urlToBytes(str) {
+    var pad = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (pad.length % 4 !== 0) { pad += "="; }
+    var bin = atob(pad);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i += 1) { bytes[i] = bin.charCodeAt(i); }
+    return bytes;
+  }
+
+  function bytesToB64url(buf) {
+    var bytes = new Uint8Array(buf);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i += 1) { bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function showPasskeyStatus(el, msg) {
+    if (!el) { return; }
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+
+  var passkeyLoginBtn = document.querySelector("[data-passkey-login]");
+  if (passkeyLoginBtn) {
+    var loginStatus = document.getElementById("passkey-login-status");
+    passkeyLoginBtn.addEventListener("click", async function () {
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        showPasskeyStatus(loginStatus, passkeyLoginBtn.dataset.unsupported || "");
+        return;
+      }
+      showPasskeyStatus(loginStatus, "");
+      passkeyLoginBtn.disabled = true;
+      try {
+        var startRes = await fetch("/auth/passkey/start", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ next: passkeyLoginBtn.dataset.next || "/account" })
+        });
+        if (!startRes.ok) {
+          showPasskeyStatus(loginStatus, passkeyLoginBtn.dataset.failed || "");
+          return;
+        }
+        var opts = await startRes.json();
+        opts.challenge = b64urlToBytes(opts.challenge);
+        var cred = await navigator.credentials.get({ publicKey: opts });
+        if (!cred) {
+          showPasskeyStatus(loginStatus, passkeyLoginBtn.dataset.cancelled || "");
+          return;
+        }
+        var finishRes = await fetch("/auth/passkey/finish", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rawId: bytesToB64url(cred.rawId),
+            clientDataJSON: bytesToB64url(cred.response.clientDataJSON),
+            authenticatorData: bytesToB64url(cred.response.authenticatorData),
+            signature: bytesToB64url(cred.response.signature)
+          })
+        });
+        if (!finishRes.ok) {
+          showPasskeyStatus(loginStatus, passkeyLoginBtn.dataset.failed || "");
+          return;
+        }
+        var data = await finishRes.json();
+        window.location.assign(data.redirect || "/account");
+      } catch (err) {
+        var msg = (err && err.name === "NotAllowedError")
+          ? passkeyLoginBtn.dataset.cancelled
+          : passkeyLoginBtn.dataset.failed;
+        showPasskeyStatus(loginStatus, msg || "");
+      } finally {
+        passkeyLoginBtn.disabled = false;
+      }
+    });
+  }
+
+  var passkeyRegForm = document.querySelector("[data-passkey-register-form]");
+  if (passkeyRegForm) {
+    var regStatus = document.getElementById("passkey-register-status");
+    passkeyRegForm.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        showPasskeyStatus(regStatus, passkeyRegForm.dataset.unsupported || "");
+        return;
+      }
+      showPasskeyStatus(regStatus, "");
+      var submitBtn = passkeyRegForm.querySelector("button[type='submit']");
+      var labelInput = passkeyRegForm.querySelector("input[name='label']");
+      if (submitBtn) { submitBtn.disabled = true; }
+      try {
+        var startRes = await fetch("/account/passkeys/start", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        });
+        if (!startRes.ok) {
+          showPasskeyStatus(regStatus, passkeyRegForm.dataset.failed || "");
+          return;
+        }
+        var opts = await startRes.json();
+        opts.challenge = b64urlToBytes(opts.challenge);
+        opts.user.id = b64urlToBytes(opts.user.id);
+        if (Array.isArray(opts.excludeCredentials)) {
+          opts.excludeCredentials = opts.excludeCredentials.map(function (c) {
+            return { type: c.type, id: b64urlToBytes(c.id) };
+          });
+        }
+        var cred = await navigator.credentials.create({ publicKey: opts });
+        if (!cred) {
+          showPasskeyStatus(regStatus, passkeyRegForm.dataset.cancelled || "");
+          return;
+        }
+        var transports = (cred.response && typeof cred.response.getTransports === "function")
+          ? cred.response.getTransports()
+          : [];
+        var finishRes = await fetch("/account/passkeys/finish", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rawId: bytesToB64url(cred.rawId),
+            clientDataJSON: bytesToB64url(cred.response.clientDataJSON),
+            attestationObject: bytesToB64url(cred.response.attestationObject),
+            transports: transports,
+            label: labelInput ? labelInput.value : ""
+          })
+        });
+        if (!finishRes.ok) {
+          showPasskeyStatus(regStatus, passkeyRegForm.dataset.failed || "");
+          return;
+        }
+        window.location.assign("/account?notice=passkey_added#passkeys");
+      } catch (err) {
+        var msg = (err && err.name === "NotAllowedError")
+          ? passkeyRegForm.dataset.cancelled
+          : passkeyRegForm.dataset.failed;
+        showPasskeyStatus(regStatus, msg || "");
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; }
+      }
+    });
+  }
 
   // Crate table filter
   var input = document.querySelector("[data-filter]");

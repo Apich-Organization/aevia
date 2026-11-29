@@ -174,6 +174,8 @@ pub(crate) fn run_closure(
     #[cfg(not(feature = "jit"))]
     let _ = instance;
     let mut bindings = interp.bindings.clone();
+    let mut need_scope = true;
+    let mut need_bindings = false;
     if function.params.len() != args.len() {
         return Err(EvalError::new(
             "E0315",
@@ -199,12 +201,18 @@ pub(crate) fn run_closure(
         if let Err(error) = interp.check_cancelled() {
             break 'run Err(error.at(function.span));
         }
-        if let Some(scope) = &env.scope
-            && let Err(error) = interp.enter_scope(scope)
-        {
-            break 'run Err(error);
+        if need_scope {
+            if let Some(scope) = &env.scope
+                && let Err(error) = interp.enter_scope(scope)
+            {
+                break 'run Err(error);
+            }
+            need_scope = false;
         }
-        interp.bindings.clone_from(&bindings);
+        if need_bindings {
+            interp.bindings.clone_from(&bindings);
+            need_bindings = false;
+        }
         #[cfg(feature = "jit")]
         let compiled_flow = if interp.cancellation.is_none()
             && (function.jit
@@ -274,32 +282,47 @@ pub(crate) fn run_closure(
                 });
             let outcome = expected.and_then(|expected| {
                 // Only an eligible activation needs literals from the whole body.
-                let literals = crate::jit::specialization(&function, |number, span| {
-                    let number = match number {
-                        | aevia_syntax::ast::NumberLit::Int(value) => {
-                            interp.integer_literal(value, span)
-                        },
-                        | aevia_syntax::ast::NumberLit::Decimal(value) => {
-                            interp.float_literal(value, span)
-                        },
-                    }
-                    .ok()?;
-                    match number {
-                        | crate::value::NumVal {
-                            kind: crate::value::NumKind::Float(value),
-                            dim,
-                            display: None,
-                        } if dim == aevia_dim::Dim::one() => {
-                            Some(crate::jit::Lit::F(value.to_bits()))
-                        },
-                        | crate::value::NumVal {
-                            kind: crate::value::NumKind::Int(value),
-                            dim,
-                            display: None,
-                        } if dim == aevia_dim::Dim::one() => value.as_i64().map(crate::jit::Lit::I),
-                        | _ => None,
-                    }
-                })?;
+                let literals = crate::jit::specialization_cached(
+                    &function,
+                    Rc::as_ptr(&interp.context) as usize,
+                    Rc::downgrade(&interp.context) as std::rc::Weak<dyn std::any::Any>,
+                    interp
+                        .bindings
+                        .as_ref()
+                        .map_or(0, |b| Rc::as_ptr(b) as usize),
+                    interp
+                        .bindings
+                        .as_ref()
+                        .map(|b| Rc::downgrade(b) as std::rc::Weak<dyn std::any::Any>),
+                    |number, span| {
+                        let number = match number {
+                            | aevia_syntax::ast::NumberLit::Int(value) => {
+                                interp.integer_literal(value, span)
+                            },
+                            | aevia_syntax::ast::NumberLit::Decimal(value) => {
+                                interp.float_literal(value, span)
+                            },
+                        }
+                        .ok()?;
+                        match number {
+                            | crate::value::NumVal {
+                                kind: crate::value::NumKind::Float(value),
+                                dim,
+                                display: None,
+                            } if dim == aevia_dim::Dim::one() => {
+                                Some(crate::jit::Lit::F(value.to_bits()))
+                            },
+                            | crate::value::NumVal {
+                                kind: crate::value::NumKind::Int(value),
+                                dim,
+                                display: None,
+                            } if dim == aevia_dim::Dim::one() => {
+                                value.as_i64().map(crate::jit::Lit::I)
+                            },
+                            | _ => None,
+                        }
+                    },
+                )?;
                 let remaining = interp.max_tail_calls.saturating_sub(tail_calls);
                 crate::jit::run_with(&function, &args, remaining, &literals, expected, |ask| {
                     let callee_span = match ask {
@@ -319,11 +342,10 @@ pub(crate) fn run_closure(
                     // Native code may loop only while this name still points to the
                     // same canonical closure and the actual recursive source call
                     // preserves every selected generic binding.
-                    let Ok(target) = eval_atom(
-                        interp,
-                        &Atom::Global(function.name.to_string()),
-                        &frame,
-                        &env,
+                    let Ok(target) = interp.lookup_global_at(
+                        Rc::as_ptr(&function) as usize,
+                        &function.name,
+                        env.scope.as_ref(),
                         function.span,
                     ) else {
                         return false;
@@ -430,8 +452,13 @@ pub(crate) fn run_closure(
             )
             .at(next_span));
         }
-        function = next_function.clone();
-        env = next_env.clone();
+        if !Rc::ptr_eq(&function, next_function) {
+            function = next_function.clone();
+        }
+        if !Rc::ptr_eq(&env, next_env) {
+            env = next_env.clone();
+            need_scope = true;
+        }
         let next_instance = match next_instance {
             | Some(instance) => Some(instance),
             | None => {
@@ -445,14 +472,25 @@ pub(crate) fn run_closure(
                 }
             },
         };
-        bindings = next_instance
+        let next_bindings = next_instance
             .as_ref()
             .map(|instance| instance.bindings())
             .or_else(|| next.captured_bindings.clone());
+        let bindings_same = match (&bindings, &next_bindings) {
+            | (None, None) => true,
+            | (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            | _ => false,
+        };
+        if !bindings_same {
+            bindings = next_bindings;
+            need_bindings = true;
+        }
         #[cfg(feature = "jit")]
         {
             current_instance = next_instance;
-            current_closure = next.clone();
+            if !Rc::ptr_eq(&current_closure, &next) {
+                current_closure = next;
+            }
         }
         interp.recycle_buffer(std::mem::replace(&mut args, next_args));
         if let Some(current) = interp.frames.last_mut() {

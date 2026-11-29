@@ -225,8 +225,11 @@ pub(crate) async fn site_policy(
         || path.starts_with("/api/v1/auth/")
         || matches!(path, "/login" | "/logout" | "/activate");
     let browser_write = request.method() == Method::POST
-        && (matches!(path, "/logout" | "/activate")
-            || path.starts_with("/account/")
+        && (matches!(
+            path,
+            "/logout" | "/activate" | "/auth/github/link" | "/auth/orcid/link"
+        ) || path.starts_with("/account/")
+            || path.starts_with("/auth/passkey/")
             || (path.starts_with("/crates/") && path.ends_with("/yank")));
     let lang = language_for(request.headers(), request.uri().query());
     let mut response = if !state.limits.allow(&request, state.config.trust_proxy) {

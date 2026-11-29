@@ -19,8 +19,9 @@ use crate::query_param;
 
 const TITLE: Msg = Msg::new("sign in", "登录");
 const LEDE: Msg = Msg::new(
-    "The registry keeps no passwords. Your provider vouches for your handle, and a key you hold      signs every publish.",
-    "注册中心不保存任何密码。由你的身份提供方证明你的账号，每一次发布都由你持有的密钥签名。",
+    "The registry keeps no passwords. Sign in with GitHub, ORCID, or a registered FIDO2 passkey, \
+     and link them together on your account page.",
+    "注册中心不保存任何密码。可使用 GitHub、ORCID 或已绑定的 FIDO2 通行密钥登录，并在账户页将它们关联到同一身份。",
 );
 const GITHUB: Msg = Msg::new("Continue with GitHub", "使用 GitHub 登录");
 const GITHUB_NOTE: Msg = Msg::new(
@@ -31,6 +32,23 @@ const ORCID: Msg = Msg::new("Continue with ORCID", "使用 ORCID 登录");
 const ORCID_NOTE: Msg = Msg::new(
     "for researchers who already have an iD",
     "适合已有 ORCID iD 的研究者",
+);
+const PASSKEY: Msg = Msg::new("Continue with Passkey", "使用通行密钥登录");
+const PASSKEY_NOTE: Msg = Msg::new(
+    "passwordless FIDO2 sign-in for accounts with a registered passkey",
+    "为已绑定通行密钥的账户提供无密码 FIDO2 登录",
+);
+const PASSKEY_UNSUPPORTED: Msg = Msg::new(
+    "This browser does not support WebAuthn passkeys.",
+    "当前浏览器不支持 WebAuthn 通行密钥。",
+);
+const PASSKEY_CANCELLED: Msg = Msg::new(
+    "Passkey sign-in was cancelled or timed out.",
+    "通行密钥登录已取消或超时。",
+);
+const PASSKEY_FAILED: Msg = Msg::new(
+    "Passkey sign-in failed. Make sure this passkey is registered to an account.",
+    "通行密钥登录失败。请确认该通行密钥已绑定到你的账户。",
 );
 const NOT_CONFIGURED: Msg = Msg::new("not configured on this registry", "本次部署未配置");
 const NOTE: Msg = Msg::new(
@@ -57,6 +75,7 @@ pub fn login(
 ) -> String {
     let next_github = format!("/auth/github/start?next={}", query_param(next));
     let next_orcid = format!("/auth/orcid/start?next={}", query_param(next));
+    let next_passkey = next.to_string();
     layout::page(
         lang,
         TITLE.of(lang),
@@ -101,7 +120,20 @@ pub fn login(
                         }
                         .into_any()
                     }}
+                    <button
+                        type="button"
+                        class="provider provider-btn"
+                        data-passkey-login
+                        data-next=next_passkey
+                        data-unsupported=PASSKEY_UNSUPPORTED.of(lang)
+                        data-cancelled=PASSKEY_CANCELLED.of(lang)
+                        data-failed=PASSKEY_FAILED.of(lang)
+                    >
+                        <span class="provider-name">{PASSKEY.of(lang)}</span>
+                        <span class="provider-note">{PASSKEY_NOTE.of(lang)}</span>
+                    </button>
                 </div>
+                <p class="passkey-status" id="passkey-login-status" role="alert" hidden></p>
                 <p class="note">
                     {NOTE.of(lang)}
                     <code>"aevia login"</code>
@@ -110,4 +142,21 @@ pub fn login(
             </section>
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn login_page_offers_github_orcid_and_passkey() {
+        let html = login(Lang::En, None, "/account", true, true);
+        assert!(html.contains("/auth/github/start"));
+        assert!(html.contains("/auth/orcid/start"));
+        assert!(html.contains("data-passkey-login"));
+        assert!(html.contains("Continue with Passkey"));
+
+        let zh = login(Lang::Zh, None, "/account", true, true);
+        assert!(zh.contains("使用通行密钥登录"));
+    }
 }

@@ -138,8 +138,8 @@ fn run() -> Result<(), String> {
 }
 
 fn read_edition(directory: &Path) -> Result<BTreeMap<String, ChapterSource>, String> {
-    let entries = fs::read_dir(directory)
-        .map_err(|e| format!("cannot read {}: {e}", directory.display()))?;
+    let entries =
+        fs::read_dir(directory).map_err(|e| format!("cannot read {}: {e}", directory.display()))?;
     let mut chapters = BTreeMap::new();
     for entry in entries {
         let entry = entry.map_err(|e| format!("cannot read entry: {e}"))?;
@@ -157,8 +157,8 @@ fn read_edition(directory: &Path) -> Result<BTreeMap<String, ChapterSource>, Str
                         .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
             })
             .ok_or_else(|| format!("invalid chapter slug in {}", path.display()))?;
-        let raw =
-            fs::read_to_string(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let raw = fs::read_to_string(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let (heading, body) = raw.trim_start().split_once('\n').unwrap_or((&raw, ""));
         let title = heading
             .strip_prefix("# ")
@@ -248,11 +248,7 @@ fn extract_headings(
             idx = idx.saturating_add(1);
             let id = format!("{prefix}h-{idx}");
             let _ = write!(out, "<h{level} id=\"{id}\">{text_raw}</h{level}>");
-            headings.push(SpecHeading {
-                level,
-                id,
-                text,
-            });
+            headings.push(SpecHeading { level, id, text });
             rest = &rest[end + 5..];
             continue;
         }
@@ -424,11 +420,21 @@ fn render_chapter_page(
     let prev_link = index
         .checked_sub(1)
         .and_then(|i| chapters.get(i))
-        .map(|p| format!("<a rel=\"prev\" href=\"{}.html\">{prev_lbl}</a>", html_escape(&p.slug)))
+        .map(|p| {
+            format!(
+                "<a rel=\"prev\" href=\"{}.html\">{prev_lbl}</a>",
+                html_escape(&p.slug)
+            )
+        })
         .unwrap_or_default();
     let next_link = chapters
         .get(index.saturating_add(1))
-        .map(|n| format!("<a rel=\"next\" href=\"{}.html\">{next_lbl}</a>", html_escape(&n.slug)))
+        .map(|n| {
+            format!(
+                "<a rel=\"next\" href=\"{}.html\">{next_lbl}</a>",
+                html_escape(&n.slug)
+            )
+        })
         .unwrap_or_default();
     let body = format!(
         "<div class=\"spec-shell\">\

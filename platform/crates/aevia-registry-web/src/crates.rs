@@ -378,6 +378,10 @@ fn yank_control(
 /// that a reader scrolls, and a scroll keeps the install line and the sidebar
 /// in view while they compare versions.
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "single-pass SSR view assembling crate metadata, versions, deps, and owners"
+)]
 pub fn crate_page(
     lang: Lang,
     page: &CratePage,
@@ -562,11 +566,38 @@ pub fn crate_page(
         .owners
         .iter()
         .map(|owner| {
+            let label = owner
+                .display_name
+                .clone()
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| owner.handle.clone());
+            let bio = owner
+                .bio
+                .clone()
+                .filter(|text| !text.is_empty())
+                .map(|text| view! { <p class="owner-bio small muted">{text}</p> });
+            let status_pill = owner
+                .status_text
+                .clone()
+                .filter(|text| !text.is_empty())
+                .map(|text| view! { <span class="status-pill">{text}</span> });
+            let orcid_link = owner.orcid_profile_url().map(|url| {
+                view! { <a class="badge" href=url rel="noreferrer">"ORCID"</a> }
+            });
+            let github_link = owner.github_profile_url().map(|url| {
+                view! { <a class="badge" href=url rel="noreferrer">"GitHub"</a> }
+            });
             view! {
-                <li>
-                    {avatar(owner)}
-                    <a href=owner.profile_url()>{owner.handle.clone()}</a>
-                    {provider_badge(owner)}
+                <li class="owner-overview">
+                    <div class="owner-head">
+                        {avatar(owner)}
+                        <a href=owner.profile_url()>{label}</a>
+                        {provider_badge(owner)}
+                        {orcid_link}
+                        {github_link}
+                        {status_pill}
+                    </div>
+                    {bio}
                 </li>
             }
             .into_any()
@@ -830,6 +861,7 @@ mod tests {
                 handle: "apich".to_string(),
                 display_name: Some("Apich".to_string()),
                 avatar_url: None,
+                ..OwnerView::default()
             }],
             dependencies: vec![DependencyView {
                 import: "Kinematics".to_string(),

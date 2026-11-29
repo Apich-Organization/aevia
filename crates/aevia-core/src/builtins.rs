@@ -369,8 +369,24 @@ fn call_inner(
         | B::Acosh => unary_math(interp, name, args, span, MathKind::Float(f64::acosh)),
         | B::Atanh => unary_math(interp, name, args, span, MathKind::Float(f64::atanh)),
         | B::Gamma => gamma(name, args, span),
-        | B::Erf => unary_math(interp, name, args, span, MathKind::Float(erf)),
-        | B::Erfc => unary_math(interp, name, args, span, MathKind::Float(|x| 1.0 - erf(x))),
+        | B::Erf => {
+            unary_math(
+                interp,
+                name,
+                args,
+                span,
+                MathKind::Float(aevia_std::special::erf),
+            )
+        },
+        | B::Erfc => {
+            unary_math(
+                interp,
+                name,
+                args,
+                span,
+                MathKind::Float(aevia_std::special::erfc),
+            )
+        },
         // DLMF 7.2.7; exact arguments stay symbolic as the kernel's
         // `fresnels`/`fresnelc`, which it differentiates and integrates.
         | B::FresnelS => {
@@ -5770,51 +5786,7 @@ fn gamma(
 }
 
 fn gamma_f64(x: f64) -> f64 {
-    if x < 0.5 {
-        // Reflection, so a negative argument keeps its sign.
-        std::f64::consts::PI / ((std::f64::consts::PI * x).sin() * gamma_f64(1.0 - x))
-    } else {
-        lgamma_free(x).exp()
-    }
-}
-
-fn lgamma_free(x: f64) -> f64 {
-    // Lanczos approximation, enough for the examples and `gamma`.
-    if x < 0.5 {
-        return std::f64::consts::PI.ln()
-            - (std::f64::consts::PI * x).sin().abs().ln()
-            - lgamma_free(1.0 - x);
-    }
-    let coefficients = [
-        676.520_368_121_885_1,
-        -1_259.139_216_722_402_8,
-        771.323_428_777_653_1,
-        -176.615_029_162_140_6,
-        12.507_343_278_686_905,
-        -0.138_571_095_265_720_12,
-        9.984_369_578_019_572e-6,
-        1.505_632_735_149_311_6e-7,
-    ];
-    let x = x - 1.0;
-    let mut a = 0.999_999_999_999_809_9;
-    let t = x + 7.5;
-    for (index, coefficient) in coefficients.iter().enumerate() {
-        a += coefficient / (x + index as f64 + 1.0);
-    }
-    0.5 * (2.0 * std::f64::consts::PI).ln() + (x + 0.5) * t.ln() - t + a.ln()
-}
-
-fn erf(x: f64) -> f64 {
-    // Abramowitz and Stegun 7.1.26.
-    let sign = if x < 0.0 { -1.0 } else { 1.0 };
-    let x = x.abs();
-    let t = 1.0 / (1.0 + 0.327_591_1 * x);
-    let y = 1.0
-        - (((((1.061_405_429 * t - 1.453_152_027) * t) + 1.421_413_741) * t - 0.284_496_736) * t
-            + 0.254_829_592)
-            * t
-            * (-x * x).exp();
-    sign * y
+    aevia_std::special::gamma(x)
 }
 
 /// Rejects shapes whose element count would exhaust memory or overflow.
@@ -9786,6 +9758,8 @@ fn dense_builtin_map(
         | "atan" => f64::atan,
         | "exp" => f64::exp,
         | "cbrt" => f64::cbrt,
+        | "erf" => aevia_std::special::erf,
+        | "erfc" => aevia_std::special::erfc,
         | "sqrt" => {
             if !values.iter().all(|v| v.is_finite() && *v >= 0.0) {
                 return None;
@@ -11067,5 +11041,14 @@ mod dense_and_execution_upgrade_tests {
             panic!("expected tensor");
         };
         assert_eq!(serial.dense(), parallel.dense());
+    }
+
+    #[test]
+    fn special_functions_use_accurate_shared_kernels() {
+        let erfc5 = aevia_std::special::erfc(5.0);
+        assert!(((erfc5 - 1.537_459_794_428_034_9e-12) / 1.537_459_794_428_034_9e-12).abs() < 1e-9);
+        assert!((aevia_std::special::erf(0.5) - 0.520_499_877_813_046_5).abs() < 1e-14);
+        assert!((gamma_f64(5.0) - 24.0).abs() < 1e-10);
+        assert!((gamma_f64(-1.5) - 2.363_271_801_207_355).abs() < 1e-10);
     }
 }

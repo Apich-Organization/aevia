@@ -282,6 +282,19 @@ pub fn router(kind: ManualKind) -> axum::Router<AppState> {
             ),
         )
         .route(
+            "/all.md",
+            get(move |State(state): State<AppState>, Language(lang)| {
+                async move {
+                    let snapshot = snapshot(&state).await;
+                    let edition = snapshot.manual(kind).edition(lang);
+                    crate::seo::markdown_response(
+                        crate::markdown_pages::manual_all_md(kind, edition, lang),
+                        lang,
+                    )
+                }
+            }),
+        )
+        .route(
             "/download",
             get(move |State(state): State<AppState>, Language(lang)| {
                 async move {
@@ -308,6 +321,20 @@ pub fn router(kind: ManualKind) -> axum::Router<AppState> {
                 },
             ),
         )
+}
+
+/// `GET /book.md` or `GET /architecture.md`
+pub async fn index_md(
+    state: AppState,
+    kind: ManualKind,
+    lang: Lang,
+) -> Response {
+    let snap = snapshot(&state).await;
+    let edition = snap.manual(kind).edition(lang);
+    crate::seo::markdown_response(
+        crate::markdown_pages::manual_index_md(kind, edition, lang),
+        lang,
+    )
 }
 
 async fn snapshot(state: &AppState) -> Arc<ManualStore> {

@@ -113,17 +113,56 @@ impl VersionView {
     }
 }
 
-/// A publisher identity.
+/// A custom personal, academic, or social link on a publisher profile.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ProfileLink {
+    /// Short label (e.g. `Google Scholar`, `Blog`, `Bluesky`).
+    pub label: String,
+    /// Validated `http://` or `https://` URL.
+    pub url: String,
+}
+
+/// A publisher identity.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct OwnerView {
     /// `github`, `github-org` or `orcid`.
     pub kind: String,
     /// The permanent Aevia namespace.
     pub handle: String,
-    /// The name the provider shows.
+    /// The name the provider or publisher shows.
     pub display_name: Option<String>,
     /// The provider's avatar.
     pub avatar_url: Option<String>,
+    /// Verified GitHub login, when linked.
+    #[serde(default)]
+    pub github_login: Option<String>,
+    /// Verified ORCID iD, when linked.
+    #[serde(default)]
+    pub orcid_id: Option<String>,
+    /// Short current status text.
+    #[serde(default)]
+    pub status_text: Option<String>,
+    /// Short one-sentence bio.
+    #[serde(default)]
+    pub bio: Option<String>,
+    /// Rendered HTML of the extended Markdown about section.
+    #[serde(default)]
+    pub about_html: Option<String>,
+    /// Institution, lab, or organisation affiliation.
+    #[serde(default)]
+    pub affiliation: Option<String>,
+    /// Geographic location.
+    #[serde(default)]
+    pub location: Option<String>,
+    /// Optional public contact email.
+    #[serde(default)]
+    pub public_email: Option<String>,
+    /// Personal or lab website URL.
+    #[serde(default)]
+    pub website: Option<String>,
+    /// Custom social or personal links.
+    #[serde(default)]
+    pub social_links: Vec<ProfileLink>,
 }
 
 impl OwnerView {
@@ -133,10 +172,22 @@ impl OwnerView {
         format!("/users/{}", self.handle)
     }
 
-    /// The provider profile when the namespace is itself a durable ORCID iD.
+    /// The verified ORCID profile URL, when an ORCID iD is linked or primary.
     #[must_use]
     pub fn orcid_profile_url(&self) -> Option<String> {
-        (self.kind == "orcid").then(|| format!("https://orcid.org/{}", self.handle))
+        self.orcid_id
+            .as_deref()
+            .or_else(|| (self.kind == "orcid").then_some(self.handle.as_str()))
+            .map(|id| format!("https://orcid.org/{id}"))
+    }
+
+    /// The verified GitHub profile URL, when a GitHub login is linked.
+    #[must_use]
+    pub fn github_profile_url(&self) -> Option<String> {
+        self.github_login
+            .as_deref()
+            .filter(|login| !login.is_empty())
+            .map(|login| format!("https://github.com/{login}"))
     }
 
     /// The provider's name, capitalised.
@@ -337,8 +388,45 @@ impl Viewer {
             handle: self.handle.clone(),
             display_name: self.display_name.clone(),
             avatar_url: self.avatar_url.clone(),
+            ..OwnerView::default()
         }
     }
+}
+
+/// A FIDO2 passkey on the account page.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PasskeyView {
+    /// The row's id.
+    pub id: i64,
+    /// A label the publisher chose.
+    pub label: Option<String>,
+    /// Human-readable algorithm (`ES256`, `EdDSA`, `RS256`).
+    pub algorithm: String,
+    /// When it was registered, RFC 3339.
+    pub created_at: String,
+    /// When it was last used to sign in, RFC 3339.
+    pub last_used_at: Option<String>,
+}
+
+/// Linked external identities on the account page.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "two providers each carry configured and unlinkable flags"
+)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LinkedIdentitiesView {
+    /// Whether GitHub OAuth is configured on this deployment.
+    pub github_configured: bool,
+    /// Whether ORCID OAuth is configured on this deployment.
+    pub orcid_configured: bool,
+    /// Verified GitHub login, when linked.
+    pub github_login: Option<String>,
+    /// Whether GitHub can be unlinked (false when it is the primary namespace).
+    pub can_unlink_github: bool,
+    /// Verified ORCID iD, when linked.
+    pub orcid_id: Option<String>,
+    /// Whether ORCID can be unlinked (false when it is the primary namespace).
+    pub can_unlink_orcid: bool,
 }
 
 /// A signing key on the account page.
@@ -363,6 +451,36 @@ pub struct KeyView {
 pub struct AccountPage {
     /// Who is signed in.
     pub viewer: Viewer,
+    /// Their current status text.
+    #[serde(default)]
+    pub profile_status: Option<String>,
+    /// Their one-sentence bio.
+    #[serde(default)]
+    pub profile_bio: Option<String>,
+    /// Their raw Markdown about text.
+    #[serde(default)]
+    pub profile_about: Option<String>,
+    /// Their affiliation.
+    #[serde(default)]
+    pub profile_affiliation: Option<String>,
+    /// Their location.
+    #[serde(default)]
+    pub profile_location: Option<String>,
+    /// Their public contact email.
+    #[serde(default)]
+    pub profile_public_email: Option<String>,
+    /// Their website URL.
+    #[serde(default)]
+    pub profile_website: Option<String>,
+    /// Their custom social/personal links.
+    #[serde(default)]
+    pub profile_social_links: Vec<ProfileLink>,
+    /// Linked external identities (GitHub / ORCID).
+    #[serde(default)]
+    pub identities: LinkedIdentitiesView,
+    /// Their FIDO2 passkeys.
+    #[serde(default)]
+    pub passkeys: Vec<PasskeyView>,
     /// Their keys.
     pub keys: Vec<KeyView>,
     /// Their packages.
@@ -708,11 +826,18 @@ mod tests {
             handle: "0000-0002-1825-0097".to_string(),
             display_name: None,
             avatar_url: None,
+            github_login: Some("researcher".to_string()),
+            orcid_id: Some("0000-0002-1825-0097".to_string()),
+            ..OwnerView::default()
         };
         assert_eq!(owner.profile_url(), "/users/0000-0002-1825-0097");
         assert_eq!(
             owner.orcid_profile_url().as_deref(),
             Some("https://orcid.org/0000-0002-1825-0097")
+        );
+        assert_eq!(
+            owner.github_profile_url().as_deref(),
+            Some("https://github.com/researcher")
         );
         assert_eq!(owner.provider(), "ORCID");
     }

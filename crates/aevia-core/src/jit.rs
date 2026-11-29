@@ -6,6 +6,7 @@
 //! straight-line [`Builder`] remains for the device seam ([`map_floats`]),
 //! which needs a tape a GPU can run. Effects, captures, exact numbers, units
 //! and tensors stay in the interpreter.
+use crate::fxhash::FxHashMap;
 use crate::value::NumKind;
 use crate::value::NumVal;
 use crate::value::Value;
@@ -29,8 +30,8 @@ use aevia_syntax::Span;
 use aevia_syntax::ast::BinOp;
 use aevia_syntax::ast::PatLit;
 use aevia_syntax::ast::UnOp;
+use std::any::Any;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::rc::Weak;
 
@@ -942,13 +943,6 @@ struct Native {
     used: Vec<String>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        clippy::single_call_fn,
-        reason = "separates code generation from the per-thread cache"
-    )
-)]
 fn compile_native(
     function: &Function,
     literals: &[(Span, Lit)],
@@ -1070,9 +1064,129 @@ pub fn map_floats(
 
 // The weak reference guards against pointer reuse. All live and dead entries
 // count toward the hard cap; machine code is never shared across threads.
-type Entry = (Weak<Function>, Option<Rc<Native>>);
-type CacheKey = (usize, Vec<Kind>, Kind, Vec<(Span, Lit)>);
-thread_local! { static CACHE: RefCell<HashMap<CacheKey, Entry>> = RefCell::new(HashMap::new()); }
+const CACHE_CAP: usize = 256;
+
+struct CacheEntry {
+    fn_ptr: usize,
+    owner: Weak<Function>,
+    kinds: Box<[Kind]>,
+    expected_result: Kind,
+    literals: Box<[(Span, Lit)]>,
+    native: Option<Rc<Native>>,
+    referenced: bool,
+}
+
+struct ClockCache<E> {
+    entries: Vec<E>,
+    by_fn: FxHashMap<usize, Vec<usize>>,
+    hand: usize,
+}
+
+impl<E> ClockCache<E> {
+    fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            by_fn: FxHashMap::default(),
+            hand: 0,
+        }
+    }
+
+    fn find_mut(
+        &mut self,
+        fn_ptr: usize,
+        mut pred: impl FnMut(&E) -> bool,
+    ) -> Option<&mut E> {
+        let Self { entries, by_fn, .. } = self;
+        let slots = by_fn.get(&fn_ptr)?;
+        for &idx in slots {
+            if let Some(entry) = entries.get(idx)
+                && pred(entry)
+            {
+                return entries.get_mut(idx);
+            }
+        }
+        None
+    }
+
+    fn detach_index(
+        by_fn: &mut FxHashMap<usize, Vec<usize>>,
+        fn_ptr: usize,
+        idx: usize,
+    ) {
+        if let Some(slots) = by_fn.get_mut(&fn_ptr) {
+            slots.retain(|&slot| slot != idx);
+            if slots.is_empty() {
+                by_fn.remove(&fn_ptr);
+            }
+        }
+    }
+
+    fn insert(
+        &mut self,
+        fn_ptr: usize,
+        new_entry: E,
+        is_evictable: impl Fn(&E) -> bool,
+        clear_ref: impl Fn(&mut E),
+        entry_fn_ptr: impl Fn(&E) -> usize,
+    ) {
+        if self.entries.len() < CACHE_CAP {
+            let idx = self.entries.len();
+            self.entries.push(new_entry);
+            self.by_fn.entry(fn_ptr).or_default().push(idx);
+            return;
+        }
+        let len = self.entries.len();
+        let mut evicted_idx = None;
+        for _ in 0..=len {
+            let idx = self.hand;
+            let next = idx.wrapping_add(1);
+            self.hand = if next >= len { 0 } else { next };
+            if let Some(entry) = self.entries.get_mut(idx) {
+                if is_evictable(entry) {
+                    let old_fn_ptr = entry_fn_ptr(entry);
+                    *entry = new_entry;
+                    Self::detach_index(&mut self.by_fn, old_fn_ptr, idx);
+                    self.by_fn.entry(fn_ptr).or_default().push(idx);
+                    evicted_idx = Some(idx);
+                    break;
+                }
+                clear_ref(entry);
+            }
+        }
+        debug_assert!(evicted_idx.is_some());
+    }
+
+    #[cfg(test)]
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.by_fn.clear();
+        self.hand = 0;
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    #[cfg(test)]
+    fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+struct LitEntry {
+    fn_ptr: usize,
+    fn_owner: Weak<Function>,
+    context_ptr: usize,
+    context_owner: Weak<dyn Any>,
+    bindings_ptr: usize,
+    bindings_owner: Option<Weak<dyn Any>>,
+    literals: Rc<[(Span, Lit)]>,
+    referenced: bool,
+}
+
+thread_local! { static CACHE: RefCell<ClockCache<CacheEntry>> = RefCell::new(ClockCache::new()); }
+thread_local! { static LIT_CACHE: RefCell<ClockCache<LitEntry>> = RefCell::new(ClockCache::new()); }
 #[cfg(test)]
 thread_local! { static NATIVE_LOOPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 #[cfg(test)]
@@ -1087,37 +1201,48 @@ thread_local! { static NATIVE_SCALARS: std::cell::Cell<usize> = const { std::cel
 )]
 fn cached_native(
     function: &Rc<Function>,
-    kinds: Vec<Kind>,
+    kinds: &[Kind],
     expected_result: Kind,
     literals: &[(Span, Lit)],
     check: BuiltinCheck<'_>,
 ) -> Option<Rc<Native>> {
     CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
-        let key = (
-            Rc::as_ptr(function) as usize,
-            kinds,
-            expected_result,
-            literals.to_vec(),
-        );
-        if cache.len() >= 256 {
-            cache.retain(|_, (function, _)| function.strong_count() > 0);
-        }
-        if !cache.contains_key(&key)
-            && cache.len() >= 256
-            && let Some(evicted) = cache.keys().next().cloned()
-        {
-            cache.remove(&evicted);
-        }
+        let fn_ptr = Rc::as_ptr(function) as usize;
         let owner = Rc::downgrade(function);
-        if let Some((prior, entry)) = cache.get(&key)
-            && prior.ptr_eq(&owner)
-        {
-            return entry.clone();
+        if let Some(entry) = cache.find_mut(fn_ptr, |entry| {
+            entry.expected_result == expected_result
+                && entry.kinds.as_ref() == kinds
+                && entry.literals.as_ref() == literals
+        }) {
+            if entry.owner.ptr_eq(&owner) {
+                entry.referenced = true;
+                return entry.native.clone();
+            }
+            let native =
+                compile_native(function, literals, kinds, expected_result, check).map(Rc::new);
+            entry.owner = owner;
+            entry.native.clone_from(&native);
+            entry.referenced = true;
+            return native;
         }
-        let native =
-            compile_native(function, literals, &key.1, expected_result, check).map(Rc::new);
-        cache.insert(key, (owner, native.clone()));
+        let native = compile_native(function, literals, kinds, expected_result, check).map(Rc::new);
+        let new_entry = CacheEntry {
+            fn_ptr,
+            owner,
+            kinds: kinds.into(),
+            expected_result,
+            literals: literals.into(),
+            native: native.clone(),
+            referenced: true,
+        };
+        cache.insert(
+            fn_ptr,
+            new_entry,
+            |entry| entry.owner.strong_count() == 0 || !entry.referenced,
+            |entry| entry.referenced = false,
+            |entry| entry.fn_ptr,
+        );
         native
     })
 }
@@ -1204,6 +1329,82 @@ pub fn specialization<T: Into<Lit>>(
     Some(literals)
 }
 
+/// Cached variant of [`specialization`] keyed by function, context, and
+/// active generic bindings so hot activations avoid re-walking the IR AST and
+/// re-parsing numeric literals on every call.
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "caches resolved literal evidence per function activation"
+    )
+)]
+pub fn specialization_cached(
+    function: &Rc<Function>,
+    context_ptr: usize,
+    context_owner: Weak<dyn Any>,
+    bindings_ptr: usize,
+    bindings_owner: Option<Weak<dyn Any>>,
+    resolve: impl FnMut(&aevia_syntax::ast::NumberLit, Span) -> Option<Lit>,
+) -> Option<Rc<[(Span, Lit)]>> {
+    let fn_ptr = Rc::as_ptr(function) as usize;
+    let fn_owner = Rc::downgrade(function);
+    let bindings_match = |entry: &LitEntry| -> bool {
+        entry.bindings_ptr == bindings_ptr
+            && match (&entry.bindings_owner, &bindings_owner) {
+                | (None, None) => true,
+                | (Some(a), Some(b)) => a.ptr_eq(b),
+                | _ => false,
+            }
+    };
+    let hit = LIT_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let entry = cache.find_mut(fn_ptr, |entry| {
+            entry.context_ptr == context_ptr
+                && entry.fn_owner.ptr_eq(&fn_owner)
+                && entry.context_owner.ptr_eq(&context_owner)
+                && bindings_match(entry)
+        })?;
+        entry.referenced = true;
+        Some(entry.literals.clone())
+    });
+    if let Some(literals) = hit {
+        return Some(literals);
+    }
+    let resolved: Rc<[(Span, Lit)]> = Rc::from(specialization(function, resolve)?);
+    LIT_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(entry) = cache.find_mut(fn_ptr, |entry| {
+            entry.context_ptr == context_ptr && entry.bindings_ptr == bindings_ptr
+        }) {
+            entry.fn_owner = fn_owner;
+            entry.context_owner = context_owner;
+            entry.bindings_owner = bindings_owner;
+            entry.literals = resolved.clone();
+            entry.referenced = true;
+            return;
+        }
+        let new_entry = LitEntry {
+            fn_ptr,
+            fn_owner,
+            context_ptr,
+            context_owner,
+            bindings_ptr,
+            bindings_owner,
+            literals: resolved.clone(),
+            referenced: true,
+        };
+        cache.insert(
+            fn_ptr,
+            new_entry,
+            |entry| entry.fn_owner.strong_count() == 0 || !entry.referenced,
+            |entry| entry.referenced = false,
+            |entry| entry.fn_ptr,
+        );
+    });
+    Some(resolved)
+}
+
 pub enum Outcome {
     Value(Value),
     Tail {
@@ -1281,13 +1482,7 @@ pub fn run_with(
     let limit = i64::try_from(fuel).unwrap_or(i64::MAX);
     call_args.push(V::I(limit));
     let mut check = |name: &str| ask(Ask::Builtin(name));
-    let native = cached_native(
-        function,
-        kinds.clone(),
-        expected_result,
-        literals,
-        &mut check,
-    )?;
+    let native = cached_native(function, &kinds, expected_result, literals, &mut check)?;
     // Pure native code cannot rebind a name, so one check per self-call site
     // before entering is enough even in a mutable REPL scope.
     if !native
@@ -1562,11 +1757,12 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
                 "exact calls must not enter the native cache"
             );
             assert!(
-                cache.values().any(|(_, compiled)| compiled.is_some()),
+                cache.entries.iter().any(|entry| entry.native.is_some()),
                 "Float activation must compile machine code"
             );
-            assert!(cache.keys().any(|(_, _, _, literals)| {
-                literals
+            assert!(cache.entries.iter().any(|entry| {
+                entry
+                    .literals
                     .iter()
                     .any(|(_, bits)| *bits == Lit::F(1.0_f64.to_bits()))
             }));
@@ -1648,13 +1844,11 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
         assert_eq!(NATIVE_SCALARS.with(|count| count.get()), 3);
         CACHE.with(|cache| {
             let cache = cache.borrow();
-            assert!(
-                cache
-                    .keys()
-                    .any(|(_, inputs, result, _)| inputs == &[Kind::Bool] && *result == Kind::Bool)
-            );
-            assert!(cache.keys().any(|(_, inputs, result, _)| {
-                inputs == &[Kind::Float] && *result == Kind::Float
+            assert!(cache.entries.iter().any(|entry| {
+                entry.kinds.as_ref() == [Kind::Bool] && entry.expected_result == Kind::Bool
+            }));
+            assert!(cache.entries.iter().any(|entry| {
+                entry.kinds.as_ref() == [Kind::Float] && entry.expected_result == Kind::Float
             }));
         });
     }

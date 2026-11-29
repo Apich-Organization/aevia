@@ -28,8 +28,8 @@ aevia run examples/kinematics.aev
 | [标准库](platform/stdlib-docs/stdlib.md) · [在线参考](https://aevia.apich.org/stdlib?lang=zh) | 查找名称、签名、物理量纲和示例 |
 | [语言规范](spec/README.md) · [单页 HTML](Aevia-Language-Specification.html) | 查询语法、类型规则和语言语义 |
 | [示例](examples/README.zh-CN.md) | 运行完整程序或复现数值验证 |
-| [编辑器](editors/README.md) | 配置诊断、导航、任务及受支持的调试功能 |
-| [架构](ARCHITECTURE.md) · [变更日志](CHANGELOG.md) | 了解实现边界与版本变化 |
+| [编辑器](editors/README.zh-CN.md) | 配置诊断、导航、任务及受支持的调试功能 |
+| [架构](ARCHITECTURE.zh-CN.md) · [变更日志](CHANGELOG.md) | 了解实现边界与版本变化 |
 
 用 `aevia docs --section book --lang zh --open` 打开在线教程，添加 `--download` 获取独立 HTML 的地址。用 `aevia doc --stdlib --lang zh` 生成中文标准库参考。`aevia <command> --help` 说明命令及其选项。
 

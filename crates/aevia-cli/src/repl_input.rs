@@ -55,7 +55,8 @@ impl Input {
     pub fn new(color: bool) -> Result<Self, String> {
         // TERM=dumb still supports ordinary line-at-a-time input, but not the
         // cursor-control sequences used by a terminal editor.
-        let interactive = io::stdin().is_terminal() && io::stdout().is_terminal();
+        let dumb_term = std::env::var("TERM").ok().as_deref() == Some("dumb");
+        let interactive = !dumb_term && io::stdin().is_terminal() && io::stdout().is_terminal();
         let editor = if interactive {
             let config = Config::builder()
                 .completion_type(CompletionType::List)

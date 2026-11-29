@@ -28,15 +28,19 @@ use crate::models::DeviceCode;
 use crate::models::DocsJob;
 use crate::models::DocsPage;
 use crate::models::GithubOrganisation;
+use crate::models::LinkOutcome;
 use crate::models::LogEntry;
 use crate::models::LogHead;
 use crate::models::NewVersion;
 use crate::models::Package;
 use crate::models::PackageSummary;
+use crate::models::Passkey;
+use crate::models::ProfileUpdate;
 use crate::models::Publisher;
 use crate::models::Session;
 use crate::models::SigningKey;
 use crate::models::Version;
+use crate::models::WebAuthnChallenge;
 use crate::sql_error;
 
 // ---------------------------------------------------------------- publishers
@@ -57,17 +61,34 @@ pub async fn upsert_orcid_publisher(
         .begin()
         .await
         .map_err(|error| sql_error("cannot begin the ORCID identity transaction", error))?;
+    if let Some(linked) = sqlx::query_as::<_, Publisher>(
+        "UPDATE publishers
+         SET display_name = COALESCE(publishers.display_name, $2)
+         WHERE orcid_id = $1
+         RETURNING *",
+    )
+    .bind(handle)
+    .bind(display_name)
+    .fetch_optional(&mut *transaction)
+    .await
+    .map_err(|error| sql_error("cannot resolve the linked ORCID publisher", error))?
+    {
+        transaction
+            .commit()
+            .await
+            .map_err(|error| sql_error("cannot finish the ORCID identity transaction", error))?;
+        return Ok(Some(linked));
+    }
     lock_namespace(&mut transaction, handle).await?;
     let publisher = sqlx::query_as::<_, Publisher>(
-        "INSERT INTO publishers (kind, handle, display_name)
-         SELECT 'orcid', $1, $2
+        "INSERT INTO publishers (kind, handle, orcid_id, display_name)
+         SELECT 'orcid', $1, $1, $2
          WHERE NOT EXISTS (
-             SELECT 1 FROM publishers WHERE lower(handle) = lower($1) AND kind <> 'orcid'
-         ) OR EXISTS (
-             SELECT 1 FROM publishers WHERE handle = $1 AND kind = 'orcid'
+             SELECT 1 FROM publishers WHERE lower(handle) = lower($1)
          )
          ON CONFLICT (kind, handle) DO UPDATE
-            SET display_name = COALESCE(EXCLUDED.display_name, publishers.display_name)
+            SET display_name = COALESCE(publishers.display_name, EXCLUDED.display_name)
+            WHERE publishers.orcid_id = EXCLUDED.orcid_id
          RETURNING *",
     )
     .bind(handle)
@@ -125,23 +146,42 @@ async fn upsert_github_publisher(
     display_name: Option<&str>,
     avatar_url: Option<&str>,
 ) -> Result<Option<Publisher>, Error> {
-    let existing = sqlx::query_as::<_, Publisher>(
-        "UPDATE publishers
-         SET display_name = COALESCE($3, display_name), avatar_url = COALESCE($4, avatar_url)
-         WHERE kind = $1 AND github_id = $2
-         RETURNING *",
-    )
-    .bind(kind)
-    .bind(github_id)
-    .bind(display_name)
-    .bind(avatar_url)
-    .fetch_optional(&mut **transaction)
-    .await
-    .map_err(|error| sql_error("cannot refresh the GitHub publisher", error))?;
+    let normalized_login = login.to_ascii_lowercase();
+    let existing = if kind == "github" {
+        sqlx::query_as::<_, Publisher>(
+            "UPDATE publishers
+             SET github_login = $2,
+                 display_name = COALESCE(display_name, $3),
+                 avatar_url = COALESCE($4, avatar_url)
+             WHERE kind IN ('github', 'orcid') AND github_id = $1
+             RETURNING *",
+        )
+        .bind(github_id)
+        .bind(&normalized_login)
+        .bind(display_name)
+        .bind(avatar_url)
+        .fetch_optional(&mut **transaction)
+        .await
+        .map_err(|error| sql_error("cannot refresh the GitHub publisher", error))?
+    } else {
+        sqlx::query_as::<_, Publisher>(
+            "UPDATE publishers
+             SET display_name = COALESCE($3, display_name), avatar_url = COALESCE($4, avatar_url)
+             WHERE kind = $1 AND github_id = $2
+             RETURNING *",
+        )
+        .bind(kind)
+        .bind(github_id)
+        .bind(display_name)
+        .bind(avatar_url)
+        .fetch_optional(&mut **transaction)
+        .await
+        .map_err(|error| sql_error("cannot refresh the GitHub publisher", error))?
+    };
     if existing.is_some() {
         return Ok(existing);
     }
-    let handle = login.to_ascii_lowercase();
+    let handle = normalized_login;
     if github_id <= 0
         || !aevia_registry_core::name::valid_github_login(&handle)
         || aevia_registry_core::name::orcid_checksum_ok(&handle)
@@ -149,17 +189,20 @@ async fn upsert_github_publisher(
         return Ok(None);
     }
     lock_namespace(transaction, &handle).await?;
+    let stored_login = (kind == "github").then(|| handle.clone());
     let inserted = sqlx::query_as::<_, Publisher>(
-        "INSERT INTO publishers (kind, github_id, handle, display_name, avatar_url)
-         SELECT $1, $2, $3, $4, $5
-         WHERE NOT EXISTS (SELECT 1 FROM publishers WHERE lower(handle) = $3)
+        "INSERT INTO publishers (kind, github_id, github_login, handle, display_name, avatar_url)
+         SELECT $1, $2, $3, $4, $5, $6
+         WHERE NOT EXISTS (SELECT 1 FROM publishers WHERE lower(handle) = $4)
          ON CONFLICT (kind, github_id) DO UPDATE
-            SET display_name = COALESCE(EXCLUDED.display_name, publishers.display_name),
+            SET github_login = COALESCE(EXCLUDED.github_login, publishers.github_login),
+                display_name = COALESCE(publishers.display_name, EXCLUDED.display_name),
                 avatar_url = COALESCE(EXCLUDED.avatar_url, publishers.avatar_url)
          RETURNING *",
     )
     .bind(kind)
     .bind(github_id)
+    .bind(stored_login)
     .bind(handle)
     .bind(display_name)
     .bind(avatar_url)
@@ -1243,6 +1286,14 @@ pub async fn purge_expired(pool: &PgPool) -> Result<(), Error> {
         .execute(pool)
         .await
         .map_err(|error| sql_error("cannot purge device codes", error))?;
+    sqlx::query("DELETE FROM oauth_states WHERE expires_at < now()")
+        .execute(pool)
+        .await
+        .map_err(|error| sql_error("cannot purge oauth states", error))?;
+    sqlx::query("DELETE FROM webauthn_challenges WHERE expires_at < now()")
+        .execute(pool)
+        .await
+        .map_err(|error| sql_error("cannot purge webauthn challenges", error))?;
     Ok(())
 }
 
@@ -1471,13 +1522,30 @@ pub async fn create_oauth_state(
     redirect: &str,
     expires_at: DateTime<Utc>,
 ) -> Result<(), Error> {
+    create_oauth_state_for_link(pool, state, provider, redirect, None, expires_at).await
+}
+
+/// Records an OAuth `state` value, optionally carrying a publisher ID for account linking.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn create_oauth_state_for_link(
+    pool: &PgPool,
+    state: &str,
+    provider: &str,
+    redirect: &str,
+    link_publisher_id: Option<i64>,
+    expires_at: DateTime<Utc>,
+) -> Result<(), Error> {
     sqlx::query(
-        "INSERT INTO oauth_states (state, provider, redirect, expires_at)
-         VALUES ($1, $2, $3, $4)",
+        "INSERT INTO oauth_states (state, provider, redirect, link_publisher_id, expires_at)
+         VALUES ($1, $2, $3, $4, $5)",
     )
     .bind(state)
     .bind(provider)
     .bind(redirect)
+    .bind(link_publisher_id)
     .bind(expires_at)
     .execute(pool)
     .await
@@ -1495,17 +1563,32 @@ pub async fn take_oauth_state(
     state: &str,
     provider: &str,
 ) -> Result<Option<String>, Error> {
-    let redirect: Option<String> = sqlx::query_scalar(
+    Ok(take_oauth_state_with_link(pool, state, provider)
+        .await?
+        .map(|(redirect, _)| redirect))
+}
+
+/// Spends an OAuth `state` value, returning `(redirect, link_publisher_id)`.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn take_oauth_state_with_link(
+    pool: &PgPool,
+    state: &str,
+    provider: &str,
+) -> Result<Option<(String, Option<i64>)>, Error> {
+    let row: Option<(String, Option<i64>)> = sqlx::query_as(
         "DELETE FROM oauth_states
          WHERE state = $1 AND provider = $2 AND expires_at > now()
-         RETURNING redirect",
+         RETURNING redirect, link_publisher_id",
     )
     .bind(state)
     .bind(provider)
     .fetch_optional(pool)
     .await
     .map_err(|error| sql_error("cannot spend the OAuth state", error))?;
-    Ok(redirect)
+    Ok(row)
 }
 
 // ---------------------------------------------------------------- membership
@@ -1525,7 +1608,7 @@ pub async fn begin_membership_refresh(
         .map_err(|error| sql_error("cannot begin the GitHub membership check", error))?;
     let generation = sqlx::query_scalar::<_, i64>(
         "UPDATE publishers SET github_membership_generation = github_membership_generation + 1
-         WHERE id = $1 AND kind = 'github' AND github_id IS NOT NULL
+         WHERE id = $1 AND kind IN ('github', 'orcid') AND github_id IS NOT NULL
          RETURNING github_membership_generation",
     )
     .bind(publisher_id)
@@ -1575,7 +1658,7 @@ pub async fn finish_membership_refresh(
         .map_err(|error| sql_error("cannot begin the membership update", error))?;
     let current = sqlx::query_scalar::<_, i64>(
         "UPDATE publishers SET github_membership_generation = github_membership_generation + 1
-         WHERE id = $1 AND kind = 'github' AND github_id IS NOT NULL
+         WHERE id = $1 AND kind IN ('github', 'orcid') AND github_id IS NOT NULL
            AND github_membership_generation = $2
          RETURNING id",
     )
@@ -1643,7 +1726,7 @@ pub async fn resolve_publishing_owner(
             OR (owner.kind = 'github-org' AND owner.github_id IS NOT NULL AND EXISTS (
                 SELECT 1 FROM org_members m JOIN publishers member ON member.id = m.publisher_id
                 WHERE m.org_id = owner.id AND m.publisher_id = $1
-                  AND member.kind = 'github' AND member.github_id IS NOT NULL
+                  AND member.kind IN ('github', 'orcid') AND member.github_id IS NOT NULL
                   AND m.checked_at > now() - interval '1 day'
             ))",
     )
@@ -1652,6 +1735,428 @@ pub async fn resolve_publishing_owner(
     .fetch_optional(pool)
     .await
     .map_err(|error| sql_error("cannot resolve the publishing identity", error))
+}
+
+// ------------------------------------------------ linked identities & profile
+
+/// Links a verified ORCID iD to an existing publisher account.
+///
+/// Returns [`LinkOutcome::Conflict`] if another publisher already holds `orcid_id`.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn link_orcid_to_publisher(
+    pool: &PgPool,
+    publisher_id: i64,
+    orcid_id: &str,
+    display_name: Option<&str>,
+) -> Result<LinkOutcome, Error> {
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| sql_error("cannot start the ORCID link transaction", error))?;
+    let conflict: Option<i64> =
+        sqlx::query_scalar("SELECT id FROM publishers WHERE orcid_id = $1 AND id <> $2 LIMIT 1")
+            .bind(orcid_id)
+            .bind(publisher_id)
+            .fetch_optional(&mut *transaction)
+            .await
+            .map_err(|error| sql_error("cannot check existing ORCID links", error))?;
+    if conflict.is_some() {
+        return Ok(LinkOutcome::Conflict);
+    }
+    let updated = sqlx::query(
+        "UPDATE publishers
+         SET orcid_id = $2,
+             display_name = COALESCE(display_name, $3)
+         WHERE id = $1 AND kind IN ('github', 'orcid')",
+    )
+    .bind(publisher_id)
+    .bind(orcid_id)
+    .bind(display_name)
+    .execute(&mut *transaction)
+    .await;
+    let result = match updated {
+        | Ok(res) => res,
+        | Err(sqlx::Error::Database(db)) if db.is_unique_violation() => {
+            return Ok(LinkOutcome::Conflict);
+        },
+        | Err(error) => return Err(sql_error("cannot link the ORCID iD", error)),
+    };
+    if result.rows_affected() != 1 {
+        return Err(Error::new(
+            "E_FORBIDDEN",
+            "cannot update ORCID link for this publisher",
+        ));
+    }
+    transaction
+        .commit()
+        .await
+        .map_err(|error| sql_error("cannot commit the ORCID link", error))?;
+    Ok(LinkOutcome::Linked)
+}
+
+/// Links a verified GitHub account to an existing publisher account.
+///
+/// Returns [`LinkOutcome::Conflict`] if another publisher already holds `github_id`.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn link_github_to_publisher(
+    pool: &PgPool,
+    publisher_id: i64,
+    github_id: i64,
+    login: &str,
+    display_name: Option<&str>,
+    avatar_url: Option<&str>,
+) -> Result<LinkOutcome, Error> {
+    if github_id <= 0 {
+        return Err(Error::new("E_FORBIDDEN", "invalid GitHub account ID"));
+    }
+    let normalized_login = login.to_ascii_lowercase();
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| sql_error("cannot start the GitHub link transaction", error))?;
+    let conflict: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM publishers
+         WHERE kind IN ('github', 'orcid') AND github_id = $1 AND id <> $2
+         LIMIT 1",
+    )
+    .bind(github_id)
+    .bind(publisher_id)
+    .fetch_optional(&mut *transaction)
+    .await
+    .map_err(|error| sql_error("cannot check existing GitHub links", error))?;
+    if conflict.is_some() {
+        return Ok(LinkOutcome::Conflict);
+    }
+    let updated = sqlx::query(
+        "UPDATE publishers
+         SET github_id = $2,
+             github_login = $3,
+             display_name = COALESCE(display_name, $4),
+             avatar_url = COALESCE(avatar_url, $5)
+         WHERE id = $1 AND kind IN ('github', 'orcid')",
+    )
+    .bind(publisher_id)
+    .bind(github_id)
+    .bind(&normalized_login)
+    .bind(display_name)
+    .bind(avatar_url)
+    .execute(&mut *transaction)
+    .await;
+    let result = match updated {
+        | Ok(res) => res,
+        | Err(sqlx::Error::Database(db)) if db.is_unique_violation() => {
+            return Ok(LinkOutcome::Conflict);
+        },
+        | Err(error) => return Err(sql_error("cannot link the GitHub account", error)),
+    };
+    if result.rows_affected() != 1 {
+        return Err(Error::new(
+            "E_FORBIDDEN",
+            "cannot update GitHub link for this publisher",
+        ));
+    }
+    sqlx::query("DELETE FROM org_members WHERE publisher_id = $1")
+        .bind(publisher_id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| sql_error("cannot clear prior GitHub organisation grants", error))?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| sql_error("cannot commit the GitHub link", error))?;
+    Ok(LinkOutcome::Linked)
+}
+
+/// Unlinks a secondary ORCID iD from a GitHub-primary publisher.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn unlink_orcid_from_publisher(
+    pool: &PgPool,
+    publisher_id: i64,
+) -> Result<bool, Error> {
+    let result = sqlx::query(
+        "UPDATE publishers SET orcid_id = NULL
+         WHERE id = $1 AND kind IN ('github', 'orcid') AND orcid_id IS NOT NULL AND github_id IS NOT NULL",
+    )
+    .bind(publisher_id)
+    .execute(pool)
+    .await
+    .map_err(|error| sql_error("cannot unlink the ORCID iD", error))?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Unlinks a GitHub account (and its org grants) when another sign-in identity remains bound.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn unlink_github_from_publisher(
+    pool: &PgPool,
+    publisher_id: i64,
+) -> Result<bool, Error> {
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| sql_error("cannot start the GitHub unlink transaction", error))?;
+    let result = sqlx::query(
+        "UPDATE publishers SET github_id = NULL, github_login = NULL
+         WHERE id = $1 AND kind IN ('github', 'orcid') AND github_id IS NOT NULL AND orcid_id IS NOT NULL",
+    )
+    .bind(publisher_id)
+    .execute(&mut *transaction)
+    .await
+    .map_err(|error| sql_error("cannot unlink the GitHub account", error))?;
+    if result.rows_affected() == 0 {
+        return Ok(false);
+    }
+    sqlx::query("DELETE FROM org_members WHERE publisher_id = $1")
+        .bind(publisher_id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| sql_error("cannot clear GitHub organisation grants", error))?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| sql_error("cannot commit the GitHub unlink", error))?;
+    Ok(true)
+}
+
+/// Updates a publisher's public profile fields.
+///
+/// # Errors
+///
+/// `E_DB` when the update fails.
+pub async fn update_publisher_profile(
+    pool: &PgPool,
+    publisher_id: i64,
+    update: &ProfileUpdate<'_>,
+) -> Result<Publisher, Error> {
+    sqlx::query_as::<_, Publisher>(
+        "UPDATE publishers
+         SET display_name = $2,
+             status_text = $3,
+             bio = $4,
+             about = $5,
+             affiliation = $6,
+             location = $7,
+             public_email = $8,
+             website = $9,
+             social_links = $10
+         WHERE id = $1
+         RETURNING *",
+    )
+    .bind(publisher_id)
+    .bind(update.display_name)
+    .bind(update.status_text)
+    .bind(update.bio)
+    .bind(update.about)
+    .bind(update.affiliation)
+    .bind(update.location)
+    .bind(update.public_email)
+    .bind(update.website)
+    .bind(&update.social_links)
+    .fetch_one(pool)
+    .await
+    .map_err(|error| sql_error("cannot update the publisher profile", error))
+}
+
+/// Lists public publisher handles for sitemap generation, newest first.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn list_public_publishers(
+    pool: &PgPool,
+    limit: i64,
+) -> Result<Vec<String>, Error> {
+    sqlx::query_scalar(
+        "SELECT handle FROM publishers
+         WHERE kind IN ('github', 'orcid', 'github-org')
+         ORDER BY created_at DESC
+         LIMIT $1",
+    )
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| sql_error("cannot list public publishers", error))
+}
+
+// --------------------------------------------------------- passkeys & webauthn
+
+/// Stores a single-use WebAuthn registration or login challenge.
+///
+/// # Errors
+///
+/// `E_DB` when the insert fails.
+pub async fn create_webauthn_challenge(
+    pool: &PgPool,
+    id: &str,
+    kind: &str,
+    challenge: &str,
+    publisher_id: Option<i64>,
+    redirect: &str,
+    expires_at: DateTime<Utc>,
+) -> Result<(), Error> {
+    sqlx::query(
+        "INSERT INTO webauthn_challenges (id, kind, challenge, publisher_id, redirect, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(id)
+    .bind(kind)
+    .bind(challenge)
+    .bind(publisher_id)
+    .bind(redirect)
+    .bind(expires_at)
+    .execute(pool)
+    .await
+    .map_err(|error| sql_error("cannot record the WebAuthn challenge", error))?;
+    Ok(())
+}
+
+/// Atomically consumes a live WebAuthn challenge.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn consume_webauthn_challenge(
+    pool: &PgPool,
+    id: &str,
+    kind: &str,
+) -> Result<Option<WebAuthnChallenge>, Error> {
+    sqlx::query_as::<_, WebAuthnChallenge>(
+        "DELETE FROM webauthn_challenges
+         WHERE id = $1 AND kind = $2 AND expires_at > now()
+         RETURNING *",
+    )
+    .bind(id)
+    .bind(kind)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| sql_error("cannot consume the WebAuthn challenge", error))
+}
+
+/// Registers a new FIDO2 passkey for a publisher.
+///
+/// # Errors
+///
+/// `E_CONFLICT` if the credential is already registered, `E_DB` otherwise.
+#[allow(clippy::too_many_arguments)]
+pub async fn add_passkey(
+    pool: &PgPool,
+    publisher_id: i64,
+    credential_id: &[u8],
+    cose_alg: i32,
+    public_key_cbor: &[u8],
+    sign_count: i64,
+    transports: &[String],
+    label: Option<&str>,
+) -> Result<Passkey, Error> {
+    sqlx::query_as::<_, Passkey>(
+        "INSERT INTO passkeys
+            (publisher_id, credential_id, cose_alg, public_key_cbor, sign_count, transports, label)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING *",
+    )
+    .bind(publisher_id)
+    .bind(credential_id)
+    .bind(cose_alg)
+    .bind(public_key_cbor)
+    .bind(sign_count)
+    .bind(transports)
+    .bind(label)
+    .fetch_one(pool)
+    .await
+    .map_err(|error| sql_error("cannot register the passkey", error))
+}
+
+/// Lists all passkeys registered to a publisher, newest first.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn passkeys_for_publisher(
+    pool: &PgPool,
+    publisher_id: i64,
+) -> Result<Vec<Passkey>, Error> {
+    sqlx::query_as::<_, Passkey>(
+        "SELECT * FROM passkeys WHERE publisher_id = $1 ORDER BY created_at DESC",
+    )
+    .bind(publisher_id)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| sql_error("cannot list passkeys", error))
+}
+
+/// Looks up a passkey and its owning publisher by raw credential ID.
+///
+/// # Errors
+///
+/// `E_DB` when the query fails.
+pub async fn passkey_by_credential_id(
+    pool: &PgPool,
+    credential_id: &[u8],
+) -> Result<Option<(Passkey, Publisher)>, Error> {
+    let Some(passkey) =
+        sqlx::query_as::<_, Passkey>("SELECT * FROM passkeys WHERE credential_id = $1")
+            .bind(credential_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(|error| sql_error("cannot look up the passkey", error))?
+    else {
+        return Ok(None);
+    };
+    let Some(owner) = publisher(pool, passkey.publisher_id).await? else {
+        return Ok(None);
+    };
+    Ok(Some((passkey, owner)))
+}
+
+/// Updates a passkey's signature counter and last-used timestamp after a successful login.
+///
+/// # Errors
+///
+/// `E_DB` when the update fails.
+pub async fn record_passkey_use(
+    pool: &PgPool,
+    passkey_id: i64,
+    new_sign_count: i64,
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE passkeys SET sign_count = GREATEST(sign_count, $2), last_used_at = now() WHERE id = $1",
+    )
+    .bind(passkey_id)
+    .bind(new_sign_count)
+    .execute(pool)
+    .await
+    .map_err(|error| sql_error("cannot update passkey usage", error))?;
+    Ok(())
+}
+
+/// Deletes a passkey owned by `publisher_id`.
+///
+/// # Errors
+///
+/// `E_DB` when the delete fails.
+pub async fn delete_passkey(
+    pool: &PgPool,
+    publisher_id: i64,
+    passkey_id: i64,
+) -> Result<bool, Error> {
+    let result = sqlx::query("DELETE FROM passkeys WHERE id = $1 AND publisher_id = $2")
+        .bind(passkey_id)
+        .bind(publisher_id)
+        .execute(pool)
+        .await
+        .map_err(|error| sql_error("cannot delete the passkey", error))?;
+    Ok(result.rows_affected() == 1)
 }
 
 // ----------------------------------------------------------------------- log

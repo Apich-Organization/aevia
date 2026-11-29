@@ -23,6 +23,8 @@
 pub mod device;
 pub mod github;
 pub mod orcid;
+pub mod passkey;
+pub mod webauthn;
 
 use axum::http::HeaderMap;
 use axum::http::HeaderValue;
@@ -63,12 +65,21 @@ pub(crate) async fn issue_state(
     state: &AppState,
     provider: Provider,
     next: &str,
+    link_publisher_id: Option<i64>,
 ) -> Result<String, PageError> {
     let token = http::random_hex(32);
     let expires_at = Utc::now()
         .checked_add_signed(chrono::Duration::minutes(STATE_MINUTES))
         .ok_or_else(|| PageError::internal("cannot calculate the OAuth state expiry"))?;
-    repo::create_oauth_state(&state.pool, &token, provider.as_str(), next, expires_at).await?;
+    repo::create_oauth_state_for_link(
+        &state.pool,
+        &token,
+        provider.as_str(),
+        next,
+        link_publisher_id,
+        expires_at,
+    )
+    .await?;
     Ok(token)
 }
 
@@ -77,13 +88,14 @@ pub(crate) async fn take_state(
     provider: Provider,
     token: &str,
     headers: &HeaderMap,
-) -> Result<String, PageError> {
+) -> Result<(String, Option<i64>), PageError> {
     let secure = http::is_secure(&state.config.base_url);
     if token.len() == 64
         && state_cookie_matches(headers, provider, secure, token)
-        && let Some(next) = repo::take_oauth_state(&state.pool, token, provider.as_str()).await?
+        && let Some(found) =
+            repo::take_oauth_state_with_link(&state.pool, token, provider.as_str()).await?
     {
-        return Ok(next);
+        return Ok(found);
     }
     Err(PageError::forbidden(
         "This sign-in attempt is unavailable in this browser. Start again from /login.",

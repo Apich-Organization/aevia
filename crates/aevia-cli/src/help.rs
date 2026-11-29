@@ -2,6 +2,50 @@
 
 use std::process::ExitCode;
 
+/// All top-level CLI commands recognized by `aevia` (native and forwarded).
+pub const KNOWN_COMMANDS: &[&str] = &[
+    "run",
+    "check",
+    "lint",
+    "watch",
+    "test",
+    "repl",
+    "fmt",
+    "doc",
+    "bench",
+    "clean",
+    "lsp",
+    "debug",
+    "completions",
+    "toolchain",
+    "init",
+    "add",
+    "update",
+    "fetch",
+    "tree",
+    "rssn",
+    "devices",
+    "pkg",
+    "publish",
+    "docs",
+    "login",
+    "key",
+    "status",
+    "lock",
+    "search",
+    "info",
+    "yank",
+    "verify",
+    "index",
+    "help",
+];
+
+/// Returns the closest known CLI command name for a mistyped command, if any.
+#[must_use]
+pub fn suggest_command(name: &str) -> Option<&'static str> {
+    aevia_types::check::closest_name(name, KNOWN_COMMANDS.iter().copied())
+}
+
 const GLOBAL: &str = "Global options for language commands (before or after the command):
   --release          Enable optimized execution while retaining runtime checks
   --backend NAME     Execution backend: auto (default), ir, ast, cpu, cpu-parallel, gpu
@@ -128,17 +172,21 @@ fn show(command: Option<&str>) -> ExitCode {
         | "pkg" => {
             "aevia pkg — use the separate registry client\n\nUsage:\n  aevia pkg COMMAND [OPTIONS]\n\nThe client handles login, signing keys, registry queries, and package uploads.\nPut aevia-pkg beside aevia or on PATH, or set AEVIA_PKG to its executable.\nUse --registry URL or AEVIA_REGISTRY to select the registry.\nFor client-specific flags, run aevia-pkg COMMAND --help directly.\n\nExamples:\n  aevia pkg status\n  aevia pkg key"
         },
-        | "login" | "search" | "info" | "yank" | "verify" | "logout" | "key" | "status"
-        | "lock" => {
+        | "help" => {
+            "aevia help — display command help\n\nUsage:\n  aevia help [COMMAND]\n\nPrints the general CLI overview when COMMAND is omitted, or detailed options\nand examples for a specific command.\n\nExamples:\n  aevia help\n  aevia help run\n  aevia run --help"
+        },
+        | "login" | "search" | "info" | "yank" | "verify" | "index" | "key" | "status" | "lock" => {
             println!(
                 "aevia {command} — registry client operation\n\nUsage:\n  aevia {command} [ARGUMENTS]\n\nThis command is forwarded to the separate aevia-pkg client. Install it on PATH\nor set AEVIA_PKG. Run aevia-pkg {command} --help for all client-specific flags.\n\nCommon registry commands:\n  aevia login                         Bind a signing key to your account\n  aevia search QUERY                  Search published packages\n  aevia info OWNER/NAME               Inspect a package\n  aevia yank OWNER/NAME@VERSION        Withdraw a version (--undo restores it)\n  aevia verify OWNER/NAME@VERSION      Check a downloaded signature"
             );
             return ExitCode::SUCCESS;
         },
         | unknown => {
-            eprintln!(
-                "aevia help: unknown command `{unknown}`; use `aevia --help` to list commands"
-            );
+            eprintln!("aevia help: unknown command `{unknown}`");
+            if let Some(suggestion) = suggest_command(unknown) {
+                eprintln!("Did you mean '{suggestion}'?");
+            }
+            eprintln!("Run 'aevia --help' for all commands.");
             return ExitCode::from(2);
         },
     };

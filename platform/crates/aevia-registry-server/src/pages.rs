@@ -36,10 +36,14 @@ use aevia_registry_core::vm::DependentView;
 use aevia_registry_core::vm::DocModulePage;
 use aevia_registry_core::vm::DocsIndexPage;
 use aevia_registry_core::vm::KeyView;
+use aevia_registry_core::vm::LinkedIdentitiesView;
 use aevia_registry_core::vm::OwnerView;
+use aevia_registry_core::vm::PasskeyView;
+use aevia_registry_core::vm::ProfileLink;
 use aevia_registry_core::vm::UserPage;
 use aevia_registry_core::vm::VersionView;
 use aevia_registry_db::models::PackageSummary;
+use aevia_registry_db::models::ProfileUpdate;
 use aevia_registry_db::models::Publisher;
 use aevia_registry_db::models::Version;
 use aevia_registry_db::repo;
@@ -145,7 +149,7 @@ pub async fn crates(
     Ok(Html(web::crate_list(lang, &list, viewer.as_ref())))
 }
 
-/// `GET /crates/{owner}/{name}`
+/// `GET /crates/{owner}/{name}` (or `/crates/{owner}/{name}.md`)
 ///
 /// # Errors
 ///
@@ -155,12 +159,20 @@ pub async fn crate_detail(
     Language(lang): Language,
     Path((owner, name)): Path<(String, String)>,
     headers: HeaderMap,
-) -> PageResult<Html<String>> {
+) -> PageResult<Response> {
+    if let Some(real_name) = name.strip_suffix(".md") {
+        let (page, _, raw_readme) =
+            build_crate_page_with_readme(&state, &headers, &owner, real_name, None).await?;
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::crate_detail_md(&page, raw_readme.as_deref(), lang),
+            lang,
+        ));
+    }
     let (page, viewer) = build_crate_page(&state, &headers, &owner, &name, None).await?;
-    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())))
+    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())).into_response())
 }
 
-/// `GET /crates/{owner}/{name}/{version}`
+/// `GET /crates/{owner}/{name}/{version}` (or `/crates/{owner}/{name}/{version}.md`)
 ///
 /// # Errors
 ///
@@ -170,9 +182,23 @@ pub async fn crate_version(
     Language(lang): Language,
     Path((owner, name, version)): Path<(String, String, String)>,
     headers: HeaderMap,
-) -> PageResult<Html<String>> {
+) -> PageResult<Response> {
+    if let Some(real_version) = version.strip_suffix(".md") {
+        let (page, _, raw_readme) = build_crate_page_with_readme(
+            &state,
+            &headers,
+            &owner,
+            &name,
+            Some(real_version.to_string()),
+        )
+        .await?;
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::crate_detail_md(&page, raw_readme.as_deref(), lang),
+            lang,
+        ));
+    }
     let (page, viewer) = build_crate_page(&state, &headers, &owner, &name, Some(version)).await?;
-    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())))
+    Ok(Html(web::crate_page(lang, &page, viewer.as_ref())).into_response())
 }
 
 pub(crate) async fn build_crate_page(
@@ -182,6 +208,22 @@ pub(crate) async fn build_crate_page(
     name: &str,
     version: Option<String>,
 ) -> PageResult<(CratePage, Option<aevia_registry_core::vm::Viewer>)> {
+    let (page, viewer, _) =
+        build_crate_page_with_readme(state, headers, owner, name, version).await?;
+    Ok((page, viewer))
+}
+
+async fn build_crate_page_with_readme(
+    state: &AppState,
+    headers: &HeaderMap,
+    owner: &str,
+    name: &str,
+    version: Option<String>,
+) -> PageResult<(
+    CratePage,
+    Option<aevia_registry_core::vm::Viewer>,
+    Option<String>,
+)> {
     let id = PackageId::new(owner, name)?;
     let Some((package, owner_row)) =
         repo::package_by_handle(&state.pool, id.owner(), &id.name_key()).await?
@@ -239,7 +281,9 @@ pub(crate) async fn build_crate_page(
                 }
             })
             .collect();
-    let viewer_view = viewer.as_ref().map(|(_, publisher)| crate::state::viewer_of(publisher));
+    let viewer_view = viewer
+        .as_ref()
+        .map(|(_, publisher)| crate::state::viewer_of(publisher));
     Ok((
         CratePage {
             id: package_id,
@@ -268,6 +312,7 @@ pub(crate) async fn build_crate_page(
             can_manage,
         },
         viewer_view,
+        selected.readme,
     ))
 }
 
@@ -297,7 +342,7 @@ pub async fn playground(
     ))
 }
 
-/// `GET /users/{handle}`
+/// `GET /users/{handle}` (or `/users/{handle}.md`)
 ///
 /// # Errors
 ///
@@ -307,11 +352,15 @@ pub async fn user(
     Language(lang): Language,
     Path(handle): Path<String>,
     headers: HeaderMap,
-) -> PageResult<Html<String>> {
-    let Some(publisher) = repo::publisher_by_any_handle(&state.pool, handle.trim()).await? else {
-        return Err(PageError::not_found(format!(
-            "There is no publisher called {handle}."
-        )));
+) -> PageResult<Response> {
+    let md_requested = handle.strip_suffix(".md");
+    let lookup_handle = md_requested.unwrap_or(&handle).trim();
+    let Some(publisher) = repo::publisher_by_any_handle(&state.pool, lookup_handle).await? else {
+        return Err(PageError::not_found(match lang {
+            | Lang::En => format!("There is no publisher called {lookup_handle}."),
+            | Lang::Zh => format!("没有名为 {lookup_handle} 的发布者。"),
+        })
+        .in_lang(lang));
     };
     let packages = repo::packages_for_publisher(&state.pool, publisher.id).await?;
     let page = UserPage {
@@ -320,11 +369,18 @@ pub async fn user(
         downloads: packages.iter().map(|package| package.downloads).sum(),
         packages: cards_of(&packages),
     };
+    if md_requested.is_some() {
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::user_md(&page, publisher.about.as_deref(), lang),
+            lang,
+        ));
+    }
     Ok(Html(web::user_page(
         lang,
         &page,
         state.viewer(&headers).await.as_ref(),
-    )))
+    ))
+    .into_response())
 }
 
 /// `GET /docs`
@@ -354,24 +410,36 @@ pub async fn docs_landing(
 /// `404` when the package has no documentation.
 pub async fn docs_latest(
     State(state): State<AppState>,
+    Language(lang): Language,
     Path((owner, name)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
 ) -> PageResult<Response> {
-    let id = PackageId::new(&owner, &name)?;
+    let md_requested = name.strip_suffix(".md");
+    let real_name = md_requested.unwrap_or(&name);
+    let id = PackageId::new(&owner, real_name)?;
     let Some((package, _)) =
         repo::package_by_handle(&state.pool, id.owner(), &id.name_key()).await?
     else {
-        return Err(PageError::not_found(format!(
-            "There is no package called {id}."
-        )));
+        return Err(PageError::not_found(match lang {
+            | Lang::En => format!("There is no package called {id}."),
+            | Lang::Zh => format!("没有名为 {id} 的包。"),
+        })
+        .in_lang(lang));
     };
     let documented = repo::versions_with_docs(&state.pool, package.id).await?;
     let Some(version) = documented.first() else {
-        return Err(PageError::not_found(format!(
-            "{id} has no built documentation yet."
-        )));
+        return Err(PageError::not_found(match lang {
+            | Lang::En => format!("{id} has no built documentation yet."),
+            | Lang::Zh => format!("{id} 尚未生成文档。"),
+        })
+        .in_lang(lang));
     };
-    let mut destination = format!("/docs/{id}/{version}");
+    let suffix = if md_requested.is_some() {
+        ".md"
+    } else {
+        ""
+    };
+    let mut destination = format!("/docs/{id}/{version}{suffix}");
     if let Some(language) = uri.query().and_then(crate::http::query_language) {
         destination.push_str("?lang=");
         destination.push_str(language.code());
@@ -379,7 +447,7 @@ pub async fn docs_latest(
     Ok(Redirect::to(&destination).into_response())
 }
 
-/// `GET /docs/{owner}/{name}/{version}`
+/// `GET /docs/{owner}/{name}/{version}` (or `.md`)
 ///
 /// # Errors
 ///
@@ -390,7 +458,9 @@ pub async fn docs_index(
     Path((owner, name, version)): Path<(String, String, String)>,
     headers: HeaderMap,
 ) -> PageResult<Response> {
-    let (id, package, row) = resolve_version(&state, &owner, &name, &version).await?;
+    let md_requested = version.strip_suffix(".md");
+    let real_version = md_requested.unwrap_or(&version);
+    let (id, package, row) = resolve_version(&state, &owner, &name, real_version).await?;
     if let Some(status) = docs_build_status(&id, &row, lang) {
         return Ok(status);
     }
@@ -411,6 +481,12 @@ pub async fn docs_index(
         generated_at: row.docs_generated_at.unwrap_or(row.created_at).to_rfc3339(),
         other_versions,
     };
+    if md_requested.is_some() {
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::docs_index_md(&page, lang),
+            lang,
+        ));
+    }
     Ok(Html(web::docs_index(
         lang,
         &page,
@@ -419,7 +495,7 @@ pub async fn docs_index(
     .into_response())
 }
 
-/// `GET /docs/{owner}/{name}/{version}/{module}`
+/// `GET /docs/{owner}/{name}/{version}/{module}` (or `.md`)
 ///
 /// # Errors
 ///
@@ -430,18 +506,22 @@ pub async fn docs_module(
     Path((owner, name, version, module)): Path<(String, String, String, String)>,
     headers: HeaderMap,
 ) -> PageResult<Response> {
+    let md_requested = module.strip_suffix(".md");
+    let real_module = md_requested.unwrap_or(&module);
     let (id, _package, row) = resolve_version(&state, &owner, &name, &version).await?;
     if let Some(status) = docs_build_status(&id, &row, lang) {
         return Ok(status);
     }
     let (modules, page) = tokio::try_join!(
         repo::docs_outline(&state.pool, row.id),
-        repo::docs_page(&state.pool, row.id, &module),
+        repo::docs_page(&state.pool, row.id, real_module),
     )?;
     let Some(page) = page else {
-        return Err(PageError::not_found(format!(
-            "{id} {version} has no module `{module}`."
-        )));
+        return Err(PageError::not_found(match lang {
+            | Lang::En => format!("{id} {version} has no module `{real_module}`."),
+            | Lang::Zh => format!("{id} {version} 中没有模块 `{real_module}`。"),
+        })
+        .in_lang(lang));
     };
     let model = DocModulePage {
         id,
@@ -453,6 +533,12 @@ pub async fn docs_module(
         decls: usize::try_from(page.decls).unwrap_or(0),
         undocumented: usize::try_from(page.undocumented).unwrap_or(0),
     };
+    if md_requested.is_some() {
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::docs_module_md(&model, lang),
+            lang,
+        ));
+    }
     Ok(Html(web::docs_module(
         lang,
         &model,
@@ -541,10 +627,47 @@ pub async fn account(
     let Some((_, publisher)) = state.current(&headers).await else {
         return Ok(Redirect::to("/login?next=/account").into_response());
     };
-    let keys = repo::signing_keys(&state.pool, publisher.id).await?;
-    let packages = repo::packages_for_publisher(&state.pool, publisher.id).await?;
+    let (keys, packages, passkeys) = tokio::try_join!(
+        repo::signing_keys(&state.pool, publisher.id),
+        repo::packages_for_publisher(&state.pool, publisher.id),
+        repo::passkeys_for_publisher(&state.pool, publisher.id),
+    )?;
     let page = AccountPage {
         viewer: crate::state::viewer_of(&publisher),
+        profile_status: publisher.status_text.clone(),
+        profile_bio: publisher.bio.clone(),
+        profile_about: publisher.about.clone(),
+        profile_affiliation: publisher.affiliation.clone(),
+        profile_location: publisher.location.clone(),
+        profile_public_email: publisher.public_email.clone(),
+        profile_website: publisher.website.clone(),
+        profile_social_links: parse_social_links_json(&publisher.social_links),
+        identities: LinkedIdentitiesView {
+            github_configured: state.config.github.is_some(),
+            orcid_configured: state.config.orcid.is_some(),
+            github_login: publisher
+                .github_login
+                .clone()
+                .or_else(|| (publisher.kind == "github").then(|| publisher.handle.clone())),
+            can_unlink_github: publisher.github_id.is_some() && publisher.orcid_id.is_some(),
+            orcid_id: publisher
+                .orcid_id
+                .clone()
+                .or_else(|| (publisher.kind == "orcid").then(|| publisher.handle.clone())),
+            can_unlink_orcid: publisher.orcid_id.is_some() && publisher.github_id.is_some(),
+        },
+        passkeys: passkeys
+            .iter()
+            .map(|pk| {
+                PasskeyView {
+                    id: pk.id,
+                    label: pk.label.clone(),
+                    algorithm: crate::auth::webauthn::algorithm_name(pk.cose_alg).to_string(),
+                    created_at: pk.created_at.to_rfc3339(),
+                    last_used_at: pk.last_used_at.map(|dt| dt.to_rfc3339()),
+                }
+            })
+            .collect(),
         keys: keys
             .iter()
             .map(|key| {
@@ -560,8 +683,260 @@ pub async fn account(
             .collect(),
         packages: cards_of(&packages),
     };
-    let key_notice = query.get("key").map(String::as_str);
-    Ok(Html(web::account_with_notice(lang, &page, key_notice)).into_response())
+    let notice = query
+        .get("notice")
+        .or_else(|| query.get("key"))
+        .map(String::as_str);
+    Ok(Html(web::account_with_notice(lang, &page, notice)).into_response())
+}
+
+/// The form of `POST /account/profile`.
+#[derive(Deserialize)]
+pub struct ProfileForm {
+    /// Display name.
+    pub display_name: Option<String>,
+    /// Short current status text.
+    pub status_text: Option<String>,
+    /// One-sentence bio.
+    pub bio: Option<String>,
+    /// Extended Markdown about section.
+    pub about: Option<String>,
+    /// Institution or organisation affiliation.
+    pub affiliation: Option<String>,
+    /// Geographic location.
+    pub location: Option<String>,
+    /// Public contact email.
+    pub public_email: Option<String>,
+    /// Website URL.
+    pub website: Option<String>,
+    /// Custom social links, one per line (`Label | https://...`).
+    pub social_links_text: Option<String>,
+}
+
+fn clean_single_line(
+    raw: Option<&str>,
+    max_chars: usize,
+) -> Option<String> {
+    let text = raw?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let normalized: String = text
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max_chars)
+        .collect();
+    (!normalized.is_empty()).then_some(normalized)
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates multiline profile bio normalization"
+)]
+fn clean_multiline(
+    raw: Option<&str>,
+    max_chars: usize,
+) -> Option<String> {
+    let text = raw?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let normalized: String = text.replace("\r\n", "\n").chars().take(max_chars).collect();
+    let trimmed = normalized.trim().to_string();
+    (!trimmed.is_empty()).then_some(trimmed)
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates social link list parsing and URL validation"
+)]
+fn parse_social_links_text(
+    raw: Option<&str>,
+    lang: Lang,
+) -> PageResult<Vec<ProfileLink>> {
+    let Some(text) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(Vec::new());
+    };
+    let mut links = Vec::new();
+    for line in text.lines().take(8) {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let (raw_label, raw_url) = match trimmed.split_once('|') {
+            | Some((l, u)) => (Some(l.trim()), u.trim()),
+            | None => (None, trimmed),
+        };
+        let parsed = url::Url::parse(raw_url).map_err(|_| {
+            PageError::from(aevia_registry_core::Error::new(
+                "E_INPUT",
+                match lang {
+                    | Lang::En => {
+                        format!("Social link `{raw_url}` must be a valid http:// or https:// URL.")
+                    },
+                    | Lang::Zh => {
+                        format!("社交链接 `{raw_url}` 必须是有效的 http:// 或 https:// 网址。")
+                    },
+                },
+            ))
+            .in_lang(lang)
+        })?;
+        if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+            return Err(PageError::from(aevia_registry_core::Error::new(
+                "E_INPUT",
+                match lang {
+                    | Lang::En => format!("Social link `{raw_url}` must use http:// or https://."),
+                    | Lang::Zh => format!("社交链接 `{raw_url}` 必须使用 http:// 或 https://。"),
+                },
+            ))
+            .in_lang(lang));
+        }
+        let label = raw_label.filter(|l| !l.is_empty()).map_or_else(
+            || parsed.host_str().unwrap_or("Link").to_string(),
+            |l| l.chars().take(40).collect::<String>(),
+        );
+        links.push(ProfileLink {
+            label,
+            url: parsed.to_string(),
+        });
+    }
+    Ok(links)
+}
+
+fn parse_social_links_json(value: &serde_json::Value) -> Vec<ProfileLink> {
+    serde_json::from_value::<Vec<ProfileLink>>(value.clone()).unwrap_or_default()
+}
+
+/// `POST /account/profile`
+///
+/// # Errors
+///
+/// `403` when nobody is signed in, `400` when the website, email, or links are invalid.
+pub async fn account_update_profile(
+    State(state): State<AppState>,
+    Language(lang): Language,
+    headers: HeaderMap,
+    Form(form): Form<ProfileForm>,
+) -> PageResult<Response> {
+    let Some((_, publisher)) = state.current(&headers).await else {
+        return Err(PageError::forbidden(match lang {
+            | Lang::En => "Sign in before updating your profile.",
+            | Lang::Zh => "请先登录再更新个人资料。",
+        })
+        .in_lang(lang));
+    };
+    let display_name = clean_single_line(form.display_name.as_deref(), 80);
+    let status_text = clean_single_line(form.status_text.as_deref(), 100);
+    let bio = clean_single_line(form.bio.as_deref(), 200);
+    let about = clean_multiline(form.about.as_deref(), 2000);
+    let affiliation = clean_single_line(form.affiliation.as_deref(), 120);
+    let location = clean_single_line(form.location.as_deref(), 100);
+    let public_email = match clean_single_line(form.public_email.as_deref(), 120) {
+        | None => None,
+        | Some(email) => {
+            let valid = email.split_once('@').is_some_and(|(local, domain)| {
+                !local.is_empty() && domain.contains('.') && !email.contains(char::is_whitespace)
+            });
+            if !valid {
+                return Err(PageError::from(aevia_registry_core::Error::new(
+                    "E_INPUT",
+                    match lang {
+                        | Lang::En => "Public email must be a valid email address.",
+                        | Lang::Zh => "公开联系邮箱必须是有效的电子邮箱地址。",
+                    },
+                ))
+                .in_lang(lang));
+            }
+            Some(email)
+        },
+    };
+    let website = match clean_single_line(form.website.as_deref(), 200) {
+        | None => None,
+        | Some(raw) => {
+            let parsed = url::Url::parse(&raw).map_err(|_| {
+                PageError::from(aevia_registry_core::Error::new(
+                    "E_INPUT",
+                    match lang {
+                        | Lang::En => "Website must be a valid http:// or https:// URL.",
+                        | Lang::Zh => "个人主页必须是有效的 http:// 或 https:// 网址。",
+                    },
+                ))
+                .in_lang(lang)
+            })?;
+            if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+                return Err(PageError::from(aevia_registry_core::Error::new(
+                    "E_INPUT",
+                    match lang {
+                        | Lang::En => "Website must be a valid http:// or https:// URL.",
+                        | Lang::Zh => "个人主页必须是有效的 http:// 或 https:// 网址。",
+                    },
+                ))
+                .in_lang(lang));
+            }
+            Some(parsed.to_string())
+        },
+    };
+    let social_links = parse_social_links_text(form.social_links_text.as_deref(), lang)?;
+    let social_links_json = serde_json::to_value(&social_links).unwrap_or_default();
+    repo::update_publisher_profile(
+        &state.pool,
+        publisher.id,
+        &ProfileUpdate {
+            display_name: display_name.as_deref(),
+            status_text: status_text.as_deref(),
+            bio: bio.as_deref(),
+            about: about.as_deref(),
+            affiliation: affiliation.as_deref(),
+            location: location.as_deref(),
+            public_email: public_email.as_deref(),
+            website: website.as_deref(),
+            social_links: social_links_json,
+        },
+    )
+    .await?;
+    Ok(Redirect::to("/account?notice=profile_saved").into_response())
+}
+
+/// `POST /account/identities/github/unlink`
+///
+/// # Errors
+///
+/// `403` when nobody is signed in or GitHub is the primary namespace.
+pub async fn account_unlink_github(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> PageResult<Response> {
+    let Some((_, publisher)) = state.current(&headers).await else {
+        return Err(PageError::forbidden("Sign in before unlinking GitHub."));
+    };
+    if !repo::unlink_github_from_publisher(&state.pool, publisher.id).await? {
+        return Err(PageError::forbidden(
+            "Cannot unlink your primary GitHub namespace identity.",
+        ));
+    }
+    Ok(Redirect::to("/account?notice=unlinked_github").into_response())
+}
+
+/// `POST /account/identities/orcid/unlink`
+///
+/// # Errors
+///
+/// `403` when nobody is signed in or ORCID is the primary namespace.
+pub async fn account_unlink_orcid(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> PageResult<Response> {
+    let Some((_, publisher)) = state.current(&headers).await else {
+        return Err(PageError::forbidden("Sign in before unlinking ORCID."));
+    };
+    if !repo::unlink_orcid_from_publisher(&state.pool, publisher.id).await? {
+        return Err(PageError::forbidden(
+            "Cannot unlink your primary ORCID namespace identity.",
+        ));
+    }
+    Ok(Redirect::to("/account?notice=unlinked_orcid").into_response())
 }
 
 /// The form of `POST /account/keys`.
@@ -810,7 +1185,7 @@ pub async fn stdlib_index(
     )))
 }
 
-/// `GET /stdlib/{module}`
+/// `GET /stdlib/{module}` (or `/stdlib/{module}.md`)
 ///
 /// # Errors
 ///
@@ -820,21 +1195,31 @@ pub async fn stdlib_module(
     Language(lang): Language,
     Path(module): Path<String>,
     headers: HeaderMap,
-) -> PageResult<Html<String>> {
+) -> PageResult<Response> {
+    let md_requested = module.strip_suffix(".md");
+    let real_module = md_requested.unwrap_or(&module);
     let stdlib = state.stdlib_docs.read().await.clone();
     let book = stdlib.book_for(lang);
-    let Some(found) = book.module(&module) else {
-        return Err(PageError::not_found(format!(
-            "The standard library has no module `{module}`."
-        ))
+    let Some(found) = book.module(real_module) else {
+        return Err(PageError::not_found(match lang {
+            | Lang::En => format!("The standard library has no module `{real_module}`."),
+            | Lang::Zh => format!("标准库中没有模块 `{real_module}`。"),
+        })
         .in_lang(lang));
     };
+    if md_requested.is_some() {
+        return Ok(crate::seo::markdown_response(
+            crate::markdown_pages::stdlib_module_md(found, lang),
+            lang,
+        ));
+    }
     Ok(Html(web::stdlib_module(
         book,
         found,
         lang,
         state.viewer(&headers).await.as_ref(),
-    )))
+    ))
+    .into_response())
 }
 
 // ---------------------------------------------------------- install scripts
@@ -1012,7 +1397,7 @@ pub async fn healthz(State(state): State<AppState>) -> Response {
 
 // ------------------------------------------------------------- conversions
 
-fn cards_of(items: &[PackageSummary]) -> Vec<CrateCard> {
+pub(crate) fn cards_of(items: &[PackageSummary]) -> Vec<CrateCard> {
     items
         .iter()
         .filter_map(|item| {
@@ -1032,12 +1417,32 @@ fn cards_of(items: &[PackageSummary]) -> Vec<CrateCard> {
         .collect()
 }
 
-fn owner_view(publisher: &Publisher) -> OwnerView {
+pub(crate) fn owner_view(publisher: &Publisher) -> OwnerView {
     OwnerView {
         kind: publisher.kind.clone(),
         handle: publisher.handle.clone(),
         display_name: publisher.display_name.clone(),
         avatar_url: publisher.avatar_url.clone(),
+        github_login: publisher
+            .github_login
+            .clone()
+            .or_else(|| (publisher.kind == "github").then(|| publisher.handle.clone())),
+        orcid_id: publisher
+            .orcid_id
+            .clone()
+            .or_else(|| (publisher.kind == "orcid").then(|| publisher.handle.clone())),
+        status_text: publisher.status_text.clone(),
+        bio: publisher.bio.clone(),
+        about_html: publisher
+            .about
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(aevia_registry_docs::render_markdown),
+        affiliation: publisher.affiliation.clone(),
+        location: publisher.location.clone(),
+        public_email: publisher.public_email.clone(),
+        website: publisher.website.clone(),
+        social_links: parse_social_links_json(&publisher.social_links),
     }
 }
 

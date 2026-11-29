@@ -1554,6 +1554,7 @@ impl<'a> Parser<'a> {
                 if self.at_dedent() || self.at_eof() {
                     break;
                 }
+                let before = self.pos;
                 if self.at_kw(Keyword::Let) {
                     stmts.push(self.block_let());
                 } else if self.is_fn_decl_start() {
@@ -1569,6 +1570,9 @@ impl<'a> Parser<'a> {
                     }
                 } else {
                     break;
+                }
+                if self.pos == before {
+                    self.bump();
                 }
             }
             self.skip_newlines();
@@ -1903,9 +1907,20 @@ impl<'a> Parser<'a> {
                 stmts.push(bind);
                 continue;
             }
+            let before = self.pos;
             let value = self.expr();
             self.expect_newline();
             stmts.push(DoStmt::Expr(value));
+            if self.pos == before {
+                // A statement that consumed nothing (for example a declaration
+                // keyword inside an unclosed delimiter, where layout tokens are
+                // suppressed) must not be retried forever. Leave a declaration
+                // to the module loop; otherwise skip the offending token.
+                if self.physical_declaration_boundary() {
+                    break;
+                }
+                self.bump();
+            }
         }
         self.expect_dedent();
         Expr::new(ExprKind::Do { stmts }, start.join(self.previous_span()))

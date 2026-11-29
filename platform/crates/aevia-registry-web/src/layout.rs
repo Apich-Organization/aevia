@@ -69,13 +69,25 @@ where
         },
         | Lang::Zh => format!("{title}。Aevia 科学计算语言、文档与包注册中心。"),
     };
+    let page_title = format!("{title} · aevia");
+    let og_locale = match lang {
+        | Lang::En => "en_US",
+        | Lang::Zh => "zh_CN",
+    };
     let document = view! {
         <html lang=lang_attr(lang)>
             <head>
                 <meta charset="utf-8"/>
-                <meta name="description" content=description/>
+                <meta name="description" content=description.clone()/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-                <title>{format!("{title} · aevia")}</title>
+                {leptos::html::meta().attr("property", "og:site_name").attr("content", "aevia")}
+                {leptos::html::meta().attr("property", "og:type").attr("content", "website")}
+                {leptos::html::meta().attr("property", "og:locale").attr("content", og_locale)}
+                {leptos::html::meta().attr("property", "og:title").attr("content", page_title.clone())}
+                {leptos::html::meta().attr("property", "og:description").attr("content", description)}
+                <meta name="twitter:card" content="summary"/>
+                <link rel="alternate" type="application/atom+xml" title="Aevia releases" href="/feed.xml"/>
+                <title>{page_title}</title>
                 <link rel="stylesheet" href=format!("/static/site.css?v={}", crate::site_css_hash())/>
                 <link rel="icon" href="data:,"/>
             </head>
@@ -110,7 +122,7 @@ where
                             "◐"
                         </button>
                         {language_switch(lang)}
-                        {viewer_chrome(lang, viewer)}
+                        {viewer_chrome(lang, viewer, here)}
                     </div>
                 </header>
                 <main id="main">{body}</main>
@@ -118,8 +130,8 @@ where
                     <div class="footer-inner">
                         <p>{FOOTER_WHAT.of(lang)}</p>
                         <nav aria-label=FOOTER_SITES.of(lang)>
-                            <a href="https://aevia.apich.org">"aevia.apich.org"</a>
-                            <a href="https://rssn.apich.org">"rssn.apich.org"</a>
+                            <a href="https://docs.apich.org">"docs.apich.org"</a>
+                            <a href="https://apich.org">"apich.org"</a>
                             <a href=format!("/llms.txt?lang={}", lang.code())>{FOOTER_TEXT.of(lang)}</a>
                         </nav>
                     </div>
@@ -187,6 +199,7 @@ fn language_switch(lang: Lang) -> AnyView {
 fn viewer_chrome(
     lang: Lang,
     viewer: Option<&Viewer>,
+    here: &str,
 ) -> AnyView {
     match viewer {
         | None => {
@@ -198,11 +211,12 @@ fn viewer_chrome(
         | Some(viewer) => {
             let handle = viewer.handle.clone();
             let profile = viewer.as_owner().profile_url();
+            let account_current = (here == "/account").then_some("page");
             view! {
                 <div class="who">
                     {avatar(&viewer.as_owner())}
                     <a class="who-handle" href=profile>{handle}</a>
-                    <a href="/account">{ACCOUNT.of(lang)}</a>
+                    <a href="/account" aria-current=account_current>{ACCOUNT.of(lang)}</a>
                     <form class="inline" method="post" action="/logout">
                         <button type="submit" class="linkish">{SIGN_OUT.of(lang)}</button>
                     </form>
@@ -248,4 +262,17 @@ fn initial(handle: &str) -> String {
 /// A badge naming the identity provider.
 pub fn provider_badge(owner: &OwnerView) -> AnyView {
     view! { <span class="badge">{owner.provider()}</span> }.into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn footer_links_point_to_docs_and_apich_org() {
+        let html = page(Lang::En, "test", "/", None, view! { <p>"ok"</p> });
+        assert!(html.contains("href=\"https://docs.apich.org\""));
+        assert!(html.contains("href=\"https://apich.org\""));
+        assert!(!html.contains("https://rssn.apich.org"));
+    }
 }

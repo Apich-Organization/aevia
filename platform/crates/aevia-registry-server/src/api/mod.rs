@@ -140,10 +140,38 @@ pub(crate) async fn stats(
     Ok(Json(repo::stats(&state.pool).await?))
 }
 
+/// `GET /api/v1/users/{handle}`
+///
+/// # Errors
+///
+/// `404` when no publisher has that handle, `E_DB` when a read fails.
+#[allow(
+    clippy::single_call_fn,
+    reason = "the HTTP endpoint owns the public user profile JSON schema"
+)]
+pub(crate) async fn user_profile(
+    State(state): State<AppState>,
+    axum::extract::Path(handle): axum::extract::Path<String>,
+) -> ApiResult<Json<aevia_registry_core::vm::UserPage>> {
+    let Some(publisher) = repo::publisher_by_any_handle(&state.pool, handle.trim()).await? else {
+        return Err(ApiError::not_found(format!(
+            "There is no publisher called {handle}."
+        )));
+    };
+    let packages = repo::packages_for_publisher(&state.pool, publisher.id).await?;
+    Ok(Json(aevia_registry_core::vm::UserPage {
+        owner: crate::pages::owner_view(&publisher),
+        joined_at: publisher.created_at.to_rfc3339(),
+        downloads: packages.iter().map(|package| package.downloads).sum(),
+        packages: crate::pages::cards_of(&packages),
+    }))
+}
+
 /// The `/api/v1` router.
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/stats", get(stats))
+        .route("/users/{handle}", get(user_profile))
         .route("/search", get(search::search))
         .route("/crates/{owner}/{name}", get(search::detail))
         .route("/crates/{owner}/{name}/dependents", get(deps::dependents))

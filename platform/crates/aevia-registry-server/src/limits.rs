@@ -39,15 +39,11 @@ impl Bucket {
                 Some(Self::Challenge)
             },
             | (&Method::POST, "/api/v1/publish" | "/api/v1/yank") => Some(Self::Publish),
-            | (&Method::POST, "/account/keys" | "/activate") => Some(Self::BrowserMutation),
-            | (&Method::POST, path)
-                if path.starts_with("/account/keys/") && path.ends_with("/revoke") =>
-            {
-                Some(Self::BrowserMutation)
-            },
-            | (&Method::POST, path)
-                if path.starts_with("/crates/") && path.ends_with("/yank") =>
-            {
+            | (&Method::POST, "/activate") => Some(Self::BrowserMutation),
+            | (&Method::POST, path) if path.starts_with("/account/") => Some(Self::BrowserMutation),
+            | (&Method::POST, path) if path.starts_with("/auth/passkey/") => Some(Self::Oauth),
+            | (&Method::POST, "/auth/github/link" | "/auth/orcid/link") => Some(Self::Oauth),
+            | (&Method::POST, path) if path.starts_with("/crates/") && path.ends_with("/yank") => {
                 Some(Self::BrowserMutation)
             },
             | (&Method::POST, "/api/v1/auth/device") => Some(Self::DeviceStart),
@@ -57,7 +53,7 @@ impl Bucket {
             | (&Method::GET, path) if path.starts_with("/auth/") => Some(Self::Oauth),
             | (&Method::POST, "/api/v1/resolve") => Some(Self::Resolve),
             | (_, path) if path.starts_with("/api/v1/playground/") => Some(Self::Playground),
-            | (&Method::GET, "/api/v1/search" | "/crates") => Some(Self::Search),
+            | (&Method::GET, "/api/v1/search" | "/crates" | "/crates.md") => Some(Self::Search),
             | _ => None,
         }
     }

@@ -476,7 +476,10 @@ fn run_cli(
         },
         | other => {
             eprintln!("aevia: unknown command `{other}`");
-            help();
+            if let Some(suggestion) = help::suggest_command(other) {
+                eprintln!("Did you mean '{suggestion}'?");
+            }
+            eprintln!("Run 'aevia --help' for all commands.");
             ExitCode::from(2)
         },
     }
@@ -572,8 +575,7 @@ const ZSH_COMPLETIONS: &str = "#compdef aevia\n\
              \x20       'clean:Remove generated build products'\n\
              \x20       'lsp:Start the language server'\n\
              \x20       'debug:Start the source debug adapter'\n\
-             \x20       'completions:Generate shell completions'
-\
+             \x20       'completions:Generate shell completions'\n\
              \x20       'toolchain:Manage installed Aevia versions'\n\
              \x20       'init:Create a package'\n\
              \x20       'add:Add a dependency'\n\
@@ -581,15 +583,38 @@ const ZSH_COMPLETIONS: &str = "#compdef aevia\n\
              \x20       'fetch:Download locked dependencies'\n\
              \x20       'tree:Display dependency tree'\n\
              \x20       'rssn:Inspect the scientific kernel'\n\
+             \x20       'devices:Inspect CPU SIMD, JIT, and RSSN devices'\n\
              \x20       'pkg:Run the registry client'\n\
              \x20       'publish:Publish a package'\n\
              \x20       'docs:Locate package documentation'\n\
+             \x20       'login:Bind a signing key to your account'\n\
+             \x20       'index:Download sparse-index files into the cache'\n\
+             \x20       'key:Manage registry signing keys'\n\
+             \x20       'status:Show registry authentication status'\n\
+             \x20       'lock:Inspect or manage registry locks'\n\
+             \x20       'search:Search published packages'\n\
+             \x20       'info:Inspect a published package'\n\
+             \x20       'yank:Withdraw a published version'\n\
+             \x20       'verify:Verify a downloaded package signature'\n\
              \x20       'help:Show command help'\n\
              \x20   )\n\
              \x20   if (( CURRENT == 2 )); then\n\
              \x20       _describe 'command' commands\n\
              \x20   else\n\
-             \x20       _files\n\
+             \x20       case \"${words[2]}\" in\n\
+             \x20           completions)\n\
+             \x20               _values 'shell' bash zsh fish powershell elvish\n\
+             \x20               ;;\n\
+             \x20           doc)\n\
+             \x20               _values 'option' --out --open --stdlib --lang --json; _files\n\
+             \x20               ;;\n\
+             \x20           run|check|test)\n\
+             \x20               _values 'option' --relax-result --no-cache --backend --rssn-backend --jobs --help; _files\n\
+             \x20               ;;\n\
+             \x20           *)\n\
+             \x20               _files\n\
+             \x20               ;;\n\
+             \x20       esac\n\
              \x20   fi\n\
              }\n\
              _aevia \"$@\"\n";
@@ -701,7 +726,7 @@ fn completions_command(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let shell = shell.to_ascii_lowercase();
-    let commands = "run check lint watch test repl fmt doc bench clean lsp debug completions toolchain init add update fetch tree rssn devices pkg publish docs login search info yank verify help";
+    let commands = "run check lint watch test repl fmt doc bench clean lsp debug completions toolchain init add update fetch tree rssn devices pkg publish docs login index key status lock search info yank verify help";
     let script = match shell.as_str() {
         | "bash" => {
             format!(
@@ -742,16 +767,43 @@ fn completions_command(args: &[String]) -> ExitCode {
                 );
             }
             out.push_str("complete -c aevia -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell elvish'\n");
-            out.push_str("complete -c aevia -n '__fish_seen_subcommand_from doc' -l stdlib -l json -l open -l out\n");
-            out.push_str("complete -c aevia -n '__fish_seen_subcommand_from run check test' -l relax-result\n");
+            for flag in ["stdlib", "lang", "json", "open", "out"] {
+                let _ = writeln!(
+                    out,
+                    "complete -c aevia -n '__fish_seen_subcommand_from doc' -l {flag}"
+                );
+            }
+            for flag in [
+                "relax-result",
+                "no-cache",
+                "backend",
+                "rssn-backend",
+                "jobs",
+            ] {
+                let _ = writeln!(
+                    out,
+                    "complete -c aevia -n '__fish_seen_subcommand_from run check test' -l {flag}"
+                );
+            }
             out
         },
         | "powershell" => {
             format!(
                 "Register-ArgumentCompleter -Native -CommandName aevia -ScriptBlock {{\n\
              \x20   param($wordToComplete, $commandAst, $cursorPosition)\n\
-             \x20   $commands = @({})\n\
-             \x20   $commands | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{\n\
+             \x20   $elements = $commandAst.CommandElements\n\
+             \x20   if ($elements.Count -le 2 -and -not ($elements.Count -eq 2 -and $wordToComplete -eq '')) {{\n\
+             \x20       $items = @({})\n\
+             \x20   }} else {{\n\
+             \x20       $sub = if ($elements.Count -ge 2) {{ $elements[1].ToString() }} else {{ '' }}\n\
+             \x20       $items = switch ($sub) {{\n\
+             \x20           'completions' {{ @('bash', 'zsh', 'fish', 'powershell', 'elvish') }}\n\
+             \x20           'doc' {{ @('--out', '--open', '--stdlib', '--lang', '--json') }}\n\
+             \x20           {{ $_ -in 'run', 'check', 'test' }} {{ @('--relax-result', '--no-cache', '--backend', '--rssn-backend', '--jobs', '--help') }}\n\
+             \x20           default {{ @() }}\n\
+             \x20       }}\n\
+             \x20   }}\n\
+             \x20   $items | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{\n\
              \x20       [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n\
              \x20   }}\n\
              }}\n",
@@ -767,6 +819,15 @@ fn completions_command(args: &[String]) -> ExitCode {
                 "set edit:completion:arg-completer[aevia] = {{|@args|\n\
              \x20   if (== (count $args) 2) {{\n\
              \x20       put {commands}\n\
+             \x20   }} elif (> (count $args) 2) {{\n\
+             \x20       var sub = $args[1]\n\
+             \x20       if (eq $sub 'completions') {{\n\
+             \x20           put bash zsh fish powershell elvish\n\
+             \x20       }} elif (eq $sub 'doc') {{\n\
+             \x20           put --out --open --stdlib --lang --json\n\
+             \x20       }} elif (or (eq $sub 'run') (eq $sub 'check') (eq $sub 'test')) {{\n\
+             \x20           put --relax-result --no-cache --backend --rssn-backend --jobs --help\n\
+             \x20       }}\n\
              \x20   }}\n\
              }}\n"
             )

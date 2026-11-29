@@ -57,14 +57,8 @@ const MSG_INPUT: Msg = Msg::new(
     "Enter up to 16 KiB of non-empty Aevia source.",
     "请输入不超过 16 KiB 的非空 Aevia 源代码。",
 );
-const MSG_UNAVAILABLE: Msg = Msg::new(
-    "The execution worker is unavailable.",
-    "执行服务暂不可用。",
-);
-const MSG_NO_OUTPUT: Msg = Msg::new(
-    "Completed with no output.",
-    "运行完成，无输出。",
-);
+const MSG_UNAVAILABLE: Msg = Msg::new("The execution worker is unavailable.", "执行服务暂不可用。");
+const MSG_NO_OUTPUT: Msg = Msg::new("Completed with no output.", "运行完成，无输出。");
 
 struct Example {
     id: &'static str,

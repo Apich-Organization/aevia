@@ -256,6 +256,33 @@ pub fn viewer_of(publisher: &Publisher) -> Viewer {
 /// How long a browser session lasts.
 pub const SESSION_DAYS: i64 = 30;
 
+/// Creates a persisted browser session and returns its `Set-Cookie` header value.
+///
+/// # Errors
+///
+/// `E_DB` when the session cannot be recorded.
+pub async fn create_session_cookie(
+    state: &AppState,
+    publisher_id: i64,
+    user_agent: Option<&str>,
+) -> Result<axum::http::HeaderValue, aevia_registry_core::Error> {
+    let nonce = http::random_hex(32);
+    let id = session_key(&state.config.session_secret, &nonce).ok_or_else(|| {
+        aevia_registry_core::Error::new("E_DB", "cannot derive a session identifier")
+    })?;
+    let expires_at = Utc::now()
+        .checked_add_signed(chrono::Duration::days(SESSION_DAYS))
+        .ok_or_else(|| {
+            aevia_registry_core::Error::new("E_DB", "cannot calculate the session expiry")
+        })?;
+    repo::create_session(&state.pool, &id, publisher_id, expires_at, user_agent).await?;
+    Ok(http::session_cookie(
+        &format!("v1.{nonce}"),
+        SESSION_DAYS * 24 * 60 * 60,
+        http::is_secure(&state.config.base_url),
+    ))
+}
+
 /// Starts a session and returns the redirect that carries its cookie.
 ///
 /// # Errors
@@ -269,21 +296,7 @@ pub async fn sign_in(
 ) -> Result<axum::response::Response, aevia_registry_core::Error> {
     use axum::response::IntoResponse as _;
 
-    let nonce = http::random_hex(32);
-    let id = session_key(&state.config.session_secret, &nonce).ok_or_else(|| {
-        aevia_registry_core::Error::new("E_DB", "cannot derive a session identifier")
-    })?;
-    let expires_at = Utc::now()
-        .checked_add_signed(chrono::Duration::days(SESSION_DAYS))
-        .ok_or_else(|| {
-            aevia_registry_core::Error::new("E_DB", "cannot calculate the session expiry")
-        })?;
-    repo::create_session(&state.pool, &id, publisher_id, expires_at, user_agent).await?;
-    let cookie = http::session_cookie(
-        &format!("v1.{nonce}"),
-        SESSION_DAYS * 24 * 60 * 60,
-        http::is_secure(&state.config.base_url),
-    );
+    let cookie = create_session_cookie(state, publisher_id, user_agent).await?;
     let mut response = axum::response::Redirect::to(next).into_response();
     response
         .headers_mut()

@@ -14,6 +14,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use std::fmt::Write as _;
 
+use aevia_registry_db::models::LinkOutcome;
 use aevia_registry_db::repo;
 
 use crate::auth::Provider;
@@ -75,14 +76,39 @@ pub async fn start(
     State(state): State<AppState>,
     Query(params): Query<StartParams>,
 ) -> Result<Response, PageError> {
+    let next = safe_next(params.next.as_deref());
+    begin_oauth(&state, &next, None).await
+}
+
+/// `POST /auth/orcid/link`
+///
+/// Initiates an ORCID OAuth flow to bind or replace an ORCID iD for the currently signed-in publisher.
+///
+/// # Errors
+///
+/// `403` when no ORCID client is configured or the viewer is not signed in.
+pub async fn link_start(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, PageError> {
+    let Some((_, publisher)) = state.current(&headers).await else {
+        return Err(PageError::forbidden("Sign in before linking an ORCID iD."));
+    };
+    begin_oauth(&state, "/account", Some(publisher.id)).await
+}
+
+async fn begin_oauth(
+    state: &AppState,
+    next: &str,
+    link_publisher_id: Option<i64>,
+) -> Result<Response, PageError> {
     let Some(orcid) = state.config.orcid.as_ref() else {
         return Err(PageError::forbidden(
             "ORCID sign-in is not configured on this registry. Set AEVIA_ORCID_CLIENT_ID and \
              AEVIA_ORCID_CLIENT_SECRET.",
         ));
     };
-    let next = safe_next(params.next.as_deref());
-    let state_token = super::issue_state(&state, Provider::Orcid, &next).await?;
+    let state_token = super::issue_state(state, Provider::Orcid, next, link_publisher_id).await?;
     let redirect_uri = state.config.url("/auth/orcid/callback");
     let target = format!(
         "{}/oauth/authorize?client_id={}&response_type=code&scope=/authenticate&redirect_uri={}&state={}",
@@ -92,7 +118,7 @@ pub async fn start(
         state_token,
     );
     let mut response = Redirect::temporary(&target).into_response();
-    super::set_state_cookie(&mut response, &state, Provider::Orcid, Some(&state_token));
+    super::set_state_cookie(&mut response, state, Provider::Orcid, Some(&state_token));
     Ok(response)
 }
 
@@ -121,7 +147,8 @@ pub async fn callback(
             "the sign-in callback is missing its code or state",
         ));
     };
-    let next = super::take_state(&state, Provider::Orcid, &state_token, &headers).await?;
+    let (next, link_publisher_id) =
+        super::take_state(&state, Provider::Orcid, &state_token, &headers).await?;
 
     let redirect_uri = state.config.url("/auth/orcid/callback");
     let token: TokenResponse = state
@@ -163,6 +190,44 @@ pub async fn callback(
         ));
     }
     let display_name = person_name(&state, orcid.base.as_str(), &handle, &access_token).await;
+    if let Some(target_publisher_id) = link_publisher_id {
+        let Some((_, active_publisher)) = state.current(&headers).await else {
+            return Err(PageError::forbidden(
+                "Sign in before completing the ORCID iD link.",
+            ));
+        };
+        if active_publisher.id != target_publisher_id {
+            return Err(PageError::forbidden(
+                "This ORCID link attempt does not belong to the active session.",
+            ));
+        }
+        let outcome = repo::link_orcid_to_publisher(
+            &state.pool,
+            target_publisher_id,
+            &handle,
+            display_name.as_deref(),
+        )
+        .await?;
+        let redirect_target = match outcome {
+            | LinkOutcome::Conflict => "/account?notice=link_conflict",
+            | LinkOutcome::Linked => {
+                repo::append_log(
+                    &state.pool,
+                    "publisher",
+                    &format!("{} linked an ORCID iD", active_publisher.handle),
+                    serde_json::json!({
+                        "publisher": active_publisher.handle,
+                        "orcid_id": handle,
+                    }),
+                )
+                .await?;
+                "/account?notice=linked_orcid"
+            },
+        };
+        let mut response = Redirect::to(redirect_target).into_response();
+        super::set_state_cookie(&mut response, &state, Provider::Orcid, None);
+        return Ok(response);
+    }
     let publisher = repo::upsert_orcid_publisher(&state.pool, &handle, display_name.as_deref())
         .await?
         .ok_or_else(|| PageError::forbidden("This Aevia namespace is already reserved."))?;

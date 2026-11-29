@@ -141,22 +141,49 @@ fn broadcast_map(
         DENSE_PAR_MIN,
         mode,
         |base, chunk| {
-            for (local, slot) in chunk.iter_mut().enumerate() {
-                let mut rem = base.saturating_add(local);
-                let mut l_idx = 0usize;
-                let mut r_idx = 0usize;
-                for axis in (0..out_shape.len()).rev() {
-                    let extent = out_shape.get(axis).copied().unwrap_or(1);
-                    let coord = rem.checked_rem(extent).unwrap_or(0);
-                    rem = rem.checked_div(extent).unwrap_or(0);
-                    let ls = left_strides.get(axis).copied().unwrap_or(0);
-                    let rs = right_strides.get(axis).copied().unwrap_or(0);
-                    l_idx = l_idx.saturating_add(coord.saturating_mul(ls));
-                    r_idx = r_idx.saturating_add(coord.saturating_mul(rs));
+            // Decompose the chunk's first flat index once, then advance an
+            // odometer (coordinates plus running operand offsets) per element
+            // instead of a div/rem per axis per element.
+            let rank = out_shape.len();
+            let mut coords = vec![0usize; rank];
+            let mut rem = base;
+            let mut l_idx = 0usize;
+            let mut r_idx = 0usize;
+            for axis in (0..rank).rev() {
+                let extent = out_shape.get(axis).copied().unwrap_or(1);
+                let coord = rem.checked_rem(extent).unwrap_or(0);
+                rem = rem.checked_div(extent).unwrap_or(0);
+                if let Some(slot) = coords.get_mut(axis) {
+                    *slot = coord;
                 }
+                let ls = left_strides.get(axis).copied().unwrap_or(0);
+                let rs = right_strides.get(axis).copied().unwrap_or(0);
+                l_idx = l_idx.saturating_add(coord.saturating_mul(ls));
+                r_idx = r_idx.saturating_add(coord.saturating_mul(rs));
+            }
+            for slot in chunk.iter_mut() {
                 let a = left.get(l_idx).copied().unwrap_or(0.0);
                 let b = right.get(r_idx).copied().unwrap_or(0.0);
                 *slot = f(a, b);
+                for axis in (0..rank).rev() {
+                    let extent = out_shape.get(axis).copied().unwrap_or(1);
+                    let ls = left_strides.get(axis).copied().unwrap_or(0);
+                    let rs = right_strides.get(axis).copied().unwrap_or(0);
+                    let Some(coord) = coords.get_mut(axis) else {
+                        break;
+                    };
+                    *coord = coord.saturating_add(1);
+                    l_idx = l_idx.saturating_add(ls);
+                    r_idx = r_idx.saturating_add(rs);
+                    if *coord < extent {
+                        break;
+                    }
+                    // Carry: rewind this axis.
+                    let back = extent.saturating_sub(1);
+                    l_idx = l_idx.saturating_sub(ls.saturating_mul(back).saturating_add(ls));
+                    r_idx = r_idx.saturating_sub(rs.saturating_mul(back).saturating_add(rs));
+                    *coord = 0;
+                }
             }
         },
     );

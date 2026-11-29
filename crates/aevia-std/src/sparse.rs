@@ -160,10 +160,26 @@ fn to_rssn_csr(a: &Csr<'_>) -> Result<rssn::kernels::krylov::Csr, NumericError> 
     })
 }
 
-fn prepare_iterative_system(
+fn csr_matvec_into(
+    a: &Csr<'_>,
+    x: &[f64],
+    y: &mut [f64],
+) {
+    for (row, yi) in y.iter_mut().enumerate() {
+        let start = a.row_ptr[row];
+        let end = a.row_ptr[row + 1];
+        let mut sum = 0.0;
+        for (&col, &val) in a.col_idx[start..end].iter().zip(&a.values[start..end]) {
+            sum += val * x[col];
+        }
+        *yi = sum;
+    }
+}
+
+fn validate_iterative_system(
     a: &Csr<'_>,
     b: &[f64],
-) -> Result<Option<rssn::kernels::krylov::Csr>, NumericError> {
+) -> Result<bool, NumericError> {
     if a.rows != a.cols {
         return Err(NumericError::NotSquare);
     }
@@ -174,8 +190,15 @@ fn prepare_iterative_system(
             b.len()
         )));
     }
-    if a.rows == 0 {
-        validate_csr(a)?;
+    validate_csr(a)?;
+    Ok(a.rows > 0)
+}
+
+fn prepare_iterative_system(
+    a: &Csr<'_>,
+    b: &[f64],
+) -> Result<Option<rssn::kernels::krylov::Csr>, NumericError> {
+    if !validate_iterative_system(a, b)? {
         return Ok(None);
     }
     to_rssn_csr(a).map(Some)
@@ -203,11 +226,11 @@ pub fn minres(
     tolerance: f64,
     max_iterations: usize,
 ) -> Result<CgResult, NumericError> {
-    let Some(csr) = prepare_iterative_system(a, b)? else {
+    if !validate_iterative_system(a, b)? {
         return Ok(empty_iterative_solution());
-    };
+    }
     let result = rssn::kernels::krylov_ext::minres(
-        |x, y| csr.matvec(x, y),
+        |x, y| csr_matvec_into(a, x, y),
         |x, y| y.copy_from_slice(x),
         b,
         None,
@@ -302,16 +325,21 @@ pub fn eigs_sym(
             a.rows
         )));
     }
-    let csr = to_rssn_csr(a)?;
+    validate_csr(a)?;
     let opts = rssn::kernels::eigs::EigsOptions {
         ncv: 0,
         tol,
         max_restarts,
         seed: 0x5eed,
     };
-    let res =
-        rssn::kernels::eigs::eigs_sym(|x, y| csr.matvec(x, y), a.rows, k, which.into(), &opts)
-            .map_err(|_| NumericError::NotConverged)?;
+    let res = rssn::kernels::eigs::eigs_sym(
+        |x, y| csr_matvec_into(a, x, y),
+        a.rows,
+        k,
+        which.into(),
+        &opts,
+    )
+    .map_err(|_| NumericError::NotConverged)?;
     Ok(map_eigs_result(res))
 }
 
@@ -336,15 +364,21 @@ pub fn eigs(
             a.rows
         )));
     }
-    let csr = to_rssn_csr(a)?;
+    validate_csr(a)?;
     let opts = rssn::kernels::eigs::EigsOptions {
         ncv: 0,
         tol,
         max_restarts,
         seed: 0x5eed,
     };
-    let res = rssn::kernels::eigs::eigs(|x, y| csr.matvec(x, y), a.rows, k, which.into(), &opts)
-        .map_err(|_| NumericError::NotConverged)?;
+    let res = rssn::kernels::eigs::eigs(
+        |x, y| csr_matvec_into(a, x, y),
+        a.rows,
+        k,
+        which.into(),
+        &opts,
+    )
+    .map_err(|_| NumericError::NotConverged)?;
     Ok(map_eigs_result(res))
 }
 

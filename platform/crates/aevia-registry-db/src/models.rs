@@ -20,12 +20,108 @@ pub struct Publisher {
     pub handle: String,
     /// The stable GitHub account ID, once independently verified.
     pub github_id: Option<i64>,
-    /// The name the provider shows.
+    /// The verified GitHub login, when linked.
+    pub github_login: Option<String>,
+    /// The verified ORCID iD, when linked.
+    pub orcid_id: Option<String>,
+    /// The name the provider or publisher shows.
     pub display_name: Option<String>,
     /// The avatar the provider shows.
     pub avatar_url: Option<String>,
+    /// A short current status line (e.g. working on PDE solvers).
+    pub status_text: Option<String>,
+    /// A short one-sentence bio on the public profile.
+    pub bio: Option<String>,
+    /// Extended Markdown biography / research overview.
+    pub about: Option<String>,
+    /// Institution, lab, or organisation affiliation.
+    pub affiliation: Option<String>,
+    /// City, country, or timezone.
+    pub location: Option<String>,
+    /// Optional public contact email address.
+    pub public_email: Option<String>,
+    /// Personal or lab website URL.
+    pub website: Option<String>,
+    /// Custom social / personal links as JSON array of `{ label, url }`.
+    pub social_links: serde_json::Value,
     /// When the account first signed in.
     pub created_at: DateTime<Utc>,
+}
+
+/// Profile fields editable from `/account`.
+#[derive(Clone, Debug, Default)]
+pub struct ProfileUpdate<'a> {
+    /// Display name, or `None` to fall back to the handle.
+    pub display_name: Option<&'a str>,
+    /// Short current status text.
+    pub status_text: Option<&'a str>,
+    /// One-sentence bio.
+    pub bio: Option<&'a str>,
+    /// Extended Markdown about section.
+    pub about: Option<&'a str>,
+    /// Institution or organisation affiliation.
+    pub affiliation: Option<&'a str>,
+    /// Geographic location.
+    pub location: Option<&'a str>,
+    /// Public contact email.
+    pub public_email: Option<&'a str>,
+    /// Website URL.
+    pub website: Option<&'a str>,
+    /// Custom social / personal links JSON array.
+    pub social_links: serde_json::Value,
+}
+
+/// A FIDO2/WebAuthn passkey bound to a publisher.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Passkey {
+    /// Row id.
+    pub id: i64,
+    /// The publisher this passkey authenticates.
+    pub publisher_id: i64,
+    /// Raw WebAuthn credential ID bytes.
+    pub credential_id: Vec<u8>,
+    /// COSE algorithm identifier (`-7` ES256, `-8` `EdDSA`, `-257` RS256).
+    pub cose_alg: i32,
+    /// Raw `COSE_Key` CBOR map bytes.
+    pub public_key_cbor: Vec<u8>,
+    /// Last observed signature counter.
+    pub sign_count: i64,
+    /// Authenticator transports reported at registration.
+    pub transports: Vec<String>,
+    /// User-chosen device label.
+    pub label: Option<String>,
+    /// When the passkey was registered.
+    pub created_at: DateTime<Utc>,
+    /// When the passkey was last used to sign in.
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// A single-use WebAuthn registration or authentication challenge.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct WebAuthnChallenge {
+    /// Random cookie-bound lookup key.
+    pub id: String,
+    /// `register` or `login`.
+    pub kind: String,
+    /// Base64url-encoded random challenge sent to the authenticator.
+    pub challenge: String,
+    /// Target publisher when registering a passkey.
+    pub publisher_id: Option<i64>,
+    /// Post-authentication redirect path.
+    pub redirect: String,
+    /// When the challenge expires.
+    pub expires_at: DateTime<Utc>,
+    /// When it was issued.
+    pub created_at: DateTime<Utc>,
+}
+
+/// Result of attempting to link an external identity to an existing publisher.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinkOutcome {
+    /// The external identity is now linked to the current publisher.
+    Linked,
+    /// Another publisher already holds this external identity.
+    Conflict,
 }
 
 /// An organisation whose installation and active membership were verified.

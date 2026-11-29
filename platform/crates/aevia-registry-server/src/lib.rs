@@ -39,6 +39,7 @@ pub mod error;
 pub mod http;
 mod limits;
 pub mod manual;
+pub mod markdown_pages;
 pub mod pages;
 pub mod playground;
 mod reload;
@@ -77,7 +78,9 @@ use crate::state::AppState;
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/", get(pages::home))
+        .route("/index.md", get(markdown_pages::home_md))
         .route("/crates", get(pages::crates))
+        .route("/crates.md", get(markdown_pages::crates_md))
         .route("/crates/{owner}/{name}", get(pages::crate_detail))
         .route(
             "/crates/{owner}/{name}/{version}",
@@ -85,6 +88,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/crates/{owner}/{name}/yank", post(yank_from_browser))
         .route("/docs", get(pages::docs_landing))
+        .route("/docs.md", get(markdown_pages::docs_landing_md))
         .route("/docs/{owner}/{name}", get(pages::docs_latest))
         .route("/docs/{owner}/{name}/{version}", get(pages::docs_index))
         .route(
@@ -92,12 +96,32 @@ pub fn router(state: AppState) -> Router {
             get(pages::docs_module),
         )
         .route("/account", get(pages::account))
+        .route("/account/profile", post(pages::account_update_profile))
+        .route(
+            "/account/identities/github/unlink",
+            post(pages::account_unlink_github),
+        )
+        .route(
+            "/account/identities/orcid/unlink",
+            post(pages::account_unlink_orcid),
+        )
+        .route(
+            "/account/passkeys/start",
+            post(auth::passkey::register_start),
+        )
+        .route(
+            "/account/passkeys/finish",
+            post(auth::passkey::register_finish),
+        )
+        .route("/account/passkeys/{id}/delete", post(auth::passkey::delete))
         .route("/account/keys", post(pages::account_add_key))
         .route("/account/keys/{id}/revoke", post(pages::account_revoke_key))
         .route("/login", get(pages::login))
         .route("/logout", post(pages::logout))
         .route("/log", get(pages::log))
+        .route("/log.md", get(markdown_pages::log_md))
         .route("/cli", get(pages::cli))
+        .route("/cli.md", get(markdown_pages::cli_md))
         .route("/users/{handle}", get(pages::user))
         .route("/feed.xml", get(seo::feed))
         .route("/sitemap.xml", get(seo::sitemap))
@@ -105,13 +129,35 @@ pub fn router(state: AppState) -> Router {
         .route("/llms.txt", get(seo::llms))
         .route("/badge/{owner}/{name}", get(seo::badge))
         .route("/spec", get(pages::spec_index))
+        .route("/spec.md", get(markdown_pages::spec_index_md))
         .route("/spec/all", get(pages::spec_all))
+        .route("/spec/all.md", get(markdown_pages::spec_all_md))
         .route("/spec/{slug}", get(pages::spec_chapter))
+        .route(
+            "/book.md",
+            get(
+                |State(state): State<AppState>,
+                 crate::http::Language(lang): crate::http::Language| {
+                    manual::index_md(state, ManualKind::Book, lang)
+                },
+            ),
+        )
         .nest("/book", manual::router(ManualKind::Book))
+        .route(
+            "/architecture.md",
+            get(
+                |State(state): State<AppState>,
+                 crate::http::Language(lang): crate::http::Language| {
+                    manual::index_md(state, ManualKind::Architecture, lang)
+                },
+            ),
+        )
         .nest("/architecture", manual::router(ManualKind::Architecture))
         .route("/playground", get(pages::playground))
+        .route("/playground.md", get(markdown_pages::playground_md))
         .merge(playground::router())
         .route("/stdlib", get(pages::stdlib_index))
+        .route("/stdlib.md", get(markdown_pages::stdlib_index_md))
         .route("/stdlib/catalog.json", get(seo::catalog))
         .route("/stdlib/{module}", get(pages::stdlib_module))
         .route("/install.sh", get(pages::install_sh))
@@ -122,9 +168,13 @@ pub fn router(state: AppState) -> Router {
             get(auth::device::page).post(auth::device::submit),
         )
         .route("/auth/github/start", get(auth::github::start))
+        .route("/auth/github/link", post(auth::github::link_start))
         .route("/auth/github/callback", get(auth::github::callback))
         .route("/auth/orcid/start", get(auth::orcid::start))
+        .route("/auth/orcid/link", post(auth::orcid::link_start))
         .route("/auth/orcid/callback", get(auth::orcid::callback))
+        .route("/auth/passkey/start", post(auth::passkey::login_start))
+        .route("/auth/passkey/finish", post(auth::passkey::login_finish))
         .route("/static/site.css", get(pages::site_css))
         .route("/static/app.js", get(pages::app_js))
         .route("/static/mermaid.min.js", get(pages::mermaid_js))
@@ -243,11 +293,16 @@ async fn not_found(
     headers: HeaderMap,
 ) -> Response {
     let viewer = state.viewer(&headers).await;
+    let lang = crate::http::language_from(&headers);
+    let msg = match lang {
+        | aevia_registry_core::Lang::En => format!("There is nothing at {}.", uri.path()),
+        | aevia_registry_core::Lang::Zh => format!("未找到路径 {}。", uri.path()),
+    };
     let html = aevia_registry_web::error_page(
-        crate::http::language_from(&headers),
+        lang,
         StatusCode::NOT_FOUND.as_u16(),
         "E_NOT_FOUND",
-        &format!("There is nothing at {}.", uri.path()),
+        &msg,
         viewer.as_ref(),
     );
     (StatusCode::NOT_FOUND, Html(html)).into_response()

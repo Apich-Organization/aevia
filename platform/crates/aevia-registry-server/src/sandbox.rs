@@ -98,7 +98,9 @@ fn bind_and_token_from_env() -> Result<(SocketAddr, String), ConfigError> {
         })?;
     if !bind.ip().is_loopback() {
         return Err(ConfigError {
-            message: "AEVIA_PLAYGROUND_BIND must be loopback; use a private TLS proxy for remote access".to_string(),
+            message:
+                "AEVIA_PLAYGROUND_BIND must be loopback; use a private TLS proxy for remote access"
+                    .to_string(),
         });
     }
     let token = required("AEVIA_PLAYGROUND_TOKEN")?;

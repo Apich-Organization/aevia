@@ -23,6 +23,48 @@ fn check_controls(
     Ok(())
 }
 
+fn minimize_with_gradient<F, G, S>(
+    f: &mut F,
+    grad_f: &mut G,
+    x0: &[f64],
+    tol: f64,
+    solve: S,
+) -> Result<Vec<f64>, NumericError>
+where
+    F: FnMut(&[f64]) -> f64,
+    G: FnMut(&[f64]) -> Vec<f64>,
+    S: FnOnce(&dyn Fn(&[f64]) -> f64, &dyn Fn(&[f64]) -> Vec<f64>, &[f64], f64) -> optim::OptResult,
+{
+    check_controls(x0, tol)?;
+    if x0.is_empty() {
+        return Err(NumericError::Empty);
+    }
+    let fc = RefCell::new(f);
+    let gc = RefCell::new(grad_f);
+    let invalid_gradient = Cell::new(false);
+    let f_closure = |x: &[f64]| (fc.borrow_mut())(x);
+    let g_closure = |x: &[f64]| {
+        let g = (gc.borrow_mut())(x);
+        if g.len() != x.len() || g.iter().any(|v| !v.is_finite()) {
+            invalid_gradient.set(true);
+            vec![f64::NAN; x.len()]
+        } else {
+            g
+        }
+    };
+    let res = solve(&f_closure, &g_closure, x0, tol.max(1e-12));
+    if invalid_gradient.get() {
+        return Err(NumericError::ShapeMismatch(
+            "gradient must retain its dimension and finite values".into(),
+        ));
+    }
+    if res.converged && res.fx.is_finite() && res.x.iter().all(|v| v.is_finite()) {
+        Ok(res.x)
+    } else {
+        Err(NumericError::NotConverged)
+    }
+}
+
 /// Quasi-Newton BFGS minimization of `f` with user-supplied gradient `grad_f`.
 ///
 /// # Errors
@@ -39,47 +81,9 @@ where
     F: FnMut(&[f64]) -> f64,
     G: FnMut(&[f64]) -> Vec<f64>,
 {
-    check_controls(x0, tol)?;
-    if x0.is_empty() {
-        return Err(NumericError::Empty);
-    }
-    let g0 = grad_f(x0);
-    if g0.len() != x0.len() {
-        return Err(NumericError::ShapeMismatch(format!(
-            "gradient length {} does not match dimension {}",
-            g0.len(),
-            x0.len()
-        )));
-    }
-    let fc = RefCell::new(f);
-    let gc = RefCell::new(grad_f);
-    let invalid_gradient = Cell::new(false);
-    let g_closure = |x: &[f64]| {
-        let g = (gc.borrow_mut())(x);
-        if g.len() != x.len() || g.iter().any(|v| !v.is_finite()) {
-            invalid_gradient.set(true);
-            vec![f64::NAN; x.len()]
-        } else {
-            g
-        }
-    };
-    let res = optim::bfgs(
-        |x| (fc.borrow_mut())(x),
-        Some(&g_closure),
-        x0,
-        tol.max(1e-12),
-        max_iter,
-    );
-    if invalid_gradient.get() {
-        return Err(NumericError::ShapeMismatch(
-            "gradient must retain its dimension and finite values".into(),
-        ));
-    }
-    if res.converged && res.fx.is_finite() && res.x.iter().all(|v| v.is_finite()) {
-        Ok(res.x)
-    } else {
-        Err(NumericError::NotConverged)
-    }
+    minimize_with_gradient(f, grad_f, x0, tol, |f_fn, g_fn, x0, tol| {
+        optim::bfgs(f_fn, Some(&g_fn), x0, tol, max_iter)
+    })
 }
 
 /// Limited-memory BFGS (L-BFGS) minimization of `f` with history size `m`.
@@ -99,48 +103,9 @@ where
     F: FnMut(&[f64]) -> f64,
     G: FnMut(&[f64]) -> Vec<f64>,
 {
-    check_controls(x0, tol)?;
-    if x0.is_empty() {
-        return Err(NumericError::Empty);
-    }
-    let g0 = grad_f(x0);
-    if g0.len() != x0.len() {
-        return Err(NumericError::ShapeMismatch(format!(
-            "gradient length {} does not match dimension {}",
-            g0.len(),
-            x0.len()
-        )));
-    }
-    let fc = RefCell::new(f);
-    let gc = RefCell::new(grad_f);
-    let invalid_gradient = Cell::new(false);
-    let g_closure = |x: &[f64]| {
-        let g = (gc.borrow_mut())(x);
-        if g.len() != x.len() || g.iter().any(|v| !v.is_finite()) {
-            invalid_gradient.set(true);
-            vec![f64::NAN; x.len()]
-        } else {
-            g
-        }
-    };
-    let res = optim::lbfgs(
-        |x| (fc.borrow_mut())(x),
-        Some(&g_closure),
-        x0,
-        m.max(1),
-        tol.max(1e-12),
-        max_iter,
-    );
-    if invalid_gradient.get() {
-        return Err(NumericError::ShapeMismatch(
-            "gradient must retain its dimension and finite values".into(),
-        ));
-    }
-    if res.converged && res.fx.is_finite() && res.x.iter().all(|v| v.is_finite()) {
-        Ok(res.x)
-    } else {
-        Err(NumericError::NotConverged)
-    }
+    minimize_with_gradient(f, grad_f, x0, tol, |f_fn, g_fn, x0, tol| {
+        optim::lbfgs(f_fn, Some(&g_fn), x0, m.max(1), tol, max_iter)
+    })
 }
 
 /// Nonlinear Conjugate Gradient (Polak–Ribière+ with automatic steepest-descent
@@ -160,47 +125,9 @@ where
     F: FnMut(&[f64]) -> f64,
     G: FnMut(&[f64]) -> Vec<f64>,
 {
-    check_controls(x0, tol)?;
-    if x0.is_empty() {
-        return Err(NumericError::Empty);
-    }
-    let g0 = grad_f(x0);
-    if g0.len() != x0.len() {
-        return Err(NumericError::ShapeMismatch(format!(
-            "gradient length {} does not match dimension {}",
-            g0.len(),
-            x0.len()
-        )));
-    }
-    let fc = RefCell::new(f);
-    let gc = RefCell::new(grad_f);
-    let invalid_gradient = Cell::new(false);
-    let g_closure = |x: &[f64]| {
-        let g = (gc.borrow_mut())(x);
-        if g.len() != x.len() || g.iter().any(|v| !v.is_finite()) {
-            invalid_gradient.set(true);
-            vec![f64::NAN; x.len()]
-        } else {
-            g
-        }
-    };
-    let res = optim::nonlinear_cg(
-        |x| (fc.borrow_mut())(x),
-        Some(&g_closure),
-        x0,
-        tol.max(1e-12),
-        max_iter,
-    );
-    if invalid_gradient.get() {
-        return Err(NumericError::ShapeMismatch(
-            "gradient must retain its dimension and finite values".into(),
-        ));
-    }
-    if res.converged && res.fx.is_finite() && res.x.iter().all(|v| v.is_finite()) {
-        Ok(res.x)
-    } else {
-        Err(NumericError::NotConverged)
-    }
+    minimize_with_gradient(f, grad_f, x0, tol, |f_fn, g_fn, x0, tol| {
+        optim::nonlinear_cg(f_fn, Some(&g_fn), x0, tol, max_iter)
+    })
 }
 
 /// Damped nonlinear least squares via Levenberg–Marquardt: minimizes `0.5 ||r(x)||^2`.

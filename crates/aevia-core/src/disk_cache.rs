@@ -280,12 +280,20 @@ pub fn interface_digest(interface: &ModuleInterface) -> Option<Digest> {
     Some(hasher.finish())
 }
 
-fn bincode_bytes<T: bincode_next::Encode + ?Sized>(value: &T) -> Option<Vec<u8>> {
-    bincode_next::encode_to_vec(
+fn hash_bincode_field<T: bincode_next::Encode + ?Sized>(
+    hasher: &mut StableHasher,
+    scratch: &mut Vec<u8>,
+    value: &T,
+) -> Option<()> {
+    scratch.clear();
+    bincode_next::encode_into_std_write(
         value,
+        scratch,
         bincode_next::config::standard().with_deterministic_bincode(),
     )
-    .ok()
+    .ok()?;
+    hasher.field(scratch);
+    Some(())
 }
 
 impl DiskCache {
@@ -324,11 +332,12 @@ impl DiskCache {
         hasher.field(compiler_identity().as_bytes());
         hasher.field(inputs.text.as_bytes());
         hasher.field(&inputs.file.to_le_bytes());
-        hasher.field(&bincode_bytes(inputs.path)?);
-        hasher.field(&bincode_bytes(inputs.identity)?);
-        hasher.field(&bincode_bytes(inputs.bindings)?);
-        hasher.field(&bincode_bytes(inputs.reexports)?);
-        hasher.field(&bincode_bytes(inputs.options)?);
+        let mut scratch = Vec::new();
+        hash_bincode_field(&mut hasher, &mut scratch, inputs.path)?;
+        hash_bincode_field(&mut hasher, &mut scratch, inputs.identity)?;
+        hash_bincode_field(&mut hasher, &mut scratch, inputs.bindings)?;
+        hash_bincode_field(&mut hasher, &mut scratch, inputs.reexports)?;
+        hash_bincode_field(&mut hasher, &mut scratch, inputs.options)?;
         for digest in inputs.interfaces {
             hasher.field(digest);
         }

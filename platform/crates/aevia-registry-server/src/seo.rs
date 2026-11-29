@@ -120,7 +120,13 @@ pub(crate) async fn site_links(
             translated,
             path == "/stdlib" && stdlib.catalog().is_some(),
         )
-    } else if LANDING.contains(&path) || handbook_path(path) {
+    } else if LANDING.contains(&path)
+        || handbook_path(path)
+        || matches!(path, "/crates" | "/log")
+        || path.starts_with("/crates/")
+        || path.starts_with("/docs/")
+        || path.starts_with("/users/")
+    {
         (format!("{origin}{path}"), Some(lang), true, false)
     } else {
         (format!("{origin}{path}"), None, false, false)
@@ -141,23 +147,26 @@ pub(crate) async fn site_links(
             }
         }
     }
-    let alternate = if json_alternate {
-        Some(format!(
+    if json_alternate
+        && let Ok(link) = HeaderValue::from_str(&format!(
             "<{base}/catalog.json>; rel=alternate; type=\"application/json\""
         ))
-    } else if (path.starts_with("/book/")
-        || path.starts_with("/architecture/")
-        || path.starts_with("/spec/") && (bilingual || lang == Lang::Zh))
-        && !path.ends_with('/')
     {
+        headers.append(header::LINK, link);
+    }
+    let md_code = edition.unwrap_or(lang).code();
+    let md_alternate = if path == "/" {
         Some(format!(
-            "<{base}.md?lang={}>; rel=alternate; type=\"text/markdown\"",
-            lang.code()
+            "<{origin}/index.md?lang={md_code}>; rel=alternate; type=\"text/markdown\""
+        ))
+    } else if !path.ends_with('/') {
+        Some(format!(
+            "<{base}.md?lang={md_code}>; rel=alternate; type=\"text/markdown\""
         ))
     } else {
         None
     };
-    if let Some(alternate) = alternate
+    if let Some(alternate) = md_alternate
         && let Ok(link) = HeaderValue::from_str(&alternate)
     {
         headers.append(header::LINK, link);
@@ -255,6 +264,10 @@ pub async fn sitemap(State(state): State<AppState>) -> PageResult<Response> {
         let day = package.updated_at.format("%Y-%m-%d").to_string();
         sitemap_entry(&mut xml, &format!("{base}/crates/{id}"), Some(&day));
     }
+    let publishers = repo::list_public_publishers(&state.pool, 2000).await?;
+    for handle in &publishers {
+        sitemap_entry(&mut xml, &format!("{base}/users/{handle}"), None);
+    }
     xml.push_str("</urlset>\n");
     Ok((
         [
@@ -303,7 +316,13 @@ pub async fn llms(
             },
         };
     let mut body = format!(
-        "# Aevia\n\n> {overview}\n\n## {documentation}\n\n- [CLI]({base}/cli?lang={code})\n- [Playground]({base}/playground?lang={code})\n- [{specification}]({base}/spec?lang={code})\n- [{library}]({base}/stdlib?lang={code})\n- [{registry}]({base}/crates)\n"
+        "# Aevia\n\n> {overview}\n\n## Markdown\n\n{}\n\n## {documentation}\n\n- [Home (Markdown)]({base}/index.md?lang={code})\n- [CLI]({base}/cli.md?lang={code})\n- [Playground]({base}/playground.md?lang={code})\n- [{specification}]({base}/spec.md?lang={code})\n- [{specification} (all)]({base}/spec/all.md?lang={code})\n- [{library}]({base}/stdlib.md?lang={code})\n- [{registry}]({base}/crates.md?lang={code})\n- [Docs]({base}/docs.md?lang={code})\n- [Book]({base}/book.md?lang={code})\n- [Book (all)]({base}/book/all.md?lang={code})\n- [Architecture]({base}/architecture.md?lang={code})\n- [Architecture (all)]({base}/architecture/all.md?lang={code})\n- [Transparency log]({base}/log.md?lang={code})\n",
+        match lang {
+            | Lang::En =>
+                "Every public HTML page also has a `.md` Markdown edition (append `.md` to any path, or `/index.md` for `/`), advertised via `Link: rel=\"alternate\"; type=\"text/markdown\"`.",
+            | Lang::Zh =>
+                "每个公开页面均支持在路径末尾追加 `.md` 获取纯文本 Markdown 版本（首页为 `/index.md`），并在 HTTP `Link` 响应头中声明了 `rel=\"alternate\"; type=\"text/markdown\"`。",
+        }
     );
     let spec = state.spec.read().await.clone();
     for chapter in &spec.book().chapters {
