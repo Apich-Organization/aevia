@@ -155,6 +155,7 @@ pub struct RegisterFinishRequest {
     /// Base64url rawId.
     pub raw_id: String,
     /// Base64url clientDataJSON.
+    #[serde(rename = "clientDataJSON", alias = "clientDataJson")]
     pub client_data_json: String,
     /// Base64url attestationObject.
     pub attestation_object: String,
@@ -186,6 +187,7 @@ pub struct LoginFinishRequest {
     /// Base64url rawId.
     pub raw_id: String,
     /// Base64url clientDataJSON.
+    #[serde(rename = "clientDataJSON", alias = "clientDataJson")]
     pub client_data_json: String,
     /// Base64url authenticatorData.
     pub authenticator_data: String,

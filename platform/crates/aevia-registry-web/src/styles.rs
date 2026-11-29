@@ -2971,7 +2971,7 @@ pub const APP_JS: &str = r###"(function () {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ next: passkeyLoginBtn.dataset.next || "/account" })
+          body: JSON.stringify({ next: passkeyLoginBtn.dataset.next || "/" })
         });
         if (!startRes.ok) {
           showPasskeyStatus(loginStatus, passkeyLoginBtn.dataset.failed || "");
@@ -3000,7 +3000,7 @@ pub const APP_JS: &str = r###"(function () {
           return;
         }
         var data = await finishRes.json();
-        window.location.assign(data.redirect || "/account");
+        window.location.assign(data.redirect || "/");
       } catch (err) {
         var msg = (err && err.name === "NotAllowedError")
           ? passkeyLoginBtn.dataset.cancelled

@@ -1485,7 +1485,7 @@ pub async fn session_publisher(
     let Some(publisher) = publisher(pool, session.publisher_id).await? else {
         return Ok(None);
     };
-    if publisher.kind == "github" && publisher.github_id.is_none() {
+    if publisher.kind == "github" && publisher.github_id.is_none() && publisher.orcid_id.is_none() {
         return Ok(None);
     }
     Ok(Some((session, publisher)))

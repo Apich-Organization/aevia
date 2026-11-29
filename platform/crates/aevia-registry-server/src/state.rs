@@ -336,7 +336,7 @@ pub fn safe_next(next: Option<&str>) -> String {
         {
             target.to_string()
         },
-        | _ => "/account".to_string(),
+        | _ => "/".to_string(),
     }
 }
 
@@ -371,8 +371,8 @@ mod tests {
             "/bad\nLocation: https://evil.example",
             "javascript:alert(1)",
         ] {
-            assert_eq!(safe_next(Some(target)), "/account", "{target}");
+            assert_eq!(safe_next(Some(target)), "/", "{target}");
         }
-        assert_eq!(safe_next(None), "/account");
+        assert_eq!(safe_next(None), "/");
     }
 }
