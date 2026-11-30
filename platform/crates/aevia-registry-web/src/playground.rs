@@ -16,15 +16,15 @@ use crate::layout;
 
 const TITLE: Msg = Msg::new("playground", "在线演练场");
 const LEDE: Msg = Msg::new(
-    "Write, type-check, test, format, and run Aevia code in an isolated sandbox.",
-    "在隔离沙箱中编写、类型检查、测试、格式化并运行 Aevia 代码。",
+    "Choose an example, change a quantity, and run it. Use Test to check the model’s assertions.",
+    "选择示例，修改一个物理量后运行。点击“测试”可验证模型中的断言。",
 );
 const OFFLINE_NOTICE: Msg = Msg::new(
-    "Execution worker is offline (AEVIA_PLAYGROUND_URL is not configured). You can still edit, switch examples, share URLs, copy, and download .aev files.",
-    "执行服务当前离线（未配置 AEVIA_PLAYGROUND_URL）。你仍可编辑代码、切换示例、生成分享链接、复制或下载 .aev 文件。",
+    "Browser execution is disabled on this site. Edit and share here, or download main.aev to run it locally.",
+    "本站未启用在线执行。你仍可编辑、分享代码，也可下载 main.aev 在本机运行。",
 );
 
-const RUN_LABEL: Msg = Msg::new("Run (Ctrl+Enter)", "运行 (Ctrl+Enter)");
+const RUN_LABEL: Msg = Msg::new("Run", "运行");
 const CHECK_LABEL: Msg = Msg::new("Check", "检查");
 const TEST_LABEL: Msg = Msg::new("Test", "测试");
 const FORMAT_LABEL: Msg = Msg::new("Format", "格式化");
@@ -44,8 +44,16 @@ const STATUS_TIMEOUT: Msg = Msg::new("Timeout", "超时");
 const STATUS_LIMIT: Msg = Msg::new("Output limit", "输出超限");
 const STATUS_OFFLINE: Msg = Msg::new("Offline", "离线");
 const EMPTY_OUTPUT: Msg = Msg::new(
-    "Press Run (Ctrl+Enter) to execute the program.",
-    "按“运行”(Ctrl+Enter) 执行程序。",
+    "Run the program with Ctrl+Enter or ⌘+Enter.",
+    "按 Ctrl+Enter 或 ⌘+Enter 运行程序。",
+);
+const LOCAL_RUN: Msg = Msg::new(
+    "After downloading, run aevia run main.aev.",
+    "下载后，在本机执行 aevia run main.aev。",
+);
+const MSG_EDITED: Msg = Msg::new(
+    "The source changed during formatting. Select Format to format your current edits.",
+    "格式化期间代码已修改。点击“格式化”可处理当前代码。",
 );
 const MSG_COPIED: Msg = Msg::new("Copied!", "已复制！");
 const MSG_SHARED: Msg = Msg::new("Link copied!", "链接已复制！");
@@ -70,109 +78,32 @@ const EXAMPLES: [Example; 6] = [
     Example {
         id: "hello_units",
         label: Msg::new("Hello & Units", "入门与量纲"),
-        code: r#"let g_earth = 9.80665 m/s^2
-
-## Free-fall time from height `h` under standard gravity `g_earth`.
-fn fall_time(h: Float[Length]): Float[Time] =
-    sqrt(2.0 * h / g_earth)
-
-test "free-fall time from 4.9 m is about 1 s" =
-    abs(fall_time(4.903325 m) - 1.0 s) < 1e-6 s
-
-fn main(): IO Unit = do
-    let h = 3.2 m
-    let t = fall_time(h)
-    println("fall_time(3.2 m) = {t}")
-"#,
+        code: include_str!("../examples/hello_units.aev"),
     },
     Example {
         id: "dimensional_safety",
         label: Msg::new("Dimensional Safety", "量纲安全检查"),
-        code: r#"## Kinetic energy E = 1/2 m v^2 has dimension [Mass * Length^2 / Time^2].
-fn kinetic_energy(mass: Float[Mass], speed: Float[Length / Time]): Float[Mass * Length^2 / Time^2] =
-    0.5 * mass * speed^2
-
-fn main(): IO Unit = do
-    let e = kinetic_energy(2.0 kg, 5.0 m/s)
-    println("E = {e}")
-    let delta_t = 25.0 °C - 18.0 °C
-    println("delta_T = {delta_t}")
-    ## Uncommenting the line below fails at compile time:
-    ## let bad = 2.0 kg + 5.0 m
-"#,
+        code: include_str!("../examples/dimensional_safety.aev"),
     },
     Example {
         id: "ode_physics",
         label: Msg::new("Quadrature & Physics", "数值积分与物理"),
-        code: r#"## Velocity profile v(t) = a * t under constant acceleration.
-fn velocity(t: Float[Time]): Float[Length / Time] =
-    (2.0 m/s^2) * t
-
-test "numerical integral matches analytical distance" =
-    match quadrature(velocity, 0.0 s, 4.0 s) with
-    | Ok(dist) -> abs(dist - 16.0 m) < 1e-9 m
-    | Err(_) -> false
-
-fn main(): IO Unit = do
-    println(quadrature(velocity, 0.0 s, 4.0 s))
-"#,
+        code: include_str!("../examples/ode_physics.aev"),
     },
     Example {
         id: "matrix_linalg",
         label: Msg::new("Matrix & Linear Algebra", "矩阵与线性代数"),
-        code: r#"fn predict(weights: Tensor<[2,2], Float>, inputs: Tensor<[2], Float[Length]>): Tensor<[2], Float[Length]> =
-    weights @ inputs
-
-fn main(): IO Unit = do
-    let weights = [[0.75, 0.25], [0.4, 0.6]]
-    let values = predict(weights, [2.0 m, 6.0 m])
-    println(shape(values))
-    println(values)
-    let a = [[3.0, 1.0], [1.0, 2.0]]
-    let b = [9.0, 8.0]
-    println("linsolve = {linsolve(a, b)}")
-"#,
+        code: include_str!("../examples/matrix_linalg.aev"),
     },
     Example {
         id: "symbolic_calculus",
         label: Msg::new("Symbolic Calculus", "符号微积分"),
-        code: r#"fn potential(x: Real[Length]): Real[Mass * Length^2 / Time^2] =
-    (2 kg / 1 s^2) * x^2 / 2
-
-test "exact symbolic kinetic energy simplifies" =
-    approx(potential(3 m)) == Ok(9.0 J)
-
-fn main(): IO Unit = do
-    let force_mag = diff(potential)
-    println(potential(3 m))
-    println(force_mag(3 m))
-    println(approx(force_mag(3 m)))
-"#,
+        code: include_str!("../examples/symbolic_calculus.aev"),
     },
     Example {
         id: "error_handling",
         label: Msg::new("Error Handling", "错误处理"),
-        code: r#"fn parse_positive(text: String): Result<Float[Length], String> =
-    match parse_float(text) with
-    | Err(_) -> Err("expected a number, got: {text}")
-    | Ok(v) ->
-        if v > 0.0 then Ok(v * 1.0 m)
-        else Err("length must be positive")
-
-fn compute_speed(dist_text: String, time_text: String): Result<Float[Length / Time], String> =
-    let d = parse_positive(dist_text)?
-    let t = match parse_float(time_text) with
-        | Err(_) -> Err("invalid time")?
-        | Ok(v) -> if v > 0.0 then v * 1.0 s else Err("time must be positive")?
-    Ok(d / t)
-
-test "valid inputs produce speed" =
-    compute_speed("10.0", "2.0") == Ok(5.0 m/s)
-
-fn main(): IO Unit = do
-    println(compute_speed("100.0", "12.5"))
-    println(compute_speed("-5.0", "2.0"))
-"#,
+        code: include_str!("../examples/error_handling.aev"),
     },
 ];
 
@@ -227,6 +158,7 @@ pub fn playground_page(
                 data-msg-busy=MSG_BUSY.of(lang)
                 data-msg-input=MSG_INPUT.of(lang)
                 data-msg-unavailable=MSG_UNAVAILABLE.of(lang)
+                data-msg-edited=MSG_EDITED.of(lang)
                 data-msg-empty=MSG_NO_OUTPUT.of(lang)
             >
                 <div class="pg-toolbar" role="toolbar" aria-label=TITLE.of(lang)>
@@ -296,6 +228,7 @@ pub fn playground_page(
                             <textarea
                                 id="pg-editor"
                                 class="pg-textarea"
+                                wrap="off"
                                 spellcheck="false"
                                 autocomplete="off"
                                 autocapitalize="off"
@@ -318,7 +251,7 @@ pub fn playground_page(
                             </div>
                         </div>
                         <div class="pg-output-body" aria-live="polite">
-                            <p id="pg-empty" class="muted">{EMPTY_OUTPUT.of(lang)}</p>
+                            <p id="pg-empty" class="muted">{if runner_enabled { EMPTY_OUTPUT.of(lang) } else { LOCAL_RUN.of(lang) }}</p>
                             <section id="pg-stdout-wrap" class="pg-stream" hidden>
                                 <h3 class="pg-stream-title">"stdout"</h3>
                                 <pre id="pg-stdout"></pre>
@@ -349,12 +282,12 @@ mod tests {
         assert!(en.contains(r#"data-pg-mode="test""#));
         assert!(en.contains(r#"data-pg-mode="format""#));
         assert!(en.contains("Hello &amp; Units"));
-        assert!(!en.contains("AEVIA_PLAYGROUND_URL is not configured"));
+        assert!(!en.contains(OFFLINE_NOTICE.of(Lang::En)));
 
         let zh = playground_page(Lang::Zh, false, None);
         assert!(zh.contains(r#"<html lang="zh-CN">"#));
         assert!(zh.contains("在线演练场"));
-        assert!(zh.contains("AEVIA_PLAYGROUND_URL"));
+        assert!(zh.contains(OFFLINE_NOTICE.of(Lang::Zh)));
         assert!(zh.contains("下载 .aev"));
     }
 }

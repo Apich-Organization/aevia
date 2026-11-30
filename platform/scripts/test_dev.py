@@ -90,6 +90,11 @@ elif args[:2] == ["inspect", "--format"]:
     assert args[2] == "{{.State.Running}}"
     print("true" if state == "running" else "false")
 elif args[0] in {"run", "start"}:
+    if os.environ.get("DEV_FIXTURE_NETWORK_FAILURE") and "--network=host" not in args:
+        if "--cidfile" in args:
+            Path(args[args.index("--cidfile") + 1]).write_text("new-container-id")
+        print("netavark setup failed", file=sys.stderr)
+        sys.exit(7)
     state_path.write_text("running", encoding="utf-8")
 elif args[0] == "stop":
     state_path.write_text("stopped", encoding="utf-8")
@@ -138,7 +143,8 @@ class DevTests(unittest.TestCase):
             "DEV_FIXTURE_PLAYGROUND": str(self.playground),
             "DEV_FIXTURE_ROOT": str(self.root),
         }
-        self.env.pop("AEVIA_DEV_ENGINE", None)
+        for key in ("AEVIA_DEV_ENGINE", "AEVIA_BIND", "AEVIA_BASE_URL", "AEVIA_PLAYGROUND_URL", "AEVIA_PLAYGROUND_TOKEN"):
+            self.env.pop(key, None)
 
     def _install_shim(self, name: str) -> None:
         if os.name == "nt":
@@ -233,6 +239,34 @@ class DevTests(unittest.TestCase):
         self.assertEqual(len(pg_recorded["AEVIA_PLAYGROUND_TOKEN"]), 64)
         self.assertEqual(reg_recorded["AEVIA_PLAYGROUND_URL"], f"http://{bind}/run")
         self.assertEqual(reg_recorded["AEVIA_PLAYGROUND_TOKEN"], pg_recorded["AEVIA_PLAYGROUND_TOKEN"])
+
+    def test_host_network_fallback_limits_postgres_and_preserves_existing_containers(self) -> None:
+        env = {"DEV_FIXTURE_NETWORK_FAILURE": "1"}
+        fresh = self.dev_stack("up", environment=env)
+        self.assertEqual(fresh.returncode, 0, fresh.stderr)
+        commands = self.commands()
+        self.assertIn(["podman", "rm", "new-container-id"], commands)
+        fallback = next(args for args in commands if "--network=host" in args)
+        self.assertEqual(fallback[-3:], ["postgres", "-c", "listen_addresses=127.0.0.1"])
+
+        existing = self.dev_stack("up", state="stopped", environment=env)
+        self.assertEqual(existing.returncode, 7, existing.stderr)
+        self.assertFalse(any(call[1] == "rm" for call in self.commands()))
+
+    def test_shared_registry_skips_local_interpreter(self) -> None:
+        suffix = ".cmd" if os.name == "nt" else ""
+        args = ["run", str(self.bin / f"aevia-registry{suffix}"),
+                "--playground", str(self.bin / f"aevia-playground{suffix}"), "--aevia", "aevia"]
+        for env in ({"AEVIA_BIND": "0.0.0.0:8080"},
+                    {"AEVIA_BASE_URL": "https://registry.example"},
+                    {"AEVIA_PLAYGROUND_URL": "https://runner.example/run", "AEVIA_PLAYGROUND_TOKEN": "a" * 64}):
+            with self.subTest(env=env):
+                result = self.dev_stack(*args, state="running", environment=env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse(self.playground.exists())
+                recorded = json.loads(self.registry.read_text(encoding="utf-8"))
+                self.assertEqual(recorded["AEVIA_PLAYGROUND_URL"], env.get("AEVIA_PLAYGROUND_URL"))
+                self.assertNotIn(recorded["AEVIA_SESSION_SECRET"], result.stdout)
 
     def test_docker_fallback_when_podman_daemon_unreachable(self) -> None:
         result = self.dev_stack("up", state="stopped", environment={"DEV_FIXTURE_PODMAN_DOWN": "1"})

@@ -1,0 +1,11 @@
+## Velocity profile v(t) = a * t under constant acceleration.
+fn velocity(t: Float[Time]): Float[Length / Time] =
+    (2.0 m/s^2) * t
+
+test "numerical integral matches analytical distance" =
+    match quadrature(velocity, 0.0 s, 4.0 s) with
+    | Ok(dist) -> abs(dist - 16.0 m) < 1e-9 m
+    | Err(_) -> false
+
+fn main(): IO Unit = do
+    println(quadrature(velocity, 0.0 s, 4.0 s))

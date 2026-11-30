@@ -1,0 +1,15 @@
+fn potential(x: Real[Length]): Real[Mass * Length^2 / Time^2] =
+    (2 kg / 1 s^2) * x^2 / 2
+
+test "spring potential at 3 m is 9 J" =
+    approx(potential(3 m)) == Ok(9.0 J)
+
+test "gradient of the spring potential is a force" =
+    let force_mag = diff(potential)
+    show(force_mag(3 m) / (1 N)) == "6"
+
+fn main(): IO Unit = do
+    let force_mag = diff(potential)
+    println(potential(3 m))
+    println(force_mag(3 m))
+    println(approx(force_mag(3 m)))

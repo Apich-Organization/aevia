@@ -1,0 +1,14 @@
+## Kinetic energy E = 1/2 m v^2 has dimension [Mass * Length^2 / Time^2].
+fn kinetic_energy(mass: Float[Mass], speed: Float[Length / Time]): Float[Mass * Length^2 / Time^2] =
+    0.5 * mass * speed^2
+
+test "a 2 kg mass moving at 5 m/s has 25 J of energy" =
+    kinetic_energy(2.0 kg, 5.0 m/s) == 25.0 J
+
+fn main(): IO Unit = do
+    let e = kinetic_energy(2.0 kg, 5.0 m/s)
+    println("E = {e}")
+    let delta_t = 25.0 °C - 18.0 °C
+    println("delta_T = {delta_t}")
+    ## Uncommenting the line below fails at compile time:
+    ## let bad = 2.0 kg + 5.0 m

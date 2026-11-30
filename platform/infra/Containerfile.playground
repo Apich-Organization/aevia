@@ -4,4 +4,5 @@ FROM docker.io/library/debian:trixie-slim
 COPY --chmod=0755 aevia /usr/local/bin/aevia
 
 USER 1000:1000
+RUN --network=none ["/usr/local/bin/aevia", "--version"]
 ENTRYPOINT ["/usr/local/bin/aevia"]

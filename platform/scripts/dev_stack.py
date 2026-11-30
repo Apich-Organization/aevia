@@ -2,6 +2,7 @@
 """A local stack for developing the Aevia registry."""
 
 import argparse
+import ipaddress
 import os
 from pathlib import Path
 import secrets
@@ -11,6 +12,8 @@ import socket
 import subprocess
 import sys
 import time
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 
 CONTAINER = "aevia-dev-db"
@@ -165,46 +168,39 @@ def _print_exports(env: dict[str, str]) -> None:
 
 
 def _start_or_create_db(engine: str) -> None:
-    create_published = [
+    if _container_exists(engine):
+        if _container_running(engine):
+            print(f"dev_stack.py: {CONTAINER} is already running")
+        else:
+            _run_cmd([engine, "start", CONTAINER], capture_stderr=True)
+        return
+
+    create = [
         engine, "run", "--detach", "--name", CONTAINER,
         "--env", "POSTGRES_USER=aevia",
         "--env", "POSTGRES_PASSWORD=aevia",
         "--env", "POSTGRES_DB=aevia",
-        "--publish", f"127.0.0.1:{PORT}:5432",
-        IMAGE,
     ]
-    create_host_net = [
-        engine, "run", "--detach", "--name", CONTAINER,
-        "--network=host",
-        "--env", "POSTGRES_USER=aevia",
-        "--env", "POSTGRES_PASSWORD=aevia",
-        "--env", "POSTGRES_DB=aevia",
-        "--env", f"PGPORT={PORT}",
-        IMAGE,
-    ]
-    try:
-        if _container_exists(engine):
-            if _container_running(engine):
-                print(f"dev_stack.py: {CONTAINER} is already running")
-            else:
-                _run_cmd([engine, "start", CONTAINER], capture_stderr=True)
-        else:
-            _run_cmd(create_published, capture_stderr=True)
-    except subprocess.CalledProcessError as error:
-        stderr = error.stderr or ""
-        if Path(engine).stem.lower() == "podman" and ("netavark" in stderr or "nftables" in stderr):
-            print("dev_stack.py: podman netavark/nftables failed; retrying with --network=host", flush=True)
-            subprocess.run([engine, "rm", "--force", CONTAINER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            _run_cmd(create_host_net)
-        else:
-            raise
+    with TemporaryDirectory() as scratch:
+        cidfile = Path(scratch) / "db.cid"
+        try:
+            _run_cmd([*create, "--cidfile", str(cidfile), "--publish", f"127.0.0.1:{PORT}:5432", IMAGE],
+                     capture_stderr=True)
+        except subprocess.CalledProcessError as error:
+            stderr = error.stderr or ""
+            if Path(engine).stem.lower() != "podman" or not ("netavark" in stderr or "nftables" in stderr):
+                raise
+            print("dev_stack.py: port mapping failed; using PostgreSQL's loopback listener", flush=True)
+            if cidfile.is_file():
+                _run_cmd([engine, "rm", cidfile.read_text().strip()])
+            _run_cmd([*create, "--network=host", "--env", f"PGPORT={PORT}", IMAGE,
+                      "postgres", "-c", "listen_addresses=127.0.0.1"])
 
 
 def up(engine: str, root: Path) -> dict[str, str]:
     env = _configure(root)
     _start_or_create_db(engine)
     _wait_for_db(engine)
-    _print_exports(env)
     return env
 
 
@@ -252,6 +248,15 @@ def _wait_for_tcp(bind: str, proc: subprocess.Popen[bytes] | subprocess.Popen[st
     sys.exit(1)
 
 
+def _is_loopback(host: str | None) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host or "").is_loopback
+    except ValueError:
+        return False
+
+
 def run_server(
     engine: str,
     root: Path,
@@ -268,17 +273,24 @@ def run_server(
 
     env = up(engine, root)
     playground_proc: subprocess.Popen[bytes] | None = None
-    if playground:
+    registry_host = env["AEVIA_BIND"].rpartition(":")[0].strip("[]")
+    origin_host = urlsplit(env["AEVIA_BASE_URL"]).hostname
+    local_worker = bool(playground) and not os.environ.get("AEVIA_PLAYGROUND_URL", "").strip()
+    if local_worker and not (_is_loopback(registry_host) and _is_loopback(origin_host)):
+        print("dev_stack.py: the local interpreter requires a loopback registry and origin; "
+              "starting the registry without execution. Configure a sandboxed worker for a shared site.", flush=True)
+        local_worker = False
+    if local_worker:
         pg_bind = os.environ.get("AEVIA_PLAYGROUND_BIND") or "127.0.0.1:9081"
         pg_token = os.environ.get("AEVIA_PLAYGROUND_TOKEN") or secrets.token_hex(32)
-        pg_url = os.environ.get("AEVIA_PLAYGROUND_URL") or f"http://{pg_bind}/run"
+        pg_url = f"http://{pg_bind}/run"
         env["AEVIA_PLAYGROUND_BIND"] = pg_bind
         env["AEVIA_PLAYGROUND_TOKEN"] = pg_token
         env["AEVIA_PLAYGROUND_URL"] = pg_url
 
     full_env = {**os.environ, **env, "RUST_LOG": "aevia_registry=debug,tower_http=warn"}
     try:
-        if playground:
+        if local_worker:
             pg_cmd = [playground, "--local-dev", "--aevia", aevia_cli]
             rendered = subprocess.list2cmdline(pg_cmd) if os.name == "nt" else shlex.join(pg_cmd)
             print(f"+ {rendered}", flush=True)
@@ -309,7 +321,7 @@ def main(argv: list[str]) -> int:
     action = argv[0]
     engine = _find_engine(action)
     if action == "up":
-        up(engine, root)
+        _print_exports(up(engine, root))
     elif action == "down":
         down(engine)
     elif action == "reset":

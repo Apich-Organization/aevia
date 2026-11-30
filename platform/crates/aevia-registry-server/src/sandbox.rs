@@ -154,8 +154,9 @@ impl WorkerConfig {
     pub async fn check_runtime(&self) -> io::Result<()> {
         match &self.backend {
             | WorkerBackend::Podman { image } => {
+                // Podman inspects host and storage metadata here, before accepting work.
                 let info = tokio::time::timeout(
-                    Duration::from_secs(20),
+                    Duration::from_secs(60),
                     podman()
                         .args([
                             "info",
@@ -164,7 +165,13 @@ impl WorkerConfig {
                         ])
                         .output(),
                 )
-                .await??;
+                .await
+                .map_err(|_| {
+                    io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "timed out checking rootless Podman and cgroup v2",
+                    )
+                })??;
                 let host = String::from_utf8_lossy(&info.stdout);
                 if !info.status.success() || host.trim() != "true v2" {
                     return Err(io::Error::other(
@@ -180,6 +187,37 @@ impl WorkerConfig {
                     return Err(io::Error::other(
                         "the configured Aevia runtime image is not installed",
                     ));
+                }
+                // Prepare storage for the sandbox's user namespace before serving
+                // requests, and verify the installed CLI can start inside it.
+                let name = format!("aevia-playground-{}", crate::http::random_hex(16));
+                let status = tokio::time::timeout(
+                    Duration::from_secs(60),
+                    launch(image, &name, "exec /usr/local/bin/aevia --version")
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status(),
+                )
+                .await;
+                let error = match status {
+                    | Ok(Ok(status)) if status.success() => None,
+                    | Ok(Ok(_)) => {
+                        Some(io::Error::other(
+                            "the configured Aevia runtime image could not execute --version in the sandbox",
+                        ))
+                    },
+                    | Ok(Err(error)) => Some(error),
+                    | Err(_) => {
+                        Some(io::Error::new(
+                            io::ErrorKind::TimedOut,
+                            "timed out starting the configured Aevia runtime image in the sandbox",
+                        ))
+                    },
+                };
+                if let Some(error) = error {
+                    remove_container(&name).await;
+                    return Err(error);
                 }
             },
             | WorkerBackend::LocalDev { aevia_bin } => {
