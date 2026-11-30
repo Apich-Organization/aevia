@@ -75,10 +75,10 @@ jobs:
       - name: Install the Linux editor target runtime
         if: runner.os == 'Linux' && (contains(matrix.platform.target, 'musl') || contains(matrix.platform.target, 'riscv64'))
         shell: bash
-        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+        run: python3 .github/scripts/prepare-target.py "$RUST_TARGET"
       - name: Verify target process execution
         shell: bash
-        run: bash .github/scripts/verify-target.sh "$RUST_TARGET"
+        run: python .github/scripts/verify-target.py "$RUST_TARGET"
       - name: Build and verify the editor distributions
         run: bazel run --config=release-max //:editor_packages
       # Editor archives contain source, JVM bytecode or WASI. Publish one

@@ -186,6 +186,10 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.rust_target }}
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
       - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
         with:
           module-root: aevia
@@ -217,7 +221,7 @@ jobs:
           bazel run "${flags[@]}" //:package_release -- "${package[@]}"
       - name: Install the portable Linux toolchain
         if: contains(matrix.target, 'musl') || contains(matrix.target, 'riscv64')
-        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+        run: python3 .github/scripts/prepare-target.py "$RUST_TARGET"
       - name: Build and verify the portable distribution
         if: steps.build-mode.outputs.mode == 'portable'
         env:
@@ -230,7 +234,7 @@ jobs:
           RSSN_COMMIT: ${{ needs.verify.outputs.rssn_commit }}
         run: |
           export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=generic}"
-          bash .github/scripts/verify-target.sh "$RUST_TARGET"
+          python .github/scripts/verify-target.py "$RUST_TARGET"
           cargo build --locked --release --target "$RUST_TARGET" --all-features \
             --features aevia-rssn/all-kernel-features -p aevia-cli -p aevia-lsp
           platform=(-p aevia-pkg)

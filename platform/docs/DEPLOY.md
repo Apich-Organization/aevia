@@ -6,7 +6,7 @@ The registry needs PostgreSQL 18, durable package storage, and network access to
 
 ## Start the registry
 
-From the Aevia checkout, prepare the configuration and build the image. A Podman Compose provider is required. The host must allow the rootless edge process to listen on TCP ports 80 and 443, and on UDP 443 if you want HTTP/3. Point the public DNS name to the edge before enabling automatic TLS.
+From the Aevia checkout, prepare the configuration and build the image. Install Python 3.11 or later and a Podman Compose provider. The host must allow the rootless edge process to listen on TCP ports 80 and 443, and on UDP 443 if you want HTTP/3. Point the public DNS name to the edge before enabling automatic TLS.
 
 ```sh
 cd platform/infra
@@ -20,7 +20,17 @@ ${EDITOR:-vi} .env
 ./deploy.sh logs registry
 ```
 
-Run source builds from a checkout whose RSSN sibling is available to Bazel.
+On Windows, start Podman machine and run `./deploy.ps1 build`, `./deploy.ps1 up`,
+and `./deploy.ps1 logs registry` from `platform/infra`. On macOS, start Podman
+machine and use `./deploy.sh`. Both launchers also accept `backup`, `restore`,
+and the same service commands. Run `python deploy.py --help` from the same
+directory to use the shared entry point directly.
+
+On macOS and Windows, Podman builds the Linux image from the checkout inside
+its VM. Keep the checkout in a directory shared with Podman machine so
+Compose can mount the specification and manuals.
+
+For a Linux host build, make the sibling RSSN checkout available to Bazel.
 `./deploy.sh build` forwards the registry image build to Bazel. On a first
 `./deploy.sh up` with no local registry image, it builds that image through the
 same target before starting Compose. It also builds the local PostgreSQL image

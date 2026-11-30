@@ -60,6 +60,16 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 ENTRYPOINT ["/usr/local/bin/aevia-registry"]
 
+# Podman machine builds a Linux registry from source on macOS and Windows.
+FROM docker.io/library/rust:1.100-trixie AS source-build
+WORKDIR /src
+COPY . .
+RUN apt-get update && apt-get install -y --no-install-recommends cmake && \
+    cargo build --locked --release --manifest-path platform/Cargo.toml -p aevia-registry-server --bin aevia-registry
+
+FROM runtime-base AS source-runtime
+COPY --from=source-build /src/platform/target/release/aevia-registry /usr/local/bin/aevia-registry
+
 # Published images consume the binary produced by the Bazel release job.
 FROM runtime-base AS optimized-runtime
 COPY --from=optimized aevia-registry /usr/local/bin/aevia-registry

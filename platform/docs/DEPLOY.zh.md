@@ -6,7 +6,7 @@
 
 ## 启动注册中心
 
-从 Aevia 仓库开始配置并构建镜像。主机需要一个 Podman Compose 提供程序。允许无根代理监听 TCP 80 和 443 端口。使用 HTTP/3 时还需要 UDP 443。配置公网 DNS，使 Caddy 能为站点签发证书。
+从 Aevia 仓库开始配置并构建镜像。主机需要 Python 3.11 或更高版本和 Podman Compose 提供程序。允许无根代理监听 TCP 80 和 443 端口。使用 HTTP/3 时还需要 UDP 443。配置公网 DNS，使 Caddy 能为站点签发证书。
 
 ```sh
 cd platform/infra
@@ -20,7 +20,15 @@ ${EDITOR:-vi} .env
 ./deploy.sh logs registry
 ```
 
-从源码构建时，请确保 Bazel 可访问相邻的 RSSN 工作区。`./deploy.sh build` 将注册中心
+在 Windows 上，先启动 Podman machine，然后在 `platform/infra` 中调用
+`./deploy.ps1 build`、`./deploy.ps1 up` 和 `./deploy.ps1 logs registry`。
+macOS 同样先启动 Podman machine，再使用 `./deploy.sh`。两个入口支持相同的
+备份、恢复和服务命令，也可直接运行 `python deploy.py --help`。
+
+Windows 和 macOS 会在 Podman 虚拟机中构建 Linux 镜像。请将仓库放在 Podman
+machine 可共享的目录内，以便 Compose 挂载规范和手册。
+
+在 Linux 主机上从源码构建时，请确保 Bazel 可访问相邻的 RSSN 工作区。`./deploy.sh build` 将注册中心
 镜像构建转交给 Bazel。首次执行 `./deploy.sh up` 时，如果本地没有注册中心镜像，会先用
 同一目标构建再启动 Compose。如果缺少本地 PostgreSQL 镜像，也会用
 `bazel run //:postgres_image` 构建。在 Aevia 仓库根目录可以直接运行以下命令。

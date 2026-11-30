@@ -203,10 +203,10 @@ jobs:
         run: printf 'CARGO_TARGET_DIR=%s/cargo-matrix\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Install Linux target compiler and runtime
         if: runner.os == 'Linux'
-        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+        run: python3 .github/scripts/prepare-target.py "$RUST_TARGET" --signing-fixtures
       - name: Verify that target binaries and their children execute
         id: target-runtime
-        run: bash .github/scripts/verify-target.sh "$RUST_TARGET"
+        run: python .github/scripts/verify-target.py "$RUST_TARGET"
       - name: Test, document and build the language workspace
         run: python .github/scripts/cargo-matrix.py "$RUST_TARGET" "${{ matrix.features }}" --compile-example matmul_bench
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -234,6 +234,19 @@ jobs:
             flags+=(--linux-target "$RUST_TARGET")
           fi
           python platform/scripts/test_installers.py "${flags[@]}" --aevia "$CARGO_TARGET_DIR/$RUST_TARGET/debug/aevia$suffix"
+      - name: Test deployment and development scripts
+        if: matrix.features == 'default' && matrix.channel == 'stable' && !contains(matrix.platform.target, 'musl') && !contains(matrix.platform.target, 'riscv64')
+        run: |
+          python platform/scripts/test_deploy.py
+          python platform/scripts/test_dev.py
+      - name: Check PowerShell entry points
+        if: matrix.features == 'default' && matrix.channel == 'stable' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./.github/scripts/verify-target.ps1 "$env:RUST_TARGET"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./platform/infra/deploy.ps1 --help
+          exit $LASTEXITCODE
       - name: Lint the Windows sampling profiler
         if: matrix.channel == 'msrv' && matrix.features == 'default' && matrix.platform.target == 'x86_64-pc-windows-msvc'
         run: |

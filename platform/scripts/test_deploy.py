@@ -5,7 +5,6 @@ import gzip
 import io
 import os
 from pathlib import Path
-import shlex
 import shutil
 import subprocess
 import sys
@@ -14,7 +13,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-DEPLOY = Path(__file__).resolve().parents[1] / "infra" / "deploy.sh"
+DEPLOY = Path(__file__).resolve().parents[1] / "infra" / "deploy.py"
 STAMP = "20261120T120000Z"
 SQL = b"CREATE TABLE package (id integer);\n"
 
@@ -28,10 +27,14 @@ import time
 
 root = Path(os.environ["FIXTURE_ROOT"])
 mode = os.environ["FIXTURE_MODE"]
-args = sys.argv[1:]
-tool = Path(sys.argv[0]).name
+tool, *args = sys.argv[1:]
 with (root / "commands.jsonl").open("a", encoding="utf-8") as trace:
     trace.write(json.dumps([tool, *args]) + "\\n")
+if tool == "git":
+    assert Path.cwd() == root
+    assert args[:3] == ["ls-files", "-z", "--"]
+    sys.stdout.buffer.write(b"Cargo.toml\\0")
+    sys.exit(0)
 if tool == "bazel":
     assert Path.cwd() == root
     assert args in (["run", "//:registry_image", "--", "--tag", "localhost/aevia/registry:0.1.0"],
@@ -80,6 +83,10 @@ if args[0] == "compose":
         raise AssertionError(command)
 elif args == ["volume", "exists", "aevia_aevia-data"]:
     sys.exit(1 if mode == "no-volume" else 0)
+elif args[0] == "build":
+    assert args[args.index("--target") + 1] == "source-runtime"
+    assert (Path(args[-1]) / "Cargo.toml").is_file()
+    assert Path(args[args.index("--file") + 1]) == Path(args[-1]) / "Containerfile"
 elif args[0] == "run":
     assert args[args.index("--entrypoint") + 1] == "/usr/bin/tar"
     volume = args[args.index("--volume") + 1]
@@ -102,7 +109,6 @@ def write_archive(path, payload):
         archive.addfile(entry, io.BytesIO(payload))
 
 
-@unittest.skipIf(os.name == "nt", "deploy.sh targets POSIX Linux hosts")
 class BackupTests(unittest.TestCase):
     def setUp(self):
         fixture = TemporaryDirectory(prefix="aevia-deploy-")
@@ -110,38 +116,39 @@ class BackupTests(unittest.TestCase):
         self.root = Path(fixture.name)
         infra = self.root / "platform" / "infra"
         infra.mkdir(parents=True)
-        self.script = infra / "deploy.sh"
+        self.script = infra / "launch.py"
         self.backups = infra / "backups"
-        shutil.copyfile(DEPLOY, self.script)
+        shutil.copyfile(DEPLOY, infra / "deploy.py")
+        (infra / "Containerfile.server").touch()
         (infra / ".env").write_text(f"AEVIA_SESSION_SECRET={'1' * 64}\n", encoding="utf-8")
-        mocks = self.root / "bin"
-        mocks.mkdir()
-        for name in ("podman", "bazel"):
-            tool = mocks / name
-            tool.write_text(f"#!{sys.executable}\n{PODMAN}", encoding="utf-8")
-            tool.chmod(0o755)
-        date = mocks / "date"
-        date.write_text(f"#!/bin/sh\nprintf '%s\\n' '{STAMP}'\n", encoding="utf-8")
-        date.chmod(0o755)
-        for name in ("gzip", "gunzip"):
-            executable = shutil.which(name)
-            assert executable is not None
-            wrapper = mocks / name
-            wrapper.write_text(
-                "#!/bin/sh\n"
-                'if [ "$FIXTURE_MODE" = partial-sql ] && [ "$1" != -t ]; then\n'
-                "  printf 'SELECT 1;\\n'; exit 2\n"
-                "fi\n"
-                f'exec {shlex.quote(executable)} "$@"\n',
-                encoding="utf-8",
-            )
-            wrapper.chmod(0o755)
+        (self.root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
+        (infra / "tool.py").write_text(PODMAN, encoding="utf-8")
+        self.script.write_text("""
+import os
+from pathlib import Path
+import sys
+import deploy
+
+class FixtureDeployment(deploy.Deployment):
+    def tool(self, name, *, required=True):
+        return [sys.executable, str(self.infra / "tool.py"), name]
+
+    def now(self):
+        return """ + repr(STAMP) + """
+
+    def builds_in_vm(self):
+        return os.environ["FIXTURE_MODE"] == "build-in-vm"
+
+sys.exit(deploy.main(deployment=FixtureDeployment(Path(__file__).resolve().parent)))
+""", encoding="utf-8")
         self.temp = self.root / "tmp"
         self.temp.mkdir()
         self.env = os.environ | {
-            "PATH": str(mocks) + os.pathsep + os.environ["PATH"],
             "FIXTURE_ROOT": str(self.root),
+            "TMP": str(self.temp),
+            "TEMP": str(self.temp),
             "TMPDIR": str(self.temp),
+            "PYTHONDONTWRITEBYTECODE": "1",
         }
         (self.root / "db.gz").write_bytes(gzip.compress(SQL))
         write_archive(self.root / "archive.gz", b"fixture package")
@@ -150,7 +157,7 @@ class BackupTests(unittest.TestCase):
 
     def deploy(self, *arguments, mode="ok"):
         return subprocess.run(
-            ["sh", self.script, *arguments],
+            [sys.executable, self.script, *arguments],
             env=self.env | {"FIXTURE_MODE": mode, "AEVIA_RESTORE_YES": "1"},
             capture_output=True,
             text=True,
@@ -167,6 +174,13 @@ class BackupTests(unittest.TestCase):
         commands = (self.root / "commands.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual(commands, ['["bazel", "run", "//:registry_image", "--", "--tag", '
                                     '"localhost/aevia/registry:0.1.0"]'])
+
+    def test_non_linux_host_builds_in_podman_vm(self):
+        result = self.deploy("build", mode="build-in-vm")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        commands = (self.root / "commands.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(commands[0].startswith('["git", "ls-files"'))
+        self.assertTrue(commands[1].startswith('["podman", "build"'))
 
     def test_up_builds_a_missing_image_before_starting_compose(self):
         result = self.deploy("up", mode="missing-image")
@@ -210,7 +224,6 @@ class BackupTests(unittest.TestCase):
         for mode, data in [
             ("ok", gzip.compress(SQL)[:-4]),
             ("ok", gzip.compress(b"")),
-            ("partial-sql", gzip.compress(SQL)),
         ]:
             with self.subTest(mode=mode, size=len(data)):
                 sql.write_bytes(data)
@@ -263,7 +276,7 @@ class BackupTests(unittest.TestCase):
     def test_concurrent_backups_publish_one_matching_pair(self):
         (self.root / "db-other.gz").write_bytes(gzip.compress(SQL + b"SELECT 2;\n"))
         write_archive(self.root / "archive-other.gz", b"other fixture package")
-        args = ["sh", self.script, "backup"]
+        args = [sys.executable, self.script, "backup"]
         env = self.env | {"FIXTURE_MODE": "parallel"}
         with subprocess.Popen(args, env=env, stderr=subprocess.PIPE) as first:
             with subprocess.Popen(

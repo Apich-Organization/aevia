@@ -142,13 +142,17 @@ def release_smoke(build, directory, *, expected_version=None):
     build.run([directory / ("aevia-pkg" + suffix), "--version"])
     flags = ["--require-default-backends"]
     if build.target in ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"):
-        icd_directory = Path("/usr/share/vulkan/icd.d")
         architecture = build.target.split("-", 1)[0]
-        candidate_names = (f"lvp_icd.{architecture}.json", "lvp_icd.json")
-        icd = next((path for name in candidate_names if (path := icd_directory / name).is_file()
-                    and path.stat().st_size), None)
+        configured = build.env.get("VK_DRIVER_FILES")
+        data = build.env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+        roots = [build.env.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"), *data.split(os.pathsep)]
+        candidates = (Path(configured),) if configured else (
+            Path(root) / "vulkan" / "icd.d" / name
+            for root in roots if root for name in (f"lvp_icd.{architecture}.json", "lvp_icd.json")
+        )
+        icd = next((path for path in candidates if path.is_file() and path.stat().st_size), None)
         if icd is None:
-            raise ValueError("Install mesa-vulkan-drivers for the Linux release GPU smoke test")
+            raise ValueError("Install software Vulkan or set VK_DRIVER_FILES to its ICD manifest")
         flags.append("--require-gpu-adapter")
         with tempfile.TemporaryDirectory(prefix="aevia-vulkan-", dir=build.scratch) as runtime:
             build.python("scripts/test_toolchain.py", cli, *flags,
@@ -448,7 +452,9 @@ def build_playground_image(build, cli, tag):
         shutil.copyfile(cli, executable)
         executable.chmod(0o755)
         containerfile = build.root / "platform/infra/Containerfile.playground"
-        build.run(["podman", "build", "--file", containerfile, "--tag", tag, directory])
+        base = "docker.io/library/alpine:3.23" if build.target.endswith("-musl") else "docker.io/library/debian:trixie-slim"
+        build.run(["podman", "build", "--file", containerfile, "--platform", registry_platform(build.target),
+                   "--build-arg", f"RUNTIME_BASE={base}", "--tag", tag, directory])
 
 
 def playground_image(build, args):
@@ -480,8 +486,13 @@ def platform_test(build):
     if not build.env.get("AEVIA_TEST_DATABASE_URL"):
         raise ValueError("AEVIA_TEST_DATABASE_URL is required for PostgreSQL integration tests")
     root = build.root / "platform"
-    # The GnuPG socket path may be shorter than Bazel's TEST_TMPDIR.
-    with tempfile.TemporaryDirectory(prefix="aevia-gpg-", dir="/tmp" if os.name != "nt" else None) as temporary:
+    # Unix GnuPG agents may use filesystem sockets with a short path limit.
+    scratch = build.env.get("AEVIA_GPG_TEMP_DIR")
+    if not scratch:
+        scratch = tempfile.gettempdir()
+        if os.name != "nt" and len(os.fsencode(scratch)) > 50 and Path("/tmp").is_dir():
+            scratch = "/tmp"
+    with tempfile.TemporaryDirectory(prefix="aevia-gpg-", dir=scratch) as temporary:
         flags, overrides = cargo_profile(build, ["--all-features"])
         env = {**overrides, "GNUPGHOME": temporary, "AEVIA_REQUIRE_TEST_FIXTURES": "1"}
         build.run([
