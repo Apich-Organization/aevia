@@ -18,6 +18,6 @@ The IDE searches `PATH`, `~/.cargo/bin`, and `~/.local/bin`; set `AEVIA_LSP` or 
 
 Download `aevia-jetbrains-<version>.zip` from the release assets or extract it from the `aevia-editor-extensions` artifact of a [CI run][ci], then install via **Settings → Plugins → Install Plugin from Disk**.
 
-To build from source with JDK 21 and Gradle 8.14.3, run `gradle buildPlugin` in `editors/jetbrains` (outputs to `build/distributions/`). Set `AEVIA_IDE_PATH` to build against a local IDE installation, and run `gradle verifyPluginStructure` to check the plugin archive.
+To build from source with JDK 21 and Gradle 9.9.1, run `gradle buildPlugin` in `editors/jetbrains` (outputs to `build/distributions/`). Set `AEVIA_IDE_PATH` to build against a local IDE installation, and run `gradle verifyPluginStructure` to check the plugin archive.
 
 [ci]: https://github.com/Apich-Organization/aevia/actions/workflows/ci.yml

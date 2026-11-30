@@ -14,7 +14,7 @@ fn rel(
 #[test]
 fn erfc_keeps_relative_accuracy_in_the_tail() {
     // erfc(5) = 1.5374597944280349e-12; 1 - erf(5) would lose every digit.
-    assert!(rel(special::erfc(5.0), 1.537_459_794_428_034_9e-12) < 1e-9);
+    assert!(rel(special::erfc(5.0), 1.537_459_794_428_035e-12) < 1e-9);
     assert!(rel(special::erfc(3.0), 2.209_049_699_858_544e-5) < 1e-12);
     assert!((special::erf(0.5) - 0.520_499_877_813_046_5).abs() < 1e-14);
     assert!((special::erf(-0.5) + special::erf(0.5)).abs() < 1e-15);
@@ -84,7 +84,7 @@ fn incomplete_gamma_beta_zeta_and_digamma_identities() {
     assert!((special::zeta(0.0) + 0.5).abs() < 1e-12);
 
     // Digamma & polygamma: psi(1) = -gamma_euler, psi(x+1) - psi(x) = 1/x, psi'(1) = pi^2/6
-    let euler_gamma = 0.577_215_664_901_532_9_f64;
+    let euler_gamma = std::f64::consts::EULER_GAMMA;
     assert!((special::digamma(1.0) + euler_gamma).abs() < 1e-12);
     for x in [0.5, 1.7, 4.2] {
         assert!((special::digamma(x + 1.0) - special::digamma(x) - 1.0 / x).abs() < 1e-12);

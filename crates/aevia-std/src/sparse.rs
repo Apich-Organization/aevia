@@ -165,12 +165,14 @@ fn csr_matvec_into(
     x: &[f64],
     y: &mut [f64],
 ) {
-    for (row, yi) in y.iter_mut().enumerate() {
-        let start = a.row_ptr[row];
-        let end = a.row_ptr[row + 1];
+    for (&[start, end], yi) in a.row_ptr.array_windows::<2>().zip(y.iter_mut()) {
         let mut sum = 0.0;
-        for (&col, &val) in a.col_idx[start..end].iter().zip(&a.values[start..end]) {
-            sum += val * x[col];
+        if let (Some(cols), Some(vals)) = (a.col_idx.get(start..end), a.values.get(start..end)) {
+            for (&col, &val) in cols.iter().zip(vals) {
+                if let Some(&xv) = x.get(col) {
+                    sum = val.mul_add(xv, sum);
+                }
+            }
         }
         *yi = sum;
     }

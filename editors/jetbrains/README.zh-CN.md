@@ -18,6 +18,6 @@ IDE 会在 `PATH`、`~/.cargo/bin` 和 `~/.local/bin` 中查找工具，也可�
 
 从发布附件下载 `aevia-jetbrains-<版本>.zip`，或从 [CI 运行][ci]的 `aevia-editor-extensions` 产物中解压，然后通过 **Settings → Plugins → Install Plugin from Disk** 安装。
 
-从源码构建需 JDK 21 和 Gradle 8.14.3：在 `editors/jetbrains` 目录运行 `gradle buildPlugin`（输出至 `build/distributions/`）。设置 `AEVIA_IDE_PATH` 可针对本地 IDE 安装构建，运行 `gradle verifyPluginStructure` 可校验插件归档结构。
+从源码构建需 JDK 21 和 Gradle 9.9.1：在 `editors/jetbrains` 目录运行 `gradle buildPlugin`（输出至 `build/distributions/`）。设置 `AEVIA_IDE_PATH` 可针对本地 IDE 安装构建，运行 `gradle verifyPluginStructure` 可校验插件归档结构。
 
 [ci]: https://github.com/Apich-Organization/aevia/actions/workflows/ci.yml
