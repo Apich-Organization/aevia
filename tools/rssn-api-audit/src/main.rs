@@ -1193,8 +1193,14 @@ fn apply_domain_report(
     let names = aevia_stdlib_model::spec::names(&chapter)
         .into_iter()
         .collect();
-    let text =
-        aevia_rssn::domains::coverage_report(&registry, aevia_rssn::domains::overlay(), &names);
+    let overlay = aevia_rssn::domains::overlay();
+    if action != "report" {
+        let problems = aevia_rssn::domains::problems(&registry, overlay);
+        if !problems.is_empty() {
+            return Err(format!("invalid RSSN domain coverage:\n{}", problems.join("\n")).into());
+        }
+    }
+    let text = aevia_rssn::domains::coverage_report(&registry, overlay, &names);
     let path = directory.join("RSSN-COVERAGE.md");
     match action {
         | "report" => print!("{text}"),

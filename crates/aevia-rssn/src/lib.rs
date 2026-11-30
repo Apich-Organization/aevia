@@ -368,6 +368,22 @@ pub fn par_norm2_f64_in_mode(
     })
 }
 
+/// Euclidean unit vector. At the limits of binary64, RSSN normalizes in
+/// scaled coordinates before the length is rounded to zero or infinity.
+#[must_use]
+pub fn normalize_f64_in_mode(
+    items: &[f64],
+    mode: execution::ExecutionMode,
+) -> Vec<f64> {
+    let length = par_norm2_f64_in_mode(items, mode);
+    if (length.is_infinite() || length.is_subnormal())
+        && let Ok(values) = rssn::kernels::vector::normalize(items)
+    {
+        return values;
+    }
+    par_map_f64_slice(items, 32_768, mode, |value| value / length)
+}
+
 /// Computes `(min, max)` over `items` using runtime-dispatched SIMD (and
 /// parallel chunks for large slices), propagating `NaN` if any element is `NaN`.
 #[must_use]

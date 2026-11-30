@@ -21,10 +21,11 @@
     )
 )]
 
+mod float_sum;
 mod numeric;
 mod views;
 
-pub(crate) use numeric::compensated_sum;
+pub(crate) use float_sum::sum_f64;
 pub use numeric::kahan_sum;
 
 use crate::sym::Term;
@@ -176,6 +177,21 @@ impl NumVal {
             | NumKind::Exact(value) => Some(value.as_ref().clone()),
             | NumKind::Float(value) => BigRational::from_float(*value),
             | _ => None,
+        }
+    }
+
+    /// Ordering used by scalar inequalities and extrema. Int and Real operands
+    /// compare exactly, including values outside the binary64 range.
+    pub(crate) fn numeric_cmp(
+        &self,
+        other: &Self,
+    ) -> Option<std::cmp::Ordering> {
+        match (&self.kind, &other.kind) {
+            | (NumKind::Int(a), NumKind::Int(b)) => Some(a.cmp(b)),
+            | (NumKind::Exact(a), NumKind::Exact(b)) => Some(a.cmp(b)),
+            | (NumKind::Int(a), NumKind::Exact(b)) => Some(a.to_rational().cmp(b)),
+            | (NumKind::Exact(a), NumKind::Int(b)) => Some(a.as_ref().cmp(&b.to_rational())),
+            | _ => self.to_f64()?.partial_cmp(&other.to_f64()?),
         }
     }
 

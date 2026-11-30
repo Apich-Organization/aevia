@@ -16,12 +16,14 @@
 //!     40     …  body: persist::encode(Entry)
 //! ```
 //!
-//! The key is a stable (process- and build-independent) 128-bit hash of every
+//! The key is a process-independent 128-bit hash of every
 //! input of the check: the module's source text and `FileId`, its identity and
 //! import bindings, the *digest of the interface of every module in its
 //! dependency closure* (so an edit that leaves a dependency's interface alone
 //! is an early cutoff), the capability set and the compiler identity. A
 //! missing, truncated, corrupt, foreign or old-format file is a silent miss.
+//! A program load prunes stale revisions in one directory pass, keeping the
+//! entries it just wrote ahead of older entries with equal or newer timestamps.
 
 #![cfg_attr(
     not(test),
@@ -45,6 +47,8 @@ use aevia_types::check::CheckOptions;
 use aevia_types::check::CheckedModule;
 use aevia_types::check::ModuleInterface;
 use aevia_types::persist;
+use std::collections::HashMap;
+use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::io::ErrorKind;
 use std::io::Read as _;
@@ -416,7 +420,23 @@ impl DiskCache {
     }
 
     /// Writes a checked module atomically. Returns whether a file was written.
+    #[must_use]
     pub fn store(
+        &self,
+        key: &Key,
+        file: FileId,
+        interface: Digest,
+        diagnostics: &Diagnostics,
+        module: &CheckedModule,
+    ) -> bool {
+        let stored = self.store_without_pruning(key, file, interface, diagnostics, module);
+        if stored {
+            self.prune_written(std::slice::from_ref(key));
+        }
+        stored
+    }
+
+    pub(crate) fn store_without_pruning(
         &self,
         key: &Key,
         file: FileId,
@@ -469,41 +489,53 @@ impl DiskCache {
             let _ = std::fs::remove_file(&temporary);
             return false;
         }
-        self.prune(key);
         true
     }
 
-    /// Removes the oldest stale revisions of the same module.
-    fn prune(
+    /// Removes stale revisions for the modules written by this load.
+    pub(crate) fn prune_written(
         &self,
-        key: &Key,
+        keys: &[Key],
     ) {
+        if keys.is_empty() {
+            return;
+        }
         let Ok(entries) = std::fs::read_dir(&*self.dir) else {
             return;
         };
-        let wanted = format!("{}-", key.prefix);
-        let mut files: Vec<(std::time::SystemTime, PathBuf)> = entries
-            .filter_map(Result::ok)
-            .filter_map(|entry| {
-                let name = entry.file_name().to_string_lossy().to_string();
-                let tail = name.strip_prefix(&wanted)?.strip_suffix(".aevi")?;
-                (tail.len() == 16 && tail.bytes().all(|b| b.is_ascii_hexdigit())).then(|| {
-                    (
-                        entry
-                            .metadata()
-                            .and_then(|meta| meta.modified())
-                            .unwrap_or(std::time::UNIX_EPOCH),
-                        entry.path(),
-                    )
-                })
-            })
+        let written: HashSet<_> = keys.iter().map(|key| key.file_name.as_str()).collect();
+        let mut by_module: HashMap<_, Vec<_>> = keys
+            .iter()
+            .map(|key| (key.prefix.as_str(), Vec::new()))
             .collect();
-        if files.len() <= KEEP_PER_MODULE {
-            return;
+        for entry in entries.flatten() {
+            let file_name = entry.file_name();
+            let Some(name) = file_name.to_str() else {
+                continue;
+            };
+            let Some((prefix, digest)) =
+                name.strip_suffix(".aevi").and_then(|s| s.rsplit_once('-'))
+            else {
+                continue;
+            };
+            if let Some(files) = by_module.get_mut(prefix)
+                && digest.len() == 16
+                && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+            {
+                let modified = entry.metadata().and_then(|meta| meta.modified());
+                if let Ok(modified) = modified {
+                    files.push((written.contains(name), modified, entry.path()));
+                }
+            }
         }
-        files.sort_by_key(|file| std::cmp::Reverse(file.0));
-        for (_, path) in files.into_iter().skip(KEEP_PER_MODULE) {
-            let _ = std::fs::remove_file(path);
+        for mut files in by_module
+            .into_values()
+            .filter(|files| files.len() > KEEP_PER_MODULE)
+        {
+            files.sort_unstable_by(|left, right| right.cmp(left));
+            for (_, _, path) in files.into_iter().skip(KEEP_PER_MODULE) {
+                let _ = std::fs::remove_file(path);
+            }
         }
     }
 }

@@ -15,3 +15,19 @@ test "energy is positive" =
     e > 0.0 J
 
 test "dimensionless trigonometry" = approx_eq(sin(30.0 deg), 0.5, 1e-12)
+
+fn spring_energy(x: Real[Length]): Real[Mass*Length^2/Time^2] =
+    (2 kg / 1 s^2) * x^2 / 2
+
+test "the potential gradient is a force in both symbolic differentiation forms" =
+    let gradient = diff(spring_energy)
+    show(gradient(3 m) / (1 N)) == "6" && show(diff_at(spring_energy, 3 m) / (1 N)) == "6"
+
+test "an inner derivative keeps its captured outer variable constant" =
+    let slope = diff(fn x => diff_at(fn y => x * y, 2))
+    approx(slope(3)) == Ok(1.0)
+
+let twice = diff(fn x => x^2)
+
+test "a polymorphic derivative carries the input dimension at each use" =
+    show(twice(2 m) / (1 m)) == "4" && show(twice(3 s) / (1 s)) == "6"

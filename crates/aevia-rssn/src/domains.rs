@@ -665,9 +665,13 @@ fn check_type_known(
     const BUILTIN: &[&str] = &[
         "Int", "Float", "Real", "Bool", "String", "Unit", "Tensor", "Value", "Option", "Complex",
     ];
+    static SI: std::sync::LazyLock<aevia_dim::DimEnv> =
+        std::sync::LazyLock::new(aevia_dim::DimEnv::si);
     let mut word = String::new();
-    let flush = |word: &mut String, out: &mut Vec<String>| {
+    let mut in_dimension = false;
+    let flush = |word: &mut String, out: &mut Vec<String>, in_dimension: bool| {
         if word.chars().next().is_some_and(char::is_uppercase)
+            && (!in_dimension || SI.lookup(word).is_none())
             && !BUILTIN.contains(&word.as_str())
             && !generics.contains(word)
             && !overlay
@@ -685,10 +689,15 @@ fn check_type_known(
         if ch.is_alphanumeric() || ch == '_' {
             word.push(ch);
         } else {
-            flush(&mut word, out);
+            flush(&mut word, out, in_dimension);
+            match ch {
+                | '[' => in_dimension = true,
+                | ']' => in_dimension = false,
+                | _ => {},
+            }
         }
     }
-    flush(&mut word, out);
+    flush(&mut word, out, in_dimension);
 }
 
 /// Module name of a domain.
@@ -1390,6 +1399,17 @@ mod witnessed_names {
 #[cfg(test)]
 mod domain_rendering {
     use super::*;
+
+    #[test]
+    fn si_names_are_dimensions_only_inside_dimension_annotations() {
+        let overlay = Overlay::parse("");
+        let mut errors = Vec::new();
+        check_type_known("Float[Length/Time]", &[], &overlay, &mut errors, 1);
+        assert!(errors.is_empty());
+        check_type_known("Length", &[], &overlay, &mut errors, 2);
+        check_type_known("Float[MissingDimension]", &[], &overlay, &mut errors, 3);
+        assert_eq!(errors.len(), 2);
+    }
 
     #[test]
     fn explicit_dimension_parameters_render_as_a_generic_declaration() {

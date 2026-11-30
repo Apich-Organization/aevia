@@ -189,6 +189,12 @@ crate::kernels::vector::vec_sub_into	Writes into caller-owned Rust storage. num_
 crate::kernels::vector::normalize_into	Writes the unit vector into caller-owned Rust storage. Aevia's num_normalize uses the same scaled normalization and returns an owned tensor.
 crate::sim::integrators::solve_symplectic	Rust symplectic dispatcher taking the simulator's mutable derivative callback.
 crate::sim::nbody::direct_field_into	Writes the direct N-body field into caller-owned storage. Aevia's dimension-specific direct-field operators return owned tensors.
+crate::backend::Backend::compute_device	Borrows the execution backend's Rust device interface. Aevia selects backends by name and uses the corresponding numerical operators.
+crate::backend::device::Device::launch_repeated	Alternates two Rust device buffers over a prepared square kernel. Aevia selects a backend and calls numerical solver adapters that own their buffers.
+crate::sim::relativistic_particle::ConstantLorentzField::new	Prepares a Rust field from three-component inverse-second rates for the analytic test-particle flow.
+crate::sim::relativistic_particle::ConstantLorentzField::observer_step	Returns a Rust test-particle state and displacement on the observer clock in light-speed-normalized coordinates.
+crate::sim::relativistic_particle::ConstantLorentzField::proper_step	Returns a Rust test-particle state and displacement on the proper clock in light-speed-normalized coordinates.
+crate::sim::relativistic_particle::trace_frozen_fields	Accepts a Rust field sampler returning prepared constant fields and returns a trajectory of Rust states in normalized coordinates.
 crate::sim::ns_mac::NsSolver::divergence_into	Writes a MAC divergence field into caller-owned storage. Aevia can request the owned divergence field or its measured scalar summary.
 crate::sim::pde_api::adaptive::solve_pde	Generic Rust controller over a supplied stepper and CFL callback. Aevia exposes checked PDE family adapters.
 crate::sim::pde_api::solve_pde	Re-exported generic Rust controller over a supplied stepper and CFL callback.
@@ -202,3 +208,4 @@ crate::kernels::mp::ball::Ball::map_monotone	Calls a Rust function that promises
 crate::kernels::mp::funcs::map	Calls a Rust function that promises outward point enclosures and monotonicity on the interval. Certified named interval operations share the same endpoint implementation.
 crate::kernels::cad::read_step_file	Reads the host filesystem. Aevia reads through its capability-checked read_file effect, then Rssn_Cad.read_step_text imports supported planar STEP solids into measured mesh handles. Language bindings supply the text via host file I/O.
 crate::kernels::cad::step::read_step_file	Reads the host filesystem. Aevia reads through its capability-checked read_file effect, then Rssn_Cad.read_step_text imports supported planar STEP solids into measured mesh handles. Language bindings supply the text via host file I/O.
+crate::kernels::oscillatory::levin_2d	Takes native amplitude and phase-gradient callbacks on a rectangle, a Levin2dOptions work budget, and returns the complex integral with its error estimate. Version 0.3 exposes this two-dimensional API to Rust callers.

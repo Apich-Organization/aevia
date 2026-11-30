@@ -30,7 +30,7 @@ Regenerate RSSN artifacts with `bazel run @rssn//:refresh_contracts` and check t
 
 - `aevia rssn --describe OPERATOR` prints an operator's documentation, overloads, dimension rule, and flat bindings from the live kernel.
 - `RSSN-COVERAGE.md` (generated, do not edit) summarizes how Aevia exposes every kernel operator family (curated typed wrapper, generated dynamic wrapper, or excluded with reason) and whether the flat `Rssn.<op>` facade covers it, based on the Kernel Manifest and `crates/aevia-rssn/domains.overlay`.
-- Run `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` to render from a release manifest (omitting `--manifest` uses the linked manifest). `bazel run //:refresh_kernel` regenerates it; `bazel test //:contracts_test` verifies it.
+- Run `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` to render from a release manifest (omitting `--manifest` uses the linked manifest). `bazel run //:refresh_kernel` regenerates it; `bazel test //:contracts_test` verifies it. Both `--domains-check` and `--domains-write` validate domain placement, signatures and codecs before accepting the snapshot.
 
 ## Source-Derived Composable Bindings
 

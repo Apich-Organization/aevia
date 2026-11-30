@@ -313,29 +313,42 @@ fn the_hot_paths_allocate_within_their_budget() {
         min_allocations <= 2,
         "a dense min_all is O(1) allocations, found {min_allocations}"
     );
-    let boxed_min = Value::Tensor(std::rc::Rc::new(aevia_core::value::TensorData::new(
-        vec![512, 512],
-        aevia_core::value::Storage::Boxed((0..512 * 512).map(|_| Value::float(0.5)).collect()),
+    let flat = Value::Tensor(std::rc::Rc::new(aevia_core::value::TensorData::new(
+        vec![ELEMENTS],
+        aevia_core::value::Storage::Dense(std::rc::Rc::new(vec![0.5; ELEMENTS])),
         aevia_dim::Dim::one(),
         None,
     )));
-    let (boxed_min_allocations, _) = allocations(|| {
+    let (arg_totals, winner) = allocation_totals(|| {
+        grid_interp
+            .call_named("argmax", vec![flat], Span::default())
+            .expect("argmax")
+    });
+    assert_eq!(aevia_core::value::show(&winner), "0");
+    assert!(
+        arg_totals.calls <= 2 && arg_totals.bytes <= 1024,
+        "a dense argmax should scan the input in place: {} calls, {} bytes",
+        arg_totals.calls,
+        arg_totals.bytes
+    );
+    let boxed_min = Value::Tensor(std::rc::Rc::new(aevia_core::value::TensorData::new(
+        vec![SIDE, SIDE],
+        aevia_core::value::Storage::Boxed((0..ELEMENTS).map(|_| Value::float(0.5)).collect()),
+        aevia_dim::Dim::one(),
+        None,
+    )));
+    let (boxed_min_totals, _) = allocation_totals(|| {
         grid_interp
             .call_named("min_all", vec![boxed_min], Span::default())
             .expect("boxed min_all")
     });
     eprintln!(
-        "allocations: boxed min_all {boxed_min_allocations} over 262144 elements (before-proxy)"
+        "allocations: boxed min_all {} calls/{} bytes over {ELEMENTS} elements",
+        boxed_min_totals.calls, boxed_min_totals.bytes
     );
-    // The element-wise path still materialises a `Value` per element (a large
-    // transient allocation); the fast path scans the buffer and allocates
-    // nothing per element. The count difference is small because `Value` f64
-    // elements are inline — the win is the scan, shown by the timing in
-    // `tests/reductions_minmax.rs` — but the fast path must not grow with n.
     assert!(
-        boxed_min_allocations > min_allocations,
-        "the dense min_all should allocate less than the element-wise path: \
-         {min_allocations} vs {boxed_min_allocations}"
+        boxed_min_totals.calls <= 2 && boxed_min_totals.bytes <= 1024,
+        "a boxed Float reduction should scan its existing storage"
     );
 
     // --- symbolic term construction: linear, not quadratic ------------------

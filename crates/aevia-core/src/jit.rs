@@ -1108,19 +1108,6 @@ impl<E> ClockCache<E> {
         None
     }
 
-    fn detach_index(
-        by_fn: &mut FxHashMap<usize, Vec<usize>>,
-        fn_ptr: usize,
-        idx: usize,
-    ) {
-        if let Some(slots) = by_fn.get_mut(&fn_ptr) {
-            slots.retain(|&slot| slot != idx);
-            if slots.is_empty() {
-                by_fn.remove(&fn_ptr);
-            }
-        }
-    }
-
     fn insert(
         &mut self,
         fn_ptr: usize,
@@ -1145,7 +1132,12 @@ impl<E> ClockCache<E> {
                 if is_evictable(entry) {
                     let old_fn_ptr = entry_fn_ptr(entry);
                     *entry = new_entry;
-                    Self::detach_index(&mut self.by_fn, old_fn_ptr, idx);
+                    if let Some(slots) = self.by_fn.get_mut(&old_fn_ptr) {
+                        slots.retain(|&slot| slot != idx);
+                        if slots.is_empty() {
+                            self.by_fn.remove(&old_fn_ptr);
+                        }
+                    }
                     self.by_fn.entry(fn_ptr).or_default().push(idx);
                     evicted_idx = Some(idx);
                     break;

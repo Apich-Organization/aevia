@@ -303,6 +303,36 @@ fn fixture_key(
 }
 
 #[test]
+fn project_load_keeps_new_cache_entries_after_clock_rollback() {
+    let scratch = Scratch::new("prune");
+    let cache = scratch.cache();
+    for revision in 1..=4 {
+        let path = scratch.write("main.aev", &format!("let x = {revision}\n"));
+        let (_, stats) = load(&path, &cache);
+        assert_eq!(stats.disk_writes, 1, "{stats:?}");
+    }
+    let stale = scratch.aevi_files();
+    assert_eq!(stale.len(), 4);
+    let ahead = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
+    for file in &stale {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(file)
+            .unwrap()
+            .set_modified(ahead)
+            .unwrap();
+    }
+
+    let path = scratch.write("main.aev", "let x = 5\n");
+    let (_, cold) = load(&path, &cache);
+    assert_eq!(cold.disk_writes, 1, "{cold:?}");
+    assert_eq!(scratch.aevi_files().len(), 4);
+    let (_, warm) = load(&path, &cache);
+    assert_eq!(warm.disk_hits, 1, "{warm:?}");
+    assert_eq!(warm.disk_writes, 0, "{warm:?}");
+}
+
+#[test]
 fn a_stale_header_or_mismatched_file_size_is_a_cache_miss() {
     let scratch = Scratch::new("header");
     let cache = scratch.cache();

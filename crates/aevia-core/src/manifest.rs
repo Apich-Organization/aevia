@@ -2685,9 +2685,7 @@ fn hash_frame(
 ///
 /// `E0607` when the tree cannot be read.
 pub fn hash_sources(source: &Path) -> Result<String, ManifestError> {
-    let mut files: Vec<PathBuf> = Vec::new();
-    collect(source, &mut files)?;
-    files.sort();
+    let files = source_files(source)?;
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for file in &files {
         let relative = file.strip_prefix(source).unwrap_or(file);
@@ -2704,6 +2702,18 @@ pub fn hash_sources(source: &Path) -> Result<String, ManifestError> {
         }
     }
     Ok(format!("fnv1a64:{hash:016x}"))
+}
+
+/// Sorted Aevia source paths under a package or input directory.
+///
+/// # Errors
+/// Returns the failing path when a directory cannot be enumerated or a
+/// directory link revisits an active ancestor. A missing tree is empty.
+pub fn source_files(dir: &Path) -> Result<Vec<PathBuf>, ManifestError> {
+    let mut files = Vec::new();
+    collect(dir, &mut files)?;
+    files.sort();
+    Ok(files)
 }
 
 fn collect(

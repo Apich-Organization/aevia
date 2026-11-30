@@ -20,6 +20,9 @@ use super::Storage;
 use super::TensorData;
 use super::Value;
 use super::View;
+use super::float_sum::FloatSum;
+use super::float_sum::accumulate;
+use super::float_sum::sum_f64;
 use aevia_dim::Dim;
 use aevia_syntax::ast::BinOp;
 use num_rational::BigRational;
@@ -31,18 +34,6 @@ use std::rc::Rc;
 const DENSE_PAR_MIN: usize = 1 << 17;
 /// Chunk size for dense broadcast loops.
 const BROADCAST_CHUNK: usize = 4_096;
-
-macro_rules! compensated_add {
-    ($total:ident, $compensation:ident, $value:ident) => {{
-        let next = $total + $value;
-        $compensation += if $total.abs() >= $value.abs() {
-            ($total - next) + $value
-        } else {
-            ($value - next) + $total
-        };
-        $total = next;
-    }};
-}
 
 /// `f` over the pairs of two equally long buffers, in parallel when long.
 fn zip_map(
@@ -206,27 +197,21 @@ fn map_each(
 /// cannot be recovered. A singleton retains its original bits.
 #[must_use]
 pub fn kahan_sum(data: &[f64]) -> f64 {
-    compensated_sum(data.iter().copied())
-}
-
-/// Sum an ordered floating-point sequence with Neumaier compensation.
-pub fn compensated_sum(mut data: impl ExactSizeIterator<Item = f64>) -> f64 {
-    if data.len() == 1 {
-        return data.next().unwrap_or(0.0);
+    if let [only] = data {
+        return *only;
     }
 
-    let mut total = 0.0f64;
-    let mut compensation = 0.0f64;
-    for value in data {
-        compensated_add!(total, compensation, value);
+    let mut total = 0.0_f64;
+    let mut compensation = 0.0_f64;
+    for &value in data {
+        let next = total + value;
+        compensation += if total.abs() >= value.abs() {
+            (total - next) + value
+        } else {
+            (value - next) + total
+        };
+        total = next;
     }
-    compensated_total(total, compensation)
-}
-
-fn compensated_total(
-    total: f64,
-    compensation: f64,
-) -> f64 {
     if total.is_finite() {
         total + compensation
     } else {
@@ -533,8 +518,7 @@ impl TensorData {
         Some(Self::dense_result(self.shape.clone(), out, dim))
     }
 
-    /// The `+` reduction over an `f64` tensor, using the compensated
-    /// summation §6.6.6 and §9.5 ask for.
+    /// The `+` reduction over an `f64` tensor, rounded once from the exact sum.
     ///
     /// Strided views are traversed in logical order, preserving the bits
     /// produced by the boxed reduction.
@@ -547,8 +531,8 @@ impl TensorData {
     }
 
     /// The `+` reduction over an `f64` tensor under an explicit
-    /// [`aevia_rssn::execution::ExecutionMode`], using deterministic parallel
-    /// Neumaier summation for large contiguous buffers.
+    /// [`aevia_rssn::execution::ExecutionMode`]. Large contiguous buffers
+    /// merge exact partial sums in parallel.
     #[must_use]
     pub fn dense_sum_in_mode(
         &self,
@@ -560,28 +544,25 @@ impl TensorData {
             let total = if len == 1 {
                 values.next()??
             } else {
-                let mut total = 0.0f64;
-                let mut compensation = 0.0f64;
+                let mut total = FloatSum::new();
                 for value in values {
-                    let value = value?;
-                    compensated_add!(total, compensation, value);
+                    total.add(value?);
                 }
-                compensated_total(total, compensation)
+                total.finish()
             };
             (total, len)
         } else {
             let data = self.dense_flat()?;
-            let total = if data.len() > 1
-                && aevia_rssn::should_split_for_mode(data.len(), DENSE_PAR_MIN, mode)
-            {
-                let par_total = aevia_rssn::par_sum_kahan_f64_in_mode(&data, mode);
-                if par_total.is_finite() {
-                    par_total
-                } else {
-                    kahan_sum(&data)
-                }
+            let total = if aevia_rssn::should_split_for_mode(data.len(), DENSE_PAR_MIN, mode) {
+                use rayon::prelude::*;
+                aevia_rssn::run_in_mode(mode, || {
+                    data.par_chunks(4096)
+                        .map(|chunk| accumulate(chunk.iter().copied()))
+                        .reduce(FloatSum::new, |left, right| left.merged(&right))
+                        .finish()
+                })
             } else {
-                kahan_sum(&data)
+                sum_f64(data.iter().copied())
             };
             (total, data.len())
         };

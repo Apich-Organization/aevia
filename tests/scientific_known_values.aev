@@ -7,8 +7,9 @@ fn kinetic(m: Float[M], v: Float[L/T]): Float[M*L^2/T^2] = m * v ^ 2 / 2.0
 fn newton_sqrt(x: Float, guess: Float, steps: Int): Float =
     if steps <= 0 then guess else newton_sqrt(x, (guess + x / guess) / 2.0, steps - 1)
 
-fn trapezoid(i: Float, n: Float, acc: Float): Float =
-    if i >= n then acc / n else trapezoid(i + 1.0, n, acc + (i / n) * (i / n))
+fn rectangle_integral(n: Int): Float =
+    let step = 1.0 / unwrap_or(to_float(n), nan)
+    sum(map(fn (i: Int) => (unwrap_or(to_float(i), nan) * step)^2, range(0, n))) * step
 
 fn fact(n: Int): Int = if n <= 1 then 1 else n * fact(n - 1)
 
@@ -30,7 +31,7 @@ test "sin and cos of 30 and 60 degrees" = approx_eq(sin(30.0 deg), 0.5, 1e-12) &
 
 test "Pythagorean identity" = approx_eq(sin(0.7) ^ 2 + cos(0.7) ^ 2, 1.0, 1e-12)
 
-test "rectangle-rule estimate of the integral of x squared" = approx_eq(trapezoid(0.0, 20000.0, 0.0), 1.0 / 3.0, 1e-4)
+test "rectangle-rule estimate of the integral of x squared" = approx_eq(rectangle_integral(20000), 1.0 / 3.0, 1e-4)
 
 test "kinetic energy of 2 kg at 3 m/s is 9 J" = approx_eq(kinetic(2.0 kg, 3.0 m/s), 9.0 J, 1e-12 J)
 

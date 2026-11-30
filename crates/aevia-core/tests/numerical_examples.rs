@@ -11,6 +11,8 @@ fn dimensioned_math_and_portable_models_work_in_both_engines() {
         .stack_size(256 * 1024 * 1024)
         .spawn(|| {
             for name in [
+                "riemann_hilbert_jump.aev",
+                "point_cloud_persistence.aev",
                 "dimensioned_numerics.aev",
                 "portable_models.aev",
                 "physical_functions.aev",

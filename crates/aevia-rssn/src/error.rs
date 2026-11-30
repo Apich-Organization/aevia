@@ -436,6 +436,12 @@ pub fn from_compute_error(error: &rssn::api::ComputeError) -> KernelError {
         | ComputeError::Cancelled => {
             KernelError::of("E0812", Failure::Other, "computation cancelled")
         },
+        | ComputeError::ForeignTerm { expected, got } => {
+            from_op_error(&OpError::ForeignTerm {
+                expected: *expected,
+                got: *got,
+            })
+        },
         | ComputeError::Dimension(dimension) => {
             KernelError::of(
                 "E0401",

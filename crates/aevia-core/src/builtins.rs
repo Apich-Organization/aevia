@@ -449,27 +449,22 @@ fn call_inner(
         },
         | B::Sign => {
             map_scalar(args, name, span, |num| {
-                let value = num.to_f64().unwrap_or(f64::NAN);
-                NumVal::int(BigInt::from(if value > 0.0 {
-                    1
-                } else if value < 0.0 {
-                    -1
-                } else {
-                    0
-                }))
+                let order = num.numeric_cmp(&NumVal::int(0));
+                NumVal::int(match order {
+                    | Some(std::cmp::Ordering::Less) => -1,
+                    | Some(std::cmp::Ordering::Greater) => 1,
+                    | _ => 0,
+                })
             })
         },
         | B::Min | B::Max => {
             let a = expect_num(args, 0, name, span)?;
             let b = expect_num(args, 1, name, span)?;
-            let (x, y) = (
-                a.to_f64().unwrap_or(f64::NAN),
-                b.to_f64().unwrap_or(f64::NAN),
-            );
-            let take_a = if name == "min" {
-                x <= y
+            let order = a.numeric_cmp(&b);
+            let take_a = if id == B::Min {
+                order.is_some_and(std::cmp::Ordering::is_le)
             } else {
-                x >= y
+                order.is_some_and(std::cmp::Ordering::is_ge)
             };
             Ok(Value::Num(if take_a { a } else { b }))
         },
@@ -477,6 +472,26 @@ fn call_inner(
             let x = expect_num(args, 0, name, span)?;
             let lo = expect_num(args, 1, name, span)?;
             let hi = expect_num(args, 2, name, span)?;
+            if [&x, &lo, &hi]
+                .iter()
+                .all(|n| matches!(n.kind, NumKind::Int(_) | NumKind::Exact(_)))
+            {
+                let above_low = if x.numeric_cmp(&lo).is_some_and(std::cmp::Ordering::is_lt) {
+                    lo
+                } else {
+                    x
+                };
+                return Ok(Value::Num(
+                    if above_low
+                        .numeric_cmp(&hi)
+                        .is_some_and(std::cmp::Ordering::is_gt)
+                    {
+                        hi
+                    } else {
+                        above_low
+                    },
+                ));
+            }
             let value = x.to_f64().unwrap_or(f64::NAN);
             let low = lo.to_f64().unwrap_or(f64::NAN);
             let high = hi.to_f64().unwrap_or(f64::NAN);
@@ -759,12 +774,14 @@ fn call_inner(
                 return Ok(Value::Num(zero_of(&tensor)));
             }
             // §9.13: a dense buffer folds without boxing a `Value` per step.
-            // The fold is the compensated one (§6.6.6), and the boxed `Float`
-            // path uses the same fold so the class stays unobservable.
+            // The boxed Float path uses the same exact accumulation (§6.6.6).
             if let Some(num) = tensor.dense_sum_in_mode(interp.execution_mode()) {
                 return Ok(Value::Num(num));
             }
-            let elements = tensor.elements();
+            let elements: Cow<'_, [Value]> = match &tensor.storage {
+                | Storage::Boxed(items) => Cow::Borrowed(items),
+                | _ => Cow::Owned(tensor.elements()),
+            };
             if elements.iter().all(|element| {
                 matches!(
                     element,
@@ -774,21 +791,20 @@ fn call_inner(
                     })
                 )
             }) {
-                let values: Vec<f64> = elements
+                let values = elements
                     .iter()
-                    .map(|element| element.as_f64().unwrap_or(f64::NAN))
-                    .collect();
-                let mut total = NumVal::float(crate::value::kahan_sum(&values), tensor.dim.clone());
+                    .map(|item| item.as_f64().unwrap_or(f64::NAN));
+                let mut total = NumVal::float(crate::value::sum_f64(values), tensor.dim.clone());
                 // A one-element reduction is the element itself, display unit
                 // included — the dense path keeps it for the same reason, and
                 // the two classes must stay indistinguishable.
-                if let [Value::Num(only)] = elements.as_slice() {
+                if let [Value::Num(only)] = elements.as_ref() {
                     total.display.clone_from(&only.display);
                 }
                 return Ok(Value::Num(total));
             }
             let mut total: Option<Value> = None;
-            for element in elements {
+            for element in elements.into_owned() {
                 total = Some(match total {
                     | None => element,
                     | Some(acc) => interp.apply_binary("+", acc, element, span)?,
@@ -809,58 +825,7 @@ fn call_inner(
         },
         | B::MinAll | B::MaxAll => {
             let tensor = expect_tensor(args, 0, name, span)?;
-            // §8.1: `min`/`max` are the *binary* functions; the tensor reduction
-            // is only the whole-tensor `min_all`/`max_all` (no axis form and no
-            // `argmin`/`argmax` is declared). §9.13: a dense `f64` buffer is
-            // scanned once without boxing a `Value` per element. The comparison
-            // order and the NaN rule are exactly the element-wise loop's: a
-            // comparison with NaN is false, so a NaN never displaces the current
-            // best and a leading NaN stays sticky — the Float/TotalOrd rule from
-            // §6.6.6, not a second semantics.
-            if let Some(values) = tensor.dense_flat() {
-                let find_min = name == "min_all";
-                let mut best: Option<(usize, f64)> = None;
-                for (index, value) in values.iter().copied().enumerate() {
-                    best = Some(match best {
-                        | None => (index, value),
-                        | Some((best_index, current)) => {
-                            let take = if find_min {
-                                value < current
-                            } else {
-                                value > current
-                            };
-                            if take {
-                                (index, value)
-                            } else {
-                                (best_index, current)
-                            }
-                        },
-                    });
-                }
-                let Some((_, value)) = best else {
-                    return Err(EvalError::new("E0802", "empty tensor").at(span));
-                };
-                let mut num = NumVal::float(value, tensor.dim.clone());
-                num.display.clone_from(&tensor.display);
-                return Ok(Value::Num(num));
-            }
-            let mut best: Option<Value> = None;
-            for element in tensor.elements() {
-                let value = element.as_f64().unwrap_or(f64::NAN);
-                best = Some(match best {
-                    | None => element,
-                    | Some(current) => {
-                        let current_value = current.as_f64().unwrap_or(f64::NAN);
-                        let take = if name == "min_all" {
-                            value < current_value
-                        } else {
-                            value > current_value
-                        };
-                        if take { element } else { current }
-                    },
-                });
-            }
-            best.ok_or_else(|| EvalError::new("E0802", "empty tensor").at(span))
+            reduction::extremum(&tensor, id == B::MinAll, span)
         },
         | B::Norm => {
             let tensor = expect_tensor(args, 0, name, span)?;
@@ -869,48 +834,20 @@ fn call_inner(
             } else {
                 2
             };
-            let mode = interp.execution_mode();
-            let norm = match tensor.dense_flat() {
-                | Some(values) => norm_of_in_mode(&values, order, mode),
-                | None => {
-                    let values: Vec<f64> = tensor
-                        .elements()
-                        .iter()
-                        .map(|element| element.as_f64().unwrap_or(f64::NAN))
-                        .collect();
-                    norm_of_in_mode(&values, order, mode)
-                },
+            let values = tensor_entries(&tensor).map_err(|error| error.at(span))?;
+            let norm = match order {
+                | 1 => aevia_rssn::simd::l1_norm_f64(&values),
+                | i64::MAX => aevia_rssn::simd::linf_norm_f64(&values),
+                | _ => aevia_rssn::par_norm2_f64_in_mode(&values, interp.execution_mode()),
             };
             Ok(Value::Num(NumVal::float(norm, tensor.dim.clone())))
         },
         | B::Normalize => {
             let tensor = expect_tensor(args, 0, name, span)?;
             let mode = interp.execution_mode();
-            if let Some(data) = tensor.dense_flat() {
-                if data.is_empty() {
-                    return Ok(float_tensor(tensor.shape.clone(), Vec::new(), Dim::one()));
-                }
-                let norm = aevia_rssn::par_norm2_f64_in_mode(&data, mode);
-                let normalized =
-                    aevia_rssn::par_map_f64_slice(&data, 32_768, mode, |value| value / norm);
-                return Ok(float_tensor(tensor.shape.clone(), normalized, Dim::one()));
-            }
-            let raw = tensor.elements();
-            let norm = raw
-                .iter()
-                .map(|element| element.as_f64().unwrap_or(0.0).powi(2))
-                .sum::<f64>()
-                .sqrt();
-            let elements = raw
-                .iter()
-                .map(|element| {
-                    Value::Num(NumVal::float(
-                        element.as_f64().unwrap_or(0.0) / norm,
-                        Dim::one(),
-                    ))
-                })
-                .collect::<Vec<_>>();
-            Ok(build_tensor(elements, tensor.shape.clone(), Dim::one()))
+            let data = tensor_entries(&tensor).map_err(|error| error.at(span))?;
+            let normalized = aevia_rssn::normalize_f64_in_mode(&data, mode);
+            Ok(float_tensor(tensor.shape.clone(), normalized, Dim::one()))
         },
         | B::Dot | B::Matmul | B::Matvec | B::Vecmat => {
             let left = args
@@ -1673,36 +1610,7 @@ fn call_inner(
         },
         | B::Argmax | B::Argmin => {
             let tensor = expect_tensor(args, 0, name, span)?;
-            let mut best: Option<(usize, f64)> = None;
-            for (index, element) in tensor.elements().iter().enumerate() {
-                let value = element.as_f64().ok_or_else(|| {
-                    EvalError::new(
-                        "E0302",
-                        format!(
-                            "`{name}` needs numeric elements, found {}",
-                            element.type_name()
-                        ),
-                    )
-                    .at(span)
-                })?;
-                // A NaN never wins; the first of equal elements does.
-                let better = match best {
-                    | None => !value.is_nan(),
-                    | Some((_, current)) => {
-                        if name == "argmax" {
-                            value > current
-                        } else {
-                            value < current
-                        }
-                    },
-                };
-                if better {
-                    best = Some((index, value));
-                }
-            }
-            let (index, _) = best.ok_or_else(|| {
-                EvalError::new("E0802", format!("`{name}` of an empty tensor")).at(span)
-            })?;
+            let index = reduction::extremum_index(&tensor, id == B::Argmin, name, span)?;
             Ok(Value::Num(NumVal::int(index)))
         },
         | B::MapErr => {
@@ -1765,48 +1673,64 @@ fn call_inner(
             Ok(symfun_value(internal))
         },
         | B::Dsolve => dsolve(interp, args, span),
-        | B::Diff => {
-            let function = args
-                .first()
-                .cloned()
-                .ok_or_else(|| arity(name, 1, 0, span))?;
-            // A name that cannot collide with a user symbol (§6.4.1 creates a
-            // fresh ξ; this is the same idea without a term-level name type).
-            let variable = "x#diff";
-            let symbol = Value::Num(NumVal::symbolic(
-                Term::Sym(variable.to_string()),
-                Dim::one(),
-            ));
-            let applied = interp.apply(function, vec![symbol], span)?;
-            let term = value_to_term(&applied)?;
-            let derivative = term.diff(variable)?;
-            let dim = crate::value::value_dim(&applied);
+        | B::Diff | B::DiffAt => {
+            let (function, at) = match (id, args) {
+                | (B::Diff, [function]) => (function, None),
+                | (B::DiffAt, [function, argument]) => (function, Some(argument)),
+                | _ => {
+                    return Err(arity(
+                        name,
+                        if id == B::Diff { 1 } else { 2 },
+                        args.len(),
+                        span,
+                    ));
+                },
+            };
+            // The direct form supplies the input dimension. For a returned
+            // derivative, its checked function type usually supplies it here.
+            let input_dim = at.map_or_else(
+                || {
+                    let signature = Interp::concrete_callable_type(function)
+                        .or_else(|| interp.resolved_expr_type(span));
+                    if let Some(aevia_types::Type::Fn(params, _)) = signature
+                        && let [aevia_types::Type::Scalar(_, dim)] = params.as_slice()
+                        && dim.is_concrete()
+                    {
+                        dim.clone()
+                    } else {
+                        Dim::one()
+                    }
+                },
+                crate::value::value_dim,
+            );
+            let variable = fresh_variable_name();
+            let (derivative, result_dim) =
+                differentiate(interp, function, &variable, &input_dim, span)?;
+            if let Some(argument) = at {
+                return substitute_derivative(&derivative, &variable, argument, result_dim);
+            }
+            let function = function.clone();
             Ok(Value::Native(Rc::new(NativeFn(Box::new(
-                move |_interp, args, span| {
+                move |interp, args, span| {
                     let argument = args
                         .first()
                         .ok_or_else(|| arity("derivative", 1, 0, span))?;
-                    let substituted = derivative.substitute(variable, &value_to_term(argument)?)?;
-                    // §6.13 step 4: `df(2)` is the exact number `9`, not a
-                    // symbolic value that happens to print as `9`.
-                    if let Some(folded) = bridge::fold(&substituted, dim.clone()) {
-                        return Ok(folded);
+                    let actual_dim = crate::value::value_dim(argument);
+                    if actual_dim == input_dim {
+                        return substitute_derivative(
+                            &derivative,
+                            &variable,
+                            argument,
+                            result_dim.clone(),
+                        );
                     }
-                    Ok(Value::Num(NumVal::symbolic(substituted, dim.clone())))
+                    // A dimension-polymorphic derivative can be called at a
+                    // different dimension from the one used at construction.
+                    let (term, dim) =
+                        differentiate(interp, &function, &variable, &actual_dim, span)?;
+                    substitute_derivative(&term, &variable, argument, dim)
                 },
             )))))
-        },
-        | B::DiffAt => {
-            let function = args
-                .first()
-                .cloned()
-                .ok_or_else(|| arity(name, 2, 0, span))?;
-            let at = args
-                .get(1)
-                .cloned()
-                .ok_or_else(|| arity(name, 2, 1, span))?;
-            let derivative = call(interp, "diff", vec![function], span)?;
-            interp.apply(derivative, vec![at], span)
         },
         // ----- calculus, algebra and equations (rssn) ----------------------
         | B::Antiderivative => {
@@ -5026,6 +4950,30 @@ fn symbolic_variable(
     dim: Dim,
 ) -> Value {
     Value::Num(NumVal::symbolic(Term::Sym(name.to_string()), dim))
+}
+
+/// Evaluate f at a dimensioned symbol and attach `[f]/[x]` to its derivative.
+fn differentiate(
+    interp: &mut Interp,
+    function: &Value,
+    variable: &str,
+    input_dim: &Dim,
+    span: Span,
+) -> Result<(Term, Dim), EvalError> {
+    let symbol = symbolic_variable(variable, input_dim.clone());
+    let applied = interp.apply(function.clone(), vec![symbol], span)?;
+    let dim = crate::value::value_dim(&applied).div(input_dim);
+    Ok((value_to_term(&applied)?.diff(variable)?, dim))
+}
+
+fn substitute_derivative(
+    derivative: &Term,
+    variable: &str,
+    argument: &Value,
+    dim: Dim,
+) -> Result<Value, EvalError> {
+    let term = derivative.substitute(variable, &value_to_term(argument)?)?;
+    Ok(bridge::fold(&term, dim.clone()).unwrap_or_else(|| Value::Num(NumVal::symbolic(term, dim))))
 }
 
 /// The dimension of `f(argument)`, by applying `f` to a variable of the
@@ -9795,18 +9743,6 @@ fn dense_builtin_map(
     Some(float_tensor(tensor.shape.clone(), out, Dim::one()))
 }
 
-fn norm_of_in_mode(
-    values: &[f64],
-    order: i64,
-    mode: aevia_rssn::execution::ExecutionMode,
-) -> f64 {
-    match order {
-        | 1 => aevia_rssn::simd::l1_norm_f64(values),
-        | i64::MAX => aevia_rssn::simd::linf_norm_f64(values),
-        | _ => aevia_rssn::par_norm2_f64_in_mode(values, mode),
-    }
-}
-
 /// A tensor's elements as `f64`, borrowing contiguous data and materializing
 /// strided or non-float storage at the kernel boundary.
 fn tensor_entries(tensor: &TensorData) -> Result<Cow<'_, [f64]>, EvalError> {
@@ -10943,6 +10879,26 @@ mod dense_and_execution_upgrade_tests {
             panic!("expected tensor");
         };
         assert_eq!(nd.dense(), nb.dense());
+
+        // Squaring these inputs directly overflows or underflows. Even
+        // when the norm itself cannot be represented, its direction can.
+        for scale in [1e200, 1e-200, f64::MAX, f64::from_bits(1)] {
+            for storage in [
+                Storage::Dense(Rc::new(vec![scale, scale])),
+                Storage::Boxed(vec![float_val(scale), float_val(scale)]),
+            ] {
+                let input =
+                    Value::Tensor(Rc::new(TensorData::new(vec![2], storage, Dim::one(), None)));
+                let Value::Tensor(unit) =
+                    call(&mut interp, "normalize", vec![input], span).unwrap()
+                else {
+                    panic!("expected a unit vector");
+                };
+                for value in unit.dense().unwrap() {
+                    assert!((value - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-15);
+                }
+            }
+        }
 
         let matrix = TensorData::new(
             vec![2, 2],

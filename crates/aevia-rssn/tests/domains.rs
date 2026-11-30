@@ -87,6 +87,9 @@ fn a_domain_module_is_found_by_the_driver_hook() {
     assert!(source.contains("module Rssn_NumberTheory"));
     assert!(source.contains("fn invmod("));
     assert!(source.contains("fn crt_general("));
+    let saddle = aevia_rssn::codegen::namespace_source(registry, "Rssn_Saddle")
+        .expect("Rssn_Saddle resolves");
+    assert!(saddle.contains("fn num_saddle_integrate("));
     // The old rule-set namespaces still resolve.
     assert!(aevia_rssn::codegen::namespace_source(registry, "Rssn_number_theory").is_some());
 }

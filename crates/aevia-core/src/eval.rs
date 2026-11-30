@@ -3388,12 +3388,22 @@ impl Interp {
         // value, so the result's dimension cannot be computed from it: it is
         // only defined for a dimensionless base and exponent (§4.6), and the
         // term is built by the kernel, which owns general powers.
-        if op == BinOp::Pow && right.is_symbolic() && right.to_rational().is_none() {
+        let complex =
+            matches!(left.kind, NumKind::Complex(..)) || matches!(right.kind, NumKind::Complex(..));
+        if !complex && op == BinOp::Pow && right.is_symbolic() && right.to_rational().is_none() {
             return Self::symbolic_power(&left, &right, span);
         }
         let dim = match op {
             | BinOp::Mul => left.dim.mul(&right.dim),
             | BinOp::Div => left.dim.div(&right.dim),
+            | BinOp::Pow if complex && left.dim.is_one() && right.dim.is_one() => Dim::one(),
+            | BinOp::Pow if matches!(right.kind, NumKind::Complex(..)) => {
+                return Err(EvalError::new(
+                    "E0404",
+                    "a complex exponent requires a dimensionless base and exponent",
+                )
+                .at(span));
+            },
             | BinOp::Pow => {
                 let exponent = right
                     .to_rational()
@@ -3402,13 +3412,11 @@ impl Interp {
             },
             | _ => left.dim.clone(),
         };
-        if left.is_symbolic() || right.is_symbolic() {
-            return Self::symbolic_arithmetic(op, &left, &right, dim, span);
-        }
-        // Complex arithmetic.
-        if matches!(left.kind, NumKind::Complex(..)) || matches!(right.kind, NumKind::Complex(..)) {
-            let (ar, ai) = to_complex(&left);
-            let (br, bi) = to_complex(&right);
+        // Complex is above Real in the representation lattice. Promote a
+        // closed symbolic real before entering the real-only term algebra.
+        if complex {
+            let (ar, ai) = to_complex(&left, span)?;
+            let (br, bi) = to_complex(&right, span)?;
             #[allow(
                 clippy::suboptimal_flops,
                 reason = "complex multiplication retains the existing binary64 roundings"
@@ -3418,6 +3426,22 @@ impl Interp {
                 | BinOp::Sub => (ar - br, ai - bi),
                 | BinOp::Mul => (ar * br - ai * bi, ar * bi + ai * br),
                 | BinOp::Div => complex_quotient((ar, ai), (br, bi)),
+                | BinOp::Pow if !br.is_finite() || !bi.is_finite() => {
+                    return Err(EvalError::new("E0402", "exponent must be finite").at(span));
+                },
+                | BinOp::Pow if bi != 0.0 => {
+                    // For Re(w)>0, z^w tends to zero as the base tends to zero
+                    // on the principal branch, even though log(0) is undefined.
+                    if ar == 0.0 && ai == 0.0 && br > 0.0 {
+                        (0.0, 0.0)
+                    } else {
+                        let result = aevia_std::complex::powc(
+                            aevia_std::Complex::new(ar, ai),
+                            aevia_std::Complex::new(br, bi),
+                        );
+                        (result.re, result.im)
+                    }
+                },
                 | BinOp::Pow => {
                     let value = (ar, ai);
                     let exponent = br;
@@ -3432,6 +3456,9 @@ impl Interp {
                 dim,
                 display: None,
             });
+        }
+        if left.is_symbolic() || right.is_symbolic() {
+            return Self::symbolic_arithmetic(op, &left, &right, dim, span);
         }
         // §3.4.1 / §6.3.2: Int is below Float in the representation
         // lattice. A materialized integer therefore promotes on this path.
@@ -4086,18 +4113,7 @@ impl Interp {
                         !equal
                     }));
                 }
-                let both_exact = matches!(a.kind, NumKind::Int(_) | NumKind::Exact(_))
-                    && matches!(b.kind, NumKind::Int(_) | NumKind::Exact(_));
-                let order = if let (NumKind::Int(a), NumKind::Int(b)) = (&a.kind, &b.kind) {
-                    Some(a.cmp(b))
-                } else if both_exact {
-                    a.to_rational().zip(b.to_rational()).map(|(a, b)| a.cmp(&b))
-                } else {
-                    a.to_f64()
-                        .zip(b.to_f64())
-                        .and_then(|(a, b)| a.partial_cmp(&b))
-                };
-                let result = order.is_some_and(compare_order);
+                let result = a.numeric_cmp(b).is_some_and(compare_order);
                 Ok(Value::Bool(result))
             },
             | (Value::Bool(a), Value::Bool(b)) => {
@@ -6097,10 +6113,21 @@ impl EvalError {
     }
 }
 
-fn to_complex(num: &NumVal) -> (f64, f64) {
+fn to_complex(
+    num: &NumVal,
+    span: Span,
+) -> Result<(f64, f64), EvalError> {
     match &num.kind {
-        | NumKind::Complex(re, im) => (*re, *im),
-        | _ => (num.to_f64().unwrap_or(f64::NAN), 0.0),
+        | NumKind::Complex(re, im) => Ok((*re, *im)),
+        | _ => {
+            num.to_f64().map(|real| (real, 0.0)).ok_or_else(|| {
+                EvalError::new(
+                    "E0302",
+                    "complex arithmetic requires a numeric value for the symbolic real operand",
+                )
+                .at(span)
+            })
+        },
     }
 }
 

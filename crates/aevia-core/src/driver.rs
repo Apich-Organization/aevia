@@ -1752,6 +1752,7 @@ impl Loader {
         let mut by_path: HashMap<ModuleKey, usize> = HashMap::new();
         let mut by_file: HashMap<FileId, usize> = HashMap::new();
         let mut syntax_blocked = HashSet::new();
+        let mut disk_writes = Vec::new();
         // The interface digest of each module already resolved (`None` when it
         // could not be digested), for the on-disk cache keys.
         let mut digests: HashMap<FileId, Option<Digest>> = HashMap::new();
@@ -2204,7 +2205,7 @@ impl Loader {
                                 && !checked.diagnostics.has_errors()
                                 && let (Some(disk), Some(key), Some(digest)) =
                                     (&self.disk, &disk_key, own_digest)
-                                && disk.store(
+                                && disk.store_without_pruning(
                                     key,
                                     parsed.file,
                                     digest,
@@ -2213,6 +2214,7 @@ impl Loader {
                                 )
                             {
                                 Counters::bump(&self.counters.disk_writes);
+                                disk_writes.push(key.clone());
                             }
                         }
                         if let Some(cache) = &self.cache {
@@ -2278,7 +2280,7 @@ impl Loader {
                             if !checked.diagnostics.has_errors()
                                 && let (Some(disk), Some(key), Some(digest)) =
                                     (&self.disk, &disk_key, own_digest)
-                                && disk.store(
+                                && disk.store_without_pruning(
                                     key,
                                     parsed.file,
                                     digest,
@@ -2287,6 +2289,7 @@ impl Loader {
                                 )
                             {
                                 Counters::bump(&self.counters.disk_writes);
+                                disk_writes.push(key.clone());
                             }
                         }
                         if let Some(cache) = &self.cache {
@@ -2325,6 +2328,9 @@ impl Loader {
                     },
                 }
             }
+        }
+        if let Some(disk) = &self.disk {
+            disk.prune_written(&disk_writes);
         }
         // The entry file is last in dependency order, which is what `entry`
         // relies on; the walk already guarantees it.

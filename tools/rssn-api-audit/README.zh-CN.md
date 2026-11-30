@@ -30,7 +30,7 @@ CI 通过 `bazel test //:rssn_api_audit_test` 验证可调用清单。运行 `ba
 
 - `aevia rssn --describe OPERATOR` 显示实时内核中指定算子的文档、重载、量纲规则与扁平绑定。
 - `RSSN-COVERAGE.md`（自动生成，勿手动编辑）基于实时内核清单与 `crates/aevia-rssn/domains.overlay`，汇总每个内核算子族的暴露方式（手写类型化包装、生成动态包装或带原因排除）以及扁平门面 `Rssn.<op>` 的覆盖情况。
-- 运行 `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` 可基于发布清单渲染报告（省略 `--manifest` 则使用链接清单）。`bazel run //:refresh_kernel` 重新生成报告，`bazel test //:contracts_test` 进行校验。
+- 运行 `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` 可基于发布清单渲染报告（省略 `--manifest` 则使用链接清单）。`bazel run //:refresh_kernel` 重新生成报告，`bazel test //:contracts_test` 进行校验。 `--domains-check` 与 `--domains-write` 都会先校验域归属、签名和编解码器，再接受报告快照。
 
 ## 基于源码的可组合绑定
 

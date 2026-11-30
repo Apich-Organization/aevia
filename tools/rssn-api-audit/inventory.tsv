@@ -8,6 +8,7 @@ crate::backend::<reexport:ec8ce644d4549f9b>	resolved-reexport			access :: restri
 crate::backend::Backend::compile	declared	num_backend_compile,num_native_device_backend_eval		fn compile (& self , graph : & Graph , root : NodeId , inputs : & [SymbolId] ,) -> Result < Box < dyn Compiled > , BackendError >
 crate::backend::Backend::compile_multi	declared	num_native_backend_compile_multi		fn compile_multi (& self , graph : & Graph , roots : & [NodeId] , inputs : & [SymbolId] , params : & [SymbolId] ,) -> Result < Box < dyn CompiledMulti > , BackendError >
 crate::backend::Backend::compile_native	trait-method			fn compile_native (& self , graph : & Graph , root : NodeId , inputs : & [SymbolId] ,) -> Result < Box < dyn Compiled > , BackendError >
+crate::backend::Backend::compute_device	trait-method			fn compute_device (& self) -> Option < & dyn device :: Device >
 crate::backend::Backend::name	declared	num_backend_name,num_native_device_backend_name		fn name (& self) -> & 'static str
 crate::backend::Backend::native_program_budget	trait-method			fn native_program_budget (& self) -> Option < NativeProgramBudget >
 crate::backend::Backend::retained_bytes	trait-method			fn retained_bytes (& self) -> Option < usize >
@@ -57,6 +58,7 @@ crate::backend::device::Device::download	declared	num_native_device_download		fn
 crate::backend::device::Device::info	declared	num_native_device_info		fn info (& self) -> & DeviceInfo
 crate::backend::device::Device::launch	declared	num_native_device_launch		fn launch (& self , kernel : & dyn CompiledKernel , rows : usize , input : & Buffer , params : & [f64] , output : & mut Buffer ,) -> Result < () , DeviceError >
 crate::backend::device::Device::launch_cols	declared	num_native_device_launch_cols		fn launch_cols (& self , kernel : & dyn CompiledKernel , rows : usize , input : & Buffer , lens : & [usize] , params : & [f64] , output : & mut Buffer ,) -> Result < () , DeviceError >
+crate::backend::device::Device::launch_repeated	trait-method			fn launch_repeated (& self , kernel : & dyn CompiledKernel , rows : usize , buffers : [& mut Buffer ; 2] , params : & [f64] , steps : usize ,) -> Result < () , DeviceError >
 crate::backend::device::Device::matmul	declared	num_native_device_matmul		fn matmul (& self , _a : & Buffer , _b : & Buffer , _c : & mut Buffer , _m : usize , _k : usize , _n : usize ,) -> Result < () , DeviceError >
 crate::backend::device::Device::reduce	declared	num_native_device_reduce		fn reduce (& self , _op : ReduceOp , _input : & Buffer ,) -> Result < f64 , DeviceError >
 crate::backend::device::Device::synchronize	declared	num_native_device_synchronize		fn synchronize (& self) -> Result < () , DeviceError >
@@ -2417,11 +2419,14 @@ crate::kernels::ordering_ml::hybrid_nested_dissection_order	declared	num_native_
 crate::kernels::ordering_ml::multilevel_nested_dissection_order	declared	nested_dissection_order@a0c722cd7b48e68b2af1b3445529de55,nested_dissection_order@c4239a555a4104a42567db664b5075fa,nested_dissection_order@d8602d443cdbafe275495e4437aad112,num_native_ordering_ml_multilevel_nested_dissection_order		fn multilevel_nested_dissection_order (adj : & [Vec < usize >]) -> Vec < usize >
 crate::kernels::ordering_ml::multilevel_nested_dissection_with	declared	num_native_ordering_ml_multilevel_nested_dissection_with		fn multilevel_nested_dissection_with (adj : & [Vec < usize >] , opts : & NdOptions ,) -> Vec < usize >
 crate::kernels::ordering_ml::vertex_separator_bisection	declared	num_native_ordering_ml_vertex_separator_bisection		fn vertex_separator_bisection (adj : & [Vec < usize >] , opts : & NdOptions ,) -> (Vec < usize > , Vec < usize > , Vec < usize >)
+crate::kernels::oscillatory::<reexport:87589145c1553da6>	unresolved-reexport			delaminating :: Levin2dOptions
+crate::kernels::oscillatory::<reexport:e91bbe7798b51ead>	resolved-reexport			delaminating :: levin_2d
 crate::kernels::oscillatory::LevinPlan::integrate	declared	num_analysis_levin_plan_integrate		fn integrate (& self , f : & dyn Fn (f64) -> f64 ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::LevinPlan::integrate_samples	declared	num_analysis_levin_plan_integrate_samples		fn integrate_samples (& self , samples : & [f64] ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::LevinPlan::new	declared	num_analysis_levin_plan_new		fn new (g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , n : usize ,) -> Result < Self , String >
 crate::kernels::oscillatory::LevinPlan::nodes	declared	num_analysis_levin_plan_nodes		fn nodes (& self) -> & [f64]
 crate::kernels::oscillatory::levin	declared	num_analysis_levin_compiled		fn levin (f : & dyn Fn (f64) -> f64 , g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , n : usize ,) -> Result < Oscillatory , String >
+crate::kernels::oscillatory::levin_2d	callback			fn levin_2d (amplitude : & dyn Fn (f64 , f64) -> Complex64 , phase : & dyn Fn (f64 , f64) -> [f64 ; 3] , bounds : [[f64 ; 2] ; 2] , options : Levin2dOptions ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::levin_adaptive	declared	num_analysis_levin_adaptive_compiled		fn levin_adaptive (f : & dyn Fn (f64) -> f64 , g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , tol : f64 , max_points : usize ,) -> Result < Oscillatory , String >
 crate::kernels::par::dot_fixed	declared	num_par_dot_fixed		fn dot_fixed (a : & [f64] , b : & [f64] , block : usize , grain : usize ,) -> f64
 crate::kernels::par::for_blocks_2d_mut	callback			fn for_blocks_2d_mut < T , F > (data : & mut [T] , rows : usize , cols : usize , block_rows : usize , grain : usize , f : F ,) where T : Send , F : Fn (usize , & mut [T]) + Sync + Send ,
@@ -3526,17 +3531,17 @@ crate::sim::bem_helmholtz::HelmholtzSolution::incident_field	declared	num_grid_h
 crate::sim::bem_helmholtz::HelmholtzSolution::scattered_field	declared	num_grid_helmholtz_scattered_field		fn scattered_field (& self , mesh : & SurfaceMesh3D , x : V3 ,) -> Complex64
 crate::sim::bem_helmholtz::solve_helmholtz_exterior	declared	num_grid_helmholtz_solve		fn solve_helmholtz_exterior (mesh : & SurfaceMesh3D , k : f64 , kind : Scatterer , wave : PlaneWave , coupling : Option < Complex64 > ,) -> Result < HelmholtzSolution , String >
 crate::sim::bem_helmholtz::solve_helmholtz_exterior_aca	declared	num_grid_helmholtz_solve_aca		fn solve_helmholtz_exterior_aca (mesh : & SurfaceMesh3D , k : f64 , kind : Scatterer , wave : PlaneWave , coupling : Option < Complex64 > , opts : & HelmholtzAcaOptions ,) -> Result < (HelmholtzSolution , HelmholtzAcaStats) , String >
-crate::sim::boundary::BcValue::constant	declared	num_grid_datum_constant		fn constant (v : f64) -> Self
+crate::sim::boundary::BcValue::constant	declared	num_grid_datum_constant		const fn constant (v : f64) -> Self
 crate::sim::boundary::BcValue::eval	declared	num_grid_datum_eval		fn eval (& self , t : f64 , x : [f64 ; 3] ,) -> f64
 crate::sim::boundary::BcValue::space	declared	num_grid_datum_space		fn space (g : impl Fn ([f64 ; 3]) -> f64 + Send + Sync + 'static) -> Self
 crate::sim::boundary::BcValue::spacetime	declared	num_grid_datum_spacetime		fn spacetime (g : impl Fn (f64 , [f64 ; 3]) -> f64 + Send + Sync + 'static) -> Self
 crate::sim::boundary::BcValue::time	declared	num_grid_datum_time		fn time (g : impl Fn (f64) -> f64 + Send + Sync + 'static) -> Self
-crate::sim::boundary::BoundaryCondition::dirichlet	declared	num_grid_dirichlet		fn dirichlet (v : f64) -> Self
+crate::sim::boundary::BoundaryCondition::dirichlet	declared	num_grid_dirichlet		const fn dirichlet (v : f64) -> Self
 crate::sim::boundary::BoundaryCondition::is_dirichlet	declared	num_grid_boundary_is_dirichlet		const fn is_dirichlet (& self) -> bool
 crate::sim::boundary::BoundaryCondition::is_periodic	declared	num_grid_boundary_is_periodic		const fn is_periodic (& self) -> bool
-crate::sim::boundary::BoundaryCondition::neumann	declared	num_grid_neumann		fn neumann (v : f64) -> Self
-crate::sim::boundary::BoundaryCondition::robin	declared	num_grid_robin		fn robin (alpha : f64 , beta : f64 , g : f64 ,) -> Self
-crate::sim::boundary::ElasticBoundary::clamped	declared	num_grid_elastic_clamped		fn clamped () -> Self
+crate::sim::boundary::BoundaryCondition::neumann	declared	num_grid_neumann		const fn neumann (v : f64) -> Self
+crate::sim::boundary::BoundaryCondition::robin	declared	num_grid_robin		const fn robin (alpha : f64 , beta : f64 , g : f64 ,) -> Self
+crate::sim::boundary::ElasticBoundary::clamped	declared	num_grid_elastic_clamped		const fn clamped () -> Self
 crate::sim::boundary::ElasticBoundary::roller	declared	num_grid_elastic_roller		fn roller (component : usize) -> Self
 crate::sim::boundary::ElasticBoundary::traction	declared	num_grid_elastic_traction		fn traction (t : [f64 ; 3]) -> Self
 crate::sim::boundary::Face::axis	declared	num_grid_face_axis		const fn axis (self) -> usize
@@ -3552,8 +3557,8 @@ crate::sim::boundary::FaceBcs::with	declared	num_grid_faces_with		fn with (mut s
 crate::sim::boundary::FaceBcs::with_axis	declared	num_grid_faces_with_axis		fn with_axis (mut self , axis : usize , bc : & BoundaryCondition ,) -> Self
 crate::sim::boundary::FluidBoundary::inflow	declared	num_grid_fluid_inflow		fn inflow (v : [f64 ; 3]) -> Self
 crate::sim::boundary::FluidBoundary::moving_wall	declared	num_grid_fluid_moving_wall		fn moving_wall (v : [f64 ; 3]) -> Self
-crate::sim::boundary::FluidBoundary::outflow	declared	num_grid_fluid_outflow		fn outflow () -> Self
-crate::sim::boundary::FluidBoundary::wall	declared	num_grid_fluid_wall		fn wall () -> Self
+crate::sim::boundary::FluidBoundary::outflow	declared	num_grid_fluid_outflow		const fn outflow () -> Self
+crate::sim::boundary::FluidBoundary::wall	declared	num_grid_fluid_wall		const fn wall () -> Self
 crate::sim::boundary::FluidFaceBcs::get	declared	num_grid_fluid_faces_get		const fn get (& self , face : Face ,) -> & FluidBoundary
 crate::sim::boundary::FluidFaceBcs::uniform	declared	num_grid_fluid_faces_uniform		fn uniform (b : & FluidBoundary) -> Self
 crate::sim::boundary::FluidFaceBcs::with	declared	num_grid_fluid_faces_with		fn with (mut self , face : Face , b : FluidBoundary ,) -> Self
@@ -4397,6 +4402,10 @@ crate::sim::pic::Pic::velocities	declared	num_analysis_pic_velocities		fn veloci
 crate::sim::pic::PicConfig::new	declared	num_analysis_pic_config_new		fn new (cells : usize , length : f64 , shape : Shape ,) -> Result < Self , String >
 crate::sim::pic::Shape::cells	declared	num_analysis_pic_shape_cells		const fn cells (self) -> usize
 crate::sim::pic::Shape::order	declared	num_analysis_pic_shape_order		const fn order (self) -> usize
+crate::sim::relativistic_particle::ConstantLorentzField::new	associated-method			fn new (electric : [f64 ; 3] , magnetic : [f64 ; 3] ,) -> Result < Self , OrbitError >
+crate::sim::relativistic_particle::ConstantLorentzField::observer_step	associated-method			fn observer_step (& self , momentum : [f64 ; 3] , observer_time : f64 ,) -> Result < LorentzStep , OrbitError >
+crate::sim::relativistic_particle::ConstantLorentzField::proper_step	associated-method			fn proper_step (& self , momentum : [f64 ; 3] , proper_time : f64 ,) -> Result < LorentzStep , OrbitError >
+crate::sim::relativistic_particle::trace_frozen_fields	callback			fn trace_frozen_fields (initial : OrbitSample , dt : f64 , steps : u32 , mut sample : impl FnMut (f64 , [f64 ; 3]) -> Result < ConstantLorentzField , OrbitError > ,) -> Result < Vec < OrbitSample > , OrbitError >
 crate::sim::relativity::Geodesic::circular	declared	num_native_relativity_geodesic_circular		fn circular (metric : KerrNewman , r : f64 , prograde : bool ,) -> Result < Self , String >
 crate::sim::relativity::Geodesic::constraint	declared	num_native_relativity_geodesic_constraint		fn constraint (& self) -> f64
 crate::sim::relativity::Geodesic::from_init	declared	num_native_relativity_geodesic_from_init		fn from_init (metric : KerrNewman , init : & GeodesicInit ,) -> Result < Self , String >

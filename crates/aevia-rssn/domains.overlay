@@ -36,6 +36,7 @@ domain LieAlgebra | Lie algebras, root systems, representations and Lie groups.
 domain Polynomial | Symbolic polynomials, Groebner bases, real-root isolation, partial fractions.
 domain ComplexPolynomial | Approximate complex polynomial roots and backward error diagnostics.
 domain ComplexRootContours | Numerical root counts, contour moments and sampled inequalities.
+domain Saddle | Complex saddle-point searches, asymptotic corrections and contour integration.
 domain Logic | Propositional logic, SAT, BDDs.
 domain GeometricAlgebra | Clifford algebra: multivectors, rotors, products.
 domain DifferentialGeometry | Metrics, curvature, differential forms, vector calculus in coordinates.
@@ -215,9 +216,9 @@ sig num_linear_sparse_exact_dixon_multi as solve_dixon_multi(matrix: RationalSpa
 codec PrimeField sparse_exact_field_to_wire sparse_exact_field_from_wire
 codec RationalSparse sparse_exact_rational_to_wire sparse_exact_rational_from_wire
 codec PrimeSparse sparse_exact_prime_to_wire sparse_exact_prime_from_wire
-codec MaybePrimeSparse to_value sparse_exact_maybe_prime_from_wire
-codec RationalRref to_value sparse_exact_rational_rref_from_wire
-codec PrimeRref to_value sparse_exact_prime_rref_from_wire
+codec MaybePrimeSparse - sparse_exact_maybe_prime_from_wire
+codec RationalRref - sparse_exact_rational_rref_from_wire
+codec PrimeRref - sparse_exact_prime_rref_from_wire
 
 prelude SparseExact
 | open Rssn_Modular
@@ -575,6 +576,7 @@ sig num_contour_sector as sector<d>(radius: Float[d], angle: Float) -> Result<{ 
 
 # --- Planar meshing
 mode Meshgen typed
+dynamic num_meshgen_boundary_faces num_meshgen_delaunay_2d_incremental num_meshgen_min_angle_deg num_meshgen_tetra_volumes num_meshgen_triangle_areas | Preserve the domain's Value-returning entry points. The same names in Rssn have declared tensor signatures.
 sig num_meshgen_advancing_front_2d as advancing_front<d>(boundary: Tensor<2, Float[d]>, spacing: Float[d], reference: Float[d], max_vertices: Int) -> Result<{ points: Tensor<2, Float[d]>, triangles: Tensor<2, Int> }, OpError>
 sig num_meshgen_constrained_delaunay_2d as constrained_delaunay<d>(points: Tensor<2, Float[d]>, segments: Tensor<2, Int>, reference: Float[d], max_vertices: Int) -> Result<{ points: Tensor<2, Float[d]>, triangles: Tensor<2, Int> }, OpError>
 

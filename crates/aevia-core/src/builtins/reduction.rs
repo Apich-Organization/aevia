@@ -33,17 +33,180 @@ use crate::value::NumVal;
 use crate::value::Storage;
 use crate::value::TensorData;
 use crate::value::Value;
-use crate::value::compensated_sum;
+use crate::value::sum_f64;
 use aevia_dim::Dim;
 use aevia_std::stats;
 use aevia_syntax::Span;
 use num_rational::BigRational;
 use num_traits::ToPrimitive;
 use std::borrow::Cow;
+use std::cmp::Ordering;
 use std::rc::Rc;
 
 fn shape_error(span: Span) -> EvalError {
     EvalError::new("E0802", "tensor shape and storage disagree").at(span)
+}
+
+/// Whole-tensor extrema retain the first tie and propagate a leading NaN.
+#[expect(clippy::single_call_fn, reason = "shared by min_all and max_all")]
+pub(super) fn extremum(
+    tensor: &TensorData,
+    minimum: bool,
+    span: Span,
+) -> Result<Value, EvalError> {
+    let count = tensor.storage.len();
+    if tensor.checked_element_count() != Some(count) {
+        return Err(shape_error(span));
+    }
+    let empty = || EvalError::new("E0802", "empty tensor").at(span);
+    if let Some(values) = tensor.dense_flat() {
+        let (&first, rest) = values.split_first().ok_or_else(empty)?;
+        let value = if minimum {
+            rest.iter()
+                .copied()
+                .fold(first, |a, b| if b < a { b } else { a })
+        } else {
+            rest.iter()
+                .copied()
+                .fold(first, |a, b| if b > a { b } else { a })
+        };
+        let mut num = NumVal::float(value, tensor.dim.clone());
+        num.display.clone_from(&tensor.display);
+        return Ok(Value::Num(num));
+    }
+    let winner = if minimum {
+        std::cmp::Ordering::Less
+    } else {
+        std::cmp::Ordering::Greater
+    };
+    if let Storage::Exact(items) | Storage::TypedExact(items, _) = &tensor.storage {
+        // Compare the stored rationals in place. Only the winner needs an
+        // Int/Real scalar wrapper and the tensor's display metadata.
+        let index = exact_extremum_index(items, winner).ok_or_else(empty)?;
+        return tensor.get_flat(index).ok_or_else(|| shape_error(span));
+    }
+    let preferable = |candidate: &Value, best: &Value| {
+        candidate
+            .as_num()
+            .zip(best.as_num())
+            .and_then(|(a, b)| a.numeric_cmp(b))
+            == Some(winner)
+    };
+    if let Storage::Boxed(items) = &tensor.storage {
+        let (first, rest) = items.split_first().ok_or_else(empty)?;
+        let best = rest.iter().fold(first, |best, item| {
+            if preferable(item, best) {
+                item
+            } else {
+                best
+            }
+        });
+        return Ok(best.clone());
+    }
+    if count == 0 {
+        return Err(empty());
+    }
+    let mut best = tensor.get_flat(0).ok_or_else(|| shape_error(span))?;
+    for index in 1..count {
+        let element = tensor.get_flat(index).ok_or_else(|| shape_error(span))?;
+        if preferable(&element, &best) {
+            best = element;
+        }
+    }
+    Ok(best)
+}
+
+/// The first winner under exact rational ordering, including integers above 2^53.
+fn exact_extremum_index(
+    items: &[BigRational],
+    winner: Ordering,
+) -> Option<usize> {
+    items
+        .iter()
+        .enumerate()
+        .reduce(|a, b| {
+            if b.1.cmp(a.1) == winner {
+                b
+            } else {
+                a
+            }
+        })
+        .map(|(index, _)| index)
+}
+
+/// Rank-one index reductions skip NaNs, retaining the earliest equal value.
+#[expect(
+    clippy::single_call_fn,
+    reason = "the argmin/argmax builtins dispatch here"
+)]
+pub(super) fn extremum_index(
+    tensor: &TensorData,
+    minimum: bool,
+    name: &str,
+    span: Span,
+) -> Result<usize, EvalError> {
+    let count = tensor.storage.len();
+    if tensor.checked_element_count() != Some(count) {
+        return Err(shape_error(span));
+    }
+    let winner = if minimum {
+        Ordering::Less
+    } else {
+        Ordering::Greater
+    };
+    let no_winner = || {
+        let message = if count == 0 {
+            format!("`{name}` of an empty tensor")
+        } else {
+            format!("`{name}` has only NaN elements")
+        };
+        EvalError::new("E0802", message).at(span)
+    };
+    if let Storage::Exact(items) | Storage::TypedExact(items, _) = &tensor.storage {
+        return exact_extremum_index(items, winner).ok_or_else(no_winner);
+    }
+    if let Some(values) = tensor.dense() {
+        let best = values
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, value)| !value.is_nan())
+            .reduce(|a, b| {
+                if b.1.partial_cmp(&a.1) == Some(winner) {
+                    b
+                } else {
+                    a
+                }
+            });
+        return best.map(|(index, _)| index).ok_or_else(no_winner);
+    }
+    let mut best: Option<(usize, NumVal)> = None;
+    for index in 0..count {
+        let item = tensor.get_flat(index).ok_or_else(|| shape_error(span))?;
+        let non_numeric = || {
+            EvalError::new(
+                "E0302",
+                format!(
+                    "`{name}` needs numeric elements, found {}",
+                    item.type_name()
+                ),
+            )
+            .at(span)
+        };
+        let num = item.as_num().ok_or_else(non_numeric)?;
+        if !matches!(num.kind, NumKind::Int(_) | NumKind::Exact(_))
+            && num.to_f64().ok_or_else(non_numeric)?.is_nan()
+        {
+            continue;
+        }
+        if best
+            .as_ref()
+            .is_none_or(|(_, current)| num.numeric_cmp(current) == Some(winner))
+        {
+            best = Some((index, num.clone()));
+        }
+    }
+    best.map(|(index, _)| index).ok_or_else(no_winner)
 }
 
 #[expect(clippy::single_call_fn, reason = "the axis reduction dispatches here")]
@@ -97,7 +260,7 @@ pub(super) fn sum_axis(
                         .get(block_start..block_end)
                         .and_then(|block| block.get(offset..))
                     {
-                        *slot = compensated_sum(sequence.iter().step_by(stride).copied());
+                        *slot = sum_f64(sequence.iter().step_by(stride).copied());
                     }
                 }
             });
@@ -109,15 +272,20 @@ pub(super) fn sum_axis(
             interp.check_cancelled()?;
             for offset in 0..stride {
                 let sequence = block.get(offset..).ok_or_else(|| shape_error(span))?;
-                sums.push(compensated_sum(sequence.iter().step_by(stride).copied()));
+                sums.push(sum_f64(sequence.iter().step_by(stride).copied()));
             }
         }
         return Ok(float_tensor(shape, sums, tensor.dim.clone()));
     }
-    let mut elements = reserve_items(tensor.storage.len(), span)?;
-    for index in 0..tensor.storage.len() {
-        elements.push(tensor.get_flat(index).ok_or_else(|| shape_error(span))?);
-    }
+    let elements = if let Storage::Boxed(items) = &tensor.storage {
+        Cow::Borrowed(items.as_slice())
+    } else {
+        let mut elements = reserve_items(tensor.storage.len(), span)?;
+        for index in 0..tensor.storage.len() {
+            elements.push(tensor.get_flat(index).ok_or_else(|| shape_error(span))?);
+        }
+        Cow::Owned(elements)
+    };
     fold_elements(
         interp, tensor, shape, count, stride, block_len, &elements, span,
     )
@@ -157,8 +325,7 @@ fn fold_elements(
                 .iter()
                 .step_by(stride);
             if all_float {
-                let total =
-                    compensated_sum(sequence.map(|value| value.as_f64().unwrap_or(f64::NAN)));
+                let total = sum_f64(sequence.map(|value| value.as_f64().unwrap_or(f64::NAN)));
                 sums.push(Value::Num(NumVal::float(total, tensor.dim.clone())));
             } else {
                 let first = sequence.next().ok_or_else(|| shape_error(span))?.clone();
