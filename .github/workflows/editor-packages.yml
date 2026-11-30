@@ -19,6 +19,7 @@ jobs:
       RUST_TARGET: ${{ matrix.platform.target }}
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         channel: [nightly, stable, msrv]
         platform:

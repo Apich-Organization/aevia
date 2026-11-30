@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -618,7 +619,15 @@ def editor_packages(build, args):
         destination.mkdir()
         build.run(["npm", "run", "package", "--", "--out", destination], cwd=vscode)
         if options.editor == "all":
-            build.run(["gradle", "--no-daemon", "buildPlugin", "verifyPluginStructure"], cwd=jetbrains)
+            # Retry transient Maven Central / Gradle Plugin Portal rate limits (HTTP 429) in CI.
+            for attempt in range(3):
+                try:
+                    build.run(["gradle", "--no-daemon", "--max-workers=2", "buildPlugin", "verifyPluginStructure"], cwd=jetbrains)
+                    break
+                except subprocess.CalledProcessError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(15 * (attempt + 1))
             for package in (jetbrains / "build/distributions").glob("*.zip"):
                 shutil.copy2(package, destination)
         build.python("editors/test/packages.py", destination, "--editor", options.editor)

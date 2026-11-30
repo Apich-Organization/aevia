@@ -11002,7 +11002,8 @@ mod dense_and_execution_upgrade_tests {
     #[test]
     fn special_functions_use_accurate_shared_kernels() {
         let erfc5 = aevia_std::special::erfc(5.0);
-        assert!(((erfc5 - 1.537_459_794_428_034_9e-12) / 1.537_459_794_428_034_9e-12).abs() < 1e-9);
+        let expected_erfc5 = 1.537_459_794_428_035e-12;
+        assert!(((erfc5 - expected_erfc5) / expected_erfc5).abs() < 1e-9);
         assert!((aevia_std::special::erf(0.5) - 0.520_499_877_813_046_5).abs() < 1e-14);
         assert!((gamma_f64(5.0) - 24.0).abs() < 1e-10);
         assert!((gamma_f64(-1.5) - 2.363_271_801_207_355).abs() < 1e-10);
