@@ -1,10 +1,10 @@
 module(
     name = "aevia",
-    version = "0.1.0-beta.1",
+    version = "0.1.0",
 )
 
 bazel_dep(name = "platforms", version = "1.1.0")
-bazel_dep(name = "rssn", version = "3.0.0-beta.1")
+bazel_dep(name = "rssn", version = "0.3.0")
 
 # CI checks out the verified RSSN revision alongside this repository. Local
 # development uses the same arrangement, including uncommitted changes.

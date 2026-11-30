@@ -119,14 +119,16 @@ def run_domain_plan(build, cli):
     parser = argparse.ArgumentParser(description="Run the Bazel RSSN domain test plan")
     parser.add_argument("--backend", action="append", choices=("ast", "ir"), required=True)
     parser.add_argument("--example", action="append", default=[])
-    parser.add_argument("--suite", action="append", required=True)
+    parser.add_argument("--source", action="append", required=True)
+    parser.add_argument("--ir-source", action="append", default=[])
     plan = parser.parse_args(build.settings["build"])
     for example in plan.example:
         build.run([cli, "--caps=", "--jobs", "1", "test", f"examples/{example}.aev"])
     for backend in plan.backend:
-        for suite in plan.suite:
+        sources = plan.source + plan.ir_source if backend == "ir" else plan.source
+        for source in sources:
             build.run([cli, "--caps=", "--jobs", "1", "--backend", backend, "test", "--no-cache",
-                       f"tests/domain_{suite}.aev"])
+                       source])
 
 
 def release_smoke(build, directory, *, expected_version=None):
@@ -160,13 +162,17 @@ def release_smoke(build, directory, *, expected_version=None):
 
 
 _RELEASE_FILES = (
-    "LICENSE", "README.md", "README.zh-CN.md", "ARCHITECTURE.md", "CHANGELOG.md", "SECURITY.md",
+    "LICENSE", "README.md", "README.zh-CN.md", "ARCHITECTURE.md", "CHANGELOG.md", "CHANGELOG.zh-CN.md", "SECURITY.md",
     "Aevia-Language-Specification.md", "Aevia-Language-Specification.html",
     "Aevia-Language-Specification.en.md", "Aevia-Language-Specification.en.html",
     "spec", "examples", "editors", "platform/README.md", "platform/install.sh", "platform/install.ps1",
     "platform/docs", "platform/infra", "platform/manuals", "platform/stdlib-docs",
 )
-_RELEASE_GUIDES = ("BAZEL.md", "BAZEL.zh-CN.md")
+_RELEASE_GUIDES = (
+    "BAZEL.md", "BAZEL.zh-CN.md", "ARCHITECTURE.zh-CN.md", "SECURITY.zh-CN.md",
+    "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md",
+    "platform/README.zh-CN.md", "platform/Cargo.toml", "platform/crates/aevia-registry-web/examples",
+)
 
 
 def verify_release_archive(build, archive, *, require_guides=False, rssn_commit=None, expected_version=None):
@@ -185,7 +191,15 @@ def verify_release_archive(build, archive, *, require_guides=False, rssn_commit=
             shutil.unpack_archive(archive, temp)
         else:
             shutil.unpack_archive(archive, temp, filter="data")
-        release_smoke(build, Path(temp) / name, expected_version=expected_version)
+        directory = Path(temp) / name
+        release_smoke(build, directory, expected_version=expected_version)
+        cli, _ = bins(build, directory)
+        build.run([cli, "--caps=fs", "--jobs", "1", "run", "--no-cache",
+                   "examples/point_cloud_persistence.aev"], cwd=directory)
+        if require_guides:
+            for example in ("riemann_hilbert_jump", "sim_io_visualization"):
+                build.run([cli, "--caps=", "--jobs", "1", "test", "--no-cache", f"examples/{example}.aev"],
+                          cwd=directory)
 
 
 def resolve_commit(build, checkout, revision):
@@ -458,15 +472,8 @@ def playground_image_test(build):
     cli, _ = bins(build)
     tag = "localhost/aevia-playground:ci"
     build_playground_image(build, cli, tag)
-    result = build.run([
-        "podman", "run", "--rm", "-i", "--network=none", "--read-only", "--cap-drop=ALL",
-        "--security-opt=no-new-privileges", "--tmpfs=/work:rw,nodev,nosuid,noexec,mode=1777",
-        "--workdir=/work", "--entrypoint=/bin/sh", tag,
-        "-ec", "cat > main.aev; aevia --max-stack 16 --budget 100000 --jobs 1 --caps= run main.aev",
-    ], input='fn main(): IO Unit = do\n    println("playground ready")\n', capture_output=True, text=True)
-    print(result.stdout, end="")
-    if "playground ready" not in result.stdout.splitlines():
-        raise ValueError("the playground image did not execute the test program")
+    build.python("platform/scripts/test_playground_worker.py",
+                 "--worker", build.extra[1] / "aevia-playground", "--image", tag)
 
 
 def platform_test(build):

@@ -55,15 +55,27 @@ def verify(
         "LICENSE",
         "README.md",
         "README.zh-CN.md",
+        "CHANGELOG.md",
+        "CHANGELOG.zh-CN.md",
         "Aevia-Language-Specification.html",
         "Aevia-Language-Specification.en.html",
         "platform/install.sh",
         "platform/install.ps1",
         "platform/stdlib-docs/stdlib-docs.json",
         "examples/kinematics.aev",
+        "examples/point_cloud_persistence.aev",
+        "examples/data/ring_survey.csv",
+        "examples/figures/point-cloud-persistence.png",
     }
     if require_build_guides:
-        required.update(("BAZEL.md", "BAZEL.zh-CN.md"))
+        required.update((
+            "BAZEL.md", "BAZEL.zh-CN.md", "ARCHITECTURE.zh-CN.md", "SECURITY.zh-CN.md",
+            "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md",
+            "platform/README.zh-CN.md", "platform/Cargo.toml",
+            "platform/crates/aevia-registry-web/examples/hello_units.aev",
+            "examples/riemann_hilbert_jump.aev", "examples/sim_io_visualization.aev",
+            "examples/figures/damped-spring.png", "examples/figures/riemann-hilbert-jump.png",
+        ))
         if target.endswith("-linux-gnu"):
             required.add("aevia-registry")
     commit_name = f"{root}/RSSN-COMMIT"

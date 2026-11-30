@@ -1,5 +1,5 @@
 load("@rssn//bazel:rules.bzl", "cargo_artifact", "scientific_run", "scientific_test")
-load("//bazel:rssn_suites.bzl", "RSSN_CONTRACT_PLAN", "RSSN_RELEASE_PLAN")
+load("//bazel:rssn_suites.bzl", "RSSN_RELEASE_PLAN", "contract_plan")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -26,12 +26,14 @@ filegroup(
         ],
         exclude = [
             "**/.git/**",
+            "**/.aevia/**",
             "**/.gradle/**",
             "**/.idea/**",
             "**/__pycache__/**",
             "**/node_modules/**",
             "**/target/**",
             "**/*.pyc",
+            "editors/jetbrains/.intellijPlatform/**",
             "editors/jetbrains/build/**",
             "editors/zed/extension.wasm",
             "editors/zed/grammars/**",
@@ -244,7 +246,7 @@ scientific_test(
         (
             "registry_image_test",
             "registry-image-test",
-            [":registry_server"],
+            [":platform_binaries"],
             [],
             [
                 "manual",
@@ -254,7 +256,7 @@ scientific_test(
         (
             "playground_image_test",
             "playground-image-test",
-            [":toolchain"],
+            [":toolchain", ":platform_binaries"],
             [],
             [
                 "manual",
@@ -370,7 +372,7 @@ scientific_test(
             "contracts_test",
             "contracts",
             [":toolchain"],
-            RSSN_CONTRACT_PLAN,
+            contract_plan(glob(["tests/*.aev"])),
             [],
         ),
         (

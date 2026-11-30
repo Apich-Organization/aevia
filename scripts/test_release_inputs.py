@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -35,6 +36,7 @@ class ReleaseInputsTest(unittest.TestCase):
         for project, checkout in self.checkouts.items():
             checkout.mkdir()
             self.git(project, "init", "-q")
+            self.git(project, "config", "commit.gpgsign", "false")
             self.git(project, "config", "user.name", "Aevia release test")
             self.git(project, "config", "user.email", "test@example.invalid")
             source = checkout / "Cargo.toml"
@@ -131,16 +133,20 @@ class ReleaseArchiveTest(unittest.TestCase):
         self.target = "x86_64-pc-windows-msvc"
         self.commit = "a" * 40
 
-    def archive(self, distribution):
+    def archive(self, distribution, *, omit=None):
         directory = f"aevia-{distribution}-{self.target}"
         archive = self.scratch / (directory + ".zip")
         with ZipFile(archive, "w") as bundle:
             for name in [
                 "aevia.exe", "aevia-pkg.exe", "aevia-lsp.exe", "LICENSE", "README.md", "README.zh-CN.md",
+                "CHANGELOG.md", "CHANGELOG.zh-CN.md",
                 "Aevia-Language-Specification.html", "Aevia-Language-Specification.en.html", "platform/install.sh",
                 "platform/install.ps1", "platform/stdlib-docs/stdlib-docs.json", "examples/kinematics.aev",
+                "examples/point_cloud_persistence.aev", "examples/data/ring_survey.csv",
+                "examples/figures/point-cloud-persistence.png",
             ]:
-                bundle.writestr(f"{directory}/{name}", "data")
+                if name != omit:
+                    bundle.writestr(f"{directory}/{name}", "data")
             bundle.writestr(f"{directory}/RSSN-COMMIT", f"{self.commit}\n")
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
@@ -153,7 +159,8 @@ class ReleaseArchiveTest(unittest.TestCase):
                 capture_output=True, check=True, text=True,
             )
 
-        return SimpleNamespace(target=self.target, scratch=self.scratch, workspace=self.scratch, python=python)
+        return SimpleNamespace(target=self.target, scratch=self.scratch, workspace=self.scratch,
+                               python=python, run=Mock())
 
     def test_rejects_the_wrong_rssn_revision_or_target(self):
         archive = self.archive("0.1.0-beta.1")
@@ -162,6 +169,18 @@ class ReleaseArchiveTest(unittest.TestCase):
             check_release_archive(archive, expected_rssn_commit="b" * 40)
         with self.assertRaisesRegex(ValueError, "Archive targets"):
             check_release_archive(archive, expected_target="aarch64-pc-windows-msvc")
+
+    def test_current_distribution_requires_the_linked_workflow_and_figure(self):
+        archive = self.archive("0.1.0")
+        with self.assertRaisesRegex(ValueError, "examples/figures/damped-spring.png"):
+            check_release_archive(archive, require_build_guides=True)
+
+    def test_current_distribution_requires_the_changelog(self):
+        for changelog in ("CHANGELOG.md", "CHANGELOG.zh-CN.md"):
+            with self.subTest(changelog=changelog):
+                archive = self.archive("0.1.0", omit=changelog)
+                with self.assertRaisesRegex(ValueError, re.escape(changelog)):
+                    check_release_archive(archive)
 
     def test_archive_smoke_verifies_revisions_before_execution(self):
         build = self.build()
@@ -172,8 +191,14 @@ class ReleaseArchiveTest(unittest.TestCase):
                 dispatch(build, "release-smoke", [*args, "b" * 40])
             self.assertIn("Archive RSSN commit", error.exception.stderr)
             smoke.assert_not_called()
+            build.run.assert_not_called()
             dispatch(build, "release-smoke", [*args, self.commit])
             self.assertEqual(smoke.call_args.kwargs, {"expected_version": "0.1.0-beta.1"})
+            extracted = smoke.call_args.args[1]
+            build.run.assert_called_once_with(
+                [extracted / "aevia.exe", "--caps=fs", "--jobs", "1", "run", "--no-cache",
+                 "examples/point_cloud_persistence.aev"], cwd=extracted,
+            )
 
     def test_nightly_archive_smoke_can_check_the_committed_version(self):
         build = self.build()

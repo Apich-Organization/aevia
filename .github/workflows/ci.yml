@@ -94,7 +94,7 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
-      - run: bazel test //:fmt_test //:platform_rustdoc_test
+      - run: bazel test //:fmt_test
 
   clippy:
     needs: kernel-revision
@@ -175,7 +175,7 @@ jobs:
         env:
           # MSVC otherwise writes a large PDB for every linked test.
           _LINK_: ${{ runner.os == 'Windows' && '/DEBUG:NONE' || '' }}
-        run: bazel test --test_env=_LINK_ ${{ matrix.features == 'all' && ':rust_all_features_test' || ':rust_tests' }}
+        run: bazel test --test_env=_LINK_ --test_arg=--batches=4 ${{ matrix.features == 'all' && ':rust_all_features_test' || ':rust_tests' }}
       - name: Exercise installation and toolchain management
         if: matrix.features == 'default'
         shell: bash
@@ -259,6 +259,8 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
+      - name: Install signing fixture dependencies
+        run: sudo apt-get update && sudo apt-get install -y gnupg openssh-client
       - name: Tests and disposable signing fixtures
         run: bazel test //:platform_test //:platform_scripts_test
 
@@ -266,7 +268,7 @@ jobs:
     needs: kernel-revision
     name: contracts (stdlib, kernel API, specification)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -301,6 +303,14 @@ jobs:
           repository-cache: true
       - name: Verify contracts, documentation and editor protocols
         run: bazel test //:contracts_test //:doc_snippets_test //:rssn_api_audit_test //:editor_protocol_test //:release_inputs_test
+      - name: Verify release notes and source links
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          for changelog in CHANGELOG.md CHANGELOG.zh-CN.md; do
+            python3 scripts/extract_changelog.py --required --version "$version" \
+              --changelog "$changelog" \
+              --source-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/" >/dev/null
+          done
       - name: Install cargo-about
         run: cargo install --locked cargo-about@0.9.3
       - name: Verify third-party license attributions
@@ -308,14 +318,11 @@ jobs:
           cargo fetch --locked
           cargo fetch --locked --manifest-path platform/Cargo.toml
           python3 tools/check_attributions.py
-      - name: Install Podman for the playground image smoke test
-        run: command -v podman >/dev/null || sudo apt-get install -y podman
-      - run: bazel test //:playground_image_test
 
   editors:
     needs: kernel-revision
     name: Editor configurations
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -332,7 +339,11 @@ jobs:
         with:
           node-version: '22'
       - name: Install editor test dependencies
-        run: sudo apt-get update && sudo apt-get install -y emacs-nox python3-yaml vim
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y emacs-nox libkf6syntaxhighlighting-tools python3-yaml vim
+          npm install --prefix "$RUNNER_TEMP/aevia-editors" --no-audit --no-fund tree-sitter-cli@0.25.10
+          echo "$RUNNER_TEMP/aevia-editors/node_modules/.bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -343,7 +354,9 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
-      - run: bazel test --repo_env=PYTHON=/usr/bin/python3 //:editor_config_test //:editor_zed_wasm_test
+      - run: >-
+          bazel test --repo_env=PYTHON=/usr/bin/python3
+          //:editor_config_test //:editor_kate_test //:editor_zed_runnables_test //:editor_zed_wasm_test
 
   editor-packages:
     needs: kernel-revision
@@ -380,13 +393,13 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
-      - run: bazel test //:rustdoc_test
+      - run: bazel test //:rustdoc_test //:platform_rustdoc_test
 
   platform-image:
     needs: kernel-revision
-    name: platform container image (build only)
+    name: Registry image and isolated playground
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -406,7 +419,9 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
-      - run: bazel test //:registry_image_test
+      - name: Install playground runtime and native dependencies
+        run: sudo apt-get update && sudo apt-get install -y podman fontconfig libfontconfig1-dev
+      - run: bazel test --jobs=1 //:registry_image_test //:playground_image_test
 
   ci-success:
     name: CI success
