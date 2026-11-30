@@ -248,7 +248,7 @@ Every example below runs; the outputs were checked against the implementation.
 
 ### Dimensions and units
 
-```aevia
+```aevia,compile_fail,E0401
 let d = 100 m                 # Real[L]
 let t = 9.58 s                # Real[T]
 let v = d / t                 # Real[L/T]
@@ -324,14 +324,12 @@ fn main(): IO Unit = do
     match r with
     | Err(e) -> println("cannot read: {e}")
     | Ok(xs) ->
-        match (column(xs, "time"), column(xs, "velocity")) with
-        | (Ok(t), Ok(v)) ->
-            println("mean speed = {mean(v)}")
-            plot(combine([label(line(t, v), "v(t)")]))
-        | _ -> println("column type mismatch")
+        match column(xs, "velocity") with
+        | Err(e) -> println("cannot read velocity: {e}")
+        | Ok(v) -> println("mean velocity = {mean(v)}")
 ```
 
-`read_csv`, `plot` and `println` are `IO` actions; `mean` is a pure function; `main` is the
+`read_csv` and `println` are `IO` actions; `mean` is a pure function; `main` is the
 only entry point the runtime calls.
 
 ## 0.6 Language and backend layers
@@ -472,9 +470,12 @@ trailing `+` does not join the next line (`1 +` followed by a newline is `E0202`
 multi-line expression MUST be parenthesised:
 
 ```aevia
-let energy = (m * c^2
-            + 1/2 * m * v^2
-            - m * g * h)
+fn energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    let c = 299792458 m/s
+    let g = 9.80665 m/s^2
+    (mass * c^2
+     + 1/2 * mass * v^2
+     - mass * g * h)
 ```
 
 When a line ends with a block-introducing token (`=`, `then`, `else`, `->`, `=>`, `do`,
@@ -562,11 +563,12 @@ exponent  ::= ("e" | "E") ["+" | "-"] dec_int
 ## 1.7 String literals
 
 ```aevia
-"hello"
-"value = {x + 1}"
-"line\nbreak"
-r"C:\data\raw.csv"          # raw string: no escapes, no interpolation
-"""
+let x = 2
+let greeting = "hello"
+let message = "value = {x + 1}"
+let escaped = "line\nbreak"
+let path = r"C:\data\raw.csv"          # raw string: no escapes, no interpolation
+let poem = """
 multi-line string
   keeps relative indentation
 """
@@ -584,12 +586,12 @@ multi-line string
 ## 1.8 Unit literals
 
 ```aevia
-9.80665 m/s^2
-3.0e8 m/s
-1.5 kg*m^2/s^3
-25 °C
-50 %
-2.5 µm
+let gravity = 9.80665 m/s^2
+let speed = 3.0e8 m/s
+let power = 1.5 kg*m^2/s^3
+let temperature = 25 °C
+let portion = 50 %
+let width = 2.5 µm
 ```
 
 ### 1.8.1 Recognition
@@ -597,10 +599,10 @@ multi-line string
 **An identifier sequence immediately after a numeric literal is always a unit literal, never a
 product.**
 
-```aevia
-3 m          # a quantity: 3 metres
-3 * m        # the value 3 times the unit value m; display unit may differ
-3 x          # a unit literal; E0501 if x is not a unit
+```aevia,compile_fail,E0501
+let length = 3 m          # a quantity: 3 metres
+let product = 3 * m        # the value 3 times the unit value m; display unit may differ
+let unknown = 3 x          # a unit literal; E0501 if x is not a unit
 ```
 
 The rule is context-free: neither lexer nor parser needs to know which names are units. Name
@@ -797,7 +799,7 @@ type Result<a, e> = | Ok(a) | Err(e)
 
 ### 2.2.4 Classes and instances
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -815,7 +817,7 @@ derive Eq, Show for Vec2
 
 ### 2.2.5 Units and dimensions
 
-```aevia
+```aevia,illustrative
 dimension Currency
 unit USD : Currency = 1
 unit EUR : Currency = 1.08 USD
@@ -827,7 +829,9 @@ Syntax and semantics are in chapter 05.
 
 ### 2.2.6 Tests
 
-```aevia
+```aevia,test
+fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / (9.80665 m/s^2))
+
 test "fall time from 20 m" =
     approx_eq(fall_time(20.0 m), 2.019 s, 0.001 s)
 
@@ -841,7 +845,7 @@ predicate takes one argument.
 
 ### 2.2.7 Attributes
 
-```aevia
+```aevia,illustrative
 @stable
 @deprecated("use new_api")
 fn old_api(x: Real[1]): Real[1] = ...
@@ -886,7 +890,7 @@ let x = let y = 2 in y^2 + 1
 ### 2.3.3 `if`
 
 ```aevia
-let s = if x > 0 then "positive" else "non-positive"
+fn sign_label(x: Int): String = if x > 0 then "positive" else "non-positive"
 ```
 
 `if` is an expression and MUST have an `else`; `else if` chains. The two branches MUST have the
@@ -896,12 +900,14 @@ same type, dimension included. In a multi-line `if`, `else` is in the column of 
 ### 2.3.4 `match`
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 fn area(s: Shape): Real[L^2] =
     match s with
     | Circle(r) -> pi * r^2
     | Rect(w, h) -> w * h
 
-fn sign(x: Real[1]): Int =
+fn sign(x: Int): Int =
     match x with
     | 0 -> 0
     | n if n > 0 -> 1
@@ -927,7 +933,7 @@ let add = fn (x, y) => x + y
 let inc = fn x => x + 1
 let f = fn (x: Real[L]) =>
     let y = x^2
-    y + 1
+    y + 1 m^2
 ```
 
 Parameter and return types may be omitted. Closures capture lexically. `fn (x, y) => …` takes
@@ -935,7 +941,7 @@ two arguments; there is no automatic currying (`curry`/`uncurry`, §8.3).
 
 ### 2.3.6 Calls and placeholders
 
-```aevia
+```aevia,illustrative
 f(x, y)
 g()(x)                 # call the returned function
 map(_, xs)             # fn f => map(f, xs)
@@ -949,9 +955,12 @@ becomes a lambda whose parameters follow the order of the `_`s. `_` anywhere els
 ### 2.3.7 Operators and pipes
 
 ```aevia
+fn square(x: Float[1]): Float[1] = x * x
+let x = 3.0
+let xs = [1.0, 2.0, 3.0]
 let y = x |> square |> sqrt          # sqrt(square(x))
-let z = sqrt <| square <| x          # same
-let w = xs |> map(f, _) |> sum
+let z = sqrt <| (square <| x)          # same
+let w = xs |> map(square, _) |> sum
 ```
 
 - `a |> f` and `f <| a` both mean `f(a)`. The right-hand side is a function value with no
@@ -968,6 +977,8 @@ A parenthesized operator symbol such as `(+)` produces `E0301`.
 ```aevia
 let p = { x = 1.0 m, y = 2.0 m }
 let q = { p with x = 3.0 m }
+let x = p.x
+let y = p.y
 let r = { x, y }                      # field punning
 let a = p.x
 ```
@@ -981,8 +992,10 @@ let a = p.x
 ### 2.3.9 Variant construction
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 let s = Circle(1.0 m)
-let n = None
+let n: Option<Int> = None
 ```
 
 A constructor is an ordinary function or value: `Circle : Real[L] -> Shape`, and `None` is a
@@ -1005,6 +1018,8 @@ let q = zeros<Int>(3, 4)             # explicit element type; default Float
 ### 2.3.11 Indexing and slicing
 
 ```aevia
+let v = [1, 2, 3]
+let m = [[1, 2, 3], [4, 5, 6]]
 let x = v[0]                         # element
 let row = m[1]                       # rank 2 → rank 1
 let a = m[0, 1]                      # element
@@ -1032,11 +1047,8 @@ let ev = v[::2]                      # strided slice
 
 ```aevia
 fn main(): IO Unit = do
-    let name = "data.csv"
-    text <- read_file(name)
-    let rows = parse_csv(text)
-    println("rows = {length(rows)}")
-    pure(())
+    text <- read_file("data.csv")
+    println(text)
 ```
 
 - `x <- action` binds the result of an `IO` action; `let` is a pure binding; a bare `IO`
@@ -1054,7 +1066,7 @@ fn main(): IO Unit = do
 
 ### 2.3.14 Other expressions
 
-```aevia
+```aevia,illustrative
 ()                                   # unit
 (1, 2)                               # tuple
 (1)                                  # parentheses, not a tuple
@@ -1071,7 +1083,7 @@ x!                                   # factorial (Int)
 
 ## 2.4 Patterns
 
-```aevia
+```aevia,illustrative
 let (x, y) = p
 let { x, y } = point
 let [a, b, ..rest] = xs
@@ -1110,7 +1122,7 @@ The grammar is in A.4.
 
 ## 2.5 Type syntax
 
-```aevia
+```aevia,illustrative
 Real[L/T]
 Float[1]
 Tensor<2, Float[L]>
@@ -1733,11 +1745,11 @@ returned. Function equality is undecidable, so `==` does not apply to functions 
 
 Functions take several arguments and are not curried automatically:
 
-```aevia
+```aevia,compile_fail,E0315
 fn add(x: Int, y: Int): Int = x + y
-add(1, 2)          # 3
-add(1)             # E0315: wrong number of arguments
-add(1, _)          # fn y => add(1, y)
+let total = add(1, 2)          # 3
+let invalid = add(1)             # E0315: wrong number of arguments
+let increment = add(1, _)          # fn y => add(1, y)
 ```
 
 Use `curry`/`uncurry` (§8.3) when currying is needed; the `_` placeholder is lightweight partial
@@ -1764,7 +1776,7 @@ An `IO` action may be recursive, but only through a named function: a `do` block
 
 ### 3.8.1 Declarations and instances
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -2211,8 +2223,7 @@ environment are universally quantified and may appear anywhere in a type:
 ```aevia
 fn mean<d>(xs: Tensor<1, Real[d]>): Real[d] = sum(xs) / length(xs)
 
-fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>)
-    : Tensor<1, Real[e]> = map(f, xs)
+fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>): Tensor<1, Real[e]> = map(f, xs)
 ```
 
 **Declared dimension parameters are rigid.** `fn f<d>` declares that `f` works for *any* `d`, and
@@ -2221,7 +2232,7 @@ parameter MUST still consist of free variables only (no base dimensions such as 
 the exponent vectors of the declared parameters MUST be linearly independent (they can still be
 chosen independently). A violation is `E0318`:
 
-```aevia
+```aevia,compile_fail,E0318
 fn h<d>(x: Real[d]): Real[d] = x + 1 m
 # error[E0318]: `h` is less generic than its declared type parameters
 #   = the body requires `d = L`
@@ -2360,6 +2371,8 @@ of a declaration, check class constraints, export the interface). Constraint for
 ### 4.8.1 A complete derivation
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```
@@ -2543,7 +2556,7 @@ unit with `to(km, x)` (§5.4).
 
 ## 5.1 Unit declarations
 
-```aevia
+```aevia,illustrative
 dimension Currency                  # a user-defined base dimension
 unit USD : Currency = 1             # base unit
 unit EUR : Currency = 1.08 USD      # derived unit
@@ -3036,7 +3049,7 @@ value with `to_system` (§5.11.5).
 
 ### 5.11.5 Explicit conversion
 
-```aevia
+```aevia,illustrative
 to_system("natural", x)           # SI quantity x → system value of dimension R(d)
 from_system<L>("natural", y)      # system value y → quantity of SI dimension L
 ```
@@ -3258,7 +3271,7 @@ numeric root finding and `nsolve_f` uses the floating-point kernel.
 
 ### 6.4.5 `dsolve` and `SymFun`
 
-```aevia
+```aevia,illustrative
 let y : SymFun<T, L> = symfun("y")
 let eq = diff(y)(t) + y(t) / tau == 0 m/s   # eq : Prop, both sides L/T
 let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>, tau : Real[T]
@@ -3364,7 +3377,9 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 - Empty tensor: `sum` = 0, `prod` = 1; `mean` is `NaN` for `Float` and `E0802` for `Real`;
   `min`/`max` are `E0802`.
 - `sum(a, axis)` keeps the rank (that axis has size 1); `sum(a)` returns a scalar. `F64` uses
-  pairwise/Kahan summation; `Exact` sums exactly.
+  an exact accumulator for the represented binary values and rounds once to nearest, ties to even.
+  Partitioning and merge order leave the result unchanged. NaN or a mixture of both infinities
+  yields NaN. `Exact` sums exactly.
 - `var` is the sample variance by default (divide by `n-1`); `var(xs, population=true)` divides
   by `n`; `std = sqrt(var)`; `norm` is the 2-norm by default and `norm(xs, p)` supports 1, 2, ∞.
 
@@ -3908,7 +3923,7 @@ kinematics/
 
 ### 7.5.4 Tests
 
-```aevia
+```aevia,illustrative
 # tests/fall_time.aev
 open Kinematics
 
@@ -5207,7 +5222,7 @@ Typed wrappers (each is a separate module with top-level declarations and no ind
 
 The real source looks like `src/Physics/Ising.aev`:
 
-```aevia
+```aevia,illustrative
 module Physics.Ising
 
 type Params = {
@@ -6299,7 +6314,7 @@ Aevia does not reimplement computer algebra. rssn provides the term representati
 
 Aevia **does not maintain** binding tables such as `sin -> rssn::sin` or `det -> rssn::det`. At build time it reads rssn's **Kernel Manifest** and generates the `Rssn` module (contract in [13 — Extensibility](#ch-13-extensibility) §13.2):
 
-```aevia
+```aevia,illustrative
 Rssn.sin(0.5)                       # numeric overload of a Derived operator: Real
 Rssn.sin(x)                         # symbolic overload of a Derived operator: Dyn<term>
 Rssn.det(M)                         # Overlay: Tensor<[n,n],Real> -> Real
@@ -6427,7 +6442,7 @@ Numeric kernels consume `f64`/`ndarray` directly and bypass the term graph; the 
 
 Any operator not in the generated façade goes through the dynamic call:
 
-```aevia
+```aevia,illustrative
 let r = Rssn.dynamic("foo", [to_value(x), to_value(y)])
 match r with
 | Ok(v) -> ...
@@ -6670,6 +6685,8 @@ evaluators that cannot execute a supported code path can return to the interpret
 ## 10.9 An end-to-end call chain
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```
@@ -7020,7 +7037,7 @@ These functions work for any dimension; there is no monomorphisation at run time
 
 ## 11.9 Error examples: how the compiler rejects
 
-```aevia
+```aevia,compile_fail,E0401
 let n: Int = 3
 let bad1 = 3 m + 2 s
 let bad2 = sin(3 m)
@@ -7336,7 +7353,7 @@ On a name clash, a short name keeps only the **most stable** one (`Stable` first
 
 ### 13.3.1 `Value`
 
-```aevia
+```aevia,illustrative
 type Value =
     | VInt(Int)
     | VReal(Real[1])
@@ -7368,7 +7385,7 @@ A variant with `false` can only be fed to operators that have `eval_dyn` or serv
 
 ### 13.3.2 Calls
 
-```aevia
+```aevia,illustrative
 Rssn.call    : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.dynamic : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.typed   : (String, Tensor<1, Value>, TypeRep) -> Result<Value, OpError>
@@ -7418,7 +7435,7 @@ type OpError =
 
 rssn allows several signatures under one name, decided in `kernel::overload`:
 
-```aevia
+```aevia,illustrative
 type Match = | No | Generic | Shaped | Widened | Exact   # ordered
 matches_type : (TypeExpr, TypeExpr) -> Match
 matches      : (TypeExpr, Value) -> Match
@@ -7628,7 +7645,7 @@ The package content hash covers the source, the manifest and the signature of th
 
 ### 13.8.1 Stability markers
 
-```aevia
+```aevia,illustrative
 @stable
 @experimental
 @deprecated("use foo2")

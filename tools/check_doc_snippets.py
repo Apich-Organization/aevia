@@ -3,8 +3,8 @@
 
 Extracts fenced ``aevia`` code blocks from the language specification,
 READMEs, ARCHITECTURE.md, and numerical guides, validates tagged blocks
-(``aevia,run``, ``aevia,check``, ``aevia,compile_fail``) as well as
-standalone ``module`` programs, and runs ``aevia test --doc`` on the
+(``aevia,run``, ``aevia,check``, ``aevia,compile_fail,E0401``) as well as
+unmarked programs, and runs ``aevia test --doc`` on the
 standard library.
 """
 
@@ -39,15 +39,9 @@ DOC_GLOBS = [
     "editors/*/*.md",
 ]
 
-PLAYGROUND_RS = ROOT / "platform" / "crates" / "aevia-registry-web" / "src" / "playground.rs"
-HOME_RS = ROOT / "platform" / "crates" / "aevia-registry-web" / "src" / "home.rs"
+WEB_EXAMPLES = ROOT / "platform/crates/aevia-registry-web/examples"
 
 STDLIB_DIR = ROOT / "crates" / "aevia-std" / "stdlib"
-
-MODULE_START_RE = re.compile(
-    r"^\s*(?:@private\s+|private\s+)?module\s+[A-Z][A-Za-z0-9_.]*"
-)
-ELLIPSIS_RE = re.compile(r"(?m)(?:^\s*\.\.\.\s*$|=\s*\.\.\.\s*$|…)")
 
 
 @dataclass
@@ -68,7 +62,7 @@ def find_aevia_binary(explicit: str | None) -> Path:
         p = Path(explicit)
         if not p.exists():
             raise FileNotFoundError(f"aevia binary not found: {p}")
-        return p
+        return p.resolve()
 
     exe = "aevia.exe" if os.name == "nt" else "aevia"
     candidates = [
@@ -135,53 +129,38 @@ def extract_snippets(path: Path) -> list[Snippet]:
                     )
             else:
                 buf.append(line)
+    if in_fence:
+        raise ValueError(f"{path}:{start_line}: unclosed Markdown fence")
     return snippets
 
 
-def extract_embedded_web_snippets() -> list[Snippet]:
-    snippets: list[Snippet] = []
-    if PLAYGROUND_RS.is_file():
-        text = PLAYGROUND_RS.read_text(encoding="utf-8")
-        for m in re.finditer(r'id:\s*"([^"]+)"[\s\S]*?code:\s*r#"(.*?)"#', text, flags=re.DOTALL):
-            line = text[: m.start()].count("\n") + 1
-            code = m.group(2).lstrip("\n")
-            snippets.append(Snippet(file=PLAYGROUND_RS, line=line, tag=f"aevia,run ({m.group(1)})", code=code))
-            if '\ntest "' in code or code.startswith('test "'):
-                snippets.append(Snippet(file=PLAYGROUND_RS, line=line, tag=f"aevia,test ({m.group(1)})", code=code))
-    if HOME_RS.is_file():
-        text = HOME_RS.read_text(encoding="utf-8")
-        m = re.search(r'const SNIPPET:\s*&str\s*=\s*"((?:[^"\\]|\\.)*)";', text)
-        if m:
-            line = text[: m.start()].count("\n") + 1
-            code = bytes(m.group(1), "utf-8").decode("unicode_escape")
-            snippets.append(Snippet(file=HOME_RS, line=line, tag="aevia,run (hero)", code=code))
+def playground_snippets() -> list[Snippet]:
+    snippets = []
+    for path in sorted(WEB_EXAMPLES.glob("*.aev")):
+        code = path.read_text(encoding="utf-8")
+        snippets.append(Snippet(path, 1, "aevia,run", code))
+        if re.search(r"^test\s+", code, re.MULTILINE):
+            snippets.append(Snippet(path, 1, "aevia,test", code))
+    if not snippets:
+        raise ValueError(f"missing playground examples in {WEB_EXAMPLES}")
     return snippets
 
 
 def classify_snippet(snippet: Snippet) -> tuple[str, str | None]:
     """Return (mode, expected_error_code) where mode is check|run|test|compile_fail|skip."""
-    parts = [p.strip() for p in re.split(r"[,\s]+", snippet.tag) if p.strip()]
-    modifiers = parts[1:]
+    _, *modifiers = filter(None, re.split(r"[,\s]+", snippet.tag))
+    if not modifiers:
+        return ("test" if re.search(r"^test\s+", snippet.code, re.MULTILINE) else "check", None)
 
-    if any(m in ("ignore", "skip", "no_run", "illustrative") for m in modifiers):
-        return ("skip", None)
-    if "compile_fail" in modifiers:
-        idx = modifiers.index("compile_fail")
-        expected = modifiers[idx + 1] if idx + 1 < len(modifiers) else None
-        return ("compile_fail", expected)
-    if "test" in modifiers:
-        return ("test", None)
-    if "run" in modifiers:
-        return ("run", None)
-    if "check" in modifiers:
-        return ("check", None)
-
-    # Plain `aevia` block: validate complete standalone `module` programs unless
-    # they are illustrative fragments (contain `...` / `…`).
-    if MODULE_START_RE.match(snippet.code) and not ELLIPSIS_RE.search(snippet.code):
-        return ("check", None)
-
-    return ("skip", None)
+    mode, *qualifiers = modifiers
+    if mode == "compile_fail":
+        if len(qualifiers) != 1 or not re.fullmatch(r"E[0-9]{4}", qualifiers[0]):
+            raise ValueError("compile_fail requires one diagnostic code, such as E0401")
+        return (mode, qualifiers[0])
+    if qualifiers or mode not in {"ignore", "skip", "illustrative", "test", "run", "check", "no_run"}:
+        raise ValueError(f"invalid fence tag `{snippet.tag}`")
+    aliases = {"ignore": "skip", "illustrative": "skip", "no_run": "check"}
+    return (aliases.get(mode, mode), None)
 
 
 def run_aevia_on_snippet(
@@ -191,22 +170,25 @@ def run_aevia_on_snippet(
     tmp_file = tmpdir / "snippet.aev"
     tmp_file.write_text(snippet.code, encoding="utf-8")
 
-    proc = subprocess.run(
-        [str(aevia_bin), subcmd, "--no-cache", str(tmp_file)],
-        cwd=str(ROOT),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=30,
-    )
+    try:
+        proc = subprocess.run(
+            [str(aevia_bin), "--color", "never", subcmd, "--no-cache", str(tmp_file)],
+            cwd=tmpdir,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        return (False, f"`aevia {subcmd}` exceeded 30 seconds")
     combined = (proc.stdout + "\n" + proc.stderr).strip()
 
     if mode == "compile_fail":
-        if proc.returncode == 0:
-            return (False, f"expected compile failure, but `{subcmd}` succeeded")
-        if expected_err and expected_err not in combined:
-            return (False, f"expected error `{expected_err}`, got:\n{combined}")
+        if proc.returncode != 1 or not any(
+            line.startswith(f"error[{expected_err}]:") for line in combined.splitlines()
+        ):
+            return (False, f"expected error `{expected_err}`, got exit {proc.returncode}:\n{combined}")
         return (True, "ok (compile_fail)")
 
     if proc.returncode != 0:
@@ -268,7 +250,7 @@ def main() -> int:
     all_snippets: list[Snippet] = []
     for f in files:
         all_snippets.extend(extract_snippets(f))
-    all_snippets.extend(extract_embedded_web_snippets())
+    all_snippets.extend(playground_snippets())
 
     checked = 0
     skipped = 0
@@ -277,12 +259,17 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="aevia-doc-snippets-") as tmp:
         tmpdir = Path(tmp)
         for snip in all_snippets:
-            mode, expected_err = classify_snippet(snip)
+            try:
+                mode, expected_err = classify_snippet(snip)
+            except ValueError as error:
+                failures.append((snip.label, str(error)))
+                continue
             if mode == "skip":
                 skipped += 1
                 continue
             checked += 1
-            ok, msg = run_aevia_on_snippet(aevia_bin, snip, mode, expected_err, tmpdir)
+            with tempfile.TemporaryDirectory(dir=tmpdir) as example:
+                ok, msg = run_aevia_on_snippet(aevia_bin, snip, mode, expected_err, Path(example))
             if args.verbose:
                 status = "PASS" if ok else "FAIL"
                 print(f"[{status}] {snip.label} ({snip.tag}) -> {msg.splitlines()[0]}")

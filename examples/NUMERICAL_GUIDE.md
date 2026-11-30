@@ -1,47 +1,33 @@
 # Numerical computing in Aevia
 
-Run an example's executable assertions with:
+[简体中文](NUMERICAL_GUIDE.zh-CN.md) · [Example index](README.md) · [Standard library reference](../platform/stdlib-docs/stdlib.md)
 
-```sh
-bazel run //:aevia -- test examples/dimensioned_numerics.aev
+The [damped spring](sim_io_visualization.aev) shows how to take one model from its equations to an exported dataset. The position and velocity have separate units, so the ODE state is a record. The solver interpolates its accepted trajectory at the sensor times. Only the CSV and NumPy writers need dimensionless columns, named in seconds and metres.
+
+For interpolation, regression and optimization on measured data, run the [dimensioned numerics example](dimensioned_numerics.aev). Its assertions check the units of derivatives, fitted coefficients and integrals.
+
+```console
+aevia test examples/dimensioned_numerics.aev
 ```
 
-The examples call RSSN kernels through Aevia's generated modules. Physical
-quantities are converted to coherent units before numerical work; input unit
-relationships are checked, and result tensors and record fields retain their
-physical dimensions.
+## Detect a loop in a point survey
 
-| Example | What it demonstrates |
-| --- | --- |
-| `dimensioned_numerics.aev` | PCHIP, normalized polynomial fitting, OLS with velocity coefficients, Schur/matrix square roots, physical reverse AD, Romberg and scaled L-BFGS |
-| `physical_functions.aev` | Generated SI physics contracts, sampled functional inner products/norms/projection and copied-input percentile |
-| `option_numerics.aev` | Native typed Option bandwidths, statistical result fields and geometric intersections with units |
-| `complex_coordinate_maps.aev` | Dimensionless stereographic coordinates, finite inverse projection and both inverse Joukowsky branches |
-| `native_autodiff.aev` | Native Dual callbacks and scoped reverse tapes, physical derivatives, shared work budgets and reference-scale invariance |
-| `native_backend.aev` | Session-owned interpreter compilation, mixed physical reference scales, measured columns and unit rejection |
-| `native_algebra_models.aev` | Portable Float/exact matrices, normalized polynomial calculus, spline/Chebyshev methods, native factors and checked approximation callbacks |
-| `native_kernel_families.aev` | Coding, finite fields, permutations, topology, exact integral homology, measured persistence, fractals and robust statistics |
-| `native_execution.aev` | Mixed-unit tape values/gradients, physical device columns and geometrized relativity |
-| `native_discrete_objects.aev` | Stateful random streams, exact groups/Lie models, measured graphics and complex enclosures |
-| `native_linear_tensors.aev` | Explicit tensor-train and compressed linear algebra objects |
-| `native_mechanics.aev` | Native finite-element materials, models and physical stress |
-| `native_jacobian.aev` | Native Jacobian providers and checked structured callbacks |
-| `native_ode_objects.aev` | Mixed position/velocity state, retained native trajectories and solver budgets |
-| `native_particle_engines.aev` | Native MD geometry, SI particle energy, measured multigrid, GPE normalization and split-step wave norms |
-| `native_flow_conservation.aev` | DG/FV conservation and prepared exact gas Riemann sampling with physical component references |
-| `native_continuum_models.aev` | BEM geometry, periodic Helmholtz batches, Ricci curvature, mixed-unit gas fluxes, hyperelastic stresses and finite elements |
-| `portable_models.aev` | Opaque k-d-tree/B-spline adapters, measured nearest distances, independent spline coordinates/values, scaled RBF and clamped slopes |
-| `ode_adaptive_geometric.aev` | Requested RK4, Verlet, Ruth4, implicit midpoint and Gauss–Legendre methods with error control, dense output and terminal events |
-| `ode_adaptive_dae.aev` | Residual and semi-explicit DAEs with explicit dimensions and nondimensionalization scales |
-| `ode_adaptive_dde.aev` | Delay equations, history and accepted-step interpolation |
-| `pde_adaptive_heat.aev` | Explicit, backward Euler, Crank–Nicolson and ADI diffusion on 1D–3D grids |
-| `pde_adaptive_wave_event.aev` | Separate displacement/velocity dimensions and terminal events |
-| `pde_adaptive_advanced.aev` | FEM theta methods, FVM reconstructions, DG SSPRK3 and spectral ETDRK4 |
-| `sde_adaptive_implicit.aev` | Adaptive implicit Brownian methods and reproducible paths |
-| `sde_adaptive_jump.aev` | Adaptive jump diffusion with preserved arrival times and marks |
-| `resampling.aev` | Bootstrap/jackknife callbacks with independent sample/statistic units, seeds and budgets |
-| `sparse_spectral_dimensions.aev` | Lanczos, Arnoldi, shift-invert, AMG and physical eigenvalue/residual dimensions |
-| `sde_adaptive_levy.aev` | Stable Lévy noise with an explicit reference-time convention |
+The [point-cloud workflow](point_cloud_persistence.aev) reads [eight synthetic survey positions](data/ring_survey.csv) in millimetres and asks at what distances the perimeter forms a loop. In its Vietoris–Rips filtration an edge enters when the separation of two points reaches the threshold. A filled triangle enters when all three edges are present.
+
+![Eight surveyed positions at a 1.2 m threshold, the same positions with a center sample and the corresponding loop intervals](figures/point-cloud-persistence.png)
+
+At 1.2 m the perimeter encloses one loop. Adding a point at the center fills it with triangles. The measured loop lasts from 0.771 m to 1.848 m, or only to 1.005 m with the center. On an ideal regular octagon the test checks both ends against its side length and its three-edge chord. Every test uses pairwise separation as the filtration scale.
+
+The call to `num_topology_persistent_homology_rips` requests dimensions 0 and 1. The offset pair for dimension 1 selects the loop intervals. An essential interval has no observed death below the cutoff, so the example uses the `essential` mask when counting active loops and compares only finite lifetimes when choosing the longest one.
+
+From the repository root, run the supplied survey or pass another CSV with numeric `x_mm,y_mm` columns. The example examines distances up to 2.1 m and bounds the construction at 256 simplices.
+
+```console
+aevia test examples/point_cloud_persistence.aev
+aevia run examples/point_cloud_persistence.aev -- examples/data/ring_survey.csv
+```
+
+## Calling numerical operators
 
 Concrete numerical functions use generated `Rssn_numerical_vector`,
 `Rssn_numerical_matrix`, `Rssn_numerical_stats` and `Rssn_numerical_special`
@@ -350,7 +336,8 @@ the remainder coefficients retain dividend units.
 
 `Rssn_ComplexPolynomial` takes dimensionless complex coefficients in ascending order. `durand_kerner` and `aberth_ehrlich` return one candidate per degree with individual relative backward errors and the largest difference in the reconstructed normalized coefficients. For a nonzero constant the candidate tensor is empty. `laguerre` takes a complex seed and returns an optional candidate and its residual. The zero polynomial and nonconvergence return errors. Backward error quantifies the polynomial perturbation near the supplied candidate. A repeated or ill-conditioned root can have appreciable coordinate error even when this residual is small.
 
-`Rssn_RiemannHilbert` uses fixed two-by-two complex tensors. Matrix addition and subtraction require matching entry dimensions. Products multiply the dimensions, inverses carry reciprocal units, and the Frobenius norm retains the original units. `evaluate` reuses a dimensionless collocation record containing increasing nodes in `(-1, 1)`, positive quadrature weights, and an `n × 2 × 2` tensor of jump densities. Evaluation accepts complex points off the closed arc `[-1, 1]`. `Rssn_numerical_callback.num_riemann_hilbert_solve_typed` builds this record from a dimensionless matrix jump callback. It checks the identity at the two endpoints and returns the actual number of callback evaluations.
+`Rssn_RiemannHilbert` uses fixed two-by-two complex tensors. Matrix addition and subtraction require matching entry dimensions. Products multiply the dimensions, inverses carry reciprocal units, and the Frobenius norm retains the original units. `evaluate` reuses a dimensionless collocation record containing increasing nodes in `(-1, 1)`, positive quadrature weights, and an `n × 2 × 2` tensor of jump densities. Evaluation accepts complex points off the closed arc `[-1, 1]`. Evaluation of Gauss–Legendre records integrates the interpolated density against the Cauchy kernel and uses a removable-limit formula near collocation nodes. `Rssn_numerical_callback.num_riemann_hilbert_solve_typed` builds this record from a dimensionless matrix jump callback. It checks the identity at the two endpoints and returns the actual number of callback evaluations.
+The [matrix jump example](riemann_hilbert_jump.aev) compares the field with a closed-form Cauchy integral at distances of 1 and 10⁻⁸ from the segment.
 
 The scalar `num_riemann_hilbert_cauchy_checked_typed`, `num_riemann_hilbert_plemelj_checked_typed` and `num_riemann_hilbert_factor_checked_typed` report absolute error estimates, termination and callback counts. Cauchy and Plemelj preserve the density dimension. Factorization samples the continuous jump phase from its principal value at `-1` and reports the error both before and after exponentiation. `num_complex_cauchy_fft_derivatives_checked_typed` uses powers of the local coordinate `(z - center) / radius`, so its derivative tensor retains a common output dimension. The doubled sampling grid gives an empirical error estimate.
 
@@ -1390,6 +1377,11 @@ compensated sum. [Fixed quadrature examples](../tests/domain_parallel_quadrature
 Run `aevia devices` to see available RSSN backend selectors.
 [The measured-backend example](native_backend.aev) uses the active selector. Run
 it with `--rssn-backend cpu` or `--rssn-backend cranelift` to compare execution.
+
+With an available GPU and the `core.gpu` capability, `--rssn-backend gpu` also
+selects resident RSSN kernels behind eligible heat, transport, wave and FDTD
+operators. The same measured signatures and snapshot cadence apply on either
+device. Problem size, boundaries and stability determine device eligibility.
 
 Use `Rssn_Multiprecision.cbrt_dyadic(value, precision, rounding)` to round a
 real cube root in a chosen direction. `cbrt_dyadic_enclosure`,

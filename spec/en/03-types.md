@@ -454,11 +454,11 @@ returned. Function equality is undecidable, so `==` does not apply to functions 
 
 Functions take several arguments and are not curried automatically:
 
-```aevia
+```aevia,compile_fail,E0315
 fn add(x: Int, y: Int): Int = x + y
-add(1, 2)          # 3
-add(1)             # E0315: wrong number of arguments
-add(1, _)          # fn y => add(1, y)
+let total = add(1, 2)          # 3
+let invalid = add(1)             # E0315: wrong number of arguments
+let increment = add(1, _)          # fn y => add(1, y)
 ```
 
 Use `curry`/`uncurry` (§8.3) when currying is needed; the `_` placeholder is lightweight partial
@@ -485,7 +485,7 @@ An `IO` action may be recursive, but only through a named function: a `do` block
 
 ### 3.8.1 Declarations and instances
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 

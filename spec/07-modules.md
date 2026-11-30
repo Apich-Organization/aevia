@@ -279,7 +279,7 @@ kinematics/
 
 ### 7.5.4 测试
 
-```aevia
+```aevia,illustrative
 # tests/fall_time.aev
 open Kinematics
 

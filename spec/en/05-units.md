@@ -13,7 +13,7 @@ unit with `to(km, x)` (§5.4).
 
 ## 5.1 Unit declarations
 
-```aevia
+```aevia,illustrative
 dimension Currency                  # a user-defined base dimension
 unit USD : Currency = 1             # base unit
 unit EUR : Currency = 1.08 USD      # derived unit
@@ -506,7 +506,7 @@ value with `to_system` (§5.11.5).
 
 ### 5.11.5 Explicit conversion
 
-```aevia
+```aevia,illustrative
 to_system("natural", x)           # SI quantity x → system value of dimension R(d)
 from_system<L>("natural", y)      # system value y → quantity of SI dimension L
 ```

@@ -331,7 +331,7 @@ These functions work for any dimension; there is no monomorphisation at run time
 
 ## 11.9 Error examples: how the compiler rejects
 
-```aevia
+```aevia,compile_fail,E0401
 let n: Int = 3
 let bad1 = 3 m + 2 s
 let bad2 = sin(3 m)

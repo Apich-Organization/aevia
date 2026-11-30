@@ -228,7 +228,7 @@ Aevia 不手写 RSSN 算子绑定，也不维护第二张单位表：`OpTable` �
 
 ### 量纲与单位
 
-```aevia
+```aevia,compile_fail,E0401
 let d = 100 m                 # Real[L]
 let t = 9.58 s                # Real[T]
 let v = d / t                 # Real[L/T]
@@ -303,14 +303,12 @@ fn main(): IO Unit = do
     match r with
     | Err(e) -> println("cannot read: {e}")
     | Ok(xs) ->
-        match (column(xs, "time"), column(xs, "velocity")) with
-        | (Ok(t), Ok(v)) ->
-            println("mean speed = {mean(v)}")
-            plot(combine([label(line(t, v), "v(t)")]))
-        | _ -> println("column type mismatch")
+        match column(xs, "velocity") with
+        | Err(e) -> println("无法读取速度列: {e}")
+        | Ok(v) -> println("平均速度 = {mean(v)}")
 ```
 
-`read_csv`、`plot`、`println` 是 `IO` 动作，`mean` 是纯函数；`main` 是运行时调用的唯一入口。
+`read_csv` 和 `println` 是 `IO` 动作，`mean` 是纯函数；`main` 是运行时调用的唯一入口。
 
 ## 0.6 语言与后端的分层
 
@@ -433,9 +431,12 @@ let B = [
 （`1 +` 换行是 `E0202`）。多行表达式 MUST 用括号：
 
 ```aevia
-let energy = (m * c^2
-            + 1/2 * m * v^2
-            - m * g * h)
+fn energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    let c = 299792458 m/s
+    let g = 9.80665 m/s^2
+    (mass * c^2
+     + 1/2 * mass * v^2
+     - mass * g * h)
 ```
 
 行尾是块引导记号（`=`、`then`、`else`、`->`、`=>`、`do`、`with`）且下一行缩进增加时，
@@ -512,11 +513,12 @@ exponent  ::= ("e" | "E") ["+" | "-"] dec_int
 ## 1.7 字符串字面量
 
 ```aevia
-"hello"
-"value = {x + 1}"
-"line\nbreak"
-r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
-"""
+let x = 2
+let greeting = "hello"
+let message = "value = {x + 1}"
+let escaped = "line\nbreak"
+let path = r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
+let poem = """
 多行字符串
   保留相对缩进
 """
@@ -532,22 +534,22 @@ r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
 ## 1.8 单位字面量
 
 ```aevia
-9.80665 m/s^2
-3.0e8 m/s
-1.5 kg*m^2/s^3
-25 °C
-50 %
-2.5 µm
+let gravity = 9.80665 m/s^2
+let speed = 3.0e8 m/s
+let power = 1.5 kg*m^2/s^3
+let temperature = 25 °C
+let portion = 50 %
+let width = 2.5 µm
 ```
 
 ### 1.8.1 识别规则
 
 **数值字面量后紧邻的标识符序列一律按单位字面量解析，不按乘法。**
 
-```aevia
-3 m          # 量：3 米
-3 * m        # 值 3 乘以单位值 m；显示单位可能不同
-3 x          # 单位字面量；x 不是单位则 E0501
+```aevia,compile_fail,E0501
+let length = 3 m          # 量：3 米
+let product = 3 * m        # 值 3 乘以单位值 m；显示单位可能不同
+let unknown = 3 x          # 单位字面量；x 不是单位则 E0501
 ```
 
 规则上下文无关：词法和语法阶段不需要知道哪些名字是单位，名字解析再检查 `x` 是否在
@@ -726,7 +728,7 @@ type Result<a, e> = | Ok(a) | Err(e)
 
 ### 2.2.4 类型类与实例
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -743,7 +745,7 @@ derive Eq, Show for Vec2
 
 ### 2.2.5 单位与量纲
 
-```aevia
+```aevia,illustrative
 dimension Currency
 unit USD : Currency = 1
 unit EUR : Currency = 1.08 USD
@@ -755,7 +757,9 @@ unit degC : Θ = 1 K offset 273.15 K
 
 ### 2.2.6 测试
 
-```aevia
+```aevia,test
+fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / (9.80665 m/s^2))
+
 test "fall time from 20 m" =
     approx_eq(fall_time(20.0 m), 2.019 s, 0.001 s)
 
@@ -768,7 +772,7 @@ test "零是加法单位元" =
 
 ### 2.2.7 属性
 
-```aevia
+```aevia,illustrative
 @stable
 @deprecated("use new_api")
 fn old_api(x: Real[1]): Real[1] = ...
@@ -809,7 +813,7 @@ let x = let y = 2 in y^2 + 1
 ### 2.3.3 `if`
 
 ```aevia
-let s = if x > 0 then "positive" else "non-positive"
+fn sign_label(x: Int): String = if x > 0 then "positive" else "non-positive"
 ```
 
 `if` 是表达式，必须有 `else`，`else if` 可连写；两个分支类型必须统一（量纲也要统一）。
@@ -818,12 +822,14 @@ let s = if x > 0 then "positive" else "non-positive"
 ### 2.3.4 `match`
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 fn area(s: Shape): Real[L^2] =
     match s with
     | Circle(r) -> pi * r^2
     | Rect(w, h) -> w * h
 
-fn sign(x: Real[1]): Int =
+fn sign(x: Int): Int =
     match x with
     | 0 -> 0
     | n if n > 0 -> 1
@@ -845,7 +851,7 @@ let add = fn (x, y) => x + y
 let inc = fn x => x + 1
 let f = fn (x: Real[L]) =>
     let y = x^2
-    y + 1
+    y + 1 m^2
 ```
 
 参数与返回类型可省略；闭包按词法捕获；`fn (x, y) => …` 接受两个参数，没有自动柯里化
@@ -853,7 +859,7 @@ let f = fn (x: Real[L]) =>
 
 ### 2.3.6 调用与占位符
 
-```aevia
+```aevia,illustrative
 f(x, y)
 g()(x)                 # 调用返回的函数
 map(_, xs)             # fn f => map(f, xs)
@@ -866,9 +872,12 @@ map(f, _)              # fn ys => map(f, ys)
 ### 2.3.7 运算符与管道
 
 ```aevia
+fn square(x: Float[1]): Float[1] = x * x
+let x = 3.0
+let xs = [1.0, 2.0, 3.0]
 let y = x |> square |> sqrt          # sqrt(square(x))
-let z = sqrt <| square <| x          # 同上
-let w = xs |> map(f, _) |> sum
+let z = sqrt <| (square <| x)          # 同上
+let w = xs |> map(square, _) |> sum
 ```
 
 - `a |> f` 与 `f <| a` 都等价于 `f(a)`；右侧是函数值，不自动柯里化，多参函数用占位符
@@ -882,6 +891,8 @@ let w = xs |> map(f, _) |> sum
 ```aevia
 let p = { x = 1.0 m, y = 2.0 m }
 let q = { p with x = 3.0 m }
+let x = p.x
+let y = p.y
 let r = { x, y }                      # 字段 punning
 let a = p.x
 ```
@@ -893,8 +904,10 @@ let a = p.x
 ### 2.3.9 变体构造
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 let s = Circle(1.0 m)
-let n = None
+let n: Option<Int> = None
 ```
 
 构造器是普通函数/值：`Circle : Real[L] -> Shape`，`None` 是 `Option<a>` 的多态值。构造器名
@@ -916,6 +929,8 @@ let q = zeros<Int>(3, 4)             # 显式元素类型；默认 Float
 ### 2.3.11 索引与切片
 
 ```aevia
+let v = [1, 2, 3]
+let m = [[1, 2, 3], [4, 5, 6]]
 let x = v[0]                         # 元素
 let row = m[1]                       # rank 2 → rank 1
 let a = m[0, 1]                      # 元素
@@ -941,11 +956,8 @@ let ev = v[::2]                      # 步长切片
 
 ```aevia
 fn main(): IO Unit = do
-    let name = "data.csv"
-    text <- read_file(name)
-    let rows = parse_csv(text)
-    println("rows = {length(rows)}")
-    pure(())
+    text <- read_file("data.csv")
+    println(text)
 ```
 
 - `x <- action` 绑定 `IO` 动作的结果；`let` 是纯绑定；裸 `IO` 表达式依次执行，结果丢弃
@@ -960,7 +972,7 @@ fn main(): IO Unit = do
 
 ### 2.3.14 其他表达式
 
-```aevia
+```aevia,illustrative
 ()                                   # unit
 (1, 2)                               # 元组
 (1)                                  # 括号，不是元组
@@ -976,7 +988,7 @@ x!                                   # 阶乘（Int）
 
 ## 2.4 模式
 
-```aevia
+```aevia,illustrative
 let (x, y) = p
 let { x, y } = point
 let [a, b, ..rest] = xs
@@ -1008,7 +1020,7 @@ match shape with
 
 ## 2.5 类型语法
 
-```aevia
+```aevia,illustrative
 Real[L/T]
 Float[1]
 Tensor<2, Float[L]>
@@ -1569,11 +1581,11 @@ fn norm(p: { x: Real[L], y: Real[L], ...r }): Real[L] =
 
 函数是多参的，不自动柯里化：
 
-```aevia
+```aevia,compile_fail,E0315
 fn add(x: Int, y: Int): Int = x + y
-add(1, 2)          # 3
-add(1)             # E0315：参数数量不匹配
-add(1, _)          # fn y => add(1, y)
+let total = add(1, 2)          # 3
+let invalid = add(1)             # E0315：参数数量不匹配
+let increment = add(1, _)          # fn y => add(1, y)
 ```
 
 需要柯里化时用 `curry`/`uncurry`（§8.3）；`_` 占位符是轻量的部分应用。
@@ -1597,7 +1609,7 @@ fn sum_to(n: Int, acc: Int): Int =
 
 ### 3.8.1 声明与实例
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -1986,15 +1998,14 @@ unify(d*e, L)：   选 d：σ[d] = L/e，e 仍自由
 ```aevia
 fn mean<d>(xs: Tensor<1, Real[d]>): Real[d] = sum(xs) / length(xs)
 
-fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>)
-    : Tensor<1, Real[e]> = map(f, xs)
+fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>): Tensor<1, Real[e]> = map(f, xs)
 ```
 
 **声明的量纲参数是刚性的。** `fn f<d>` 声明 `f` 对任意 `d` 成立，函数体不能替调用者选定它。
 检查完函数体后，每个声明的量纲参数必须仍只由自由变量组成（不含 `L`、`T` 等基量纲），并且
 各声明参数的指数向量线性无关（仍可被独立选择）。违反时报 `E0318`：
 
-```aevia
+```aevia,compile_fail,E0318
 fn h<d>(x: Real[d]): Real[d] = x + 1 m
 # error[E0318]: `h` is less generic than its declared type parameters
 #   = the body requires `d = L`
@@ -2118,6 +2129,8 @@ Scalar<ρ,d> / Unit[d] : Scalar<ρ,1>     # 以该单位计数的数值
 ### 4.8.1 一个完整推导
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```
@@ -2277,7 +2290,7 @@ e-class 属性，支持有理与符号指数、量纲变量和 `Advisory`/`Stric
 
 ## 5.1 单位声明
 
-```aevia
+```aevia,illustrative
 dimension Currency                  # 自定义基量纲
 unit USD : Currency = 1             # 基单位
 unit EUR : Currency = 1.08 USD      # 派生单位
@@ -2716,7 +2729,7 @@ SI 值），它是量纲为 `R(d)` 的 SI 量。例：`natural` 中 `R(L) = R(T)
 
 ### 5.11.5 显式换算
 
-```aevia
+```aevia,illustrative
 to_system("natural", x)           # SI 量 x → 其代表量纲 R(d) 的单位制值
 from_system<L>("natural", y)      # 单位制值 y → SI 量纲 L 的量
 ```
@@ -2907,7 +2920,7 @@ nsolve_f : (Float[d] -> Float[e]) -> Float[d] -> Result<Float[d], MathError>
 
 ### 6.4.5 `dsolve` 与 `SymFun`
 
-```aevia
+```aevia,illustrative
 let y : SymFun<T, L> = symfun("y")
 let eq = diff(y)(t) + y(t) / tau == 0 m/s   # eq : Prop，两边量纲 L/T
 let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>，tau : Real[T]
@@ -2989,7 +3002,8 @@ TensorData {
 ### 6.6.5 归约
 
 - 空张量：`sum` = 0，`prod` = 1；`mean` 对 `Float` 得 `NaN`、对 `Real` 报 `E0802`；`min`/`max` 报 `E0802`。
-- `sum(a, axis)` 保留秩（该轴大小 1）；`sum(a)` 返回标量。`F64` 用 pairwise/Kahan 求和，`Exact` 精确求和。
+- `sum(a, axis)` 保留秩（该轴大小 1）；`sum(a)` 返回标量。`F64` 对输入所表示的二进制值精确累加，最后按最接近且中点取偶规则舍入一次。分块和合并顺序不影响结果。
+  输入包含 NaN 或同时包含正负无穷时，结果为 NaN。`Exact` 精确求和。
 - `var` 默认样本方差（除以 `n-1`），`var(xs, population=true)` 除以 `n`；`std = sqrt(var)`；
   `norm` 默认 2-范数，`norm(xs, p)` 支持 1、2、∞。
 
@@ -3426,7 +3440,7 @@ kinematics/
 
 ### 7.5.4 测试
 
-```aevia
+```aevia,illustrative
 # tests/fall_time.aev
 open Kinematics
 
@@ -4929,7 +4943,7 @@ from_json : Json -> Result<a, SimError>            # 动态边界：解码；a �
 
 实际源码形如 `src/Physics/Ising.aev`：
 
-```aevia
+```aevia,illustrative
 module Physics.Ising
 
 type Params = {
@@ -5841,7 +5855,7 @@ Aevia 提供语法、类型/量纲检查、闭包、记录、张量形状、模�
 Aevia **不维护** `sin -> rssn::sin`、`det -> rssn::det` 这样的绑定表。构建时读取 rssn 的
 **Kernel Manifest**，生成 `Rssn` 模块（契约见 [13 — 可扩展性](#ch-13-extensibility) §13.2）：
 
-```aevia
+```aevia,illustrative
 Rssn.sin(0.5)                       # Derived 的数值重载：Real
 Rssn.sin(x)                         # Derived 的符号重载：Dyn<term>
 Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
@@ -5994,7 +6008,7 @@ let term = session.sym(&name);
 
 任何不在生成 façade 里的算子走动态调用：
 
-```aevia
+```aevia,illustrative
 let r = Rssn.dynamic("foo", [to_value(x), to_value(y)])
 match r with
 | Ok(v) -> ...
@@ -6262,6 +6276,8 @@ RSSN 的 wgpu 后端用两个 F32 分量模拟 F64 缓冲区。只有当输入�
 ## 10.9 一个端到端的调用链
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```
@@ -6629,7 +6645,7 @@ fn linear_fit<d, e>(xs: Tensor<1, Real[d]>, ys: Tensor<1, Real[e]>): { slope: Re
 
 ## 11.9 错误示例：编译器如何拒绝
 
-```aevia
+```aevia,compile_fail,E0401
 let n: Int = 3
 let bad1 = 3 m + 2 s
 let bad2 = sin(3 m)
@@ -6979,7 +6995,7 @@ SDE 求解循环不在 manifest 里（host 回调，kernel CO-03）；宿主侧 
 
 ### 13.3.1 `Value`
 
-```aevia
+```aevia,illustrative
 type Value =
     | VInt(Int)
     | VReal(Real[1])
@@ -7012,7 +7028,7 @@ type Value =
 
 ### 13.3.2 调用
 
-```aevia
+```aevia,illustrative
 Rssn.call    : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.dynamic : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.typed   : (String, Tensor<1, Value>, TypeRep) -> Result<Value, OpError>
@@ -7066,7 +7082,7 @@ type OpError =
 
 rssn 允许同名多签名，判定在 `kernel::overload` 里：
 
-```aevia
+```aevia,illustrative
 type Match = | No | Generic | Shaped | Widened | Exact   # 有序
 matches_type : (TypeExpr, TypeExpr) -> Match
 matches      : (TypeExpr, Value) -> Match
@@ -7298,7 +7314,7 @@ exports = ["Entropy"]
 
 ### 13.8.1 稳定性标记
 
-```aevia
+```aevia,illustrative
 @stable
 @experimental
 @deprecated("use foo2")

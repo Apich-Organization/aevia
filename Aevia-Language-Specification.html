@@ -307,12 +307,10 @@ fall time from 20.0 m = 2.0196199771025523 s</code></pre>
     <span class="kw">match</span> r <span class="kw">with</span>
     | Err(e) -&gt; println(&quot;cannot read: {e}&quot;)
     | Ok(xs) -&gt;
-        <span class="kw">match</span> (column(xs, &quot;time&quot;), column(xs, &quot;velocity&quot;)) <span class="kw">with</span>
-        | (Ok(t), Ok(v)) -&gt;
-            println(&quot;mean speed = {mean(v)}&quot;)
-            plot(combine([label(line(t, v), &quot;v(t)&quot;)]))
-        | _ -&gt; println(&quot;column <span class="kw">type</span> mismatch&quot;)</code></pre>
-<p><code>read_csv</code>、<code>plot</code>、<code>println</code> 是 <code>IO</code> 动作，<code>mean</code> 是纯函数；<code>main</code> 是运行时调用的唯一入口。</p>
+        <span class="kw">match</span> column(xs, &quot;velocity&quot;) <span class="kw">with</span>
+        | Err(e) -&gt; println(&quot;无法读取速度列: {e}&quot;)
+        | Ok(v) -&gt; println(&quot;平均速度 = {mean(v)}&quot;)</code></pre>
+<p><code>read_csv</code> 和 <code>println</code> 是 <code>IO</code> 动作，<code>mean</code> 是纯函数；<code>main</code> 是运行时调用的唯一入口。</p>
 <h2 id="00-overview--06-语言与后端的分层">0.6 语言与后端的分层</h2>
 <pre class="code"><code>┌──────────────────────────────────────────────────────────────┐
 │ Aevia 源码 (.aev)                                            │
@@ -390,9 +388,12 @@ fall time from 20.0 m = 2.0196199771025523 s</code></pre>
 ]</code></pre>
 <h3 id="01-lexical--143-续行">1.4.3 续行</h3>
 <p>括号外没有续行抑制：每行以 <code>NEWLINE</code> 结束，行尾的 <code>+</code> 之类不会把下一行拼上 （<code>1 +</code> 换行是 <code>E0202</code>）。多行表达式 MUST 用括号：</p>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> energy = (m * c^<span class="n">2</span>
-            + <span class="n">1</span>/<span class="n">2</span> * m * v^<span class="n">2</span>
-            - m * g * h)</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    <span class="kw">let</span> c = <span class="n">299792458</span> m/s
+    <span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+    (mass * c^<span class="n">2</span>
+     + <span class="n">1</span>/<span class="n">2</span> * mass * v^<span class="n">2</span>
+     - mass * g * h)</code></pre>
 <p>行尾是块引导记号（<code>=</code>、<code>then</code>、<code>else</code>、<code>-&gt;</code>、<code>=&gt;</code>、<code>do</code>、<code>with</code>）且下一行缩进增加时， 解析器把 <code>NEWLINE INDENT expr DEDENT</code> 作为<strong>布局组</strong>，用于函数体与 <code>let</code> 右侧、<code>if</code> 分支、<code>match</code> 分支体、<code>do</code> 语句体。这条规则让词法器不必知道哪些记号是运算符。</p>
 <h3 id="01-lexical--144-块">1.4.4 块</h3>
 <p>块也是 <code>NEWLINE INDENT … DEDENT</code>，内容是 <code>let</code>/<code>fn</code> 声明序列加一个最终表达式； 块的值是最终表达式的值，只有 <code>let</code> 的块是 <code>E0201</code>。解析器在 <code>NEWLINE INDENT</code> 后看到 <code>let</code>/<code>fn</code> 选块，否则选布局组：</p>
@@ -431,11 +432,12 @@ exponent  ::= (&quot;e&quot; | &quot;E&quot;) [&quot;+&quot; | &quot;-&quot;] de
 <li><code>0</code> 不是量纲多态的，默认 <code>Int</code>；写零米要写 <code>0 m</code>，浮点零写 <code>0.0</code>（§4.7）。</li>
 </ul>
 <h2 id="01-lexical--17-字符串字面量">1.7 字符串字面量</h2>
-<pre class="code" data-lang="aevia"><code>&quot;hello&quot;
-&quot;value = {x + <span class="n">1</span>}&quot;
-&quot;line\nbreak&quot;
-r&quot;C:\data\raw.csv&quot;          <span class="c"># 原始字符串：无转义、无插值</span>
-&quot;&quot;&quot;
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = <span class="n">2</span>
+<span class="kw">let</span> greeting = &quot;hello&quot;
+<span class="kw">let</span> message = &quot;value = {x + <span class="n">1</span>}&quot;
+<span class="kw">let</span> escaped = &quot;line\nbreak&quot;
+<span class="kw">let</span> path = r&quot;C:\data\raw.csv&quot;          <span class="c"># 原始字符串：无转义、无插值</span>
+<span class="kw">let</span> poem = &quot;&quot;&quot;
 多行字符串
   保留相对缩进
 &quot;&quot;&quot;</code></pre>
@@ -448,17 +450,17 @@ r&quot;C:\data\raw.csv&quot;          <span class="c"># 原始字符串：无转
 <li>字符串不可变，是 UTF-8 序列；索引按 grapheme cluster 计（§8.1.4）。</li>
 </ul>
 <h2 id="01-lexical--18-单位字面量">1.8 单位字面量</h2>
-<pre class="code" data-lang="aevia"><code><span class="n">9.80665</span> m/s^<span class="n">2</span>
-<span class="n">3.0e8</span> m/s
-<span class="n">1.5</span> kg*m^<span class="n">2</span>/s^<span class="n">3</span>
-<span class="n">25</span> °C
-<span class="n">50</span> %
-<span class="n">2.5</span> µm</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> gravity = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+<span class="kw">let</span> speed = <span class="n">3.0e8</span> m/s
+<span class="kw">let</span> power = <span class="n">1.5</span> kg*m^<span class="n">2</span>/s^<span class="n">3</span>
+<span class="kw">let</span> temperature = <span class="n">25</span> °C
+<span class="kw">let</span> portion = <span class="n">50</span> %
+<span class="kw">let</span> width = <span class="n">2.5</span> µm</code></pre>
 <h3 id="01-lexical--181-识别规则">1.8.1 识别规则</h3>
 <p><strong>数值字面量后紧邻的标识符序列一律按单位字面量解析，不按乘法。</strong></p>
-<pre class="code" data-lang="aevia"><code><span class="n">3</span> m          <span class="c"># 量：3 米</span>
-<span class="n">3</span> * m        <span class="c"># 值 3 乘以单位值 m；显示单位可能不同</span>
-<span class="n">3</span> x          <span class="c"># 单位字面量；x 不是单位则 E0501</span></code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> length = <span class="n">3</span> m          <span class="c"># 量：3 米</span>
+<span class="kw">let</span> product = <span class="n">3</span> * m        <span class="c"># 值 3 乘以单位值 m；显示单位可能不同</span>
+<span class="kw">let</span> unknown = <span class="n">3</span> x          <span class="c"># 单位字面量；x 不是单位则 E0501</span></code></pre>
 <p>规则上下文无关：词法和语法阶段不需要知道哪些名字是单位，名字解析再检查 <code>x</code> 是否在 单位命名空间中，因此单位声明可以后置，解析器无需回溯。</p>
 <pre class="code"><code>quantity_lit ::= number unit_expr
 unit_expr    ::= unit_factor { (&quot;*&quot; | &quot;·&quot; | &quot;/&quot;) unit_factor }
@@ -710,7 +712,9 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <span class="kw">unit</span> degC : Θ = <span class="n">1</span> K offset <span class="n">273.15</span> K</code></pre>
 <p>语法与语义见第 05 章。</p>
 <h3 id="02-syntax--226-测试">2.2.6 测试</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">test</span> &quot;fall time from <span class="n">20</span> m&quot; =
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] = sqrt(<span class="n">2</span> * h / (<span class="n">9.80665</span> m/s^<span class="n">2</span>))
+
+<span class="kw">test</span> &quot;fall time from <span class="n">20</span> m&quot; =
     approx_eq(fall_time(<span class="n">20.0</span> m), <span class="n">2.019</span> s, <span class="n">0.001</span> s)
 
 <span class="kw">test</span> &quot;零是加法单位元&quot; =
@@ -738,15 +742,17 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = <span class="kw">let</span> y = <span class="n">2</span> <span class="kw">in</span> y^<span class="n">2</span> + <span class="n">1</span></code></pre>
 <p><code>let … in</code> 是非递归的单行形式；递归用块中的 <code>let rec</code> 或 <code>fn</code>。</p>
 <h3 id="02-syntax--233-if">2.3.3 <code>if</code></h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> s = <span class="kw">if</span> x &gt; <span class="n">0</span> <span class="kw">then</span> &quot;positive&quot; <span class="kw">else</span> &quot;non-positive&quot;</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> sign_label(x: Int): String = <span class="kw">if</span> x &gt; <span class="n">0</span> <span class="kw">then</span> &quot;positive&quot; <span class="kw">else</span> &quot;non-positive&quot;</code></pre>
 <p><code>if</code> 是表达式，必须有 <code>else</code>，<code>else if</code> 可连写；两个分支类型必须统一（量纲也要统一）。 多行写法的 <code>else</code> 与 <code>if</code> 同列（§1.4.4）。</p>
 <h3 id="02-syntax--234-match">2.3.4 <code>match</code></h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> area(s: Shape): Real[L^<span class="n">2</span>] =
+<pre class="code" data-lang="aevia"><code><span class="kw">type</span> Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
+<span class="kw">fn</span> area(s: Shape): Real[L^<span class="n">2</span>] =
     <span class="kw">match</span> s <span class="kw">with</span>
     | Circle(r) -&gt; pi * r^<span class="n">2</span>
     | Rect(w, h) -&gt; w * h
 
-<span class="kw">fn</span> sign(x: Real[<span class="n">1</span>]): Int =
+<span class="kw">fn</span> sign(x: Int): Int =
     <span class="kw">match</span> x <span class="kw">with</span>
     | <span class="n">0</span> -&gt; <span class="n">0</span>
     | n <span class="kw">if</span> n &gt; <span class="n">0</span> -&gt; <span class="n">1</span>
@@ -762,7 +768,7 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <span class="kw">let</span> inc = <span class="kw">fn</span> x =&gt; x + <span class="n">1</span>
 <span class="kw">let</span> f = <span class="kw">fn</span> (x: Real[L]) =&gt;
     <span class="kw">let</span> y = x^<span class="n">2</span>
-    y + <span class="n">1</span></code></pre>
+    y + <span class="n">1</span> m^<span class="n">2</span></code></pre>
 <p>参数与返回类型可省略；闭包按词法捕获；<code>fn (x, y) =&gt; …</code> 接受两个参数，没有自动柯里化 （<code>curry</code>/<code>uncurry</code>，§8.3）。</p>
 <h3 id="02-syntax--236-调用与占位符">2.3.6 调用与占位符</h3>
 <pre class="code" data-lang="aevia"><code>f(x, y)
@@ -771,9 +777,12 @@ map(_, xs)             <span class="c"># fn f =&gt; map(f, xs)</span>
 map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></pre>
 <p>调用必须写括号，实参以逗号分隔，没有可变参数，调用左结合。<code>_</code> 作为实参表示缺一个参数， 整个调用变成 lambda，参数按 <code>_</code> 出现顺序排列；<code>_</code> 在其他位置是 <code>E0202</code>。</p>
 <h3 id="02-syntax--237-运算符与管道">2.3.7 运算符与管道</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> y = x |&gt; square |&gt; sqrt          <span class="c"># sqrt(square(x))</span>
-<span class="kw">let</span> z = sqrt &lt;| square &lt;| x          <span class="c"># 同上</span>
-<span class="kw">let</span> w = xs |&gt; map(f, _) |&gt; sum</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> square(x: Float[<span class="n">1</span>]): Float[<span class="n">1</span>] = x * x
+<span class="kw">let</span> x = <span class="n">3.0</span>
+<span class="kw">let</span> xs = [<span class="n">1.0</span>, <span class="n">2.0</span>, <span class="n">3.0</span>]
+<span class="kw">let</span> y = x |&gt; square |&gt; sqrt          <span class="c"># sqrt(square(x))</span>
+<span class="kw">let</span> z = sqrt &lt;| (square &lt;| x)          <span class="c"># 同上</span>
+<span class="kw">let</span> w = xs |&gt; map(square, _) |&gt; sum</code></pre>
 <ul>
 <li><code>a |&gt; f</code> 与 <code>f &lt;| a</code> 都等价于 <code>f(a)</code>；右侧是函数值，不自动柯里化，多参函数用占位符 （<code>xs |&gt; map(f, _)</code>）。两者同级，混用时按出现顺序左结合，建议只用一种。</li>
 <li>部分应用 section（<code>(== 1)</code>、<code>(* 2)</code>）是 <code>E0205</code>，写 <code>fn y =&gt; y == 1</code>。</li>
@@ -782,6 +791,8 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <h3 id="02-syntax--238-记录">2.3.8 记录</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> p = { x = <span class="n">1.0</span> m, y = <span class="n">2.0</span> m }
 <span class="kw">let</span> q = { p <span class="kw">with</span> x = <span class="n">3.0</span> m }
+<span class="kw">let</span> x = p.x
+<span class="kw">let</span> y = p.y
 <span class="kw">let</span> r = { x, y }                      <span class="c"># 字段 punning</span>
 <span class="kw">let</span> a = p.x</code></pre>
 <ul>
@@ -790,8 +801,10 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <li>字段访问是优先级最高的后缀运算。</li>
 </ul>
 <h3 id="02-syntax--239-变体构造">2.3.9 变体构造</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> s = Circle(<span class="n">1.0</span> m)
-<span class="kw">let</span> n = None</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">type</span> Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
+<span class="kw">let</span> s = Circle(<span class="n">1.0</span> m)
+<span class="kw">let</span> n: Option&lt;Int&gt; = None</code></pre>
 <p>构造器是普通函数/值：<code>Circle : Real[L] -&gt; Shape</code>，<code>None</code> 是 <code>Option&lt;a&gt;</code> 的多态值。构造器名 必须以大写字母开头。</p>
 <h3 id="02-syntax--2310-张量">2.3.10 张量</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> v = [<span class="n">1.0</span>, <span class="n">2.0</span>, <span class="n">3.0</span>]              <span class="c"># Tensor&lt;[3], Float&gt;</span>
@@ -803,7 +816,9 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <li>显式类型实参写 <code>f&lt;T&gt;(…)</code>，<code>&lt;</code> 必须紧邻函数名；比较的 <code>&lt;</code> 前要有空格（§2.7.2）。</li>
 </ul>
 <h3 id="02-syntax--2311-索引与切片">2.3.11 索引与切片</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = v[<span class="n">0</span>]                         <span class="c"># 元素</span>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> v = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+<span class="kw">let</span> m = [[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+<span class="kw">let</span> x = v[<span class="n">0</span>]                         <span class="c"># 元素</span>
 <span class="kw">let</span> row = m[<span class="n">1</span>]                       <span class="c"># rank 2 → rank 1</span>
 <span class="kw">let</span> a = m[<span class="n">0</span>, <span class="n">1</span>]                      <span class="c"># 元素</span>
 <span class="kw">let</span> col = m[.., <span class="n">1</span>]                   <span class="c"># 列</span>
@@ -818,11 +833,8 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 </ul>
 <h3 id="02-syntax--2312-do-与-io">2.3.12 <code>do</code> 与 IO</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> main(): IO Unit = <span class="kw">do</span>
-    <span class="kw">let</span> name = &quot;data.csv&quot;
-    text &lt;- read_file(name)
-    <span class="kw">let</span> rows = parse_csv(text)
-    println(&quot;rows = {length(rows)}&quot;)
-    pure(())</code></pre>
+    text &lt;- read_file(&quot;data.csv&quot;)
+    println(text)</code></pre>
 <ul>
 <li><code>x &lt;- action</code> 绑定 <code>IO</code> 动作的结果；<code>let</code> 是纯绑定；裸 <code>IO</code> 表达式依次执行，结果丢弃 （类型不是 <code>IO Unit</code> 时警告 <code>W0202</code>）；非 <code>IO</code> 的语句是 <code>E0701</code>。</li>
 <li><code>do</code> 的值是最后一条 <code>expr</code> 语句；<code>do</code> 语句中不能声明 <code>fn</code> 或 <code>let rec</code>，需要时先写成块表达式。</li>
@@ -1488,9 +1500,9 @@ a[i..j, j]    : Tensor&lt;n-1, τ&gt;</code></pre>
 <h3 id="03-types--372-多参数">3.7.2 多参数</h3>
 <p>函数是多参的，不自动柯里化：</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> add(x: Int, y: Int): Int = x + y
-add(<span class="n">1</span>, <span class="n">2</span>)          <span class="c"># 3</span>
-add(<span class="n">1</span>)             <span class="c"># E0315：参数数量不匹配</span>
-add(<span class="n">1</span>, _)          <span class="c"># fn y =&gt; add(1, y)</span></code></pre>
+<span class="kw">let</span> total = add(<span class="n">1</span>, <span class="n">2</span>)          <span class="c"># 3</span>
+<span class="kw">let</span> invalid = add(<span class="n">1</span>)             <span class="c"># E0315：参数数量不匹配</span>
+<span class="kw">let</span> increment = add(<span class="n">1</span>, _)          <span class="c"># fn y =&gt; add(1, y)</span></code></pre>
 <p>需要柯里化时用 <code>curry</code>/<code>uncurry</code>（§8.3）；<code>_</code> 占位符是轻量的部分应用。</p>
 <h3 id="03-types--373-尾调用">3.7.3 尾调用</h3>
 <ul>
@@ -1900,8 +1912,7 @@ unify(d*e, L)：   选 d：σ[d] = L/e，e 仍自由</code></pre>
 <p>在 <code>let</code> 和顶层声明处，不在环境中出现的自由量纲变量被全称量化，可出现在类型的任何位置：</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> mean&lt;d&gt;(xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;): Real[d] = sum(xs) / length(xs)
 
-<span class="kw">fn</span> map_quantity&lt;d, e&gt;(f: Real[d] -&gt; Real[e], xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;)
-    : Tensor&lt;<span class="n">1</span>, Real[e]&gt; = map(f, xs)</code></pre>
+<span class="kw">fn</span> map_quantity&lt;d, e&gt;(f: Real[d] -&gt; Real[e], xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;): Tensor&lt;<span class="n">1</span>, Real[e]&gt; = map(f, xs)</code></pre>
 <p><strong>声明的量纲参数是刚性的。</strong> <code>fn f&lt;d&gt;</code> 声明 <code>f</code> 对任意 <code>d</code> 成立，函数体不能替调用者选定它。 检查完函数体后，每个声明的量纲参数必须仍只由自由变量组成（不含 <code>L</code>、<code>T</code> 等基量纲），并且 各声明参数的指数向量线性无关（仍可被独立选择）。违反时报 <code>E0318</code>：</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> h&lt;d&gt;(x: Real[d]): Real[d] = x + <span class="n">1</span> m
 <span class="c"># error[E0318]: `h` is less generic than its declared type parameters</span>
@@ -2051,7 +2062,9 @@ Scalar&lt;ρ,d&gt; / Unit[d] : Scalar&lt;ρ,1&gt;     # 以该单位计数的数
 <h2 id="04-dimensions--48-量纲推断">4.8 量纲推断</h2>
 <p>实现分三步：<strong>约束生成</strong>（遍历 AST，字面量、变量、运算符、调用、记录、张量、模式都产生约束）； <strong>统一</strong>（求解类型、量纲、行变量与类约束，量纲用 §4.3）；<strong>默认化与泛化</strong>（<code>let</code> 边界泛化，声明 结束默认化，检查类约束，导出接口）。约束形式：<code>τ1 ~ τ2</code>（类型）、<code>δ1 ~ δ2</code>（量纲，等价于 <code>δ1/δ2 ~ 1</code>）、<code>ρ1 ~ ρ2</code>（行）、<code>C τ</code>（类约束）。</p>
 <h3 id="04-dimensions--481-一个完整推导">4.8.1 一个完整推导</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+
+<span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
     sqrt(<span class="n">2</span> * h / g)</code></pre>
 <p><code>h : Float[L]</code>，<code>g : Float[L/T^2]</code>；<code>2 : Int</code> 提升为 <code>Float[1]</code>；<code>2 * h : Float[L]</code>； <code>2 * h / g : Float[L / (L/T^2)] = Float[T^2]</code>；<code>sqrt</code> 把指数除以 2 得 <code>Float[T]</code>，与返回类型 统一，成功。写成 <code>sqrt(2 * h * g)</code> 则得 <code>Float[L/T]</code>，不匹配 <code>Float[T]</code>，报 <code>E0401</code>。</p>
 <h3 id="04-dimensions--482-错误信息">4.8.2 错误信息</h3>
@@ -3147,7 +3160,7 @@ nsolve_f : (Float[d] -&gt; Float[e]) -&gt; Float[d] -&gt; Result&lt;Float[d], Ma
 <h3 id="06-semantics--665-归约">6.6.5 归约</h3>
 <ul>
 <li>空张量：<code>sum</code> = 0，<code>prod</code> = 1；<code>mean</code> 对 <code>Float</code> 得 <code>NaN</code>、对 <code>Real</code> 报 <code>E0802</code>；<code>min</code>/<code>max</code> 报 <code>E0802</code>。</li>
-<li><code>sum(a, axis)</code> 保留秩（该轴大小 1）；<code>sum(a)</code> 返回标量。<code>F64</code> 用 pairwise/Kahan 求和，<code>Exact</code> 精确求和。</li>
+<li><code>sum(a, axis)</code> 保留秩（该轴大小 1）；<code>sum(a)</code> 返回标量。<code>F64</code> 对输入所表示的二进制值精确累加，最后按最接近且中点取偶规则舍入一次。分块和合并顺序不影响结果。 输入包含 NaN 或同时包含正负无穷时，结果为 NaN。<code>Exact</code> 精确求和。</li>
 <li><code>var</code> 默认样本方差（除以 <code>n-1</code>），<code>var(xs, population=true)</code> 除以 <code>n</code>；<code>std = sqrt(var)</code>； <code>norm</code> 默认 2-范数，<code>norm(xs, p)</code> 支持 1、2、∞。</li>
 </ul>
 <h2 id="06-semantics--67-记录变体与集合">6.7 记录、变体与集合</h2>
@@ -5913,7 +5926,9 @@ pub fn kernel() -&gt; Rc&lt;Kernel&gt;;   // 当前线程的会话，首次使�
 <p>使用 <code>aevia rssn --audit</code> 查看所链接内核的绑定覆盖。用 <code>aevia rssn --describe OPERATOR</code> 查询单个算子的签名、量纲规则和可调用绑定。<code>aevia rssn --emit --out generated --namespaces</code> 导出对应构建的模块。对于有受验证的类型化回调封装的声明，可使用导出签名。显式高阶调用 <code>Rssn.call_ho</code> 分别接收普通参数列表和由 <code>to_callback</code> 封装的闭包列表，两组内部都保持签名 顺序（§8.19）。</p>
 <p>一致性测试比较源码声明与已检查适配器，覆盖结构化值与单位，并将编译求值与参考路径对照。运行时预算与符号预算分别 设定（§6.9.1）。本机求值器无法执行某条受支持的路径时，可回到解释器。</p>
 <h2 id="10-backend--109-一个端到端的调用链">10.9 一个端到端的调用链</h2>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+
+<span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
     sqrt(<span class="n">2</span> * h / g)</code></pre>
 <ol type="1">
 <li>类型检查：<code>h : Float[L]</code>，<code>g : Float[L/T^2]</code>，<code>2*h/g : Float[T^2]</code>，<code>sqrt : Float[T]</code>。</li>

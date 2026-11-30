@@ -72,12 +72,12 @@ Linux 基准任务默认检查尾调用和 CLI。手动触发 CI 时启用 `full
 
 ```sh
 bazel run --config=release-max //:package_release -- \
-  --distribution 0.1.0-beta.1 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
+  --distribution 0.1.0 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
 ```
 
 Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。发布构建启用 Aevia 和 RSSN 的全部特性、LLVM 优化插件、x86-64-v3（AVX2/FMA）或 AArch64 Advanced SIMD（NEON）、fat LTO 和单个 CGU。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI、LSP 和 DAP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 冒烟测试使用 `mesa-vulkan-drivers` 提供的 Lavapipe 验证 wgpu 适配器。CI 使用同一个发布目标，并从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建使用的源码快照与打包输入。版本化发行包的版本须与选定的 Aevia 提交一致，夜间构建使用日历日期命名。两种发行包均检查包内 CLI 版本和记录的 RSSN 提交。发布镜像使用的 Linux x86-64 registry 二进制文件位于 `dist/registry/`。
 
-`bazel/rssn_suites.bzl` 统一定义 `//:contracts_test` 和发布冒烟测试所用的 RSSN 用例。每个入选用例都在 AST 和 IR 下运行。两个打包目标和 `//:release_smoke` 共用发布用例清单。
+契约测试自动收集 `tests/*.aev`，分别用 AST 和 IR 求值器运行。原生 JIT 压力测试依赖深度尾调用，仅在 IR 上运行。打包和 `//:release_smoke` 共用 `bazel/rssn_suites.bzl` 中的发布用例。
 
 两种 Linux 架构的包均包含 registry 和 playground。CI 在 Linux 上向 `//:package_release` 传入 `--registry-image`，Bazel 用同一份原生发布二进制构建并验证 registry 镜像，CI 附上两种镜像的归档，并为版本发布生成多架构镜像清单。
 

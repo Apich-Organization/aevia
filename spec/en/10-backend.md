@@ -6,7 +6,7 @@ Aevia does not reimplement computer algebra. rssn provides the term representati
 
 Aevia **does not maintain** binding tables such as `sin -> rssn::sin` or `det -> rssn::det`. At build time it reads rssn's **Kernel Manifest** and generates the `Rssn` module (contract in [13 — Extensibility](13-extensibility.md) §13.2):
 
-```aevia
+```aevia,illustrative
 Rssn.sin(0.5)                       # numeric overload of a Derived operator: Real
 Rssn.sin(x)                         # symbolic overload of a Derived operator: Dyn<term>
 Rssn.det(M)                         # Overlay: Tensor<[n,n],Real> -> Real
@@ -134,7 +134,7 @@ Numeric kernels consume `f64`/`ndarray` directly and bypass the term graph; the 
 
 Any operator not in the generated façade goes through the dynamic call:
 
-```aevia
+```aevia,illustrative
 let r = Rssn.dynamic("foo", [to_value(x), to_value(y)])
 match r with
 | Ok(v) -> ...
@@ -377,6 +377,8 @@ evaluators that cannot execute a supported code path can return to the interpret
 ## 10.9 An end-to-end call chain
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```

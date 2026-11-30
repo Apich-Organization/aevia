@@ -6005,7 +6005,7 @@ limitations under the License.
 
 **Used by:**
 
-- [rssn 3.0.0-beta.1](https://github.com/Apich-Organization/rssn)
+- [rssn 0.3.0](https://github.com/Apich-Organization/rssn)
 
 ````text
 Apache License
@@ -6171,25 +6171,25 @@ limitations under the License.
 
 **Used by:**
 
-- [aevia-analysis 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-cli 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-core 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-dim 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-doc 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-fmt 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-ir 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-lint 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-lsp 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-resolve 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-rssn 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-std 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-stdlib-model 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-syntax 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-types 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-prof 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-stdlib-gen 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [rssn-api-audit 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [rssn-api-model 3.0.0-beta.1](https://github.com/Apich-Organization/rssn)
+- [aevia-analysis 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-cli 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-core 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-dim 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-doc 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-fmt 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-ir 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-lint 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-lsp 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-resolve 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-rssn 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-std 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-stdlib-model 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-syntax 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-types 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-prof 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-stdlib-gen 0.1.0](https://github.com/Apich-Organization/aevia)
+- [rssn-api-audit 0.1.0](https://github.com/Apich-Organization/aevia)
+- [rssn-api-model 0.3.0](https://github.com/Apich-Organization/rssn)
 - [allocator-api2 0.2.22](https://github.com/zakarumych/allocator-api2)
 - [android_system_properties 0.1.6](https://github.com/nical/android_system_properties)
 - [anyhow 1.0.105](https://github.com/dtolnay/anyhow)

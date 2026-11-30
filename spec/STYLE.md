@@ -2,60 +2,18 @@
 
 [简体中文](STYLE.zh-CN.md)
 
-This guide is for people (and agents) editing the specification. It is not part of the bundled book.
+Edit the Chinese source under `spec/` and the matching English chapter under `spec/en/`. Both editions share section numbers, API names, diagnostic codes and examples. State each rule in its defining chapter, put design rationale in chapter 12 and use section numbers for cross-references.
 
-## Layout
+## Examples and generated files
 
-| Path | Role |
-|---|---|
-| `spec/NN-name.md`, `spec/appendix-*.md`, `spec/README.md` | **Chinese** source of truth |
-| `spec/en/<same file name>` | **English** edition of the same chapter |
-| `tools/bundle_spec.py` | Builds `Aevia-Language-Specification.{zh,en}.{md,html}` |
-| `platform/crates/aevia-registry-server/src/spec.rs` | Serves both editions on `/spec` |
+The CLI checks plain `aevia` blocks and runs blocks with top-level tests. Use `aevia,run` for an executable program and a tag such as `aevia,compile_fail,E0401` for an expected diagnostic. Use `aevia,illustrative` for grammar fragments, excerpts and declarations with omissions. The standard-library generator also reads the signature tables in chapter 8. Rust integration tests read the complete modules in chapter 11.
 
-English chapters keep the same filename, section numbers (`§4.2` in both languages), and code blocks. Anchors derive from section numbers so cross-references work in both languages. Chapters without `spec/en/<name>` fall back to Chinese with a notice rather than being dropped.
-
-## Machine-consumed files — change with care
-
-Tests read these files; rewrites must preserve their structure and pass verification:
-
-| File | Read by | Constraint |
-|---|---|---|
-| `08-stdlib.md` | `aevia-std/tests/spec_signatures.rs`, `aevia-stdlib-model/src/spec.rs`, `aevia-core/tests/stdlib_coverage.rs` | Signature tables in §8.1–§8.16 (`name` and `signature` columns) |
-| `11-examples.md` | `aevia-std/tests/spec_programs.rs` | Complete programs in fenced `aevia` blocks (extraction count is asserted) |
-
-After editing, verify with Bazel:
+After editing, regenerate the root Markdown and HTML editions with the Pandoc version pinned in CI and run the documentation checks.
 
 ```sh
-bazel test //:rust_tests \
-  --test_arg=--test --test_arg=spec_signatures \
-  --test_arg=--test --test_arg=spec_programs
+python3 tools/bundle_spec.py
+bazel test //:contracts_test //:doc_snippets_test
 ```
-
-Never translate identifiers, signatures, or code inside those tables; translate only prose.
-
-## Reviewing a chapter against the implementation
-
-1. Run every `aevia` example (`aevia check`, `aevia run`); fix the text or file a bug—never leave an example the toolchain rejects unless marked `compile_fail`.
-2. Confirm every normative claim against its implementing crate (`ARCHITECTURE.md`). Move unimplemented claims to *Status* (`implemented` / `partial` / `planned`) or remove them. Diagnostic codes must exist in Appendix B.
-3. Fill genuine gaps: implemented rules that are undocumented, or edge cases covered by tests.
-
-## Condensing
-
-Target roughly **one third shorter** without losing any rule:
-
-- State each rule once where it belongs; link elsewhere via `§N.M`.
-- Move *why* to Chapter 12; normative chapters state *what* (at most one sentence of motivation per principle).
-- Prefer tables or typing rules over prose; drop redundant examples.
-- Avoid "revision N added" asides or "see the audit" notes; keep status to a single line.
-- Reserve RFC 2119 keywords (`MUST`, `MUST NOT`, `SHOULD`, `MAY`) for actual requirements.
-
-## Translation rules
-
-- Translate meaning, not sentence structure. Use direct, present-tense English; do not mirror Chinese run-on sentences.
-- Keep identifiers, code, error codes, section numbers, and anchors identical to the Chinese text.
-- Keep `NN —` in headings, using sentence case in English.
-- Follow the glossary below and add new terms in the same commit.
 
 ## Glossary
 

@@ -141,7 +141,7 @@ Every example below runs; the outputs were checked against the implementation.
 
 ### Dimensions and units
 
-```aevia
+```aevia,compile_fail,E0401
 let d = 100 m                 # Real[L]
 let t = 9.58 s                # Real[T]
 let v = d / t                 # Real[L/T]
@@ -217,14 +217,12 @@ fn main(): IO Unit = do
     match r with
     | Err(e) -> println("cannot read: {e}")
     | Ok(xs) ->
-        match (column(xs, "time"), column(xs, "velocity")) with
-        | (Ok(t), Ok(v)) ->
-            println("mean speed = {mean(v)}")
-            plot(combine([label(line(t, v), "v(t)")]))
-        | _ -> println("column type mismatch")
+        match column(xs, "velocity") with
+        | Err(e) -> println("cannot read velocity: {e}")
+        | Ok(v) -> println("mean velocity = {mean(v)}")
 ```
 
-`read_csv`, `plot` and `println` are `IO` actions; `mean` is a pure function; `main` is the
+`read_csv` and `println` are `IO` actions; `mean` is a pure function; `main` is the
 only entry point the runtime calls.
 
 ## 0.6 Language and backend layers

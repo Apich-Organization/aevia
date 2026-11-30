@@ -154,8 +154,7 @@ environment are universally quantified and may appear anywhere in a type:
 ```aevia
 fn mean<d>(xs: Tensor<1, Real[d]>): Real[d] = sum(xs) / length(xs)
 
-fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>)
-    : Tensor<1, Real[e]> = map(f, xs)
+fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>): Tensor<1, Real[e]> = map(f, xs)
 ```
 
 **Declared dimension parameters are rigid.** `fn f<d>` declares that `f` works for *any* `d`, and
@@ -164,7 +163,7 @@ parameter MUST still consist of free variables only (no base dimensions such as 
 the exponent vectors of the declared parameters MUST be linearly independent (they can still be
 chosen independently). A violation is `E0318`:
 
-```aevia
+```aevia,compile_fail,E0318
 fn h<d>(x: Real[d]): Real[d] = x + 1 m
 # error[E0318]: `h` is less generic than its declared type parameters
 #   = the body requires `d = L`
@@ -303,6 +302,8 @@ of a declaration, check class constraints, export the interface). Constraint for
 ### 4.8.1 A complete derivation
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```

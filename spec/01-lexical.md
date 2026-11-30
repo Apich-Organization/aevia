@@ -77,9 +77,12 @@ let B = [
 （`1 +` 换行是 `E0202`）。多行表达式 MUST 用括号：
 
 ```aevia
-let energy = (m * c^2
-            + 1/2 * m * v^2
-            - m * g * h)
+fn energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    let c = 299792458 m/s
+    let g = 9.80665 m/s^2
+    (mass * c^2
+     + 1/2 * mass * v^2
+     - mass * g * h)
 ```
 
 行尾是块引导记号（`=`、`then`、`else`、`->`、`=>`、`do`、`with`）且下一行缩进增加时，
@@ -156,11 +159,12 @@ exponent  ::= ("e" | "E") ["+" | "-"] dec_int
 ## 1.7 字符串字面量
 
 ```aevia
-"hello"
-"value = {x + 1}"
-"line\nbreak"
-r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
-"""
+let x = 2
+let greeting = "hello"
+let message = "value = {x + 1}"
+let escaped = "line\nbreak"
+let path = r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
+let poem = """
 多行字符串
   保留相对缩进
 """
@@ -176,22 +180,22 @@ r"C:\data\raw.csv"          # 原始字符串：无转义、无插值
 ## 1.8 单位字面量
 
 ```aevia
-9.80665 m/s^2
-3.0e8 m/s
-1.5 kg*m^2/s^3
-25 °C
-50 %
-2.5 µm
+let gravity = 9.80665 m/s^2
+let speed = 3.0e8 m/s
+let power = 1.5 kg*m^2/s^3
+let temperature = 25 °C
+let portion = 50 %
+let width = 2.5 µm
 ```
 
 ### 1.8.1 识别规则
 
 **数值字面量后紧邻的标识符序列一律按单位字面量解析，不按乘法。**
 
-```aevia
-3 m          # 量：3 米
-3 * m        # 值 3 乘以单位值 m；显示单位可能不同
-3 x          # 单位字面量；x 不是单位则 E0501
+```aevia,compile_fail,E0501
+let length = 3 m          # 量：3 米
+let product = 3 * m        # 值 3 乘以单位值 m；显示单位可能不同
+let unknown = 3 x          # 单位字面量；x 不是单位则 E0501
 ```
 
 规则上下文无关：词法和语法阶段不需要知道哪些名字是单位，名字解析再检查 `x` 是否在

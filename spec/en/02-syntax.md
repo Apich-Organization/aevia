@@ -88,7 +88,7 @@ type Result<a, e> = | Ok(a) | Err(e)
 
 ### 2.2.4 Classes and instances
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -106,7 +106,7 @@ derive Eq, Show for Vec2
 
 ### 2.2.5 Units and dimensions
 
-```aevia
+```aevia,illustrative
 dimension Currency
 unit USD : Currency = 1
 unit EUR : Currency = 1.08 USD
@@ -118,7 +118,9 @@ Syntax and semantics are in chapter 05.
 
 ### 2.2.6 Tests
 
-```aevia
+```aevia,test
+fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / (9.80665 m/s^2))
+
 test "fall time from 20 m" =
     approx_eq(fall_time(20.0 m), 2.019 s, 0.001 s)
 
@@ -132,7 +134,7 @@ predicate takes one argument.
 
 ### 2.2.7 Attributes
 
-```aevia
+```aevia,illustrative
 @stable
 @deprecated("use new_api")
 fn old_api(x: Real[1]): Real[1] = ...
@@ -177,7 +179,7 @@ let x = let y = 2 in y^2 + 1
 ### 2.3.3 `if`
 
 ```aevia
-let s = if x > 0 then "positive" else "non-positive"
+fn sign_label(x: Int): String = if x > 0 then "positive" else "non-positive"
 ```
 
 `if` is an expression and MUST have an `else`; `else if` chains. The two branches MUST have the
@@ -187,12 +189,14 @@ same type, dimension included. In a multi-line `if`, `else` is in the column of 
 ### 2.3.4 `match`
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 fn area(s: Shape): Real[L^2] =
     match s with
     | Circle(r) -> pi * r^2
     | Rect(w, h) -> w * h
 
-fn sign(x: Real[1]): Int =
+fn sign(x: Int): Int =
     match x with
     | 0 -> 0
     | n if n > 0 -> 1
@@ -218,7 +222,7 @@ let add = fn (x, y) => x + y
 let inc = fn x => x + 1
 let f = fn (x: Real[L]) =>
     let y = x^2
-    y + 1
+    y + 1 m^2
 ```
 
 Parameter and return types may be omitted. Closures capture lexically. `fn (x, y) => …` takes
@@ -226,7 +230,7 @@ two arguments; there is no automatic currying (`curry`/`uncurry`, §8.3).
 
 ### 2.3.6 Calls and placeholders
 
-```aevia
+```aevia,illustrative
 f(x, y)
 g()(x)                 # call the returned function
 map(_, xs)             # fn f => map(f, xs)
@@ -240,9 +244,12 @@ becomes a lambda whose parameters follow the order of the `_`s. `_` anywhere els
 ### 2.3.7 Operators and pipes
 
 ```aevia
+fn square(x: Float[1]): Float[1] = x * x
+let x = 3.0
+let xs = [1.0, 2.0, 3.0]
 let y = x |> square |> sqrt          # sqrt(square(x))
-let z = sqrt <| square <| x          # same
-let w = xs |> map(f, _) |> sum
+let z = sqrt <| (square <| x)          # same
+let w = xs |> map(square, _) |> sum
 ```
 
 - `a |> f` and `f <| a` both mean `f(a)`. The right-hand side is a function value with no
@@ -259,6 +266,8 @@ A parenthesized operator symbol such as `(+)` produces `E0301`.
 ```aevia
 let p = { x = 1.0 m, y = 2.0 m }
 let q = { p with x = 3.0 m }
+let x = p.x
+let y = p.y
 let r = { x, y }                      # field punning
 let a = p.x
 ```
@@ -272,8 +281,10 @@ let a = p.x
 ### 2.3.9 Variant construction
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 let s = Circle(1.0 m)
-let n = None
+let n: Option<Int> = None
 ```
 
 A constructor is an ordinary function or value: `Circle : Real[L] -> Shape`, and `None` is a
@@ -296,6 +307,8 @@ let q = zeros<Int>(3, 4)             # explicit element type; default Float
 ### 2.3.11 Indexing and slicing
 
 ```aevia
+let v = [1, 2, 3]
+let m = [[1, 2, 3], [4, 5, 6]]
 let x = v[0]                         # element
 let row = m[1]                       # rank 2 → rank 1
 let a = m[0, 1]                      # element
@@ -323,11 +336,8 @@ let ev = v[::2]                      # strided slice
 
 ```aevia
 fn main(): IO Unit = do
-    let name = "data.csv"
-    text <- read_file(name)
-    let rows = parse_csv(text)
-    println("rows = {length(rows)}")
-    pure(())
+    text <- read_file("data.csv")
+    println(text)
 ```
 
 - `x <- action` binds the result of an `IO` action; `let` is a pure binding; a bare `IO`
@@ -345,7 +355,7 @@ fn main(): IO Unit = do
 
 ### 2.3.14 Other expressions
 
-```aevia
+```aevia,illustrative
 ()                                   # unit
 (1, 2)                               # tuple
 (1)                                  # parentheses, not a tuple
@@ -362,7 +372,7 @@ x!                                   # factorial (Int)
 
 ## 2.4 Patterns
 
-```aevia
+```aevia,illustrative
 let (x, y) = p
 let { x, y } = point
 let [a, b, ..rest] = xs
@@ -401,7 +411,7 @@ The grammar is in A.4.
 
 ## 2.5 Type syntax
 
-```aevia
+```aevia,illustrative
 Real[L/T]
 Float[1]
 Tensor<2, Float[L]>

@@ -11,7 +11,7 @@
 
 ## 5.1 单位声明
 
-```aevia
+```aevia,illustrative
 dimension Currency                  # 自定义基量纲
 unit USD : Currency = 1             # 基单位
 unit EUR : Currency = 1.08 USD      # 派生单位
@@ -450,7 +450,7 @@ SI 值），它是量纲为 `R(d)` 的 SI 量。例：`natural` 中 `R(L) = R(T)
 
 ### 5.11.5 显式换算
 
-```aevia
+```aevia,illustrative
 to_system("natural", x)           # SI 量 x → 其代表量纲 R(d) 的单位制值
 from_system<L>("natural", y)      # 单位制值 y → SI 量纲 L 的量
 ```

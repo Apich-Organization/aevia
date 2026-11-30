@@ -86,9 +86,12 @@ trailing `+` does not join the next line (`1 +` followed by a newline is `E0202`
 multi-line expression MUST be parenthesised:
 
 ```aevia
-let energy = (m * c^2
-            + 1/2 * m * v^2
-            - m * g * h)
+fn energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    let c = 299792458 m/s
+    let g = 9.80665 m/s^2
+    (mass * c^2
+     + 1/2 * mass * v^2
+     - mass * g * h)
 ```
 
 When a line ends with a block-introducing token (`=`, `then`, `else`, `->`, `=>`, `do`,
@@ -176,11 +179,12 @@ exponent  ::= ("e" | "E") ["+" | "-"] dec_int
 ## 1.7 String literals
 
 ```aevia
-"hello"
-"value = {x + 1}"
-"line\nbreak"
-r"C:\data\raw.csv"          # raw string: no escapes, no interpolation
-"""
+let x = 2
+let greeting = "hello"
+let message = "value = {x + 1}"
+let escaped = "line\nbreak"
+let path = r"C:\data\raw.csv"          # raw string: no escapes, no interpolation
+let poem = """
 multi-line string
   keeps relative indentation
 """
@@ -198,12 +202,12 @@ multi-line string
 ## 1.8 Unit literals
 
 ```aevia
-9.80665 m/s^2
-3.0e8 m/s
-1.5 kg*m^2/s^3
-25 °C
-50 %
-2.5 µm
+let gravity = 9.80665 m/s^2
+let speed = 3.0e8 m/s
+let power = 1.5 kg*m^2/s^3
+let temperature = 25 °C
+let portion = 50 %
+let width = 2.5 µm
 ```
 
 ### 1.8.1 Recognition
@@ -211,10 +215,10 @@ multi-line string
 **An identifier sequence immediately after a numeric literal is always a unit literal, never a
 product.**
 
-```aevia
-3 m          # a quantity: 3 metres
-3 * m        # the value 3 times the unit value m; display unit may differ
-3 x          # a unit literal; E0501 if x is not a unit
+```aevia,compile_fail,E0501
+let length = 3 m          # a quantity: 3 metres
+let product = 3 * m        # the value 3 times the unit value m; display unit may differ
+let unknown = 3 x          # a unit literal; E0501 if x is not a unit
 ```
 
 The rule is context-free: neither lexer nor parser needs to know which names are units. Name

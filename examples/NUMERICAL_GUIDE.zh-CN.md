@@ -1,45 +1,33 @@
 # 在 Aevia 中进行数值计算
 
-运行示例中的可执行断言：
+[English](NUMERICAL_GUIDE.md) · [示例索引](README.zh-CN.md) · [标准库参考](https://aevia.apich.org/stdlib?lang=zh)
 
-```sh
-bazel run //:aevia -- test examples/dimensioned_numerics.aev
+[阻尼弹簧](sim_io_visualization.aev)展示了从运动方程到数据导出的全过程。位置与速度的单位不同，因此用记录保存状态。求解器在已接受的轨迹上插值得到各采样时刻的预测值。导出 CSV 和 NumPy 时才把数据换算成以秒和米为单位的纯数值，各列的名称注明单位。
+
+若要对实测数据进行插值、回归和优化，可以运行[带量纲的数值计算示例](dimensioned_numerics.aev)。其中的断言验证导数、拟合系数与积分的量纲。
+
+```console
+aevia test examples/dimensioned_numerics.aev
 ```
 
-数值算法由 RSSN 实现；Aevia 负责语言绑定、量纲见证、回调及对象生命周期。
-带单位的数据在数值计算前转换为相干单位，并检查输入之间的量纲关系。
-输出张量、记录字段及动态值保留实际的物理量纲。
+## 检测测量点云中的环
 
-| 示例 | 展示内容 |
-| --- | --- |
-| `dimensioned_numerics.aev` | 插值、归一化多项式拟合、回归、矩阵函数、自动微分、积分和优化 |
-| `physical_functions.aev` | 生成的 SI 函数契约、函数内积与投影 |
-| `option_numerics.aev` | 带类型的 Option、统计结果及几何交点 |
-| `native_autodiff.aev` | Dual 回调、作用域内反向微分及导数量纲 |
-| `native_backend.aev` | 本机会话编译、独立坐标参考量、带量纲的列及量纲校验 |
-| `native_execution.aev` | 混合量纲表达式、反向梯度、设备列数据及几何单位制相对论 |
-| `native_algebra_models.aev` | 浮点与精确矩阵、样条、多项式、分解及逼近对象 |
-| `native_kernel_families.aev` | 编码、有限域、排列、拓扑、同调及稳健统计 |
-| `native_discrete_objects.aev` | 精确群、李代数、几何点、复数包围及有状态随机流 |
-| `native_linear_tensors.aev` | 张量列车和压缩线性代数对象 |
-| `native_mechanics.aev` | 有限元材料、模型与带单位应力 |
-| `native_jacobian.aev` | 原生 Jacobian 提供器与结构化回调 |
-| `native_ode_objects.aev` | 位置与速度各自的参考量、原生轨迹及求解预算 |
-| `native_particle_engines.aev` | 分子动力学几何、SI 粒子能量、带单位多重网格、GPE 归一化及分步波函数范数 |
-| `native_flow_conservation.aev` | DG/FVM 的守恒，及保留各分量量纲的预备精确气体 Riemann 求解 |
-| `native_continuum_models.aev` | BEM 几何、周期 Helmholtz 批量求解、Ricci 曲率、混合量纲气体通量、超弹性应力与有限元 |
-| `portable_models.aev` | 可移植 k-d 树、B 样条、RBF 及边界斜率 |
-| `ode_adaptive_geometric.aev` | 保留所选公式的自适应几何积分、稠密输出及事件 |
-| `ode_adaptive_dae.aev` | 隐式与半显式 DAE、各分量量纲及参考量 |
-| `ode_adaptive_dde.aev` | 时滞方程、历史函数及已接受步的插值 |
-| `pde_adaptive_heat.aev` | 1D–3D 显式、后向 Euler、Crank–Nicolson 和 ADI |
-| `pde_adaptive_wave_event.aev` | 位移与速度的独立量纲及终止事件 |
-| `pde_adaptive_advanced.aev` | FEM、FVM、DG 与谱方法 |
-| `sde_adaptive_implicit.aev` | 自适应隐式布朗方法及可复现路径 |
-| `sde_adaptive_jump.aev` | 保留到达时刻和跳跃标记的跳扩散 |
-| `sde_adaptive_levy.aev` | 明确参考时间约定的稳定 Lévy 噪声 |
-| `resampling.aev` | Bootstrap、Jackknife、样本与统计量的独立量纲 |
-| `sparse_spectral_dimensions.aev` | Lanczos、Arnoldi、移位求逆、AMG 及谱量纲 |
+[点云工作流](point_cloud_persistence.aev)从 [CSV](data/ring_survey.csv) 读取八个以毫米表示的模拟测量点，寻找外围点形成环的距离区间。它构造 Vietoris–Rips 滤过：当阈值达到两点间距离时加入一条边，三条边都存在时再填入三角形。
+
+![阈值为 1.2 m 时的八个测量点、加入中心点的对照，以及两种情形下环的持续区间](figures/point-cloud-persistence.png)
+
+在 1.2 m 的阈值下，外围测量点围成一个环。加入中心点后，三角形将环填满。测得的环从 0.771 m 持续至 1.848 m，加入中心点后仅持续至 1.005 m。对于理想正八边形，程序将区间两端分别与边长和跨三条边的弦长比较。这里的滤过尺度均为两点间的距离。
+
+程序调用 `num_topology_persistent_homology_rips` 计算第 0 和第 1 维持久同调，通过第 1 维对应的两个偏移量选出环的区间。若某个区间在截止尺度内尚未消亡，程序用 `essential` 掩码识别它，在统计仍存在的环时将它计入，在比较有限寿命时将它排除。
+
+在仓库根目录运行内置测量数据，也可传入包含数值型 `x_mm,y_mm` 两列的 CSV。示例检查 2.1 m 以内的距离，并将构造预算设为 256 个单形。
+
+```console
+aevia test examples/point_cloud_persistence.aev
+aevia run examples/point_cloud_persistence.aev -- examples/data/ring_survey.csv
+```
+
+## 调用数值算子
 
 具体函数通过生成的 `Rssn_numerical_vector`、`Rssn_numerical_matrix`、
 `Rssn_numerical_stats`、`Rssn_numerical_special` 等模块调用。
@@ -133,7 +121,8 @@ bazel run //:aevia -- test examples/dimensioned_numerics.aev
 
 `Rssn_ComplexPolynomial` 接收按次数升序排列的无量纲复系数。`durand_kerner` 和 `aberth_ehrlich` 返回与次数相同数量的候选根，以及每个根的相对后向误差和重建归一化系数时的最大偏差。非零常数返回空张量。`laguerre` 接收复数初值，返回可选的候选根及其残差。零多项式和未收敛的求解会返回错误。后向误差衡量多项式的扰动，重根或病态根的残差很小时，坐标误差仍可能较大。
 
-`Rssn_RiemannHilbert` 使用形状为 `2 × 2` 的复数张量。矩阵加减要求元素量纲一致，乘积的量纲为两个输入量纲的乘积，逆矩阵使用倒数量纲，Frobenius 范数保留原量纲。`evaluate` 可复用无量纲配点记录，其中包含 `(-1, 1)` 内严格递增的节点、正求积权重以及形状为 `n × 2 × 2` 的跃变密度张量。求值点须位于闭区间 `[-1, 1]` 对应的复平面线段之外。 `Rssn_numerical_callback.num_riemann_hilbert_solve_typed` 通过无量纲矩阵跃变回调生成该记录，验证两个端点为单位矩阵，并返回实际回调次数。
+`Rssn_RiemannHilbert` 使用形状为 `2 × 2` 的复数张量。矩阵加减要求元素量纲一致，乘积的量纲为两个输入量纲的乘积，逆矩阵使用倒数量纲，Frobenius 范数保留原量纲。`evaluate` 可复用无量纲配点记录，其中包含 `(-1, 1)` 内严格递增的节点、正求积权重以及形状为 `n × 2 × 2` 的跃变密度张量。求值点须位于闭区间 `[-1, 1]` 对应的复平面线段之外。 对于 Gauss–Legendre 配点记录，求值器将插值密度与柯西核一起积分，在配点附近使用可去奇点的稳定公式。 `Rssn_numerical_callback.num_riemann_hilbert_solve_typed` 通过无量纲矩阵跃变回调生成该记录，验证两个端点为单位矩阵，并返回实际回调次数。
+[矩阵跳跃示例](riemann_hilbert_jump.aev)在距离线段 1 和 10⁻⁸ 处计算解，并与柯西积分的解析值对照。
 
 标量接口 `num_riemann_hilbert_cauchy_checked_typed`、`num_riemann_hilbert_plemelj_checked_typed` 和 `num_riemann_hilbert_factor_checked_typed` 报告绝对误差估计、收敛状态及回调次数。Cauchy 和 Plemelj 保留密度的量纲。标量分解从 `-1` 处的主辐角开始采样连续跃变相位，并分别报告指数化前后的误差。`num_complex_cauchy_fft_derivatives_checked_typed` 对局部坐标 `(z - center) / radius` 求导，因此返回张量具有统一量纲。双倍采样网格的结果差作为经验误差估计。
 
@@ -549,6 +538,8 @@ Meijer G。坐标须无量纲，绝对容差采用回调结果的单位。有限
 
 运行 `aevia devices` 查看可用的 RSSN 后端选择器。[带量纲的编译示例](native_backend.aev)
 使用当前选择。可加上 `--rssn-backend cpu` 或 `--rssn-backend cranelift` 来比较执行结果。
+
+设备可用且程序获授 `core.gpu` 能力时，`--rssn-backend gpu` 也可为符合条件的热扩散、输运、波动及 FDTD 算子选择 RSSN 驻留内核。两种设备使用相同的带量纲签名和采样间隔。能否走设备路径取决于网格规模、边界和稳定条件。
 
 会话对象每次调用都检查种类、所属会话及存活状态。`num_native_release`
 成功后使句柄的所有副本失效；存在存活依赖时，父对象的释放请求会被拒绝，

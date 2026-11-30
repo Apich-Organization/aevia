@@ -191,7 +191,7 @@ numeric root finding and `nsolve_f` uses the floating-point kernel.
 
 ### 6.4.5 `dsolve` and `SymFun`
 
-```aevia
+```aevia,illustrative
 let y : SymFun<T, L> = symfun("y")
 let eq = diff(y)(t) + y(t) / tau == 0 m/s   # eq : Prop, both sides L/T
 let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>, tau : Real[T]
@@ -297,7 +297,9 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 - Empty tensor: `sum` = 0, `prod` = 1; `mean` is `NaN` for `Float` and `E0802` for `Real`;
   `min`/`max` are `E0802`.
 - `sum(a, axis)` keeps the rank (that axis has size 1); `sum(a)` returns a scalar. `F64` uses
-  pairwise/Kahan summation; `Exact` sums exactly.
+  an exact accumulator for the represented binary values and rounds once to nearest, ties to even.
+  Partitioning and merge order leave the result unchanged. NaN or a mixture of both infinities
+  yields NaN. `Exact` sums exactly.
 - `var` is the sample variance by default (divide by `n-1`); `var(xs, population=true)` divides
   by `n`; `std = sqrt(var)`; `norm` is the 2-norm by default and `norm(xs, p)` supports 1, 2, ∞.
 

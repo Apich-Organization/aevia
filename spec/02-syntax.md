@@ -77,7 +77,7 @@ type Result<a, e> = | Ok(a) | Err(e)
 
 ### 2.2.4 类型类与实例
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
@@ -94,7 +94,7 @@ derive Eq, Show for Vec2
 
 ### 2.2.5 单位与量纲
 
-```aevia
+```aevia,illustrative
 dimension Currency
 unit USD : Currency = 1
 unit EUR : Currency = 1.08 USD
@@ -106,7 +106,9 @@ unit degC : Θ = 1 K offset 273.15 K
 
 ### 2.2.6 测试
 
-```aevia
+```aevia,test
+fn fall_time(h: Float[L]): Float[T] = sqrt(2 * h / (9.80665 m/s^2))
+
 test "fall time from 20 m" =
     approx_eq(fall_time(20.0 m), 2.019 s, 0.001 s)
 
@@ -119,7 +121,7 @@ test "零是加法单位元" =
 
 ### 2.2.7 属性
 
-```aevia
+```aevia,illustrative
 @stable
 @deprecated("use new_api")
 fn old_api(x: Real[1]): Real[1] = ...
@@ -160,7 +162,7 @@ let x = let y = 2 in y^2 + 1
 ### 2.3.3 `if`
 
 ```aevia
-let s = if x > 0 then "positive" else "non-positive"
+fn sign_label(x: Int): String = if x > 0 then "positive" else "non-positive"
 ```
 
 `if` 是表达式，必须有 `else`，`else if` 可连写；两个分支类型必须统一（量纲也要统一）。
@@ -169,12 +171,14 @@ let s = if x > 0 then "positive" else "non-positive"
 ### 2.3.4 `match`
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 fn area(s: Shape): Real[L^2] =
     match s with
     | Circle(r) -> pi * r^2
     | Rect(w, h) -> w * h
 
-fn sign(x: Real[1]): Int =
+fn sign(x: Int): Int =
     match x with
     | 0 -> 0
     | n if n > 0 -> 1
@@ -196,7 +200,7 @@ let add = fn (x, y) => x + y
 let inc = fn x => x + 1
 let f = fn (x: Real[L]) =>
     let y = x^2
-    y + 1
+    y + 1 m^2
 ```
 
 参数与返回类型可省略；闭包按词法捕获；`fn (x, y) => …` 接受两个参数，没有自动柯里化
@@ -204,7 +208,7 @@ let f = fn (x: Real[L]) =>
 
 ### 2.3.6 调用与占位符
 
-```aevia
+```aevia,illustrative
 f(x, y)
 g()(x)                 # 调用返回的函数
 map(_, xs)             # fn f => map(f, xs)
@@ -217,9 +221,12 @@ map(f, _)              # fn ys => map(f, ys)
 ### 2.3.7 运算符与管道
 
 ```aevia
+fn square(x: Float[1]): Float[1] = x * x
+let x = 3.0
+let xs = [1.0, 2.0, 3.0]
 let y = x |> square |> sqrt          # sqrt(square(x))
-let z = sqrt <| square <| x          # 同上
-let w = xs |> map(f, _) |> sum
+let z = sqrt <| (square <| x)          # 同上
+let w = xs |> map(square, _) |> sum
 ```
 
 - `a |> f` 与 `f <| a` 都等价于 `f(a)`；右侧是函数值，不自动柯里化，多参函数用占位符
@@ -233,6 +240,8 @@ let w = xs |> map(f, _) |> sum
 ```aevia
 let p = { x = 1.0 m, y = 2.0 m }
 let q = { p with x = 3.0 m }
+let x = p.x
+let y = p.y
 let r = { x, y }                      # 字段 punning
 let a = p.x
 ```
@@ -244,8 +253,10 @@ let a = p.x
 ### 2.3.9 变体构造
 
 ```aevia
+type Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
 let s = Circle(1.0 m)
-let n = None
+let n: Option<Int> = None
 ```
 
 构造器是普通函数/值：`Circle : Real[L] -> Shape`，`None` 是 `Option<a>` 的多态值。构造器名
@@ -267,6 +278,8 @@ let q = zeros<Int>(3, 4)             # 显式元素类型；默认 Float
 ### 2.3.11 索引与切片
 
 ```aevia
+let v = [1, 2, 3]
+let m = [[1, 2, 3], [4, 5, 6]]
 let x = v[0]                         # 元素
 let row = m[1]                       # rank 2 → rank 1
 let a = m[0, 1]                      # 元素
@@ -292,11 +305,8 @@ let ev = v[::2]                      # 步长切片
 
 ```aevia
 fn main(): IO Unit = do
-    let name = "data.csv"
-    text <- read_file(name)
-    let rows = parse_csv(text)
-    println("rows = {length(rows)}")
-    pure(())
+    text <- read_file("data.csv")
+    println(text)
 ```
 
 - `x <- action` 绑定 `IO` 动作的结果；`let` 是纯绑定；裸 `IO` 表达式依次执行，结果丢弃
@@ -311,7 +321,7 @@ fn main(): IO Unit = do
 
 ### 2.3.14 其他表达式
 
-```aevia
+```aevia,illustrative
 ()                                   # unit
 (1, 2)                               # 元组
 (1)                                  # 括号，不是元组
@@ -327,7 +337,7 @@ x!                                   # 阶乘（Int）
 
 ## 2.4 模式
 
-```aevia
+```aevia,illustrative
 let (x, y) = p
 let { x, y } = point
 let [a, b, ..rest] = xs
@@ -359,7 +369,7 @@ match shape with
 
 ## 2.5 类型语法
 
-```aevia
+```aevia,illustrative
 Real[L/T]
 Float[1]
 Tensor<2, Float[L]>

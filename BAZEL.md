@@ -73,7 +73,7 @@ Set `AEVIA_TEST_DATABASE_URL` to a database suitable for testing. The suite crea
 
 ```sh
 bazel run --config=release-max //:package_release -- \
-  --distribution 0.1.0-beta.1 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
+  --distribution 0.1.0 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
 ```
 
 Before building the release binaries, Bazel runs RSSN's LLVM pipeline probe.
@@ -88,7 +88,7 @@ version in the selected Aevia commit. Nightly archives use a calendar date.
 Both verify the packaged CLI's version and the archive's RSSN commit. The Linux
 x86-64 registry binary used for the published image is written to `dist/registry/`.
 
-The shared `bazel/rssn_suites.bzl` plan selects which RSSN fixtures run in `//:contracts_test` and which also run against release binaries. The plan runs each selected fixture under AST and IR. Both packaging targets and `//:release_smoke` use the same release fixture list.
+The contracts target discovers every `tests/*.aev` source and tests it with the AST and IR evaluators. The native JIT stress case runs on IR, which supports its deep tail calls. Packaging and `//:release_smoke` use the same subset in `bazel/rssn_suites.bzl`.
 
 Linux packages for both architectures contain the registry and playground. CI passes `--registry-image` to `//:package_release` on Linux. Bazel builds and tests that image using the same native release binary. CI attaches both image archives and publishes a multi-architecture manifest for versioned releases.
 

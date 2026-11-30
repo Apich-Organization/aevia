@@ -116,7 +116,7 @@ def load_chapters(lang: str):
 def check_sources() -> None:
     expected = set(ORDER)
     for directory in (SPEC, SPEC / "en"):
-        found = {path.name for path in directory.glob("*.md")} - {"STYLE.md"}
+        found = {path.name for path in directory.glob("*.md")} - {"STYLE.md", "STYLE.zh-CN.md"}
         if found != expected:
             missing = ", ".join(sorted(expected - found)) or "none"
             extra = ", ".join(sorted(found - expected)) or "none"
@@ -205,7 +205,7 @@ def build_markdown(lang: str, chapters, revision: str) -> str:
 def pandoc_fragment(pandoc: str, text: str) -> str:
     result = subprocess.run(
         [pandoc, "--from=gfm", "--to=html5", "--no-highlight", "--wrap=none"],
-        input=text,
+        input=re.sub(r"^(`{3,}|~{3,})aevia,[^\n]*$", r"\1aevia", text, flags=re.M),
         text=True,
         encoding="utf-8",
         capture_output=True,

@@ -9,7 +9,7 @@ Aevia 提供语法、类型/量纲检查、闭包、记录、张量形状、模�
 Aevia **不维护** `sin -> rssn::sin`、`det -> rssn::det` 这样的绑定表。构建时读取 rssn 的
 **Kernel Manifest**，生成 `Rssn` 模块（契约见 [13 — 可扩展性](13-extensibility.md) §13.2）：
 
-```aevia
+```aevia,illustrative
 Rssn.sin(0.5)                       # Derived 的数值重载：Real
 Rssn.sin(x)                         # Derived 的符号重载：Dyn<term>
 Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
@@ -162,7 +162,7 @@ let term = session.sym(&name);
 
 任何不在生成 façade 里的算子走动态调用：
 
-```aevia
+```aevia,illustrative
 let r = Rssn.dynamic("foo", [to_value(x), to_value(y)])
 match r with
 | Ok(v) -> ...
@@ -430,6 +430,8 @@ RSSN 的 wgpu 后端用两个 F32 分量模拟 F64 缓冲区。只有当输入�
 ## 10.9 一个端到端的调用链
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```

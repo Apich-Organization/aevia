@@ -1243,7 +1243,7 @@ Typed wrappers (each is a separate module with top-level declarations and no ind
 
 The real source looks like `src/Physics/Ising.aev`:
 
-```aevia
+```aevia,illustrative
 module Physics.Ising
 
 type Params = {

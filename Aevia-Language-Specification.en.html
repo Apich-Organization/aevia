@@ -307,12 +307,10 @@ fall time from 20.0 m = 2.0196199771025523 s</code></pre>
     <span class="kw">match</span> r <span class="kw">with</span>
     | Err(e) -&gt; println(&quot;cannot read: {e}&quot;)
     | Ok(xs) -&gt;
-        <span class="kw">match</span> (column(xs, &quot;time&quot;), column(xs, &quot;velocity&quot;)) <span class="kw">with</span>
-        | (Ok(t), Ok(v)) -&gt;
-            println(&quot;mean speed = {mean(v)}&quot;)
-            plot(combine([label(line(t, v), &quot;v(t)&quot;)]))
-        | _ -&gt; println(&quot;column <span class="kw">type</span> mismatch&quot;)</code></pre>
-<p><code>read_csv</code>, <code>plot</code> and <code>println</code> are <code>IO</code> actions; <code>mean</code> is a pure function; <code>main</code> is the only entry point the runtime calls.</p>
+        <span class="kw">match</span> column(xs, &quot;velocity&quot;) <span class="kw">with</span>
+        | Err(e) -&gt; println(&quot;cannot read velocity: {e}&quot;)
+        | Ok(v) -&gt; println(&quot;mean velocity = {mean(v)}&quot;)</code></pre>
+<p><code>read_csv</code> and <code>println</code> are <code>IO</code> actions; <code>mean</code> is a pure function; <code>main</code> is the only entry point the runtime calls.</p>
 <h2 id="00-overview--06-language-and-backend-layers">0.6 Language and backend layers</h2>
 <pre class="code"><code>┌──────────────────────────────────────────────────────────────┐
 │ Aevia source (.aev)                                          │
@@ -393,9 +391,12 @@ fall time from 20.0 m = 2.0196199771025523 s</code></pre>
 ]</code></pre>
 <h3 id="01-lexical--143-continuation">1.4.3 Continuation</h3>
 <p>Outside brackets nothing suppresses the line end: every line ends with <code>NEWLINE</code>, and a trailing <code>+</code> does not join the next line (<code>1 +</code> followed by a newline is <code>E0202</code>). A multi-line expression MUST be parenthesised:</p>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> energy = (m * c^<span class="n">2</span>
-            + <span class="n">1</span>/<span class="n">2</span> * m * v^<span class="n">2</span>
-            - m * g * h)</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> energy(mass: Real[M], v: Real[L/T], h: Real[L]): Real[Energy] =
+    <span class="kw">let</span> c = <span class="n">299792458</span> m/s
+    <span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+    (mass * c^<span class="n">2</span>
+     + <span class="n">1</span>/<span class="n">2</span> * mass * v^<span class="n">2</span>
+     - mass * g * h)</code></pre>
 <p>When a line ends with a block-introducing token (<code>=</code>, <code>then</code>, <code>else</code>, <code>-&gt;</code>, <code>=&gt;</code>, <code>do</code>, <code>with</code>) and the next line is indented, the parser reads <code>NEWLINE INDENT expr DEDENT</code> as a <strong>layout group</strong>. Layout groups are used for function and <code>let</code> bodies, <code>if</code> branches, <code>match</code> arm bodies and <code>do</code> statement bodies. This keeps the lexer ignorant of which tokens are operators.</p>
 <h3 id="01-lexical--144-blocks">1.4.4 Blocks</h3>
 <p>A block is also <code>NEWLINE INDENT … DEDENT</code>, containing a sequence of <code>let</code>/<code>fn</code> declarations and a final expression; its value is the final expression's value, and a block of only <code>let</code>s is <code>E0201</code>. After <code>NEWLINE INDENT</code> the parser chooses a block if the first token is <code>let</code> or <code>fn</code>, and a layout group otherwise:</p>
@@ -434,11 +435,12 @@ exponent  ::= (&quot;e&quot; | &quot;E&quot;) [&quot;+&quot; | &quot;-&quot;] de
 <li><code>0</code> is not dimension-polymorphic: it defaults to <code>Int</code>. Write zero metres as <code>0 m</code> and a floating zero as <code>0.0</code> (§4.7).</li>
 </ul>
 <h2 id="01-lexical--17-string-literals">1.7 String literals</h2>
-<pre class="code" data-lang="aevia"><code>&quot;hello&quot;
-&quot;value = {x + <span class="n">1</span>}&quot;
-&quot;line\nbreak&quot;
-r&quot;C:\data\raw.csv&quot;          <span class="c"># raw string: no escapes, no interpolation</span>
-&quot;&quot;&quot;
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = <span class="n">2</span>
+<span class="kw">let</span> greeting = &quot;hello&quot;
+<span class="kw">let</span> message = &quot;value = {x + <span class="n">1</span>}&quot;
+<span class="kw">let</span> escaped = &quot;line\nbreak&quot;
+<span class="kw">let</span> path = r&quot;C:\data\raw.csv&quot;          <span class="c"># raw string: no escapes, no interpolation</span>
+<span class="kw">let</span> poem = &quot;&quot;&quot;
 multi-line string
   keeps relative indentation
 &quot;&quot;&quot;</code></pre>
@@ -451,17 +453,17 @@ multi-line string
 <li>A string is an immutable UTF-8 sequence; indexing counts grapheme clusters (§8.1.4).</li>
 </ul>
 <h2 id="01-lexical--18-unit-literals">1.8 Unit literals</h2>
-<pre class="code" data-lang="aevia"><code><span class="n">9.80665</span> m/s^<span class="n">2</span>
-<span class="n">3.0e8</span> m/s
-<span class="n">1.5</span> kg*m^<span class="n">2</span>/s^<span class="n">3</span>
-<span class="n">25</span> °C
-<span class="n">50</span> %
-<span class="n">2.5</span> µm</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> gravity = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+<span class="kw">let</span> speed = <span class="n">3.0e8</span> m/s
+<span class="kw">let</span> power = <span class="n">1.5</span> kg*m^<span class="n">2</span>/s^<span class="n">3</span>
+<span class="kw">let</span> temperature = <span class="n">25</span> °C
+<span class="kw">let</span> portion = <span class="n">50</span> %
+<span class="kw">let</span> width = <span class="n">2.5</span> µm</code></pre>
 <h3 id="01-lexical--181-recognition">1.8.1 Recognition</h3>
 <p><strong>An identifier sequence immediately after a numeric literal is always a unit literal, never a product.</strong></p>
-<pre class="code" data-lang="aevia"><code><span class="n">3</span> m          <span class="c"># a quantity: 3 metres</span>
-<span class="n">3</span> * m        <span class="c"># the value 3 times the unit value m; display unit may differ</span>
-<span class="n">3</span> x          <span class="c"># a unit literal; E0501 if x is not a unit</span></code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> length = <span class="n">3</span> m          <span class="c"># a quantity: 3 metres</span>
+<span class="kw">let</span> product = <span class="n">3</span> * m        <span class="c"># the value 3 times the unit value m; display unit may differ</span>
+<span class="kw">let</span> unknown = <span class="n">3</span> x          <span class="c"># a unit literal; E0501 if x is not a unit</span></code></pre>
 <p>The rule is context-free: neither lexer nor parser needs to know which names are units. Name resolution then checks that <code>x</code> lives in the unit namespace, so unit declarations may come later and the parser never backtracks.</p>
 <pre class="code"><code>quantity_lit ::= number unit_expr
 unit_expr    ::= unit_factor { (&quot;*&quot; | &quot;·&quot; | &quot;/&quot;) unit_factor }
@@ -713,7 +715,9 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <span class="kw">unit</span> degC : Θ = <span class="n">1</span> K offset <span class="n">273.15</span> K</code></pre>
 <p>Syntax and semantics are in chapter 05.</p>
 <h3 id="02-syntax--226-tests">2.2.6 Tests</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">test</span> &quot;fall time from <span class="n">20</span> m&quot; =
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] = sqrt(<span class="n">2</span> * h / (<span class="n">9.80665</span> m/s^<span class="n">2</span>))
+
+<span class="kw">test</span> &quot;fall time from <span class="n">20</span> m&quot; =
     approx_eq(fall_time(<span class="n">20.0</span> m), <span class="n">2.019</span> s, <span class="n">0.001</span> s)
 
 <span class="kw">test</span> &quot;zero is the additive identity&quot; =
@@ -741,15 +745,17 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = <span class="kw">let</span> y = <span class="n">2</span> <span class="kw">in</span> y^<span class="n">2</span> + <span class="n">1</span></code></pre>
 <p><code>let … in</code> is the non-recursive one-line form; for recursion use <code>let rec</code> or <code>fn</code> in a block.</p>
 <h3 id="02-syntax--233-if">2.3.3 <code>if</code></h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> s = <span class="kw">if</span> x &gt; <span class="n">0</span> <span class="kw">then</span> &quot;positive&quot; <span class="kw">else</span> &quot;non-positive&quot;</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> sign_label(x: Int): String = <span class="kw">if</span> x &gt; <span class="n">0</span> <span class="kw">then</span> &quot;positive&quot; <span class="kw">else</span> &quot;non-positive&quot;</code></pre>
 <p><code>if</code> is an expression and MUST have an <code>else</code>; <code>else if</code> chains. The two branches MUST have the same type, dimension included. In a multi-line <code>if</code>, <code>else</code> is in the column of <code>if</code> (§1.4.4).</p>
 <h3 id="02-syntax--234-match">2.3.4 <code>match</code></h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> area(s: Shape): Real[L^<span class="n">2</span>] =
+<pre class="code" data-lang="aevia"><code><span class="kw">type</span> Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
+<span class="kw">fn</span> area(s: Shape): Real[L^<span class="n">2</span>] =
     <span class="kw">match</span> s <span class="kw">with</span>
     | Circle(r) -&gt; pi * r^<span class="n">2</span>
     | Rect(w, h) -&gt; w * h
 
-<span class="kw">fn</span> sign(x: Real[<span class="n">1</span>]): Int =
+<span class="kw">fn</span> sign(x: Int): Int =
     <span class="kw">match</span> x <span class="kw">with</span>
     | <span class="n">0</span> -&gt; <span class="n">0</span>
     | n <span class="kw">if</span> n &gt; <span class="n">0</span> -&gt; <span class="n">1</span>
@@ -765,7 +771,7 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <span class="kw">let</span> inc = <span class="kw">fn</span> x =&gt; x + <span class="n">1</span>
 <span class="kw">let</span> f = <span class="kw">fn</span> (x: Real[L]) =&gt;
     <span class="kw">let</span> y = x^<span class="n">2</span>
-    y + <span class="n">1</span></code></pre>
+    y + <span class="n">1</span> m^<span class="n">2</span></code></pre>
 <p>Parameter and return types may be omitted. Closures capture lexically. <code>fn (x, y) =&gt; …</code> takes two arguments; there is no automatic currying (<code>curry</code>/<code>uncurry</code>, §8.3).</p>
 <h3 id="02-syntax--236-calls-and-placeholders">2.3.6 Calls and placeholders</h3>
 <pre class="code" data-lang="aevia"><code>f(x, y)
@@ -774,9 +780,12 @@ map(_, xs)             <span class="c"># fn f =&gt; map(f, xs)</span>
 map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></pre>
 <p>A call needs parentheses; arguments are comma-separated; there are no variadic functions; calls associate to the left. <code>_</code> as an argument means "an argument is missing here": the whole call becomes a lambda whose parameters follow the order of the <code>_</code>s. <code>_</code> anywhere else is <code>E0202</code>.</p>
 <h3 id="02-syntax--237-operators-and-pipes">2.3.7 Operators and pipes</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> y = x |&gt; square |&gt; sqrt          <span class="c"># sqrt(square(x))</span>
-<span class="kw">let</span> z = sqrt &lt;| square &lt;| x          <span class="c"># same</span>
-<span class="kw">let</span> w = xs |&gt; map(f, _) |&gt; sum</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> square(x: Float[<span class="n">1</span>]): Float[<span class="n">1</span>] = x * x
+<span class="kw">let</span> x = <span class="n">3.0</span>
+<span class="kw">let</span> xs = [<span class="n">1.0</span>, <span class="n">2.0</span>, <span class="n">3.0</span>]
+<span class="kw">let</span> y = x |&gt; square |&gt; sqrt          <span class="c"># sqrt(square(x))</span>
+<span class="kw">let</span> z = sqrt &lt;| (square &lt;| x)          <span class="c"># same</span>
+<span class="kw">let</span> w = xs |&gt; map(square, _) |&gt; sum</code></pre>
 <ul>
 <li><code>a |&gt; f</code> and <code>f &lt;| a</code> both mean <code>f(a)</code>. The right-hand side is a function value with no implicit currying, so a multi-argument function uses a placeholder (<code>xs |&gt; map(f, _)</code>). The two operators share one level and associate to the left in order of appearance; use one direction per expression.</li>
 <li>An operator section such as <code>(== 1)</code> or <code>(* 2)</code> is <code>E0205</code>; write <code>fn y =&gt; y == 1</code>.</li>
@@ -785,6 +794,8 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <h3 id="02-syntax--238-records">2.3.8 Records</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> p = { x = <span class="n">1.0</span> m, y = <span class="n">2.0</span> m }
 <span class="kw">let</span> q = { p <span class="kw">with</span> x = <span class="n">3.0</span> m }
+<span class="kw">let</span> x = p.x
+<span class="kw">let</span> y = p.y
 <span class="kw">let</span> r = { x, y }                      <span class="c"># field punning</span>
 <span class="kw">let</span> a = p.x</code></pre>
 <ul>
@@ -793,8 +804,10 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <li>Field access is the highest-precedence postfix operator.</li>
 </ul>
 <h3 id="02-syntax--239-variant-construction">2.3.9 Variant construction</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> s = Circle(<span class="n">1.0</span> m)
-<span class="kw">let</span> n = None</code></pre>
+<pre class="code" data-lang="aevia"><code><span class="kw">type</span> Shape = | Circle(Real[L]) | Rect(Real[L], Real[L])
+
+<span class="kw">let</span> s = Circle(<span class="n">1.0</span> m)
+<span class="kw">let</span> n: Option&lt;Int&gt; = None</code></pre>
 <p>A constructor is an ordinary function or value: <code>Circle : Real[L] -&gt; Shape</code>, and <code>None</code> is a polymorphic value of <code>Option&lt;a&gt;</code>. Constructor names MUST start with an upper-case letter.</p>
 <h3 id="02-syntax--2310-tensors">2.3.10 Tensors</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">let</span> v = [<span class="n">1.0</span>, <span class="n">2.0</span>, <span class="n">3.0</span>]              <span class="c"># Tensor&lt;[3], Float&gt;</span>
@@ -806,7 +819,9 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <li>Explicit type arguments are written <code>f&lt;T&gt;(…)</code> with <code>&lt;</code> touching the function name; a comparison <code>&lt;</code> has a space before it (§2.7.2).</li>
 </ul>
 <h3 id="02-syntax--2311-indexing-and-slicing">2.3.11 Indexing and slicing</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">let</span> x = v[<span class="n">0</span>]                         <span class="c"># element</span>
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> v = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+<span class="kw">let</span> m = [[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]
+<span class="kw">let</span> x = v[<span class="n">0</span>]                         <span class="c"># element</span>
 <span class="kw">let</span> row = m[<span class="n">1</span>]                       <span class="c"># rank 2 → rank 1</span>
 <span class="kw">let</span> a = m[<span class="n">0</span>, <span class="n">1</span>]                      <span class="c"># element</span>
 <span class="kw">let</span> col = m[.., <span class="n">1</span>]                   <span class="c"># column</span>
@@ -821,11 +836,8 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 </ul>
 <h3 id="02-syntax--2312-do-and-io">2.3.12 <code>do</code> and IO</h3>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> main(): IO Unit = <span class="kw">do</span>
-    <span class="kw">let</span> name = &quot;data.csv&quot;
-    text &lt;- read_file(name)
-    <span class="kw">let</span> rows = parse_csv(text)
-    println(&quot;rows = {length(rows)}&quot;)
-    pure(())</code></pre>
+    text &lt;- read_file(&quot;data.csv&quot;)
+    println(text)</code></pre>
 <ul>
 <li><code>x &lt;- action</code> binds the result of an <code>IO</code> action; <code>let</code> is a pure binding; a bare <code>IO</code> expression runs in order and its result is discarded (warning <code>W0202</code> when the type is not <code>IO Unit</code>); a statement that is not <code>IO</code> is <code>E0701</code>.</li>
 <li>The value of <code>do</code> is its last <code>expr</code> statement. A <code>do</code> statement cannot declare <code>fn</code> or <code>let rec</code>; write a block expression when you need one.</li>
@@ -1491,9 +1503,9 @@ a[i..j, j]    : Tensor&lt;n-1, τ&gt;</code></pre>
 <h3 id="03-types--372-multiple-arguments">3.7.2 Multiple arguments</h3>
 <p>Functions take several arguments and are not curried automatically:</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> add(x: Int, y: Int): Int = x + y
-add(<span class="n">1</span>, <span class="n">2</span>)          <span class="c"># 3</span>
-add(<span class="n">1</span>)             <span class="c"># E0315: wrong number of arguments</span>
-add(<span class="n">1</span>, _)          <span class="c"># fn y =&gt; add(1, y)</span></code></pre>
+<span class="kw">let</span> total = add(<span class="n">1</span>, <span class="n">2</span>)          <span class="c"># 3</span>
+<span class="kw">let</span> invalid = add(<span class="n">1</span>)             <span class="c"># E0315: wrong number of arguments</span>
+<span class="kw">let</span> increment = add(<span class="n">1</span>, _)          <span class="c"># fn y =&gt; add(1, y)</span></code></pre>
 <p>Use <code>curry</code>/<code>uncurry</code> (§8.3) when currying is needed; the <code>_</code> placeholder is lightweight partial application.</p>
 <h3 id="03-types--373-tail-calls">3.7.3 Tail calls</h3>
 <ul>
@@ -1903,8 +1915,7 @@ unify(d*e, L):    pick d: σ[d] = L/e, e stays free</code></pre>
 <p>At <code>let</code> and top-level declarations, free dimension variables that do not occur in the environment are universally quantified and may appear anywhere in a type:</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> mean&lt;d&gt;(xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;): Real[d] = sum(xs) / length(xs)
 
-<span class="kw">fn</span> map_quantity&lt;d, e&gt;(f: Real[d] -&gt; Real[e], xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;)
-    : Tensor&lt;<span class="n">1</span>, Real[e]&gt; = map(f, xs)</code></pre>
+<span class="kw">fn</span> map_quantity&lt;d, e&gt;(f: Real[d] -&gt; Real[e], xs: Tensor&lt;<span class="n">1</span>, Real[d]&gt;): Tensor&lt;<span class="n">1</span>, Real[e]&gt; = map(f, xs)</code></pre>
 <p><strong>Declared dimension parameters are rigid.</strong> <code>fn f&lt;d&gt;</code> declares that <code>f</code> works for <em>any</em> <code>d</code>, and the body cannot choose it for the caller. After checking the body, every declared dimension parameter MUST still consist of free variables only (no base dimensions such as <code>L</code> or <code>T</code>), and the exponent vectors of the declared parameters MUST be linearly independent (they can still be chosen independently). A violation is <code>E0318</code>:</p>
 <pre class="code" data-lang="aevia"><code><span class="kw">fn</span> h&lt;d&gt;(x: Real[d]): Real[d] = x + <span class="n">1</span> m
 <span class="c"># error[E0318]: `h` is less generic than its declared type parameters</span>
@@ -2054,7 +2065,9 @@ Scalar&lt;ρ,d&gt; / Unit[d] : Scalar&lt;ρ,1&gt;     # the number counted in th
 <h2 id="04-dimensions--48-dimension-inference">4.8 Dimension inference</h2>
 <p>Implementation has three steps: <strong>constraint generation</strong> (walk the AST; literals, variables, operators, calls, records, tensors and patterns all produce constraints); <strong>unification</strong> (solve type, dimension and row variables and class constraints, using §4.3 for dimensions); and <strong>defaulting and generalisation</strong> (generalise at <code>let</code> boundaries, default what remains at the end of a declaration, check class constraints, export the interface). Constraint forms: <code>τ1 ~ τ2</code> (types), <code>δ1 ~ δ2</code> (dimensions, equivalent to <code>δ1/δ2 ~ 1</code>), <code>ρ1 ~ ρ2</code> (rows) and <code>C τ</code> (class).</p>
 <h3 id="04-dimensions--481-a-complete-derivation">4.8.1 A complete derivation</h3>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+
+<span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
     sqrt(<span class="n">2</span> * h / g)</code></pre>
 <p><code>h : Float[L]</code> and <code>g : Float[L/T^2]</code>; <code>2 : Int</code> is promoted to <code>Float[1]</code>; <code>2 * h : Float[L]</code>; <code>2 * h / g : Float[L / (L/T^2)] = Float[T^2]</code>; <code>sqrt</code> halves the exponent to give <code>Float[T]</code>, which unifies with the return type. Written as <code>sqrt(2 * h * g)</code> the result is <code>Float[L/T]</code>, which does not match <code>Float[T]</code>, and the error is <code>E0401</code>.</p>
 <h3 id="04-dimensions--482-error-messages">4.8.2 Error messages</h3>
@@ -3150,7 +3163,7 @@ nsolve_f : (Float[d] -&gt; Float[e]) -&gt; Float[d] -&gt; Result&lt;Float[d], Ma
 <h3 id="06-semantics--665-reductions">6.6.5 Reductions</h3>
 <ul>
 <li>Empty tensor: <code>sum</code> = 0, <code>prod</code> = 1; <code>mean</code> is <code>NaN</code> for <code>Float</code> and <code>E0802</code> for <code>Real</code>; <code>min</code>/<code>max</code> are <code>E0802</code>.</li>
-<li><code>sum(a, axis)</code> keeps the rank (that axis has size 1); <code>sum(a)</code> returns a scalar. <code>F64</code> uses pairwise/Kahan summation; <code>Exact</code> sums exactly.</li>
+<li><code>sum(a, axis)</code> keeps the rank (that axis has size 1); <code>sum(a)</code> returns a scalar. <code>F64</code> uses an exact accumulator for the represented binary values and rounds once to nearest, ties to even. Partitioning and merge order leave the result unchanged. NaN or a mixture of both infinities yields NaN. <code>Exact</code> sums exactly.</li>
 <li><code>var</code> is the sample variance by default (divide by <code>n-1</code>); <code>var(xs, population=true)</code> divides by <code>n</code>; <code>std = sqrt(var)</code>; <code>norm</code> is the 2-norm by default and <code>norm(xs, p)</code> supports 1, 2, ∞.</li>
 </ul>
 <h2 id="06-semantics--67-records-variants-and-collections">6.7 Records, variants and collections</h2>
@@ -5916,7 +5929,9 @@ pub fn kernel() -&gt; Rc&lt;Kernel&gt;;   // this thread&#39;s session, created 
 <p>Use <code>aevia rssn --audit</code> to inspect binding coverage for the linked kernel. Use <code>aevia rssn --describe OPERATOR</code> for one operator's signatures, dimension rule and callable bindings. <code>aevia rssn --emit --out generated --namespaces</code> writes the modules for that build. When a declaration has a verified typed callback facade, use its emitted signature. For an explicit higher-order call, <code>Rssn.call_ho</code> groups ordinary arguments and <code>to_callback</code> closures into separate lists while retaining the signature's order within each list (§8.19).</p>
 <p>Conformance tests compare source declarations and checked adapters, exercise structured values and units, and verify the compiled evaluator against the reference path. Runtime and symbolic budgets are separate (§6.9.1). Native evaluators that cannot execute a supported code path can return to the interpreter.</p>
 <h2 id="10-backend--109-an-end-to-end-call-chain">10.9 An end-to-end call chain</h2>
-<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
+<pre class="code" data-lang="aevia"><code><span class="kw">let</span> g = <span class="n">9.80665</span> m/s^<span class="n">2</span>
+
+<span class="kw">fn</span> fall_time(h: Float[L]): Float[T] =
     sqrt(<span class="n">2</span> * h / g)</code></pre>
 <ol type="1">
 <li>Type checking: <code>h : Float[L]</code>, <code>g : Float[L/T^2]</code>, <code>2*h/g : Float[T^2]</code>, <code>sqrt : Float[T]</code>.</li>

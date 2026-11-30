@@ -117,7 +117,7 @@ SDE 求解循环不在 manifest 里（host 回调，kernel CO-03）；宿主侧 
 
 ### 13.3.1 `Value`
 
-```aevia
+```aevia,illustrative
 type Value =
     | VInt(Int)
     | VReal(Real[1])
@@ -150,7 +150,7 @@ type Value =
 
 ### 13.3.2 调用
 
-```aevia
+```aevia,illustrative
 Rssn.call    : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.dynamic : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.typed   : (String, Tensor<1, Value>, TypeRep) -> Result<Value, OpError>
@@ -204,7 +204,7 @@ type OpError =
 
 rssn 允许同名多签名，判定在 `kernel::overload` 里：
 
-```aevia
+```aevia,illustrative
 type Match = | No | Generic | Shaped | Widened | Exact   # 有序
 matches_type : (TypeExpr, TypeExpr) -> Match
 matches      : (TypeExpr, Value) -> Match
@@ -436,7 +436,7 @@ exports = ["Entropy"]
 
 ### 13.8.1 稳定性标记
 
-```aevia
+```aevia,illustrative
 @stable
 @experimental
 @deprecated("use foo2")

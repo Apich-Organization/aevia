@@ -117,7 +117,7 @@ Aevia 不手写 RSSN 算子绑定，也不维护第二张单位表：`OpTable` �
 
 ### 量纲与单位
 
-```aevia
+```aevia,compile_fail,E0401
 let d = 100 m                 # Real[L]
 let t = 9.58 s                # Real[T]
 let v = d / t                 # Real[L/T]
@@ -192,14 +192,12 @@ fn main(): IO Unit = do
     match r with
     | Err(e) -> println("cannot read: {e}")
     | Ok(xs) ->
-        match (column(xs, "time"), column(xs, "velocity")) with
-        | (Ok(t), Ok(v)) ->
-            println("mean speed = {mean(v)}")
-            plot(combine([label(line(t, v), "v(t)")]))
-        | _ -> println("column type mismatch")
+        match column(xs, "velocity") with
+        | Err(e) -> println("无法读取速度列: {e}")
+        | Ok(v) -> println("平均速度 = {mean(v)}")
 ```
 
-`read_csv`、`plot`、`println` 是 `IO` 动作，`mean` 是纯函数；`main` 是运行时调用的唯一入口。
+`read_csv` 和 `println` 是 `IO` 动作，`mean` 是纯函数；`main` 是运行时调用的唯一入口。
 
 ## 0.6 语言与后端的分层
 

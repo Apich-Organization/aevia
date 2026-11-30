@@ -347,7 +347,7 @@ fn linear_fit<d, e>(xs: Tensor<1, Real[d]>, ys: Tensor<1, Real[e]>): { slope: Re
 
 ## 11.9 错误示例：编译器如何拒绝
 
-```aevia
+```aevia,compile_fail,E0401
 let n: Int = 3
 let bad1 = 3 m + 2 s
 let bad2 = sin(3 m)

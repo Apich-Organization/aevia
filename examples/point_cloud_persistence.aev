@@ -1,0 +1,80 @@
+## At what distance do eight surveyed points form a loop?
+import Data as Data
+import Rssn_numerical_vector as Topology
+
+let radius = 1.0 m
+let probe = 1.2 m
+let cutoff = 2.1 m
+let center = [[0.0 m, 0.0 m]]
+
+## A Rips edge enters when the distance between its endpoints reaches the
+## filtration scale. A triangle enters when all three of its edges are present.
+fn survey(points: Tensor<2, Float[Length]>) =
+    let bars = Topology.num_topology_persistent_homology_rips(points, cutoff, 1, 256)
+    let loops = range(bars.offsets[1], bars.offsets[2])
+    let active = filter(fn i => bars.births[i] <= probe && (bars.essential[i] || probe < bars.deaths[i]), loops)
+    let finite = filter(fn i => bars.essential[i] == false && bars.deaths[i] > bars.births[i], loops)
+    let longest = if length(finite) == 0 then None else
+        let i = finite[argmax(map(fn j => bars.deaths[j] - bars.births[j], finite))]
+        Some({ birth = bars.births[i], death = bars.deaths[i] })
+    { active = length(active), longest = longest }
+
+## For an ideal regular octagon, consecutive vertices close the boundary.
+## Chords spanning three edges allow a triangulation across the center.
+let d = radius / sqrt(2.0)
+let octagon = [
+    [radius, 0.0 m], [d, d], [0.0 m, radius], [-d, d],
+    [-radius, 0.0 m], [-d, -d], [0.0 m, -radius], [d, -d]
+]
+let side = radius * sqrt(2.0 - sqrt(2.0))
+let third_chord = radius * sqrt(2.0 + sqrt(2.0))
+
+test "the octagon loop begins and ends at independently known chord lengths" =
+    let result = survey(octagon)
+    match result.longest with
+    | Some(bar) -> result.active == 1 && approx_eq(bar.birth, side, 1e-10 m) && approx_eq(bar.death, third_chord, 1e-10 m)
+    | None -> false
+
+test "a central observation fills the loop once all radial edges enter" =
+    let result = survey(concat(octagon, center))
+    match result.longest with
+    | Some(bar) -> result.active == 0 && approx_eq(bar.birth, side, 1e-10 m) && approx_eq(bar.death, radius, 1e-10 m)
+    | None -> false
+
+type Row = { x_mm: Float, y_mm: Float }
+
+fn column_mm(table: Table<Row>, name: String): Result<Tensor<1, Float>, DataError> =
+    Data.column(table, name)
+
+fn report(points: Tensor<2, Float[Length]>): IO Unit = do
+    let measured = survey(points)
+    let control = survey(concat(points, center))
+    match measured.longest with
+    | Some(bar) -> println("Perimeter loop: [{bar.birth}, {bar.death})")
+    | None -> println("Perimeter has no finite loop with positive lifetime below {cutoff}")
+    match control.longest with
+    | Some(bar) -> println("With center: [{bar.birth}, {bar.death})")
+    | None -> println("With center there is no finite loop with positive lifetime below {cutoff}")
+    println("Loops at {probe}: perimeter = {measured.active}, with center = {control.active}")
+
+fn fail(message: String): IO Unit = do
+    eprintln(message)
+    assert(false)
+
+fn main(): IO Unit = do
+    let path = match first(args()) with
+        | Some(file) -> file
+        | None -> "examples/data/ring_survey.csv"
+    input <- Data.read_csv<Row>(path)
+    match input with
+    | Err(error) -> fail("Could not read {path}: {error}")
+    | Ok(table) ->
+        let fields = Data.schema(table)
+        let numeric = fn name => any(fn field => field.name == name && field.dtype == "Float", fields)
+        if numeric("x_mm") && numeric("y_mm") then
+            match (column_mm(table, "x_mm"), column_mm(table, "y_mm")) with
+            | (Ok(xs), Ok(ys)) ->
+                if length(xs) >= 3 && all(is_finite, xs) && all(is_finite, ys) then report(transpose([xs, ys]) * (1.0 mm))
+                else fail("Expected at least three finite coordinate pairs in {path}")
+            | _ -> fail("Could not extract the coordinate columns in {path}")
+        else fail("Expected numeric x_mm and y_mm columns in {path}")

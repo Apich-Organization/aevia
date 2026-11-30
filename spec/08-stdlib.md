@@ -1456,7 +1456,7 @@ from_json : Json -> Result<a, SimError>            # 动态边界：解码；a �
 
 实际源码形如 `src/Physics/Ising.aev`：
 
-```aevia
+```aevia,illustrative
 module Physics.Ising
 
 type Params = {

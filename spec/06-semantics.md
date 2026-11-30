@@ -167,7 +167,7 @@ nsolve_f : (Float[d] -> Float[e]) -> Float[d] -> Result<Float[d], MathError>
 
 ### 6.4.5 `dsolve` 与 `SymFun`
 
-```aevia
+```aevia,illustrative
 let y : SymFun<T, L> = symfun("y")
 let eq = diff(y)(t) + y(t) / tau == 0 m/s   # eq : Prop，两边量纲 L/T
 let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>，tau : Real[T]
@@ -249,7 +249,8 @@ TensorData {
 ### 6.6.5 归约
 
 - 空张量：`sum` = 0，`prod` = 1；`mean` 对 `Float` 得 `NaN`、对 `Real` 报 `E0802`；`min`/`max` 报 `E0802`。
-- `sum(a, axis)` 保留秩（该轴大小 1）；`sum(a)` 返回标量。`F64` 用 pairwise/Kahan 求和，`Exact` 精确求和。
+- `sum(a, axis)` 保留秩（该轴大小 1）；`sum(a)` 返回标量。`F64` 对输入所表示的二进制值精确累加，最后按最接近且中点取偶规则舍入一次。分块和合并顺序不影响结果。
+  输入包含 NaN 或同时包含正负无穷时，结果为 NaN。`Exact` 精确求和。
 - `var` 默认样本方差（除以 `n-1`），`var(xs, population=true)` 除以 `n`；`std = sqrt(var)`；
   `norm` 默认 2-范数，`norm(xs, p)` 支持 1、2、∞。
 

@@ -1,102 +1,107 @@
 # Aevia
 
-[English](README.md)
+[English](README.md) · [在线试用](https://aevia.apich.org/playground?lang=zh) · [Aevia 教程](https://aevia.apich.org/book?lang=zh)
 
-Aevia 是一门面向科学计算的函数式语言，将量纲纳入类型系统。程序运行前即可发现 `3 m + 2 s` 之类的错误。RSSN 提供符号变换、数值算法和物理单位元数据。
+Aevia 是面向科学计算的函数式语言。若一个函数把位移映射为势能，它对位移的导数就具有力的量纲，取负号得到回复力。Aevia 在符号求导、数值求解和张量运算中追踪这些量纲。[RSSN 内核](https://github.com/Apich-Organization/rssn)提供代数与数值算法。
 
-## 快速开始
+```aevia,test
+fn energy(x: Real[Length]): Real[Energy] = (2 N/m) * x^2 / 2
 
-[从源码构建 `aevia`](#从源码构建)，也可参阅[在线安装指南](https://aevia.apich.org/cli?lang=zh)。用 `aevia --version` 确认安装，然后运行 `aevia` 进入交互提示符。
-
-```text
-2 m + 30 cm
-:type 2 m + 30 cm
+test "位移三米时的回复力" =
+    let gradient = diff(energy)
+    approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
-运行[运动学模型](examples/kinematics.aev)，体验以文件为入口的程序。
+## 用 18 次采样恢复矩阵跳跃
+
+[矩阵 Riemann–Hilbert 示例](examples/riemann_hilbert_jump.aev)在线段 [−1, 1] 上给出一个上三角矩阵跳跃条件。RSSN 在 16 个 Gauss–Legendre 配点和两个端点采样。程序复用所得的解，在四个复数点计算矩阵右上角元素，并与独立求得的柯西积分解析值比较。
+
+| 计算位置 | 数值结果 | 解析对照 |
+|---|---:|---|
+| `z = i` 处的矩阵右上角元素 | 0.18169011381620936 | 与 ½ − 1/π 的绝对误差为 5.56 × 10⁻¹⁷ |
+| `z = ±10⁻⁸ i` 处的右上角元素，上侧减下侧 | 0.9999999872676045 | 线段中点的边界跳跃量为 1 |
 
 ```console
-aevia check examples/kinematics.aev
-aevia run examples/kinematics.aev
+aevia test examples/riemann_hilbert_jump.aev
+aevia run examples/riemann_hilbert_jump.aev
 ```
 
-该模型比较下落时间的精确表达式和浮点近似。改变高度，查看两种形式如何变化。
+![矩阵跳跃的 18 个采样点，以及虚轴上解的两个分支](examples/figures/riemann-hilbert-jump.png)
 
-| 资料 | 用途 |
+左图为跳跃矩阵的 18 个采样点。右图将同一个解在 48 处的数值与解析曲线对照。这 48 处的最大绝对误差为 $3.89 \times 10^{-16}$。
+
+## 浮点求和只舍入一次
+
+Aevia 将每个 binary64 输入按 $2^{-1074}$ 的整数倍精确累加。正负总量相消后，按最接近、相等时取偶的规则舍入一次。连续缓冲区、跨步视图和装箱浮点的整张量及按轴求和都走这条路径；并行部分和可以按任意顺序合并。
+
+```aevia,test
+let samples = [1.7e308 m, 1.7e308 m, -1.7e308 m]
+
+test "带量纲的求和可跨越中间溢出" =
+    sum(samples) == samples[0] && sum(reverse(samples)) == samples[0]
+```
+
+两个巨大正数与负项相消后，精确总和仍可表示，结果也保留长度量纲。[超累加器论文](https://arxiv.org/abs/1505.05571)
+
+## 从物理模型到测量数据
+
+把一个临界阻尼弹簧从静止状态释放。一秒后它在哪里？八次模拟传感器读数与模型吻合吗？[完整程序](examples/sim_io_visualization.aev)以米表示位置、以米每秒表示速度。自适应 Runge–Kutta 求解器为这两个状态分量分别接受带量纲的绝对容差。
+
+在源码仓库或解压后的发布目录运行以下命令。最后一条命令会将结果写入当前目录。
+
+```console
+aevia check examples/sim_io_visualization.aev
+aevia test examples/sim_io_visualization.aev
+aevia run examples/sim_io_visualization.aev
+```
+
+![3.5 秒内的数值解与八次模拟读数，以及以毫米表示的残差](examples/figures/damped-spring.png)
+
+初始位置为 1 m，一秒后模型预测的位置为 **0.735759 m**。程序将八个时刻的数值解与解析解逐一比较，要求误差低于 1 µm，再检查传感器残差是否小于 15 mm。导出的 CSV 和 NumPy 文件包含相同的八行数据。程序还会生成 SVG 对比图、HTML 残差图和 GIF 动画。
+
+## 在点云中找出一个环
+
+[点云工作流](examples/point_cloud_persistence.aev)从 CSV 读取八个模拟测点，为坐标赋予毫米单位，再计算 Vietoris–Rips 持久同调。寿命最长的环从 **0.771 m** 持续到 **1.848 m**。连接距离为 **1.2 m** 时，增加一个中心测点便可填上这个环。测试用正八边形的独立几何计算核对区间两端，以及加入中心点后的变化。
+
+```console
+aevia test examples/point_cloud_persistence.aev
+aevia run examples/point_cloud_persistence.aev
+```
+
+![有无中心测点时，1.2 m 内的连接关系及对应的持久区间](examples/figures/point-cloud-persistence.png)
+
+| 示例 | 可以复现的计算 |
 |---|---|
-| [Aevia 教程](platform/manuals/book/zh/01-getting-started.md) · [交互版](https://aevia.apich.org/book?lang=zh) | 通过完整练习和可运行示例学习 |
-| [标准库](platform/stdlib-docs/stdlib.md) · [在线参考](https://aevia.apich.org/stdlib?lang=zh) | 查找名称、签名、物理量纲和示例 |
-| [语言规范](spec/README.md) · [单页 HTML](Aevia-Language-Specification.html) | 查询语法、类型规则和语言语义 |
-| [示例](examples/README.zh-CN.md) | 运行完整程序或复现数值验证 |
-| [编辑器](editors/README.zh-CN.md) | 配置诊断、导航、任务及受支持的调试功能 |
-| [架构](ARCHITECTURE.zh-CN.md) · [变更日志](CHANGELOG.md) | 了解实现边界与版本变化 |
+| [精确算术](examples/multiprecision_interval.aev) | 用向下、向上舍入得到的两个二进有理数包围 √2。 |
+| [自然单位制](examples/natural.aev) | 在 ℏ = c = 1 下计算康普顿波长，再换回 SI 单位。 |
+| [稀疏系统](examples/sparse.aev) | 组装热传导差分矩阵，对比共轭梯度法与稀疏 LU 分解的解。 |
+| [全部示例](examples/README.zh-CN.md) | 信号处理、符号代数、多精度运算，以及 ODE、PDE 和 SDE 求解器。 |
 
-用 `aevia docs --section book --lang zh --open` 打开在线教程，添加 `--download` 获取独立 HTML 的地址。用 `aevia doc --stdlib --lang zh` 生成中文标准库参考。`aevia <command> --help` 说明命令及其选项。
+## 安装与运行
 
-本机工具链默认启用 RSSN 的 JIT、wgpu 和 NumPy IO 功能。运行 `aevia devices` 可查看宿主 SIMD 能力和已注册设备。自动执行可为符合条件的热点标量函数启用 Cranelift，也可在不损失精度的情况下将合适的稠密 `Float` 矩阵乘法交给 GPU。运行 `aevia --rssn-backend cranelift devices` 可选择 RSSN 表达式编译器并确认当前选项。`--backend` 控制 Aevia 求值器与矩阵计算卸载策略。在 REPL 中，`:rssn-backend` 显示可用选项，`:rssn-backend auto` 恢复自动选择。
-
-Aevia 自动探测语言并行求值可用的 CPU。`--jobs` 设置单次运行的线程数，`AEVIA_JOBS` 可供当前 shell 会话使用。`RAYON_NUM_THREADS` 控制默认 Rayon 池，未指定 Aevia 线程数时也用作语言工作线程数。[并行求值与性能测量](platform/manuals/book/zh/12-parallel-and-profiling.md)
-
-文本客户端可从[文档索引](https://aevia.apich.org/llms.txt?lang=zh)读取本地化 Markdown 章节和生成的标准库目录。
-
-## 使用包
+安装脚本默认选择最新稳定版。v0.1.0 发布归档可用后，可用对应平台的命令固定安装该版本。
 
 ```console
-aevia init model
-cd model
-aevia check --all
-aevia run
-aevia test
-```
-
-每个源码测试在结束时都会释放该测试创建的 RSSN 原生对象；文件级对象仍对同一文件中的全部测试可见。
-
-清单 `aevia.toml` 定义入口与依赖。[包指南](platform/manuals/book/zh/10-modules-and-packages.md)说明本地依赖、锁文件、文档和发布。[aevia-pkg](platform/README.md) 提供注册表访问和签名发布。
-
-## 安装工具链
-
-安装脚本先验证归档的 SHA-256 校验和，再安装 `aevia`、`aevia-lsp` 和 `aevia-pkg`。若要同时验证 GitHub 发布证明，请安装支持 `gh release verify-asset` 的 [GitHub CLI](https://cli.github.com/)，并运行 `gh auth login` 登录。脚本会配置 PATH 和 shell 命令补全。
-
-脚本默认安装最新稳定版。等 `v0.1.0-beta.1` 发布后，可显式指定该版本进行安装。
-
-```console
-curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0-beta.1
+curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0-beta.1
+& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0
 ```
 
-在 macOS 和 Linux 上使用 `--channel nightly`，在 Windows 上使用 `-Channel nightly`，即可安装最新每日构建。使用 `--version nightly-YYYY-MM-DD` 或 `-Version nightly-YYYY-MM-DD` 可以固定到特定日期的构建。同样的选项适用于源码目录中的 [Unix 安装脚本](platform/install.sh) 和 [PowerShell 安装脚本](platform/install.ps1)。
+两个安装脚本都会验证归档校验和。若已安装支持 `gh release verify-asset` 的 GitHub CLI 并完成登录，脚本还会验证发布证明。归档内含 `aevia`、`aevia-lsp`、`aevia-pkg`、示例与语言规范。[手动安装和每日构建](https://aevia.apich.org/cli?lang=zh)
 
-首次安装后，使用 `aevia toolchain COMMAND` 管理工具链。使用 `aevia toolchain run VERSION` 时，将语言选项和参数写在 `VERSION` 后，交给该版本的 Aevia。
-
-```console
-aevia toolchain install nightly --no-activate
-aevia toolchain list
-aevia toolchain run nightly-YYYY-MM-DD --version
-aevia toolchain update stable
-```
-
-用 `list` 显示的每日构建日期替换示例中的日期。运行 `aevia toolchain use VERSION` 可切换到已安装的版本。运行 `aevia toolchain update` 可跟进当前的稳定版或每日构建频道。固定到特定版本后，该版本会保持启用，直至主动切换。
-
-如需手动安装，从 [GitHub 发布页](https://github.com/Apich-Organization/aevia/releases) 下载与操作系统及处理器架构对应的归档。用同名 `.sha256` 文件比对校验和，并运行 `gh release verify-asset TAG ARCHIVE --repo Apich-Organization/aevia` 核验发布证明。解压后，将可执行文件所在目录加入 PATH。归档还包含语言规范和示例。
+运行 `aevia` 进入 REPL。输入 `2 m + 30 cm` 求值，再用 `:type 2 m + 30 cm` 查看类型。运行 `aevia init model` 可建立一个包，进入新目录后即可用 `aevia run` 运行或用 `aevia test` 测试。[包指南](platform/manuals/book/zh/10-modules-and-packages.md)
 
 ## 从源码构建
 
-[Bazel 构建指南](BAZEL.zh-CN.md)涵盖与 RSSN 的工作树协同、测试、生成步骤和优化发布。
-
-使用 Rust 1.100 或更新版本。将 [RSSN](https://github.com/Apich-Organization/rssn/tree/v0.3) 放在本仓库旁，使 `aevia` 与 `rssn` 位于同一个父目录。选择与所构建 Aevia 版本配套的 RSSN 修订。
+使用 Rust 1.100 或更新版本，将配套的 RSSN 仓库放在 Aevia 的同级目录。Aevia v0.1.0 正式版配套 RSSN v0.3.0。默认原生工具链包含 Cranelift、wgpu 和 NumPy IO。用 `aevia devices` 查看可用后端，用 `--jobs` 限制并行工作线程数。
 
 ```console
 bazel build //:toolchain //:platform_cli
 bazel test //:rust_all_features_test
 ```
 
-平台有独立 Cargo 工作区和[部署指南](platform/docs/DEPLOY.zh.md)。运行 `bazel test //:joint_all_features_test` 可同时测试语言工作区和选定的 RSSN 工作树。定向检查可用 `--test_arg=--test --test_arg=allocations` 指定测试目标。`bazel test //:fmt_test` 检查两个工作区的格式。
+[Bazel 构建指南](BAZEL.zh-CN.md)涵盖与 RSSN 联合测试、源码生成和发布归档。[平台指南](platform/README.zh-CN.md)介绍包签名与发布、浏览器求值，以及平台部署。
 
-安装 Pandoc 后，运行 `bazel run //:refresh_spec` 生成单页规范。运行 `bazel run //:refresh_stdlib` 生成标准库源码。`bazel run //:refresh_stdlib_reference` 验证双语内容后，更新入库的英文参考页面和双语 JSON 索引。加上 `-- --check` 可校验现有文件。用 `bazel run //:aevia -- doc --stdlib --lang zh` 单独生成中文页面。
-
-## 许可
-
-[Apache License 2.0](LICENSE)。
+[标准库](https://aevia.apich.org/stdlib?lang=zh) · [语言规范](spec/README.md) · [编辑器](editors/README.zh-CN.md) · [架构](ARCHITECTURE.zh-CN.md) · [变更日志](CHANGELOG.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [Apache 许可证 2.0](LICENSE)

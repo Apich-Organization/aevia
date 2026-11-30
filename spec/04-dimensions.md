@@ -130,15 +130,14 @@ unify(d*e, L)：   选 d：σ[d] = L/e，e 仍自由
 ```aevia
 fn mean<d>(xs: Tensor<1, Real[d]>): Real[d] = sum(xs) / length(xs)
 
-fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>)
-    : Tensor<1, Real[e]> = map(f, xs)
+fn map_quantity<d, e>(f: Real[d] -> Real[e], xs: Tensor<1, Real[d]>): Tensor<1, Real[e]> = map(f, xs)
 ```
 
 **声明的量纲参数是刚性的。** `fn f<d>` 声明 `f` 对任意 `d` 成立，函数体不能替调用者选定它。
 检查完函数体后，每个声明的量纲参数必须仍只由自由变量组成（不含 `L`、`T` 等基量纲），并且
 各声明参数的指数向量线性无关（仍可被独立选择）。违反时报 `E0318`：
 
-```aevia
+```aevia,compile_fail,E0318
 fn h<d>(x: Real[d]): Real[d] = x + 1 m
 # error[E0318]: `h` is less generic than its declared type parameters
 #   = the body requires `d = L`
@@ -262,6 +261,8 @@ Scalar<ρ,d> / Unit[d] : Scalar<ρ,1>     # 以该单位计数的数值
 ### 4.8.1 一个完整推导
 
 ```aevia
+let g = 9.80665 m/s^2
+
 fn fall_time(h: Float[L]): Float[T] =
     sqrt(2 * h / g)
 ```

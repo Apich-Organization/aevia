@@ -97,7 +97,7 @@ On a name clash, a short name keeps only the **most stable** one (`Stable` first
 
 ### 13.3.1 `Value`
 
-```aevia
+```aevia,illustrative
 type Value =
     | VInt(Int)
     | VReal(Real[1])
@@ -129,7 +129,7 @@ A variant with `false` can only be fed to operators that have `eval_dyn` or serv
 
 ### 13.3.2 Calls
 
-```aevia
+```aevia,illustrative
 Rssn.call    : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.dynamic : (String, Tensor<1, Value>) -> Result<Value, OpError>
 Rssn.typed   : (String, Tensor<1, Value>, TypeRep) -> Result<Value, OpError>
@@ -179,7 +179,7 @@ type OpError =
 
 rssn allows several signatures under one name, decided in `kernel::overload`:
 
-```aevia
+```aevia,illustrative
 type Match = | No | Generic | Shaped | Widened | Exact   # ordered
 matches_type : (TypeExpr, TypeExpr) -> Match
 matches      : (TypeExpr, Value) -> Match
@@ -389,7 +389,7 @@ The package content hash covers the source, the manifest and the signature of th
 
 ### 13.8.1 Stability markers
 
-```aevia
+```aevia,illustrative
 @stable
 @experimental
 @deprecated("use foo2")

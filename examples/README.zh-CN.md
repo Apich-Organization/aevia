@@ -16,7 +16,8 @@
 | [自然单位](natural.aev)与 [RSSN 算子](rssn.aev) | 自然单位下的量纲检查和带类型的内核接口 |
 | [并行计算](parallel.aev) | 保序映射、归约、并行任务 |
 | [绘制传感器测量结果](plot_series.aev) | 共用坐标轴、误差条、直方图和 SVG、HTML、GIF 动画导出 |
-| [仿真 IO 与可视化](sim_io_visualization.aev) | 阻尼振子 CSV/NPY 导出与 SVG、HTML、GIF 动画可视化 |
+| [仿真 IO 与可视化](sim_io_visualization.aev) | 求解临界阻尼弹簧，将各采样点与解析解对照，再将同一组数据导出为 CSV、NumPy 及图形 |
+| [点云持久同调](point_cloud_persistence.aev) | 从 CSV 读取测量坐标，找出环持续存在的距离区间，再加入中心点作对照 |
 | [数值计算指南](NUMERICAL_GUIDE.zh-CN.md) | RSSN 示例、自适应求解器、随机轨迹和带量纲模型 |
 
 ## 单位、测量与校准
@@ -61,6 +62,7 @@
 
 | 示例 | 演示内容 |
 |---|---|
+| [矩阵 Riemann–Hilbert 跳跃问题](riemann_hilbert_jump.aev) | 从三角跳跃矩阵求解，在割线两侧求值，并与柯西积分的解析解对照。 |
 | [复坐标映射](complex_coordinate_maps.aev) | 无量纲球极投影坐标、有限逆投影与两个逆 Joukowsky 分支 |
 | [复特殊函数](complex_special_functions.aev) | 解析延拓多项式与具名复数结果 |
 | [双曲坐标图](hyperbolic_charts.aev) | 上半平面与 Poincaré 圆盘中的测地距离 |

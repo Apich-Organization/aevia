@@ -16,7 +16,8 @@ Run a complete program with `aevia run examples/FILE.aev`. Use `aevia test examp
 | [Natural units](natural.aev) and [RSSN operators](rssn.aev) | Natural-unit dimension checks and the typed kernel interface |
 | [Parallel computation](parallel.aev) | Ordered mapping, reductions and worker tasks |
 | [Plotting sensor measurements](plot_series.aev) | Shared axes, error bars, histograms and SVG, HTML and animated GIF export |
-| [Simulation I/O and visualization](sim_io_visualization.aev) | Damped oscillator CSV/NPY export and SVG, HTML & animated GIF visualization |
+| [Simulation I/O and visualization](sim_io_visualization.aev) | Solve a critically damped spring, validate every sample against its closed form, and export the same data to CSV, NumPy and plots |
+| [Point-cloud persistence](point_cloud_persistence.aev) | Read a coordinate survey from CSV, recover the scale of its loop and test the effect of an added central sample |
 | [Numerical guide](NUMERICAL_GUIDE.md) | Detailed RSSN examples, adaptive solvers, stochastic trajectories and measured models |
 
 ## Units, measurements, and calibration
@@ -61,6 +62,7 @@ Run a complete program with `aevia run examples/FILE.aev`. Use `aevia test examp
 
 | Example | What it demonstrates |
 |---|---|
+| [Matrix Riemann–Hilbert jump](riemann_hilbert_jump.aev) | Fit a triangular jump, evaluate the solution on both sides of a segment and check its Cauchy integral against a closed form. |
 | [Complex coordinate maps](complex_coordinate_maps.aev) | Dimensionless stereographic coordinates, finite inverse projection and both inverse Joukowsky branches |
 | [Complex special functions](complex_special_functions.aev) | Analytically continued polynomials and named complex results |
 | [Hyperbolic charts](hyperbolic_charts.aev) | Geodesic distances in the upper half-plane and Poincaré disk |

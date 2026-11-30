@@ -403,11 +403,11 @@ fn norm(p: { x: Real[L], y: Real[L], ...r }): Real[L] =
 
 函数是多参的，不自动柯里化：
 
-```aevia
+```aevia,compile_fail,E0315
 fn add(x: Int, y: Int): Int = x + y
-add(1, 2)          # 3
-add(1)             # E0315：参数数量不匹配
-add(1, _)          # fn y => add(1, y)
+let total = add(1, 2)          # 3
+let invalid = add(1)             # E0315：参数数量不匹配
+let increment = add(1, _)          # fn y => add(1, y)
 ```
 
 需要柯里化时用 `curry`/`uncurry`（§8.3）；`_` 占位符是轻量的部分应用。
@@ -431,7 +431,7 @@ fn sum_to(n: Int, acc: Int): Int =
 
 ### 3.8.1 声明与实例
 
-```aevia
+```aevia,illustrative
 class Show a where
     show(x: a): String
 
