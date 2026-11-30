@@ -7,7 +7,7 @@
 # `aevia-rssn` links the kernel by path (`../../../rssn` from its crate), so the
 # two repositories are checked out side by side: `$GITHUB_WORKSPACE/aevia` and
 # `$GITHUB_WORKSPACE/rssn`. The kernel revision is the repository variable
-# RSSN_REF (default `v0.3`). Manual runs may select a branch, tag or SHA.
+# RSSN_REF (default `main`). Manual runs may select a branch, tag or SHA.
 #
 # `platform/` is a separate Cargo workspace that depends on the language crates
 # by path (`../crates/aevia-doc`), so the same checkout serves it.
@@ -63,7 +63,7 @@ jobs:
         with:
           persist-credentials: false
           repository: Apich-Organization/rssn
-          ref: ${{ inputs.rssn_commit || inputs.rssn_ref || vars.RSSN_REF || 'v0.3' }}
+          ref: ${{ inputs.rssn_commit || inputs.rssn_ref || vars.RSSN_REF || 'main' }}
           path: rssn
       - id: pin
         working-directory: rssn
