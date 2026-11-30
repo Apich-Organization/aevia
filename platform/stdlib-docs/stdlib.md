@@ -31546,7 +31546,9 @@ Lorentz pole with static contribution `Δε`: `χ = Δε ω0² / (ω0² - ω² -
 
 Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, impedance and electric-field references define c=epsilon0=mu0=1native coordinates. H uses E/Z, time L/c, energy E²L³/(Zc), conductivity1/(ZL). Grid≤4096and source/work bounds precede execution.
 
-Runs `steps` steps.
+Runs `steps` steps. Large, fully periodic vacuum grids without sources
+can keep all six fields on the selected GPU between the magnetic and
+electric half steps. Other configurations advance on the CPU.
 
 ## `numerical_vector.num_analysis_yee_set_oblique_plane_wave` (Experimental)
 
@@ -40648,12 +40650,11 @@ Von Mises equivalent of a Voigt stress (2D: plane-stress form with `σ_zz = 0`).
 
 Native ETDRK4 with a genuinely coupled compiled nonlinear map: two scalar programs per complex mode (real then imaginary), each taking coherent [time,re0,im0,...]. At most31 modes fit the compiled ABI's63 inputs. Linear symbols are normalized inverse-time coefficients; nonlinear outputs must have field/time units. Native x-fastest spectral extent ordering and exact ETDRK4 stepping are preserved.
 
-Fourth-order ETDRK4 time stepping of `u_t = L u + N(u, t)` in the spectral domain.
-
 Integrates `u_t = L u + N(u, t)` in the spectral domain with the
 fourth-order exponential time differencing Runge–Kutta scheme of
-Cox and Matthews (contour-integral coefficients of Kassam and Trefethen).
+Cox and Matthews.
 
+The mode coefficients use their Taylor series near zero.
 `lin[p]` is the (diagonal) linear symbol; `nonlinear(t, uh)` returns the
 spectral transform of `N`.
 
@@ -42834,6 +42835,11 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 
 Solves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.
 
+The outer cells keep their initial values. A selected GPU executes sufficiently
+large stable solves with two resident grids. On WGPU, emulated double precision
+uses pairs of floats. Unsupported shapes, coefficients or device errors select
+the CPU stencil, which retains IEEE double precision.
+
 ## `numerical_vector.num_grid_legacy_fdm_solve_wave_dirichlet_sampled` (Experimental)
 
 ```aevia
@@ -42865,6 +42871,8 @@ Solves the two-dimensional wave equation with zero initial velocity.
 Positive step counts impose homogeneous Dirichlet values from the
 initial time. With zero steps the function returns the raw initial samples.
 Use time steps satisfying `(c dt / dx)^2 + (c dt / dy)^2 <= 1`.
+Large stable solves can keep both time levels on the selected GPU. Devices
+using emulated double precision may round differently from the CPU.
 
 ## `numerical_vector.num_grid_legacy_fdm_solve_wave_equation_3d` (Experimental)
 
@@ -42878,7 +42886,8 @@ Solves the three-dimensional wave equation with zero initial velocity.
 
 Uses a second-order start and homogeneous Dirichlet faces for positive
 step counts. With zero steps the function returns the raw initial samples.
-Use time steps satisfying `Σ_a (c dt / h_a)^2 <= 1`.
+Use time steps satisfying `Σ_a (c dt / h_a)^2 <= 1`. The same resident
+two-level GPU path and CPU fallback as in [`solve_wave_equation_2d`] apply.
 
 ## `numerical_vector.num_grid_legacy_fdm_wave_bc` (Experimental)
 
@@ -42984,7 +42993,13 @@ The measured field is returned in increasing cell order and replaces the retaine
 
 Actual native finite-volume specialization. Measured field, velocity, length and time retain explicit reference units. Sampled initializer arrays and finite boundary masks instantiate generic native functions; masks must cover exterior cells. Returned values update the retained mesh. Native CFL, work and allocation bounds are checked.
 
-Solves the 2D linear advection equation using the Finite Volume Method.
+Solves the 2D linear advection equation using first-order upwind fluxes.
+Marked cells are set to zero each step. Unmarked exterior faces use zero
+inflow and free outflow, as in [`solve_advection_3d`].
+
+# Panics
+Panics if a mesh advanced for at least one step has inconsistent extents
+and cell storage.
 
 ## `numerical_vector.num_grid_legacy_fvm_advection3` (Experimental)
 
@@ -68174,8 +68189,11 @@ Scaling variable `(T - Tc) L^(1/nu)` for data collapse.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Brute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all
-`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.
+Exact zero-field Ising density of states for at most 26 sites.
+
+Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the
+configurations. Independent blocks traverse one representative of each pair
+in Gray-code order, updating only the bonds of the flipped spin.
 
 # Errors
 Fails for lattices larger than 26 sites or invalid geometry.
@@ -68188,8 +68206,11 @@ Fails for lattices larger than 26 sites or invalid geometry.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Brute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all
-`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.
+Exact zero-field Ising density of states for at most 26 sites.
+
+Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the
+configurations. Independent blocks traverse one representative of each pair
+in Gray-code order, updating only the bonds of the flipped spin.
 
 # Errors
 Fails for lattices larger than 26 sites or invalid geometry.
@@ -68202,8 +68223,11 @@ Fails for lattices larger than 26 sites or invalid geometry.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Brute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all
-`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.
+Exact zero-field Ising density of states for at most 26 sites.
+
+Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the
+configurations. Independent blocks traverse one representative of each pair
+in Gray-code order, updating only the bonds of the flipped spin.
 
 # Errors
 Fails for lattices larger than 26 sites or invalid geometry.
@@ -84562,6 +84586,11 @@ finite, when `max_iter` is zero, or when the KKT system is singular.
 `solve_heat_equation_2d(pde, u, ...)`: solves the 2D heat equation.
 
 Solves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.
+
+The outer cells keep their initial values. A selected GPU executes sufficiently
+large stable solves with two resident grids. On WGPU, emulated double precision
+uses pairs of floats. Unsupported shapes, coefficients or device errors select
+the CPU stencil, which retains IEEE double precision.
 
 ## `pde.solve_heat_equation_3d` (Stable)
 

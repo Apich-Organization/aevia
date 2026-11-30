@@ -26777,7 +26777,7 @@
         "(rssn/native/analysis/yee/solver/v1, Int) -> Bool"
       ],
       "stability": "Experimental",
-      "doc": "Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, impedance and electric-field references define c=epsilon0=mu0=1native coordinates. H uses E/Z, time L/c, energy E²L³/(Zc), conductivity1/(ZL). Grid≤4096and source/work bounds precede execution.\n\nRuns `steps` steps.",
+      "doc": "Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, impedance and electric-field references define c=epsilon0=mu0=1native coordinates. H uses E/Z, time L/c, energy E²L³/(Zc), conductivity1/(ZL). Grid≤4096and source/work bounds precede execution.\n\nRuns `steps` steps. Large, fully periodic vacuum grids without sources\ncan keep all six fields on the selected GPU between the magnetic and\nelectric half steps. Other configurations advance on the CPU.",
       "examples": []
     },
     {
@@ -34287,7 +34287,7 @@
         "(rssn/native/spectrum/v1, Tensor<1, Complex>, Dyn<term>, Int, Float, Int) -> rssn/native/spectrum/v1"
       ],
       "stability": "Experimental",
-      "doc": "Native ETDRK4 with a genuinely coupled compiled nonlinear map: two scalar programs per complex mode (real then imaginary), each taking coherent [time,re0,im0,...]. At most31 modes fit the compiled ABI's63 inputs. Linear symbols are normalized inverse-time coefficients; nonlinear outputs must have field/time units. Native x-fastest spectral extent ordering and exact ETDRK4 stepping are preserved.\n\nFourth-order ETDRK4 time stepping of `u_t = L u + N(u, t)` in the spectral domain.\n\nIntegrates `u_t = L u + N(u, t)` in the spectral domain with the\nfourth-order exponential time differencing Runge–Kutta scheme of\nCox and Matthews (contour-integral coefficients of Kassam and Trefethen).\n\n`lin[p]` is the (diagonal) linear symbol; `nonlinear(t, uh)` returns the\nspectral transform of `N`.",
+      "doc": "Native ETDRK4 with a genuinely coupled compiled nonlinear map: two scalar programs per complex mode (real then imaginary), each taking coherent [time,re0,im0,...]. At most31 modes fit the compiled ABI's63 inputs. Linear symbols are normalized inverse-time coefficients; nonlinear outputs must have field/time units. Native x-fastest spectral extent ordering and exact ETDRK4 stepping are preserved.\n\nIntegrates `u_t = L u + N(u, t)` in the spectral domain with the\nfourth-order exponential time differencing Runge–Kutta scheme of\nCox and Matthews.\n\nThe mode coefficients use their Taylor series near zero.\n`lin[p]` is the (diagonal) linear symbol; `nonlinear(t, uh)` returns the\nspectral transform of `N`.",
       "examples": []
     },
     {
@@ -36067,7 +36067,7 @@
         "(rssn/native/legacy-fdm-grid/v1, Dyn<term>, Dyn<term>, Int, Dyn<term>) -> rssn/native/legacy-fdm-grid/v1"
       ],
       "stability": "Experimental",
-      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.",
+      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.\n\nThe outer cells keep their initial values. A selected GPU executes sufficiently\nlarge stable solves with two resident grids. On WGPU, emulated double precision\nuses pairs of floats. Unsupported shapes, coefficients or device errors select\nthe CPU stencil, which retains IEEE double precision.",
       "examples": []
     },
     {
@@ -36087,7 +36087,7 @@
         "(rssn/native/legacy-fdm-grid/v1, Dyn<term>, Dyn<term>, Int, Dyn<term>) -> rssn/native/legacy-fdm-grid/v1"
       ],
       "stability": "Experimental",
-      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves the two-dimensional wave equation with zero initial velocity.\n\nPositive step counts impose homogeneous Dirichlet values from the\ninitial time. With zero steps the function returns the raw initial samples.\nUse time steps satisfying `(c dt / dx)^2 + (c dt / dy)^2 <= 1`.",
+      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves the two-dimensional wave equation with zero initial velocity.\n\nPositive step counts impose homogeneous Dirichlet values from the\ninitial time. With zero steps the function returns the raw initial samples.\nUse time steps satisfying `(c dt / dx)^2 + (c dt / dy)^2 <= 1`.\nLarge stable solves can keep both time levels on the selected GPU. Devices\nusing emulated double precision may round differently from the CPU.",
       "examples": []
     },
     {
@@ -36097,7 +36097,7 @@
         "(rssn/native/legacy-fdm-grid/v1, Dyn<term>, Dyn<term>, Int, Dyn<term>) -> rssn/native/legacy-fdm-grid/v1"
       ],
       "stability": "Experimental",
-      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves the three-dimensional wave equation with zero initial velocity.\n\nUses a second-order start and homogeneous Dirichlet faces for positive\nstep counts. With zero steps the function returns the raw initial samples.\nUse time steps satisfying `Σ_a (c dt / h_a)^2 <= 1`.",
+      "doc": "Explicit native Float FDM-grid and sampled-initializer specialization. Measured field/coefficient/time/spacing inputs are normalized by retained physical references. Grid, CFL, work and data bounds precede native work; BC callbacks retain native errors.\n\nSolves the three-dimensional wave equation with zero initial velocity.\n\nUses a second-order start and homogeneous Dirichlet faces for positive\nstep counts. With zero steps the function returns the raw initial samples.\nUse time steps satisfying `Σ_a (c dt / h_a)^2 <= 1`. The same resident\ntwo-level GPU path and CPU fallback as in [`solve_wave_equation_2d`] apply.",
       "examples": []
     },
     {
@@ -36197,7 +36197,7 @@
         "(rssn/native/legacy-fvm-mesh/v1, Dyn<term>, Dyn<term>, Int, Dyn<term>) -> Dyn<term>"
       ],
       "stability": "Experimental",
-      "doc": "Actual native finite-volume specialization. Measured field, velocity, length and time retain explicit reference units. Sampled initializer arrays and finite boundary masks instantiate generic native functions; masks must cover exterior cells. Returned values update the retained mesh. Native CFL, work and allocation bounds are checked.\n\nSolves the 2D linear advection equation using the Finite Volume Method.",
+      "doc": "Actual native finite-volume specialization. Measured field, velocity, length and time retain explicit reference units. Sampled initializer arrays and finite boundary masks instantiate generic native functions; masks must cover exterior cells. Returned values update the retained mesh. Native CFL, work and allocation bounds are checked.\n\nSolves the 2D linear advection equation using first-order upwind fluxes.\nMarked cells are set to zero each step. Unmarked exterior faces use zero\ninflow and free outflow, as in [`solve_advection_3d`].\n\n# Panics\nPanics if a mesh advanced for at least one step has inconsistent extents\nand cell storage.",
       "examples": []
     },
     {
@@ -56757,7 +56757,7 @@
         "(rssn/native/sim/particle-frame/v1, Tensor<[1], Int>, Bool) -> Dyn<term>"
       ],
       "stability": "Experimental",
-      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nBrute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all\n`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
+      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nExact zero-field Ising density of states for at most 26 sites.\n\nReturns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the\nconfigurations. Independent blocks traverse one representative of each pair\nin Gray-code order, updating only the bonds of the flipped spin.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
       "examples": []
     },
     {
@@ -56767,7 +56767,7 @@
         "(rssn/native/sim/particle-frame/v1, Tensor<[2], Int>, Bool) -> Dyn<term>"
       ],
       "stability": "Experimental",
-      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nBrute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all\n`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
+      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nExact zero-field Ising density of states for at most 26 sites.\n\nReturns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the\nconfigurations. Independent blocks traverse one representative of each pair\nin Gray-code order, updating only the bonds of the flipped spin.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
       "examples": []
     },
     {
@@ -56777,7 +56777,7 @@
         "(rssn/native/sim/particle-frame/v1, Tensor<[3], Int>, Bool) -> Dyn<term>"
       ],
       "stability": "Experimental",
-      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nBrute-force density of states of the Ising model `E = -sum s_i s_j` by enumerating all\n`2^N` states (`N <= 26`). Returns `(energy, count)` pairs sorted by energy.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
+      "doc": "Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.\n\nExact zero-field Ising density of states for at most 26 sites.\n\nReturns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pairs the\nconfigurations. Independent blocks traverse one representative of each pair\nin Gray-code order, updating only the bonds of the flipped spin.\n\n# Errors\nFails for lattices larger than 26 sites or invalid geometry.",
       "examples": []
     },
     {
@@ -71418,7 +71418,7 @@
         "() -> Dyn<term> with 0... x Dyn<term>"
       ],
       "stability": "Stable",
-      "doc": "`solve_heat_equation_2d(pde, u, ...)`: solves the 2D heat equation.\n\nSolves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.",
+      "doc": "`solve_heat_equation_2d(pde, u, ...)`: solves the 2D heat equation.\n\nSolves a 2D heat equation `u_t = alpha * ∇²u` using the finite difference method.\n\nThe outer cells keep their initial values. A selected GPU executes sufficiently\nlarge stable solves with two resident grids. On WGPU, emulated double precision\nuses pairs of floats. Unsupported shapes, coefficients or device errors select\nthe CPU stencil, which retains IEEE double precision.",
       "examples": []
     },
     {
