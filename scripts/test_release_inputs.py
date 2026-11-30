@@ -1,11 +1,13 @@
 """Regression tests for the source and ABI checks on release artifacts."""
 
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -117,7 +119,7 @@ class ReleaseInputsTest(unittest.TestCase):
     def test_packaging_stops_before_writing_a_mislabeled_release(self):
         checkout = self.checkouts["aevia"]
         output = checkout.parent / "dist"
-        build = SimpleNamespace(workspace=checkout, assert_native=lambda: None,
+        build = SimpleNamespace(workspace=checkout, assert_runnable=lambda: None,
                                 run=lambda args, **kwargs: subprocess.run(args, check=True, **kwargs))
         with self.assertRaisesRegex(ValueError, r"Distribution 9\.9\.9 must match the Aevia version"):
             package_release(build, ["--distribution", "9.9.9", "--rssn-commit", self.commits["rssn"],
@@ -135,19 +137,34 @@ class ReleaseArchiveTest(unittest.TestCase):
 
     def archive(self, distribution, *, omit=None):
         directory = f"aevia-{distribution}-{self.target}"
-        archive = self.scratch / (directory + ".zip")
-        with ZipFile(archive, "w") as bundle:
-            for name in [
-                "aevia.exe", "aevia-pkg.exe", "aevia-lsp.exe", "LICENSE", "README.md", "README.zh-CN.md",
-                "CHANGELOG.md", "CHANGELOG.zh-CN.md",
+        windows = self.target.endswith("-windows-msvc")
+        suffix = ".exe" if windows else ""
+        archive = self.scratch / (directory + (".zip" if windows else ".tar.gz"))
+        entries = {
+            **{name + suffix: "data" for name in ("aevia", "aevia-pkg", "aevia-lsp")},
+            **dict.fromkeys((
+                "LICENSE", "README.md", "README.zh-CN.md", "CHANGELOG.md", "CHANGELOG.zh-CN.md",
                 "Aevia-Language-Specification.html", "Aevia-Language-Specification.en.html", "platform/install.sh",
                 "platform/install.ps1", "platform/stdlib-docs/stdlib-docs.json", "examples/kinematics.aev",
                 "examples/point_cloud_persistence.aev", "examples/data/ring_survey.csv",
                 "examples/figures/point-cloud-persistence.png",
-            ]:
-                if name != omit:
-                    bundle.writestr(f"{directory}/{name}", "data")
-            bundle.writestr(f"{directory}/RSSN-COMMIT", f"{self.commit}\n")
+            ), "data"),
+            "RSSN-COMMIT": f"{self.commit}\n",
+        }
+        if not windows:
+            entries["aevia-playground"] = "data"
+        entries.pop(omit, None)
+        if windows:
+            with ZipFile(archive, "w") as bundle:
+                for name, value in entries.items():
+                    bundle.writestr(f"{directory}/{name}", value)
+        else:
+            with tarfile.open(archive, "w:gz") as bundle:
+                for name, value in entries.items():
+                    content = value.encode()
+                    info = tarfile.TarInfo(f"{directory}/{name}")
+                    info.size = len(content)
+                    bundle.addfile(info, io.BytesIO(content))
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
         return archive
@@ -169,6 +186,19 @@ class ReleaseArchiveTest(unittest.TestCase):
             check_release_archive(archive, expected_rssn_commit="b" * 40)
         with self.assertRaisesRegex(ValueError, "Archive targets"):
             check_release_archive(archive, expected_target="aarch64-pc-windows-msvc")
+
+    def test_portable_linux_archives_require_the_playground_worker(self):
+        for target in (
+            "riscv64gc-unknown-linux-gnu", "x86_64-unknown-linux-musl",
+            "aarch64-unknown-linux-musl", "riscv64gc-unknown-linux-musl",
+        ):
+            with self.subTest(target=target):
+                self.target = target
+                archive = self.archive("0.1.0")
+                check_release_archive(archive, expected_target=target, expected_rssn_commit=self.commit)
+                archive = self.archive("0.1.0", omit="aevia-playground")
+                with self.assertRaisesRegex(ValueError, "aevia-playground"):
+                    check_release_archive(archive)
 
     def test_current_distribution_requires_the_linked_workflow_and_figure(self):
         archive = self.archive("0.1.0")
@@ -211,7 +241,7 @@ class ReleaseArchiveTest(unittest.TestCase):
 
     def test_smoke_rejects_a_mislabeled_executable_before_running_suites(self):
         run = Mock(return_value=SimpleNamespace(stdout="aevia 0.1.0-beta.1\n"))
-        build = SimpleNamespace(target=self.target, assert_native=lambda: None, run=run)
+        build = SimpleNamespace(target=self.target, assert_runnable=lambda: None, run=run)
         with self.assertRaisesRegex(ValueError, r"Expected packaged CLI version 0\.2\.0"):
             release_smoke(build, self.scratch, expected_version="0.2.0")
         run.assert_called_once_with([self.scratch / "aevia.exe", "--version"], capture_output=True, text=True)

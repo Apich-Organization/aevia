@@ -119,6 +119,11 @@ jobs:
   quality:
     needs: verify
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
     with:
       rssn_commit: ${{ needs.verify.outputs.rssn_commit }}
 
@@ -126,17 +131,23 @@ jobs:
     name: Binaries (${{ matrix.target }})
     needs: verify
     runs-on: ${{ fromJSON(vars.RSSN_RELEASE_RUNNERS || '{}')[matrix.rust_target] || matrix.os }}
-    timeout-minutes: 180
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-24.04, target: linux-x86_64, rust_target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, target: linux-aarch64, rust_target: aarch64-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: linux-riscv64, rust_target: riscv64gc-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: linux-x86_64-musl, rust_target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64-musl, rust_target: aarch64-unknown-linux-musl }
+          - { os: ubuntu-24.04, target: linux-riscv64-musl, rust_target: riscv64gc-unknown-linux-musl }
           - { os: windows-latest, target: windows-x86_64, rust_target: x86_64-pc-windows-msvc }
           - { os: windows-11-arm, target: windows-aarch64, rust_target: aarch64-pc-windows-msvc }
           - { os: macos-15-intel, target: macos-x86_64, rust_target: x86_64-apple-darwin }
-          - { os: macos-latest, target: macos-aarch64, rust_target: aarch64-apple-darwin }
+          - { os: macos-15, target: macos-aarch64, rust_target: aarch64-apple-darwin }
+    env:
+      RUST_TARGET: ${{ matrix.rust_target }}
     defaults:
       run:
         shell: bash
@@ -152,6 +163,25 @@ jobs:
           repository: Apich-Organization/rssn
           ref: ${{ needs.verify.outputs.rssn_commit }}
           path: rssn
+      - name: Select the release build
+        id: build-mode
+        shell: bash
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+          RSSN_LLVM_CONFIG: ${{ fromJSON(vars.RSSN_RELEASE_LLVM_CONFIGS || '{}')[matrix.rust_target] || vars.RSSN_LLVM_CONFIG }}
+          RSSN_LLVM_IMPORT_LIBRARY: ${{ fromJSON(vars.RSSN_RELEASE_LLVM_IMPORT_LIBRARIES || '{}')[matrix.rust_target] || vars.RSSN_LLVM_IMPORT_LIBRARY }}
+        run: |
+          mode=portable
+          case "$RUST_TARGET" in
+            x86_64-unknown-linux-gnu|aarch64-unknown-linux-gnu|aarch64-apple-darwin) mode=optimized ;;
+            x86_64-apple-darwin)
+              if [[ -n "$RSSN_LLVM_CONFIG" ]]; then mode=optimized; fi
+              ;;
+            *-pc-windows-msvc)
+              if [[ -n "$RSSN_LLVM_CONFIG" && -n "$RSSN_LLVM_IMPORT_LIBRARY" ]]; then mode=optimized; fi
+              ;;
+          esac
+          printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -168,6 +198,7 @@ jobs:
         if: runner.os == 'macOS'
         run: command -v zstd || brew install zstd
       - name: Build, package and verify the optimized distribution
+        if: steps.build-mode.outputs.mode == 'optimized'
         env:
           RSSN_TARGET_ENV: ${{ vars.RSSN_TARGET_ENV }}
           RUSTC: ${{ fromJSON(vars.RSSN_RELEASE_RUSTCS || '{}')[matrix.rust_target] || vars.RSSN_RUSTC }}
@@ -184,6 +215,38 @@ jobs:
           package=(--distribution "$DISTRIBUTION" --rssn-commit "$RSSN_COMMIT" --source-commit "$GITHUB_SHA")
           if [[ "$RUNNER_OS" == Linux ]]; then package+=(--registry-image); fi
           bazel run "${flags[@]}" //:package_release -- "${package[@]}"
+      - name: Install the portable Linux toolchain
+        if: contains(matrix.target, 'musl') || contains(matrix.target, 'riscv64')
+        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+      - name: Build and verify the portable distribution
+        if: steps.build-mode.outputs.mode == 'portable'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-release
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+          CARGO_PROFILE_RELEASE_INCREMENTAL: 'false'
+          CARGO_BUILD_JOBS: '2'
+          DISTRIBUTION: ${{ needs.verify.outputs.distribution }}
+          RSSN_COMMIT: ${{ needs.verify.outputs.rssn_commit }}
+        run: |
+          export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=generic}"
+          bash .github/scripts/verify-target.sh "$RUST_TARGET"
+          cargo build --locked --release --target "$RUST_TARGET" --all-features \
+            --features aevia-rssn/all-kernel-features -p aevia-cli -p aevia-lsp
+          platform=(-p aevia-pkg)
+          bazel_flags=("--define=rust_target=$RUST_TARGET")
+          package_flags=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            platform+=(-p aevia-registry-server)
+            package_flags+=(--registry-image)
+          fi
+          if [[ -n "${CI_TARGET_ENV:-}" ]]; then bazel_flags+=("--repo_env=RSSN_TARGET_ENV=$CI_TARGET_ENV"); fi
+          cargo build --locked --release --target "$RUST_TARGET" --all-features \
+            --manifest-path platform/Cargo.toml "${platform[@]}" --bins
+          bin="$CARGO_TARGET_DIR/$RUST_TARGET/release"
+          bazel run "${bazel_flags[@]}" //:package_release_from_binaries -- \
+            --distribution "$DISTRIBUTION" --rssn-commit "$RSSN_COMMIT" --source-commit "$GITHUB_SHA" \
+            --toolchain-bin "$bin" --platform-bin "$bin" "${package_flags[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aevia-${{ matrix.target }}
@@ -228,10 +291,14 @@ jobs:
           for asset in *.tar *.tar.gz *.zip *.vsix; do test -f "$asset.sha256"; done
           sha256sum --check --strict ./*.sha256
           for arch in x86_64 aarch64; do
-            test -f "aevia-$DISTRIBUTION-$arch-unknown-linux-gnu.tar.gz"
             test -f "aevia-$DISTRIBUTION-$arch-apple-darwin.tar.gz"
             test -f "aevia-$DISTRIBUTION-$arch-pc-windows-msvc.zip"
-            test -f "aevia-registry-linux-$arch.tar"
+          done
+          for arch in x86_64 aarch64 riscv64gc; do
+            test -f "aevia-$DISTRIBUTION-$arch-unknown-linux-gnu.tar.gz"
+            test -f "aevia-$DISTRIBUTION-$arch-unknown-linux-musl.tar.gz"
+            test -f "aevia-registry-linux-${arch%gc}.tar"
+            test -f "aevia-registry-linux-${arch%gc}-musl.tar"
           done
           shopt -s nullglob
           vsix=(*.vsix)
@@ -248,7 +315,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
         run: |
           if [[ "$NIGHTLY" == true ]]; then
-            printf 'Daily build from commit `%s`.\n' "$GITHUB_SHA" > release_notes.md
+            printf '%s\n' "Daily build from commit \`$GITHUB_SHA\`." > release_notes.md
           else
             python3 scripts/extract_changelog.py --required \
               --version "$RELEASE_VERSION" --output release_notes.md \
@@ -338,14 +405,17 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aevia-registry"
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          refs=()
-          for arch in x86_64 aarch64; do
-            docker load --input "images/aevia-registry-linux-$arch.tar"
-            ref="$image:$VERSION-$arch"
-            docker tag "aevia-registry:linux-$arch" "$ref"
-            docker push "$ref"
-            refs+=("$ref")
+          for libc_suffix in "" "-musl"; do
+            refs=()
+            for arch in x86_64 aarch64 riscv64; do
+              target="linux-$arch$libc_suffix"
+              docker load --input "images/aevia-registry-$target.tar"
+              ref="$image:$VERSION-$arch$libc_suffix"
+              docker tag "aevia-registry:$target" "$ref"
+              docker push "$ref"
+              refs+=("$ref")
+            done
+            tags=(--tag "$image:$VERSION$libc_suffix")
+            if [[ "$PRERELEASE" == false ]]; then tags+=(--tag "$image:latest$libc_suffix"); fi
+            docker buildx imagetools create "${tags[@]}" "${refs[@]}"
           done
-          tags=(--tag "$image:$VERSION")
-          if [[ "$PRERELEASE" == false ]]; then tags+=(--tag "$image:latest"); fi
-          docker buildx imagetools create "${tags[@]}" "${refs[@]}"

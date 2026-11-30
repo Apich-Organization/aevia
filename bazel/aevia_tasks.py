@@ -132,7 +132,7 @@ def run_domain_plan(build, cli):
 
 
 def release_smoke(build, directory, *, expected_version=None):
-    build.assert_native()
+    build.assert_runnable()
     cli, lsp = bins(build, directory)
     suffix = cli.suffix
     version = build.run([cli, "--version"], capture_output=True, text=True).stdout.strip()
@@ -141,7 +141,7 @@ def release_smoke(build, directory, *, expected_version=None):
     print(version)
     build.run([directory / ("aevia-pkg" + suffix), "--version"])
     flags = ["--require-default-backends"]
-    if build.target.endswith("-linux-gnu"):
+    if build.target in ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"):
         icd_directory = Path("/usr/share/vulkan/icd.d")
         architecture = build.target.split("-", 1)[0]
         candidate_names = (f"lvp_icd.{architecture}.json", "lvp_icd.json")
@@ -270,14 +270,13 @@ def verify_release_distribution(build, commit, distribution):
 
 
 def package_release(build, args, *, from_binaries=False):
-    build.assert_native()
+    build.assert_runnable()
     parser = argparse.ArgumentParser(description="Package and verify a native Aevia distribution")
     parser.add_argument("--distribution", required=True)
     parser.add_argument("--rssn-commit", required=True)
     parser.add_argument("--source-commit", default="HEAD")
     parser.add_argument("--dist-dir", type=Path, default=Path("dist"))
-    if not from_binaries:
-        parser.add_argument("--registry-image", action="store_true")
+    parser.add_argument("--registry-image", action="store_true")
     if from_binaries:
         parser.add_argument("--toolchain-bin", type=Path, required=True)
         parser.add_argument("--platform-bin", type=Path, required=True)
@@ -306,9 +305,9 @@ def package_release(build, args, *, from_binaries=False):
     out.mkdir(parents=True, exist_ok=True)
     name = f"aevia-{options.distribution}-{build.target}"
     windows = build.target.endswith("-windows-msvc")
-    linux = build.target.endswith("-linux-gnu")
-    ship_registry = linux and (not from_binaries or build.target.startswith("x86_64-"))
-    with_registry_image = not from_binaries and options.registry_image
+    linux = build.target.endswith(("-linux-gnu", "-linux-musl"))
+    with_registry_image = options.registry_image
+    ship_registry = linux and (with_registry_image or not from_binaries or build.target.startswith("x86_64-"))
     if with_registry_image and not linux:
         parser.error("--registry-image requires a native Linux distribution")
     suffix = ".exe" if windows else ""
@@ -338,14 +337,16 @@ def package_release(build, args, *, from_binaries=False):
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         checksum = archive.with_name(archive.name + ".sha256")
         checksum.write_text(f"{digest}  {archive.name}\n", encoding="ascii", newline="\n")
-        verify_release_archive(build, archive, require_guides=not from_binaries,
+        verify_release_archive(build, archive, require_guides=not from_binaries or with_registry_image,
                                rssn_commit=options.rssn_commit, expected_version=version)
         if ship_registry:
             registry = temporary / "aevia-registry"
             shutil.copy2(platform / "aevia-registry", registry)
             registry_files = [registry]
             if with_registry_image:
-                variant = f"linux-{build.target.split('-', 1)[0]}"
+                architecture = build.target.split("-", 1)[0].removesuffix("gc")
+                libc_suffix = "-musl" if build.target.endswith("-musl") else ""
+                variant = f"linux-{architecture}{libc_suffix}"
                 image_archive = temporary / f"aevia-registry-{variant}.tar"
                 registry_image_archive(build, ["--registry", str(registry), "--tag", f"aevia-registry:{variant}",
                                        "--archive", str(image_archive)])
@@ -360,9 +361,9 @@ def package_release(build, args, *, from_binaries=False):
 
 
 def registry_image_archive(build, args):
-    build.assert_native()
-    if not build.target.endswith("-linux-gnu"):
-        raise ValueError("The registry image requires a native Linux build")
+    build.assert_runnable()
+    if not build.target.endswith(("-linux-gnu", "-linux-musl")):
+        raise ValueError("The registry image requires a Linux build")
     parser = argparse.ArgumentParser(description="Package a Bazel-built registry binary in a Linux image")
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--tag", required=True)
@@ -375,15 +376,9 @@ def registry_image_archive(build, args):
         directory, = build.extra
         registry = directory / "aevia-registry"
     platform = build.root / "platform"
-    with tempfile.TemporaryDirectory(prefix="aevia-registry-image-", dir=build.scratch) as temporary:
-        context = Path(temporary)
-        binary = context / "aevia-registry"
-        shutil.copyfile(registry, binary)
-        binary.chmod(0o755)
-        build.run(["docker", "build", "--target", "optimized-runtime",
-                   "--build-context", f"optimized={context}", "-f", "infra/Containerfile.server",
-                   "--tag", options.tag, "."], cwd=platform)
-    result = build.run(["docker", "run", "--rm", "--network=none", options.tag], cwd=platform,
+    build_registry_image(build, registry, "docker", [options.tag])
+    result = build.run(["docker", "run", "--rm", "--platform", registry_platform(build.target),
+                        "--network=none", options.tag], cwd=platform,
                        capture_output=True, text=True, check=False)
     if result.returncode != 2 or "DATABASE_URL" not in (result.stdout + result.stderr):
         raise ValueError(f"Registry startup smoke failed ({result.returncode}):\n{result.stdout}{result.stderr}")
@@ -394,13 +389,17 @@ def registry_image_archive(build, args):
         archive_checksum(archive)
 
 
+def registry_platform(target):
+    architecture = target.split("-", 1)[0]
+    return "linux/" + {"aarch64": "arm64", "x86_64": "amd64", "riscv64gc": "riscv64"}[architecture]
+
+
 def build_registry_image(build, binary, engine, tags):
     if not binary.is_file():
         raise ValueError(f"Missing registry executable {binary}")
-    architecture, _, system = build.target.partition("-")
-    if "linux" not in system:
+    if not build.target.endswith(("-linux-gnu", "-linux-musl")):
         raise ValueError("Build the registry executable for a Linux target before packaging it")
-    architecture = {"aarch64": "arm64", "x86_64": "amd64"}.get(architecture, architecture)
+    base = "docker.io/library/alpine:3.23" if build.target.endswith("-musl") else "docker.io/library/debian:trixie-slim"
     platform = build.root / "platform"
     with tempfile.TemporaryDirectory(prefix="aevia-image-", dir=build.scratch) as directory:
         executable = Path(directory) / "aevia-registry"
@@ -408,7 +407,7 @@ def build_registry_image(build, binary, engine, tags):
         executable.chmod(0o755)
         command = [engine, "build", "--file", platform / "infra/Containerfile.server",
                    "--target", "optimized-runtime", "--build-context", f"optimized={directory}",
-                   "--platform", f"linux/{architecture}"]
+                   "--platform", registry_platform(build.target), "--build-arg", f"RUNTIME_BASE={base}"]
         for tag in tags:
             command.extend(["--tag", tag])
         build.run([*command, platform], cwd=platform)

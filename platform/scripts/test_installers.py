@@ -20,6 +20,8 @@ LATEST = "v1.2.3"
 BETA = "v2.0.0-beta.1"
 NIGHTLY = "nightly-2026-11-20"
 WINDOWS = os.name == "nt"
+LINUX_TARGETS = tuple(f"{arch}-unknown-linux-{libc}" for arch in ("x86_64", "aarch64", "riscv64gc")
+                      for libc in ("gnu", "musl"))
 
 HTTPS = r'''
 import hashlib
@@ -274,11 +276,33 @@ def create_assets(root, fixture, target, tags=(LATEST, BETA, NIGHTLY), *, real_c
                     archive.add(source, f"{bundle}/{program}")
 
 
-def prepare(root):
+def prepare(root, linux_target=None):
     machine = platform.machine().lower()
-    arch = "aarch64" if machine in {"arm64", "aarch64"} else "x86_64"
-    system = "pc-windows-msvc" if WINDOWS else ("apple-darwin" if sys.platform == "darwin" else "unknown-linux-gnu")
-    target = f"{arch}-{system}"
+    arch = {"arm64": "aarch64", "riscv64": "riscv64gc"}.get(machine, machine)
+    if WINDOWS:
+        system = "pc-windows-msvc"
+    elif sys.platform == "darwin":
+        system = "apple-darwin"
+    else:
+        ldd = shutil.which("ldd")
+        version = subprocess.run([ldd, "--version"], capture_output=True, text=True) if ldd else None
+        libc = "musl" if version and "musl" in (version.stdout + version.stderr).lower() else "gnu"
+        system = f"unknown-linux-{libc}"
+    target = linux_target or f"{arch}-{system}"
+    if linux_target:
+        cpu, _, _, libc = linux_target.split("-")
+        uname = root / "uname"
+        uname.write_text(f"""#!/bin/sh
+case "$1" in
+    -m) printf '%s\\n' {cpu.removesuffix("gc")} ;;
+    -s) printf '%s\\n' Linux ;;
+    *) exit 2 ;;
+esac
+""", encoding="ascii")
+        uname.chmod(0o755)
+        ldd = root / "ldd"
+        ldd.write_text(f"#!/bin/sh\nprintf '%s\\n' {libc}\n", encoding="ascii")
+        ldd.chmod(0o755)
 
     gh_file = root / "gh_fixture.py"
     gh_file.write_text(GH, encoding="utf-8")
@@ -352,9 +376,10 @@ def wget_only_path(root):
     tools = root / "wget-only-tools"
     tools.mkdir()
     # An allowlist keeps system curl and gh out of the installer process.
-    for command in ("awk", "grep", "gzip", "mkdir", "mktemp", "perl", "rm", "sh",
+    for command in ("awk", "grep", "gzip", "ldd", "mkdir", "mktemp", "perl", "rm", "sh",
                     "sha256sum", "shasum", "sort", "tail", "tar", "uname"):
-        executable = shutil.which(command)
+        shim = root / command
+        executable = shim if shim.is_file() else shutil.which(command)
         if executable is not None:
             (tools / command).symlink_to(Path(executable).absolute())
     for command in ("python3", "wget"):
@@ -478,10 +503,13 @@ def verify_real_cli(root, env, target, executable):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aevia", type=Path, help="also exercise the compiled CLI and its embedded installer")
+    parser.add_argument("--linux-target", choices=LINUX_TARGETS, help="simulate the target reported by uname and ldd")
     options = parser.parse_args()
+    if options.linux_target and sys.platform != "linux":
+        parser.error("--linux-target requires a Linux runner")
     with TemporaryDirectory(prefix="aevia-install-tests-") as tmp:
         root = Path(tmp)
-        target, env = prepare(root)
+        target, env = prepare(root, options.linux_target)
         run_case(root, env, target, "default-stable", tag=LATEST, channel="stable")
         run_case(root, env, target, "release-tag", ("--version", BETA), tag=BETA, channel="exact")
         run_case(root, env, target, "beta-version", ("--version", BETA[1:]), tag=BETA, channel="exact")

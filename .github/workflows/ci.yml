@@ -44,7 +44,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  # Workspace `rust-version`; the toolchain every gate below uses.
+  # Workspace `rust-version`; the MSRV lane.
   RUST_TOOLCHAIN: "1.100.0"
 
 defaults:
@@ -131,22 +131,55 @@ jobs:
         working-directory: aevia
 
   test:
+    name: Rust (${{ matrix.platform.target }}, ${{ matrix.channel }}, ${{ matrix.features }})
     needs: kernel-revision
-    name: test (${{ matrix.os }}, ${{ matrix.features }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 330
+    defaults:
+      run:
+        shell: bash
+        working-directory: aevia
     env:
-      CARGO_PROFILE_TEST_DEBUG: "0"
+      RUST_TARGET: ${{ matrix.platform.target }}
+      CARGO_BUILD_JOBS: ${{ matrix.platform.os == 'macos-15' && '1' || '2' }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      RUSTFLAGS: '-C target-cpu=generic'
+      RUSTDOCFLAGS: '-C target-cpu=generic'
+      RUST_TEST_THREADS: '2'
+      RAYON_NUM_THREADS: '2'
+      _LINK_: ${{ contains(matrix.platform.target, 'windows') && '/DEBUG:NONE' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, features: default }
-          - { os: windows-latest, features: default }
-          - { os: macos-latest, features: default }
-          - { os: ubuntu-latest, features: all }
-          - { os: windows-latest, features: all }
-          - { os: macos-latest, features: all }
+        channel: [nightly, stable, msrv]
+        features: [minimal, default, all]
+        # glibc and musl apply to Linux. Windows uses MSVC and macOS uses Darwin.
+        platform:
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: riscv64gc-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: ubuntu-24.04, target: riscv64gc-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: macos-15, target: aarch64-apple-darwin }
+    services:
+      postgres:
+        image: ${{ matrix.features == 'all' && startsWith(matrix.platform.os, 'ubuntu-') && 'postgres:18-trixie' || '' }}
+        env:
+          POSTGRES_USER: aevia
+          POSTGRES_PASSWORD: aevia
+          POSTGRES_DB: aevia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U aevia -d aevia"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,35 +191,82 @@ jobs:
           repository: Apich-Organization/rssn
           ref: ${{ needs.kernel-revision.outputs.commit }}
           path: rssn
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-          components: ${{ runner.os == 'Windows' && 'clippy' || '' }}
-      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+          python-version: '3.13'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
-          key: ${{ matrix.features }}
-          workspaces: aevia
-      - name: System dependencies
+          toolchain: ${{ matrix.channel == 'msrv' && env.RUST_TOOLCHAIN || matrix.channel }}
+          targets: ${{ matrix.platform.target }}
+      - name: Use a short Cargo build path
+        run: printf 'CARGO_TARGET_DIR=%s/cargo-matrix\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Install Linux target compiler and runtime
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fontconfig libfontconfig1-dev
-      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
+        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+      - name: Verify that target binaries and their children execute
+        id: target-runtime
+        run: bash .github/scripts/verify-target.sh "$RUST_TARGET"
+      - name: Test, document and build the language workspace
+        run: python .github/scripts/cargo-matrix.py "$RUST_TARGET" "${{ matrix.features }}" --compile-example matmul_bench
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: matrix.features == 'all'
         with:
-          module-root: aevia
-          bazelisk-cache: true
-          repository-cache: true
-      - name: Run the workspace tests
-        env:
-          # MSVC otherwise writes a large PDB for every linked test.
-          _LINK_: ${{ runner.os == 'Windows' && '/DEBUG:NONE' || '' }}
-        run: bazel test --test_env=_LINK_ --test_arg=--batches=4 ${{ matrix.features == 'all' && ':rust_all_features_test' || ':rust_tests' }}
-      - name: Exercise installation and toolchain management
-        if: matrix.features == 'default'
-        shell: bash
+          node-version: '22'
+      - name: Run the Aevia suites, examples and documentation snippets
+        if: matrix.features == 'all'
         run: |
-          bazel test --test_env=_LINK_ :toolchain_test
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=".exe"; fi
+          bin="$CARGO_TARGET_DIR/$RUST_TARGET/debug"
+          python .github/scripts/check-language.py "$bin/aevia$suffix"
+          node editors/test/lsp-smoke.js "$bin/aevia-lsp$suffix"
+          node editors/test/dap-smoke.js "$bin/aevia$suffix"
+          node editors/test/dap-smoke.js "$bin/aevia$suffix" --exception
+          python scripts/test_toolchain.py "$bin/aevia$suffix" --require-default-backends
+      - name: Exercise the release installers
+        if: matrix.features == 'default' && matrix.channel == 'stable'
+        run: |
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=".exe"; fi
+          flags=()
+          if [[ "$RUST_TARGET" == *-musl || "$RUST_TARGET" == riscv64gc-* ]]; then
+            flags+=(--linux-target "$RUST_TARGET")
+          fi
+          python platform/scripts/test_installers.py "${flags[@]}" --aevia "$CARGO_TARGET_DIR/$RUST_TARGET/debug/aevia$suffix"
       - name: Lint the Windows sampling profiler
-        if: runner.os == 'Windows'
-        run: bazel test //:profiler_clippy_test
+        if: matrix.channel == 'msrv' && matrix.features == 'default' && matrix.platform.target == 'x86_64-pc-windows-msvc'
+        run: |
+          rustup component add clippy
+          cargo clippy --locked -p aevia-prof --target "$RUST_TARGET" --all-targets -- -D warnings
+      - name: Prepare PostgreSQL and signing test fixtures
+        id: platform-fixtures
+        if: "!cancelled() && steps.target-runtime.outcome == 'success' && runner.os == 'Linux' && matrix.features == 'all'"
+        run: |
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d /tmp/aevia-ci-gpg.XXXXXX)
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+            --quick-generate-key 'Aevia CI <test@aevia.invalid>' ed25519 cert 1d
+          gpg --batch --with-colons --list-secret-keys > "$GNUPGHOME/keys"
+          fingerprint=$(awk -F: '$1 == "fpr" {print $10; exit}' "$GNUPGHOME/keys")
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+            --quick-add-key "$fingerprint" ed25519 sign 1d
+          {
+            printf 'GNUPGHOME=%s\n' "$GNUPGHOME"
+            printf '%s\n' 'AEVIA_REQUIRE_TEST_FIXTURES=1'
+            printf '%s\n' 'AEVIA_TEST_DATABASE_URL=postgres://aevia:aevia@127.0.0.1:5432/aevia'
+          } >> "$GITHUB_ENV"
+      - name: Test, document and build the platform workspace
+        if: >-
+          ${{ !cancelled() && steps.target-runtime.outcome == 'success' &&
+              (runner.os != 'Linux' || matrix.features != 'all' || steps.platform-fixtures.outcome == 'success') }}
+        run: |
+          cargo clean
+          cd platform
+          python ../.github/scripts/cargo-matrix.py "$RUST_TARGET" "${{ matrix.features }}"
+      - name: Stop the disposable signing agent
+        if: always() && runner.os == 'Linux' && env.GNUPGHOME != ''
+        run: gpgconf --kill gpg-agent
 
   benchmark:
     needs: kernel-revision
@@ -325,7 +405,7 @@ jobs:
   editors:
     needs: kernel-revision
     name: Editor configurations
-    runs-on: ubuntu-26.04
+    runs-on: ${{ 'ubuntu-26.04' }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -426,10 +506,32 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y podman fontconfig libfontconfig1-dev
       - run: bazel test --jobs=1 //:registry_image_test //:playground_image_test
 
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+
+  workflow-lint:
+    name: GitHub Actions syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: aevia
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Validate workflows
+        run: |
+          "$(go env GOPATH)/bin/actionlint"
+
   ci-success:
     name: CI success
     if: always()
-    needs: [kernel-revision, fmt, clippy, test, benchmark, platform, contracts, docs, platform-image, editors, editor-packages]
+    needs: [kernel-revision, fmt, clippy, test, benchmark, platform, contracts, docs, platform-image, editors, editor-packages, security, workflow-lint]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to have succeeded

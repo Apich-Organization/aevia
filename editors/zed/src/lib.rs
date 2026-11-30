@@ -1,7 +1,7 @@
 //! Zed extension for Aevia: starts `aevia-lsp` (or `aevia lsp`) from the worktree's PATH.
 
-use zed::serde_json::json;
 use zed::serde_json::Value;
+use zed::serde_json::json;
 use zed_extension_api as zed;
 use zed_extension_api::LanguageServerId;
 use zed_extension_api::Result;

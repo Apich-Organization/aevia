@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Use the Bazel registry_image workflow to assemble this runtime with its registry executable.
-FROM docker.io/library/debian:trixie-slim AS runtime-base
+ARG RUNTIME_BASE=docker.io/library/debian:trixie-slim
+FROM ${RUNTIME_BASE} AS runtime-base
 
 # ca-certificates: outbound TLS to github.com and orcid.org for the OAuth flows.
 # curl: the healthcheck below. It is ~1.5 MB with its dependencies and is the
@@ -15,13 +16,19 @@ FROM docker.io/library/debian:trixie-slim AS runtime-base
 # hands out to dynamic users, so `:U` volume ownership stays stable across hosts
 # and reboots.
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates curl; \
-    rm -rf /var/lib/apt/lists/*; \
-    groupadd --system --gid 10001 aevia; \
-    useradd --uid 10001 --gid aevia \
-        --home-dir /var/lib/aevia --no-create-home \
-        --shell /usr/sbin/nologin aevia; \
+    if command -v apk >/dev/null; then \
+        apk add --no-cache ca-certificates curl; \
+        addgroup -g 10001 aevia; \
+        adduser -D -H -u 10001 -G aevia -h /var/lib/aevia -s /sbin/nologin aevia; \
+    else \
+        apt-get update; \
+        apt-get install -y --no-install-recommends ca-certificates curl; \
+        rm -rf /var/lib/apt/lists/*; \
+        groupadd --system --gid 10001 aevia; \
+        useradd --uid 10001 --gid aevia \
+            --home-dir /var/lib/aevia --no-create-home \
+            --shell /usr/sbin/nologin aevia; \
+    fi; \
     install -d -o aevia -g aevia -m 0750 /var/lib/aevia/packages
 
 # The archive root is the only path the process writes. Declared as a volume so

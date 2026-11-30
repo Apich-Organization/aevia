@@ -129,4 +129,13 @@ target linker, SDK and C toolchain. Rust tests can use a configured Cargo
 target runner. Installer and protocol tests need a host that can execute the
 corresponding artifacts natively.
 
+CI tests nightly, stable, and the workspace MSRV on Linux x86-64, Arm64, and
+RISC-V 64 with glibc and musl, Windows x86-64 and Arm64 with MSVC, and macOS
+Intel and Apple Silicon. Linux RISC-V executables run under QEMU. The release
+workflow publishes native archives for those ten targets and separate glibc and
+musl registry images, with three architectures in each image index. The release
+contains one portable set of editor archives after the editor matrix passes.
+Linux musl and RISC-V use the portable release build, as do Intel macOS and
+Windows when their matching LLVM SDK is unavailable.
+
 Use `--define=rssn_timings=1` for Cargo unit timings and `--profile=/path/profile.gz` for Bazel action timings. Local incremental state defaults to `.bazel-cache/`. On Windows, `--repo_env=BAZEL_SCI_CACHE=C:/b/a` sets a shorter path. See `docs/BAZEL.md` in RSSN for cross-toolchain examples, caching and comparisons.

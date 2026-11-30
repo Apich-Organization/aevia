@@ -12,9 +12,26 @@ permissions:
 
 jobs:
   packages:
-    name: Editor extension packages
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
+    name: Editors (${{ matrix.platform.target }}, ${{ matrix.channel }})
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 75
+    env:
+      RUST_TARGET: ${{ matrix.platform.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [nightly, stable, msrv]
+        platform:
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: riscv64gc-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: ubuntu-24.04, target: riscv64gc-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: macos-15, target: aarch64-apple-darwin }
     defaults:
       run:
         working-directory: aevia
@@ -29,6 +46,10 @@ jobs:
           ref: ${{ inputs.rssn_commit }}
           path: rssn
           persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -38,6 +59,7 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
         with:
           gradle-version: '8.14.3'
@@ -48,11 +70,21 @@ jobs:
           repository-cache: true
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: '1.100.0'
-          targets: wasm32-wasip2
+          toolchain: ${{ matrix.channel == 'msrv' && '1.100.0' || matrix.channel }}
+          targets: wasm32-wasip2,${{ matrix.platform.target }}
+      - name: Install the Linux editor target runtime
+        if: runner.os == 'Linux' && (contains(matrix.platform.target, 'musl') || contains(matrix.platform.target, 'riscv64'))
+        shell: bash
+        run: bash .github/scripts/linux-target.sh "$RUST_TARGET"
+      - name: Verify target process execution
+        shell: bash
+        run: bash .github/scripts/verify-target.sh "$RUST_TARGET"
       - name: Build and verify the editor distributions
         run: bazel run --config=release-max //:editor_packages
+      # Editor archives contain source, JVM bytecode or WASI. Publish one
+      # verified set. The Rust matrix exercises the native editor protocols.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.platform.target == 'x86_64-unknown-linux-gnu' && matrix.channel == 'msrv'
         with:
           name: aevia-editor-extensions
           if-no-files-found: error

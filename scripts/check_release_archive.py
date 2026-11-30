@@ -12,6 +12,10 @@ import zipfile
 TARGETS = {
     "x86_64-unknown-linux-gnu",
     "aarch64-unknown-linux-gnu",
+    "riscv64gc-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+    "riscv64gc-unknown-linux-musl",
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
@@ -28,7 +32,7 @@ def verify(
 ) -> None:
     match = re.fullmatch(
         r"(aevia-(?:[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?|nightly-[0-9]{4}-[0-9]{2}-[0-9]{2})"
-        r"-((?:x86_64|aarch64)-[a-z-]+))\.(zip|tar\.gz)",
+        r"-((?:x86_64|aarch64|riscv64gc)-[a-z-]+))\.(zip|tar\.gz)",
         archive.name,
     )
     if not match or match[2] not in TARGETS:
@@ -47,7 +51,7 @@ def verify(
         raise ValueError(f"checksum sidecar does not match {archive.name}")
 
     binaries = ["aevia", "aevia-pkg", "aevia-lsp"]
-    if target.endswith("-linux-gnu"):
+    if target.endswith(("-linux-gnu", "-linux-musl")):
         binaries.append("aevia-playground")
     required = {
         *(name + (".exe" if windows else "") for name in binaries),
@@ -76,7 +80,7 @@ def verify(
             "examples/riemann_hilbert_jump.aev", "examples/sim_io_visualization.aev",
             "examples/figures/damped-spring.png", "examples/figures/riemann-hilbert-jump.png",
         ))
-        if target.endswith("-linux-gnu"):
+        if target.endswith(("-linux-gnu", "-linux-musl")):
             required.add("aevia-registry")
     commit_name = f"{root}/RSSN-COMMIT"
     # A 40-byte Git hash and CRLF, plus one byte to detect trailing data.

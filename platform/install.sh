@@ -121,11 +121,16 @@ cpu=$(uname -m)
 case "$cpu" in
     x86_64|amd64) arch=x86_64 ;;
     aarch64|arm64) arch=aarch64 ;;
+    riscv64) arch=riscv64gc ;;
     *) fail "unsupported architecture: $cpu" ;;
 esac
 os=$(uname -s)
 case "$os" in
-    Linux) target=$arch-unknown-linux-gnu ;;
+    Linux)
+        libc=gnu
+        if LC_ALL=C ldd --version 2>&1 | grep -qi musl; then libc=musl; fi
+        target=$arch-unknown-linux-$libc
+        ;;
     Darwin) target=$arch-apple-darwin ;;
     *) fail "unsupported system: $os (use install.ps1 on Windows)" ;;
 esac
