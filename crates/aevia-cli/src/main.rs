@@ -471,7 +471,7 @@ fn run_cli(
             ExitCode::SUCCESS
         },
         | "--help" | "-h" => {
-            help();
+            help::overview();
             ExitCode::SUCCESS
         },
         | other => {
@@ -718,7 +718,8 @@ fn devices_command(args: &[String]) -> ExitCode {
 /// Generates shell completion source for the selected shell.
 #[allow(
     clippy::single_call_fn,
-    reason = "the completion command maintains its own shell-specific output"
+    clippy::too_many_lines,
+    reason = "the completion command contains multiline templates for five shells"
 )]
 fn completions_command(args: &[String]) -> ExitCode {
     let [shell] = args else {
@@ -726,7 +727,7 @@ fn completions_command(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let shell = shell.to_ascii_lowercase();
-    let commands = "run check lint watch test repl fmt doc bench clean lsp debug completions toolchain init add update fetch tree rssn devices pkg publish docs login index key status lock search info yank verify help";
+    let commands = help::KNOWN_COMMANDS.join(" ");
     let script = match shell.as_str() {
         | "bash" => {
             format!(
@@ -859,10 +860,6 @@ fn lsp_command(args: &[String]) -> ExitCode {
         | aevia_lsp::Exit::Graceful => ExitCode::SUCCESS,
         | aevia_lsp::Exit::Ungraceful => ExitCode::from(1),
     }
-}
-
-fn help() {
-    help::overview();
 }
 
 fn report(
@@ -1611,7 +1608,10 @@ fn check_all(
             return ExitCode::from(1);
         },
     };
-    let paths = package::sources_under(&package.source_dir());
+    let paths = match package::sources_under(&package.source_dir()) {
+        | Ok(paths) => paths,
+        | Err(code) => return code,
+    };
     if paths.is_empty() {
         eprintln!(
             "aevia check: `{}` holds no `.aev` files",

@@ -116,6 +116,32 @@ pub fn init(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Record a shell-relative argument from the manifest directory. Cancel only
+/// leading parent components against the known caller directory. Components
+/// inside the argument may name symlinks and retain their filesystem meaning.
+#[expect(
+    clippy::single_call_fn,
+    reason = "keep shell path rebasing separate from dependency resolution"
+)]
+fn path_from_package(
+    root: &Path,
+    cwd: &Path,
+    path: &Path,
+) -> PathBuf {
+    if path.is_absolute() || cwd == root {
+        return path.to_owned();
+    }
+    let mut prefix = cwd.strip_prefix(root).unwrap_or(cwd).to_owned();
+    let mut remaining = path.strip_prefix(".").unwrap_or(path);
+    while let Ok(rest) = remaining.strip_prefix("..") {
+        if !prefix.pop() {
+            break;
+        }
+        remaining = rest;
+    }
+    prefix.join(remaining)
+}
+
 /// `aevia add <path>` (with `--locked`, adding a dependency is refused).
 #[allow(
     clippy::single_call_fn,
@@ -182,7 +208,7 @@ pub fn add(
             return ExitCode::from(1);
         },
     };
-    let dependency_dir = package.dir.join(path);
+    let dependency_dir = Path::new(path);
     let dependency_manifest = match Manifest::load(&dependency_dir.join("aevia.toml")) {
         | Ok(manifest) => manifest,
         | Err(error) => {
@@ -197,8 +223,17 @@ pub fn add(
     let key = options
         .alias
         .unwrap_or_else(|| import_root(&dependency_manifest.name));
+    let cwd = match std::env::current_dir() {
+        | Ok(cwd) => cwd,
+        | Err(error) => {
+            eprintln!("aevia add: cannot read the current directory: {error}");
+            return ExitCode::from(1);
+        },
+    };
     let dependency = Dependency::Path {
-        path: path.replace('\\', "/"),
+        path: path_from_package(&package.dir, &cwd, dependency_dir)
+            .to_string_lossy()
+            .replace('\\', "/"),
     };
     let already_present = if let Some(existing) = package.manifest.dependencies.get(&key) {
         if *existing != dependency {
@@ -1006,13 +1041,12 @@ fn count_files(dir: &Path) -> usize {
         .sum()
 }
 
-/// Every `.aev` file under a directory, sorted, for `fmt` and `doc`.
-#[must_use]
-pub fn sources_under(dir: &Path) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    collect(dir, &mut files);
-    files.sort();
-    files
+/// Discover all source files before a project command processes any of them.
+pub fn sources_under(dir: &Path) -> Result<Vec<PathBuf>, ExitCode> {
+    aevia_core::manifest::source_files(dir).map_err(|error| {
+        eprintln!("aevia: {}", error.render());
+        ExitCode::from(1)
+    })
 }
 
 /// Expands a `*`/`?` pattern in the last component of a file argument.
@@ -1133,23 +1167,6 @@ fn wildcard_matches(
         }
     }
     pattern.all(|character| character == '*')
-}
-
-fn collect(
-    dir: &Path,
-    out: &mut Vec<PathBuf>,
-) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            collect(&path, out);
-        } else if path.extension().is_some_and(|extension| extension == "aev") {
-            out.push(path);
-        }
-    }
 }
 
 #[cfg(test)]

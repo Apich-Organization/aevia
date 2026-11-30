@@ -1234,7 +1234,7 @@ pub fn inputs(files: &[String]) -> Result<Vec<PathBuf>, ExitCode> {
         let mut paths = Vec::new();
         for path in crate::package::expand_globs(files) {
             if path.is_dir() {
-                paths.extend(crate::package::sources_under(&path));
+                paths.extend(crate::package::sources_under(&path)?);
             } else {
                 paths.push(path);
             }
@@ -1247,8 +1247,10 @@ pub fn inputs(files: &[String]) -> Result<Vec<PathBuf>, ExitCode> {
     }
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let package = aevia_core::manifest::Package::find(&cwd)
-        .ok()
-        .flatten()
+        .map_err(|error| {
+            eprintln!("aevia: {}", error.render());
+            ExitCode::from(1)
+        })?
         .ok_or_else(|| {
             eprintln!(
                 "aevia: no files given and no `aevia.toml` in `{}` or any parent",
@@ -1256,7 +1258,7 @@ pub fn inputs(files: &[String]) -> Result<Vec<PathBuf>, ExitCode> {
             );
             ExitCode::from(2)
         })?;
-    let paths = crate::package::sources_under(&package.source_dir());
+    let paths = crate::package::sources_under(&package.source_dir())?;
     if paths.is_empty() {
         eprintln!(
             "aevia: `{}` holds no `.aev` files",

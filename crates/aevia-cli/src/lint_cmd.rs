@@ -320,7 +320,10 @@ fn lint_all(
             return ExitCode::from(1);
         },
     };
-    let paths = package::sources_under(&package.source_dir());
+    let paths = match package::sources_under(&package.source_dir()) {
+        | Ok(paths) => paths,
+        | Err(code) => return code,
+    };
     if paths.is_empty() {
         eprintln!(
             "aevia lint: `{}` holds no `.aev` files",

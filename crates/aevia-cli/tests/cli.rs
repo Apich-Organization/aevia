@@ -222,6 +222,36 @@ fn add_and_update_resolve_path_dependencies() {
 }
 
 #[test]
+fn add_from_a_nested_directory_records_a_portable_dependency() {
+    let scratch = Scratch::new("add-from-subdirectory");
+    for name in ["demo", "dep"] {
+        assert_eq!(code(&aevia(scratch.path(), &["init", name])), 0);
+    }
+    scratch.write("dep/src/Convert.aev", "fn mm(x: Int): Int = x * 1000\n");
+    scratch.write(
+        "demo/src/main.aev",
+        "import Dep.Convert as C\nfn main(): IO Unit = println(\"{C.mm(2)}\")\n",
+    );
+    let demo = scratch.path().join("demo");
+    let nested = demo.join("src/work");
+    std::fs::create_dir_all(&nested).unwrap();
+    let added = aevia(&nested, &["add", "../../../dep"]);
+    assert_eq!(code(&added), 0, "{}", stderr(&added));
+    let repeated = aevia(&nested, &["add", "./../../../dep"]);
+    assert_eq!(code(&repeated), 0, "{}", stderr(&repeated));
+    let manifest = std::fs::read_to_string(demo.join("aevia.toml")).unwrap();
+    assert!(
+        manifest.contains("Dep = { path = \"../dep\" }"),
+        "{manifest}"
+    );
+    // The recorded path must not depend on the temporary caller directory.
+    std::fs::remove_dir(&nested).unwrap();
+    let run = aevia(&demo, &["--locked", "run"]);
+    assert_eq!(code(&run), 0, "{}", stderr(&run));
+    assert_eq!(stdout(&run), "2000\n");
+}
+
+#[test]
 fn add_uses_the_requested_alias_for_a_path_dependency() {
     let scratch = Scratch::new("add-path-alias");
     assert_eq!(code(&aevia(scratch.path(), &["init", "dep"])), 0);
@@ -1804,4 +1834,144 @@ fn check_replays_an_unchanged_program_and_misses_on_any_change() {
     assert_eq!(stderr(&fourth), stderr(&third));
     let fifth = aevia(scratch.path(), &["check", "--no-cache", "main.aev"]);
     assert_eq!(code(&fifth), 1);
+}
+
+#[test]
+fn damped_oscillator_exports_the_samples_checked_against_the_analytic_solution() {
+    let scratch = Scratch::new("damped-oscillator");
+    scratch.write(
+        "spring.aev",
+        include_str!("../../../examples/sim_io_visualization.aev"),
+    );
+
+    for command in ["test", "run"] {
+        let output = aevia(scratch.path(), &[command, "spring.aev"]);
+        assert!(
+            output.status.success(),
+            "{}{}",
+            stdout(&output),
+            stderr(&output)
+        );
+    }
+    let csv = std::fs::read_to_string(scratch.path().join("damped_oscillator.csv")).unwrap();
+    let mut lines = csv.lines();
+    assert_eq!(
+        lines.next(),
+        Some("time_s,observed_m,predicted_m,residual_m")
+    );
+    let values: Vec<f64> = lines
+        .flat_map(|line| line.split(',').map(|cell| cell.parse::<f64>().unwrap()))
+        .collect();
+    let bytes = std::fs::read(scratch.path().join("damped_oscillator.npy")).unwrap();
+    let (shape, array) = aevia_std::npy::decode(&bytes).unwrap();
+    assert_eq!(shape, [8, 4]);
+    assert_eq!(values, array);
+    for (i, row) in values.chunks_exact(4).enumerate() {
+        let [time, observed, predicted, residual] = row else {
+            unreachable!()
+        };
+        assert_eq!(*time, 0.5 * i as f64);
+        assert!((predicted - (1.0 + time) * (-time).exp()).abs() < 1e-6);
+        assert_eq!(*residual, observed - predicted);
+    }
+    let svg = std::fs::read_to_string(scratch.path().join("damped_oscillator.svg")).unwrap();
+    assert!(svg.contains("<svg") && svg.contains("Sensor") && svg.contains("ODE"));
+    let html = std::fs::read_to_string(scratch.path().join("damped_residuals.html")).unwrap();
+    assert!(html.contains("<svg") && html.contains("Observed minus predicted"));
+    let gif = std::fs::read(scratch.path().join("damped_evolution.gif")).unwrap();
+    assert!(gif.starts_with(b"GIF89a"));
+}
+
+#[test]
+fn point_cloud_survey_reads_measured_coordinates_and_reports_a_control() {
+    let scratch = Scratch::new("ring-survey");
+    scratch.write(
+        "survey.aev",
+        include_str!("../../../examples/point_cloud_persistence.aev"),
+    );
+    let csv = include_str!("../../../examples/data/ring_survey.csv");
+    scratch.write("observations.csv", csv);
+    let run = |path: &str| aevia(scratch.path(), &["run", "survey.aev", "--", path]);
+    let output = run("observations.csv");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report = stdout(&output);
+    assert!(report.contains("Loops at 1.2 m: perimeter = 1, with center = 0"));
+
+    // Moving every sample by at most delta moves each pairwise distance by
+    // at most 2*delta. Compare the survey to unit-octagon chord lengths.
+    let max_shift = csv
+        .lines()
+        .skip(1)
+        .enumerate()
+        .fold(0.0_f64, |worst, (i, row)| {
+            let (x, y) = row.split_once(',').unwrap();
+            let angle = i as f64 * std::f64::consts::FRAC_PI_4;
+            let dx = x.parse::<f64>().unwrap() * 0.001 - angle.cos();
+            let dy = y.parse::<f64>().unwrap() * 0.001 - angle.sin();
+            worst.max(dx.hypot(dy))
+        });
+    assert!(max_shift < 0.008);
+    for (line, expected_death) in report
+        .lines()
+        .take(2)
+        .zip([(2.0 + 2.0_f64.sqrt()).sqrt(), 1.0])
+    {
+        let (_, interval) = line.split_once('[').unwrap();
+        let (birth, death) = interval.trim_end_matches(" m)").split_once(" m, ").unwrap();
+        let birth = birth.parse::<f64>().unwrap();
+        let death = death.parse::<f64>().unwrap();
+        assert!((birth - (2.0 - 2.0_f64.sqrt()).sqrt()).abs() <= 2.0 * max_shift);
+        assert!((death - expected_death).abs() <= 2.0 * max_shift);
+    }
+
+    scratch.write("malformed.csv", "x_mm,y_mm\n1,2\nmissing,4\n");
+    let bad = run("malformed.csv");
+    assert!(!bad.status.success());
+    assert!(stderr(&bad).contains("Expected numeric x_mm and y_mm columns in malformed.csv"));
+}
+
+#[cfg(unix)]
+#[test]
+fn project_commands_report_incomplete_source_discovery() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let scratch = Scratch::new("incomplete-source-discovery");
+    assert_eq!(code(&aevia(scratch.path(), &["init", "demo"])), 0);
+    let demo = scratch.path().join("demo");
+    scratch.write("demo/src/Unavailable/Hidden.aev", "let broken = !!!\n");
+    let hidden = demo.join("src/Unavailable");
+    let original = std::fs::metadata(&hidden).unwrap().permissions();
+    std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0)).unwrap();
+    if std::fs::read_dir(&hidden).is_ok() {
+        // A privileged test user can enumerate mode-000 directories.
+        std::fs::set_permissions(&hidden, original).unwrap();
+        return;
+    }
+    let results = [
+        aevia(&demo, &["check", "--all"]),
+        aevia(&demo, &["lint", "--all"]),
+        aevia(&demo, &["doc", "--out", "report"]),
+        aevia(&demo, &["fmt", "--check", "src"]),
+    ];
+    std::fs::set_permissions(&hidden, original).unwrap();
+    for output in results {
+        assert_eq!(code(&output), 1);
+        let message = stderr(&output);
+        assert!(
+            message.contains("E0607") && message.contains("Unavailable"),
+            "{message}"
+        );
+    }
+    assert!(!demo.join("report/index.md").exists());
+}
+
+#[test]
+fn doc_and_fmt_report_a_malformed_package_manifest() {
+    let scratch = Scratch::new("malformed-project-input");
+    scratch.write("aevia.toml", "[package]\nname = [invalid\n");
+    for args in [&["doc"][..], &["fmt", "--check"][..]] {
+        let output = aevia(scratch.path(), args);
+        assert_eq!(code(&output), 1);
+        let message = stderr(&output);
+        assert!(message.contains("E0605"), "{message}");
+    }
 }
