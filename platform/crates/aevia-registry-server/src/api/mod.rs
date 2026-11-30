@@ -24,7 +24,7 @@ use axum::routing::post;
 use chrono::Utc;
 
 use aevia_registry_core::signature::SignerKey;
-use aevia_registry_core::signature::verify_detached;
+use aevia_registry_core::signature::verify_current;
 use aevia_registry_core::statement::Statement;
 use aevia_registry_db::models::Publisher;
 use aevia_registry_db::repo;
@@ -39,6 +39,8 @@ pub(crate) struct Authorised {
     pub statement: Statement,
     /// The publisher whose key signed it.
     pub publisher: Publisher,
+    /// The verified binding, rechecked in the catalogue transaction.
+    pub key_id: i64,
     /// The fingerprint that signed.
     pub fingerprint: String,
     /// `openpgp` or `ssh`.
@@ -100,7 +102,17 @@ pub(crate) async fn authorise(
             ),
         ));
     };
-    verify_detached(key, signature, statement_text.as_bytes()).map_err(ApiError::from_core)?;
+    let certificate = SignerKey {
+        kind: key.kind,
+        armored: bound.public_key,
+    };
+    verify_current(
+        &certificate,
+        signature,
+        statement_text.as_bytes(),
+        Utc::now().timestamp(),
+    )
+    .map_err(ApiError::from_core)?;
     let Some(publisher) = repo::publisher(&state.pool, bound.publisher_id).await? else {
         return Err(ApiError::forbidden(
             "E_KEY",
@@ -110,6 +122,7 @@ pub(crate) async fn authorise(
     Ok(Authorised {
         statement,
         publisher,
+        key_id: bound.id,
         fingerprint,
         key_kind: key.kind.as_str().to_string(),
     })
@@ -120,16 +133,48 @@ pub(crate) async fn authorise(
 /// # Errors
 ///
 /// `E_DB` when the counts cannot be read.
+#[allow(
+    clippy::single_call_fn,
+    reason = "the HTTP endpoint owns the catalog response schema"
+)]
 pub(crate) async fn stats(
     State(state): State<AppState>
 ) -> ApiResult<Json<aevia_registry_core::vm::SiteStats>> {
     Ok(Json(repo::stats(&state.pool).await?))
 }
 
+/// `GET /api/v1/users/{handle}`
+///
+/// # Errors
+///
+/// `404` when no publisher has that handle, `E_DB` when a read fails.
+#[allow(
+    clippy::single_call_fn,
+    reason = "the HTTP endpoint owns the public user profile JSON schema"
+)]
+pub(crate) async fn user_profile(
+    State(state): State<AppState>,
+    axum::extract::Path(handle): axum::extract::Path<String>,
+) -> ApiResult<Json<aevia_registry_core::vm::UserPage>> {
+    let Some(publisher) = repo::publisher_by_any_handle(&state.pool, handle.trim()).await? else {
+        return Err(ApiError::not_found(format!(
+            "There is no publisher called {handle}."
+        )));
+    };
+    let packages = repo::packages_for_publisher(&state.pool, publisher.id).await?;
+    Ok(Json(aevia_registry_core::vm::UserPage {
+        owner: crate::pages::owner_view(&publisher),
+        joined_at: publisher.created_at.to_rfc3339(),
+        downloads: packages.iter().map(|package| package.downloads).sum(),
+        packages: crate::pages::cards_of(&packages),
+    }))
+}
+
 /// The `/api/v1` router.
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/stats", get(stats))
+        .route("/users/{handle}", get(user_profile))
         .route("/search", get(search::search))
         .route("/crates/{owner}/{name}", get(search::detail))
         .route("/crates/{owner}/{name}/dependents", get(deps::dependents))
@@ -142,7 +187,10 @@ pub fn router() -> Router<AppState> {
             get(download::signature),
         )
         .route("/publish/challenge", post(publish::challenge))
-        .route("/publish", post(publish::publish))
+        .route(
+            "/publish",
+            post(publish::publish).layer(axum::extract::DefaultBodyLimit::max(20 * 1024 * 1024)),
+        )
         .route("/yank/challenge", post(yank::challenge))
         .route("/yank", post(yank::yank))
         .route("/auth/device", post(crate::auth::device::start))

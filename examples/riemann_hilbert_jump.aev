@@ -1,0 +1,52 @@
+## Recover a matrix jump across [-1, 1]. The matrix approaches I at infinity
+## and its boundary values satisfy Y_plus(t) = Y_minus(t) * G(t).
+import Rssn_RiemannHilbert as RH
+import Rssn_numerical_callback as Numeric
+
+let zero = complex(0.0, 0.0)
+let one = complex(1.0, 0.0)
+
+## G(t) is upper triangular and equals the identity at both endpoints.
+fn jump(t: Float): Tensor<[2, 2], Complex> =
+    [[one, complex(to_real(1.0 - t * t), 0.0)], [zero, one]]
+
+## The kernel samples 16 Gauss–Legendre nodes plus the two endpoints.
+let fit = Numeric.num_riemann_hilbert_solve_typed(16, 18, jump)
+
+fn upper_right(y: Float) =
+    match fit with
+    | Ok(result) ->
+        match RH.evaluate(result.solution, complex(0.0, to_real(y))) with
+        | Ok(matrix) -> Ok(at(at(matrix, 0), 1))
+        | Err(error) -> Err(error)
+    | Err(error) -> Err(error)
+
+## Only Y[0,1] differs from the identity. Its Cauchy integral at z = i*y
+## reduces to (y / pi) times the integral of (1-t^2)/(t^2+y^2) from 0 to 1.
+fn reference(y: Float): Float =
+    ((1.0 + y * y) * atan(1.0 / y) - y) / 3.141592653589793
+
+fn agrees(y: Float): Bool =
+    match upper_right(y) with
+    | Ok(value) -> approx_eq(re(value), to_real(reference(y)), 1e-9) && approx_eq(im(value), 0.0, 1e-9)
+    | Err(_) -> false
+
+test "one set of 18 jump samples gives the field on both sides of the cut" =
+    match fit with
+    | Ok(result) -> result.evaluations == 18 && agrees(1.0) && agrees(-1.0) && agrees(1e-8) && agrees(-1e-8)
+    | Err(_) -> false
+
+test "the two one-sided values recover the specified jump at t = 0" =
+    match (upper_right(1e-8), upper_right(-1e-8)) with
+    | (Ok(upper), Ok(lower)) -> approx_eq(re(upper - lower), 1.0, 2e-8)
+    | _ -> false
+
+fn main(): IO Unit = do
+    match (fit, upper_right(1.0), upper_right(1e-8), upper_right(-1e-8)) with
+    | (Ok(result), Ok(far), Ok(upper), Ok(lower)) -> do
+        println("Jump evaluations: {result.evaluations}")
+        println("Y[0,1] at i: {far}; analytic value: {reference(1.0)}")
+        println("Upper minus lower at heights ±1e-8: {upper - lower}")
+    | _ -> do
+        eprintln("The collocation solve or field evaluation failed.")
+        assert(false)

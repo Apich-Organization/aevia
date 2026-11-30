@@ -1,0 +1,13 @@
+let g_earth = 9.80665 m/s^2
+
+## Free-fall time from height `h` under standard gravity `g_earth`.
+fn fall_time(h: Float[Length]): Float[Time] =
+    sqrt(2.0 * h / g_earth)
+
+test "free-fall time from 4.9 m is about 1 s" =
+    abs(fall_time(4.903325 m) - 1.0 s) < 1e-6 s
+
+fn main(): IO Unit = do
+    let h = 3.2 m
+    let t = fall_time(h)
+    println("fall_time(3.2 m) = {t}")

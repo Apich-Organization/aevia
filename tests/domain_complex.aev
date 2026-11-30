@@ -1,0 +1,67 @@
+## Complex analysis operators of the rssn `complex` and `numeric` rule sets
+## through `Rssn_Elementary` and `Rssn_Numeric`.
+## Run with: bazel run //:aevia -- test tests/domain_complex.aev
+import Rssn_Elementary as E
+import Rssn_Numeric as N
+
+fn near(got: Tensor<1, Float>, expected: Tensor<1, Float>, tol: Float): Bool = length(got) == length(expected) && all(fn (d: Float) => abs(d) < tol, map2(fn (a: Float, b: Float) => a - b, got, expected))
+
+fn vec_close(r: Result<Tensor<1, Float>, OpError>, expected: Tensor<1, Float>, tol: Float): Bool =
+    match r with
+    | Ok(v) -> near(v, expected, tol)
+    | Err(_) -> false
+
+fn flag(r: Result<Bool, OpError>): Bool =
+    match r with
+    | Ok(v) -> v
+    | Err(_) -> false
+
+fn real_eq(r: Result<Real, OpError>, expected: Real): Bool =
+    match r with
+    | Ok(v) -> "{v}" == "{expected}"
+    | Err(_) -> false
+
+let z = symbol("z")
+
+## --- numeric complex special functions (typed in Rssn_Numeric) -------------
+test "gamma_complex(1 + 0i) = [1, 0] and gamma_complex(0.5 + 0i) = [sqrt(pi), 0]" = vec_close(N.gamma_complex(1.0, 0.0), [1.0, 0.0], 1e-12) && vec_close(N.gamma_complex(0.5, 0.0), [1.7724538509055159, 0.0], 1e-12)
+
+test "erf_complex(0 + 0i) = [0, 0] and digamma_complex(1 + 0i) = [-gamma, 0]" = vec_close(N.erf_complex(0.0, 0.0), [0.0, 0.0], 1e-12) && vec_close(N.digamma_complex(1.0, 0.0), [-0.5772156649015329, 0.0], 1e-10)
+
+test "lambert_w_complex(0 + 0i, 0) = [0, 0] and bessel_j_complex(0, 0, 0) = [1, 0]" = vec_close(N.lambert_w_complex(0.0, 0.0, 0), [0.0, 0.0], 1e-12) && vec_close(N.bessel_j_complex(0.0, 0.0, 0.0), [1.0, 0.0], 1e-12)
+
+## --- symbolic complex analysis (Rssn_Elementary) ----------------------------
+test "wirtinger_dzbar and complex_laplacian vanish on holomorphic z^2" = real_eq(E.wirtinger_dzbar(z ^ 2, z), 0) && real_eq(E.complex_laplacian(z ^ 2, z), 0)
+
+test "is_entire and is_meromorphic classification" = flag(E.is_entire(exp(z) + z ^ 2, z)) && flag(E.is_meromorphic(1 / (z ^ 2 + 1), z)) && !flag(E.is_entire(1 / (z ^ 2 + 1), z))
+
+test "residue(1/(z - 1), z, 1) = 1 and residue(1/(z - 2)^2, z, 2) = 0" = real_eq(E.residue(1 / (z - 1), z, 1), 1) && real_eq(E.residue(1 / (z - 2) ^ 2, z, 2), 0)
+
+## Principal complex powers use both exponent components. Closed symbolic
+## reals such as pi promote to Complex before ordinary arithmetic.
+let imaginary_unit = complex(0.0, 1.0)
+
+test "the imaginary unit raised to itself is exp(-pi/2)" =
+    let value = imaginary_unit ^ imaginary_unit
+    approx_eq(re(value), exp(-3.141592653589793 / 2.0), 1e-14) && approx_eq(im(value), 0.0, 1e-14)
+
+test "the upper side of the negative real axis has principal phase pi" =
+    let value = complex(-1.0, 0.0) ^ imaginary_unit
+    approx_eq(re(value), exp(-3.141592653589793), 1e-14) && approx_eq(im(value), 0.0, 1e-14)
+
+test "the imaginary part of the exponent rotates a positive real base" =
+    let value = 2.0 ^ complex(1.0, 1.0)
+    approx_eq(re(value), 2.0 * cos(ln(2.0)), 1e-14) && approx_eq(im(value), 2.0 * sin(ln(2.0)), 1e-14)
+
+test "closed symbolic real operands preserve both complex components" =
+    let sum = pi + imaginary_unit
+    let power = pi ^ imaginary_unit
+    let reverse = imaginary_unit ^ pi
+    approx_eq(im(sum), 1.0, 1e-14) && approx_eq(im(power), sin(ln(3.141592653589793)), 1e-14) && approx_eq(re(reverse), cos(3.141592653589793^2 / 2.0), 1e-14)
+
+test "zero base with a positive real exponent component has a zero limit" =
+    let value = complex(0.0, 0.0) ^ complex(1.0, 2.0)
+    approx_eq(re(value), 0.0, 0.0) && approx_eq(im(value), 0.0, 0.0)
+
+test "complex exponents keep the dimensionless-base requirement" =
+    compile_fail("fn bad(z: Complex[Length], w: Complex): Complex = z^w")

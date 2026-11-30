@@ -2,8 +2,8 @@
 //!
 //! The dense `f64` fast path must be an optimisation, not a second semantics:
 //! dense buffers, contiguous windows, strided views, rank-1/0 and empty extents
-//! all agree with the element-wise path, and the compensated sum is the same
-//! one `value::kahan_sum` performs.
+//! all agree with the element-wise path, including the final rounding of the
+//! exact binary64 sum.
 
 #![allow(clippy::result_large_err)]
 
@@ -307,7 +307,7 @@ fn dense_and_boxed_float_classes_agree_bit_for_bit() {
 }
 
 #[test]
-fn the_dense_path_preserves_compensation() {
+fn the_dense_path_preserves_a_small_residual() {
     // The whole-tensor sum uses the compensated fold; the axis path must too.
     // Sequential addition of 1e16 + 1 - 1e16 gives 0; Neumaier keeps the 1.
     let mut interp = interpreter();
@@ -352,5 +352,29 @@ fn the_dense_axis_path_does_not_box_per_element() {
             "timing: {label} sum(axis=0) 512×512 ≈ {:.2} ms per call (debug build)",
             elapsed.as_secs_f64() * 1e3 / 3.0
         );
+    }
+}
+
+#[test]
+fn sum_rounds_once_after_cancelling_an_intermediate_overflow() {
+    let source = "let m = [[1.7e308 m, 1.7e308 m, -1.7e308 m], [-1.7e308 m, -1.7e308 m, 1.7e308 m]]\n\
+                  let scalar = sum(m)\n\
+                  let axis = sum(m, 1)\n\
+                  let verified = scalar == 0.0 m && axis[0, 0] == m[0, 0] && axis[1, 0] == m[1, 0]\n";
+    assert_eq!(evaluate_both(source, &["verified"]), ["true"]);
+}
+
+#[test]
+fn dense_sum_is_bit_identical_across_parallel_merge_orders() {
+    use aevia_rssn::execution::ExecutionMode::Parallel;
+    use aevia_rssn::execution::ExecutionMode::Serial;
+    let count = 1 << 17;
+    let mut data = vec![f64::MAX; count];
+    data.push(f64::from_bits(1));
+    data.extend(std::iter::repeat_n(-f64::MAX, count));
+    let tensor = dense(vec![data.len()], data);
+    for mode in [Serial, Parallel(2), Parallel(3)] {
+        let result = tensor_of(&tensor).dense_sum_in_mode(mode).expect("sum");
+        assert_eq!(result.to_f64().unwrap().to_bits(), 1);
     }
 }

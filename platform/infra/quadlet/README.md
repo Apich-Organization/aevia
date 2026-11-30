@@ -1,114 +1,59 @@
-# Quadlet units
+# Run the registry with Quadlet
 
-The same three services as `../compose.yaml`, expressed as rootless Podman
-systemd units. Use one or the other, not both: compose and Quadlet would fight
-over the same container names and ports.
+[简体中文](README.zh.md) · [Deployment guide](../../docs/DEPLOY.md)
 
-Quadlet is the better fit on a long-lived host. systemd owns the lifecycle, so
-containers start after the network is up, restart on failure, log to journald,
-and survive reboots without `restart: unless-stopped` bookkeeping.
+Quadlet runs the same registry, database, and edge as the Compose stack via rootless Podman and systemd (choose one service manager per host). Units use an edge network for Caddy and the registry, and a separate internal network for the registry and PostgreSQL.
 
 ## Install
 
-```sh
-# 1. Units: copy into the user's Quadlet directory.
-mkdir -p ~/.config/containers/systemd
-cp aevia.network aevia-db.volume aevia-data.volume \
-   aevia-db.container aevia-registry.container aevia-caddy.container \
-   ~/.config/containers/systemd/
+Run from `platform/infra/quadlet` as the rootless Podman user. Image builds use Bazel and the adjacent RSSN checkout; adjust the read-only mount paths in `aevia-registry.container` if your Aevia checkout is outside `~/aevia`.
 
-# 2. Configuration and TLS material.
-mkdir -p ~/.config/aevia ~/.local/share/aevia/caddy/data ~/.local/share/aevia/caddy/config
+```sh
+umask 077
+mkdir -p ~/.config/containers/systemd ~/.config/aevia
+mkdir -p ~/.local/share/aevia/caddy/data ~/.local/share/aevia/caddy/config
+cp aevia*.network aevia*.volume aevia*.container ~/.config/containers/systemd/
 cp ../.env.example ~/.config/aevia/aevia.env
-chmod 700 ~/.config/aevia
-chmod 600 ~/.config/aevia/aevia.env
-$EDITOR ~/.config/aevia/aevia.env          # DATABASE_URL, POSTGRES_PASSWORD, AEVIA_SESSION_SECRET
 cp ../Caddyfile ~/.config/aevia/Caddyfile
+${EDITOR:-vi} ~/.config/aevia/aevia.env
+```
 
-# 3. Build the two local images (Quadlet never builds; it only runs).
-podman build --build-context lang="$PWD/../../../crates" \
-    -f ../Containerfile.server -t localhost/aevia/registry:0.1.0 ../../..
-podman build -f ../Containerfile.postgres -t localhost/aevia/postgres:18-trixie ..
+In `~/.config/aevia/aevia.env`, set `AEVIA_BASE_URL` to the public origin, replace `AEVIA_SESSION_SECRET` with `openssl rand -hex 32`, and set `DATABASE_URL` with host `db` on the internal network. Put matching `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` in `~/.config/aevia/db.env` (mode `600`). Optionally set `AEVIA_DOMAIN` and `AEVIA_ACME_EMAIL` in `~/.config/aevia/caddy.env` (defaults come from `Caddyfile`).
 
-# 4. Generate the systemd units from the Quadlet files.
+```sh
+../deploy.sh build
+(cd ../../.. && bazel run //:postgres_image)
 systemctl --user daemon-reload
-
-# 5. Start. `enable` is implicit: the generator wires WantedBy=default.target.
 systemctl --user start aevia-caddy.service
+systemctl --user status aevia-db.service aevia-registry.service aevia-caddy.service
 ```
 
-`systemctl --user enable` is not needed and will refuse: Quadlet units are
-generated at `daemon-reload` time and are already wanted by `default.target`.
-Use `systemctl --user start|stop|restart`.
+Starting `aevia-caddy.service` brings up the registry and PostgreSQL via dependencies. The registry binds `127.0.0.1:8080` for local checks; PostgreSQL is reachable only on the internal network. Enable user linger for background persistence, and follow logs with `journalctl --user -u aevia-registry.service -f`.
 
-To keep the user session (and therefore the containers) alive when you are not
-logged in:
+To apply image updates, rebuild with `../deploy.sh build` and run `systemctl --user restart aevia-registry.service`. The specification, standard-library reference, and manuals refresh from their read-only mounts. Optional tutorial execution uses the separate [worker deployment](../../docs/DEPLOY.md#enable-book-execution).
+
+## Back up
+
+Stop `aevia-registry.service` (`systemctl --user stop aevia-registry.service`) while keeping `aevia-db.service` running to capture a consistent SQL dump and tarball archive:
 
 ```sh
-loginctl enable-linger "$USER"
+(
+  set -eu
+  umask 077
+  backup=$(mktemp -d ./aevia-backup.XXXXXXXX)
+  trap 'rm -rf -- "$backup"' EXIT
+  trap 'exit 1' HUP INT TERM
+  podman exec aevia-db sh -c \
+    'pg_dump --format=plain --compress=gzip:9 --no-owner --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    > "$backup/aevia-db.sql.gz"
+  podman run --rm --network=none --user 0:0 -v aevia-data:/data:ro \
+    --entrypoint /usr/bin/tar localhost/aevia/registry:0.1.0 \
+    --exclude='*.partial' -czf - -C /data . > "$backup/aevia-data.tar.gz"
+  test -s "$backup/aevia-db.sql.gz"
+  test -s "$backup/aevia-data.tar.gz"
+  trap - EXIT
+  printf 'Backup written to %s\n' "$backup"
+)
 ```
 
-## Day-to-day
-
-```sh
-systemctl --user status aevia-registry.service aevia-db.service aevia-caddy.service
-journalctl --user -u aevia-registry.service -f
-journalctl --user -u aevia-caddy.service --since '1 hour ago'
-podman ps --filter name=aevia
-```
-
-Rebuild after a source change — the image is local, so `AutoUpdate` does not
-apply to it:
-
-```sh
-podman build --build-context lang="$PWD/../../../crates" \
-    -f ../Containerfile.server -t localhost/aevia/registry:0.1.0 ../../..
-systemctl --user restart aevia-registry.service
-```
-
-Caddy tracks `caddy:2` from Docker Hub. `AutoUpdate=registry` makes it eligible
-for `podman auto-update`, which needs a timer:
-
-```sh
-systemctl --user enable --now podman-auto-update.timer
-podman auto-update --dry-run
-```
-
-## Paths
-
-| What | Where |
-| --- | --- |
-| Units | `~/.config/containers/systemd/aevia-*.{network,volume,container}` |
-| Environment | `~/.config/aevia/aevia.env` (mode 0600) |
-| Caddyfile | `~/.config/aevia/Caddyfile` |
-| Caddy state | `~/.local/share/aevia/caddy/{data,config}` |
-| Database | volume `aevia-db` |
-| Archives | volume `aevia-data` |
-
-`EnvironmentFile=%h/.config/aevia/aevia.env` is read by Podman, not by systemd:
-the file does not need systemd `EnvironmentFile=` syntax beyond `KEY=value`.
-
-## Backup and restore
-
-Quadlet has no compose wrapper, so `../deploy.sh` does not drive it. The
-equivalent commands:
-
-```sh
-podman exec aevia-db sh -c \
-  'pg_dump --no-owner --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-  | gzip -9 > "aevia-db-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
-
-podman run --rm --user 0:0 -v aevia-data:/data:ro \
-  localhost/aevia/registry:0.1.0 tar -czf - -C /data . > aevia-data.tar.gz
-```
-
-Restore with `gunzip -c file.sql.gz | podman exec -i aevia-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`.
-
-## Notes
-
-- `:U` on both data volumes is what makes the non-root containers able to write.
-  Drop it only if the volumes already carry the right ownership.
-- `Requires=`/`After=` chain the units in dependency order, so starting
-  `aevia-caddy.service` pulls in the registry, which pulls in the database.
-  Stopping the database while the registry runs is still allowed — systemd does
-  not enforce stop ordering across `Requires=`.
+Restart the registry with `systemctl --user start aevia-registry.service`. Store backups off-site and rehearse recovery: decompress the SQL dump to a private temp file before `psql -X --single-transaction --set ON_ERROR_STOP=1 --file=-`, and restore archive files into the named Podman volume with the registry stopped.

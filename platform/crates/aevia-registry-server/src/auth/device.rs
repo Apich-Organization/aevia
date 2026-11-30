@@ -51,6 +51,7 @@ const DEVICE_MINUTES: i64 = 15;
 /// The polling interval the client should use, in seconds.
 const POLL_SECONDS: i64 = 5;
 
+/// Public-key binding request from the package client.
 #[derive(Deserialize)]
 pub struct DeviceRequest {
     /// `openpgp` or `ssh`; the armour is sniffed and must agree.
@@ -61,6 +62,7 @@ pub struct DeviceRequest {
     pub label: Option<String>,
 }
 
+/// Challenge and browser activation details.
 #[derive(Serialize)]
 pub struct DeviceResponse {
     /// The secret the client polls with.
@@ -73,8 +75,13 @@ pub struct DeviceResponse {
     pub expires_at: String,
     /// How often to poll, in seconds.
     pub interval: i64,
+    /// Policy recommendations (for example preferring `OpenPGP` + hardware keys
+    /// when registering an SSH key).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
 }
 
+/// Current outcome of a device authorisation challenge.
 #[derive(Serialize)]
 pub struct DeviceStatus {
     /// `pending`, `approved`, `denied` or `expired`.
@@ -84,6 +91,7 @@ pub struct DeviceStatus {
     pub publisher: Option<PublisherSummary>,
 }
 
+/// Public identity returned with an approved challenge.
 #[derive(Serialize)]
 pub struct PublisherSummary {
     /// The handle.
@@ -103,10 +111,10 @@ pub async fn start(
     State(state): State<AppState>,
     Json(request): Json<DeviceRequest>,
 ) -> ApiResult<Json<DeviceResponse>> {
+    let kind = aevia_registry_core::signature::KeyKind::parse(&request.kind)
+        .ok_or_else(|| ApiError::bad_request("E_KEY", "the key kind must be openpgp or ssh"))?;
     let key = SignerKey::detect(&request.public_key).map_err(ApiError::from_core)?;
-    if let Some(kind) = aevia_registry_core::signature::KeyKind::parse(&request.kind)
-        && kind != key.kind
-    {
+    if kind != key.kind {
         return Err(ApiError::bad_request(
             "E_KEY",
             format!(
@@ -116,6 +124,7 @@ pub async fn start(
             ),
         ));
     }
+    key.validate().map_err(ApiError::from_core)?;
     let fingerprint = key.fingerprint().map_err(ApiError::from_core)?;
     if let Some(existing) =
         repo::signing_key_by_fingerprint(&state.pool, key.kind.as_str(), &fingerprint).await?
@@ -129,7 +138,9 @@ pub async fn start(
     }
     let device_code = http::random_hex(32);
     let user_code = http::user_code();
-    let expires_at = Utc::now() + chrono::Duration::minutes(DEVICE_MINUTES);
+    let expires_at = Utc::now()
+        .checked_add_signed(chrono::Duration::minutes(DEVICE_MINUTES))
+        .ok_or_else(|| ApiError::internal("cannot calculate the device authorization expiry"))?;
     repo::create_device(
         &state.pool,
         &device_code,
@@ -141,12 +152,19 @@ pub async fn start(
         expires_at,
     )
     .await?;
+    let warnings: Vec<String> = key
+        .kind
+        .preference_warning()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     Ok(Json(DeviceResponse {
         device_code,
         user_code: user_code.clone(),
         verification_uri: state.config.url(&format!("/activate?code={user_code}")),
         expires_at: expires_at.to_rfc3339(),
         interval: POLL_SECONDS,
+        warnings,
     }))
 }
 
@@ -222,9 +240,9 @@ pub async fn page(
              `aevia-pkg login` again to get a new one.",
         ));
     };
-    if device.expires_at < Utc::now() {
+    if device.status != "pending" || device.expires_at <= Utc::now() {
         return Err(PageError::not_found(
-            "That code has expired. Run `aevia-pkg login` again to get a new one.",
+            "That code has expired or was already used. Run `aevia-pkg login` again to get a new one.",
         ));
     }
     let viewer = state.viewer(&headers).await;
@@ -232,7 +250,7 @@ pub async fn page(
         // Send them through sign-in and back here, rather than showing a button
         // that cannot work.
         let next = format!("/activate?code={user_code}");
-        let target = format!("/login?next={}", crate::pages::urlencode(&next));
+        let target = format!("/login?next={}", crate::http::urlencode(&next));
         return Ok(Redirect::to(&target).into_response());
     }
     Ok(Html(aevia_registry_web::activate(
@@ -271,16 +289,5 @@ pub async fn submit(
             "That code has expired or was already used. Run `aevia-pkg login` again.",
         ));
     }
-    repo::append_log(
-        &state.pool,
-        "key",
-        &format!("{} bound a {} key", publisher.handle, device.key_kind),
-        serde_json::json!({
-            "publisher": publisher.handle,
-            "fingerprint": device.fingerprint,
-            "kind": device.key_kind,
-        }),
-    )
-    .await?;
     Ok(Redirect::to("/account?key=bound").into_response())
 }

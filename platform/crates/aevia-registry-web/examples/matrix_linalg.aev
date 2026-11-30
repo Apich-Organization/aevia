@@ -1,0 +1,15 @@
+fn predict(weights: Tensor<[2,2], Float>, inputs: Tensor<[2], Float[Length]>): Tensor<[2], Float[Length]> =
+    weights @ inputs
+
+test "the weighted prediction preserves lengths" =
+    let values = predict([[0.75, 0.25], [0.4, 0.6]], [2.0 m, 6.0 m])
+    abs(values[0] - 3.0 m) < 1e-10 m && abs(values[1] - 4.4 m) < 1e-10 m
+
+fn main(): IO Unit = do
+    let weights = [[0.75, 0.25], [0.4, 0.6]]
+    let values = predict(weights, [2.0 m, 6.0 m])
+    println(shape(values))
+    println(values)
+    let a = [[3.0, 1.0], [1.0, 2.0]]
+    let b = [9.0, 8.0]
+    println("linsolve = {linsolve(a, b)}")

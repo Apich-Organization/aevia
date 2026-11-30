@@ -59,15 +59,19 @@ impl CrateList {
     /// The last page number.
     #[must_use]
     pub fn last_page(&self) -> i64 {
-        if self.per_page <= 0 {
+        if self.per_page <= 0 || self.total <= 0 {
             return 1;
         }
-        ((self.total + self.per_page - 1) / self.per_page).max(1)
+        self.total
+            .saturating_sub(1)
+            .checked_div(self.per_page)
+            .unwrap_or(0)
+            .saturating_add(1)
     }
 
     /// Whether a previous page exists.
     #[must_use]
-    pub fn has_previous(&self) -> bool {
+    pub const fn has_previous(&self) -> bool {
         self.page > 1
     }
 
@@ -109,27 +113,81 @@ impl VersionView {
     }
 }
 
-/// A publisher identity.
+/// A custom personal, academic, or social link on a publisher profile.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ProfileLink {
+    /// Short label (e.g. `Google Scholar`, `Blog`, `Bluesky`).
+    pub label: String,
+    /// Validated `http://` or `https://` URL.
+    pub url: String,
+}
+
+/// A publisher identity.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct OwnerView {
-    /// `github` or `orcid`.
+    /// `github`, `github-org` or `orcid`.
     pub kind: String,
-    /// The GitHub login or ORCID iD.
+    /// The permanent Aevia namespace.
     pub handle: String,
-    /// The name the provider shows.
+    /// The name the provider or publisher shows.
     pub display_name: Option<String>,
     /// The provider's avatar.
     pub avatar_url: Option<String>,
+    /// Verified GitHub login, when linked.
+    #[serde(default)]
+    pub github_login: Option<String>,
+    /// Verified ORCID iD, when linked.
+    #[serde(default)]
+    pub orcid_id: Option<String>,
+    /// Short current status text.
+    #[serde(default)]
+    pub status_text: Option<String>,
+    /// Short one-sentence bio.
+    #[serde(default)]
+    pub bio: Option<String>,
+    /// Rendered HTML of the extended Markdown about section.
+    #[serde(default)]
+    pub about_html: Option<String>,
+    /// Institution, lab, or organisation affiliation.
+    #[serde(default)]
+    pub affiliation: Option<String>,
+    /// Geographic location.
+    #[serde(default)]
+    pub location: Option<String>,
+    /// Optional public contact email.
+    #[serde(default)]
+    pub public_email: Option<String>,
+    /// Personal or lab website URL.
+    #[serde(default)]
+    pub website: Option<String>,
+    /// Custom social or personal links.
+    #[serde(default)]
+    pub social_links: Vec<ProfileLink>,
 }
 
 impl OwnerView {
-    /// Where the identity can be checked.
+    /// The registry profile for this namespace.
     #[must_use]
     pub fn profile_url(&self) -> String {
-        match self.kind.as_str() {
-            | "orcid" => format!("https://orcid.org/{}", self.handle),
-            | _ => format!("https://github.com/{}", self.handle),
-        }
+        format!("/users/{}", self.handle)
+    }
+
+    /// The verified ORCID profile URL, when an ORCID iD is linked or primary.
+    #[must_use]
+    pub fn orcid_profile_url(&self) -> Option<String> {
+        self.orcid_id
+            .as_deref()
+            .or_else(|| (self.kind == "orcid").then_some(self.handle.as_str()))
+            .map(|id| format!("https://orcid.org/{id}"))
+    }
+
+    /// The verified GitHub profile URL, when a GitHub login is linked.
+    #[must_use]
+    pub fn github_profile_url(&self) -> Option<String> {
+        self.github_login
+            .as_deref()
+            .filter(|login| !login.is_empty())
+            .map(|login| format!("https://github.com/{login}"))
     }
 
     /// The provider's name, capitalised.
@@ -169,14 +227,32 @@ pub struct DependentView {
 pub struct CratePage {
     /// `owner/name`.
     pub id: PackageId,
+    /// Language edition declared in `aevia.toml`.
+    #[serde(default)]
+    pub edition: Option<String>,
+    /// Package authors declared in `aevia.toml`.
+    #[serde(default)]
+    pub authors: Vec<String>,
     /// One sentence.
     pub description: Option<String>,
     /// An SPDX identifier.
     pub license: Option<String>,
+    /// License file path inside the package archive when `license-file` is set.
+    #[serde(default)]
+    pub license_file: Option<String>,
     /// Where the source lives.
     pub repository: Option<String>,
+    /// Project homepage URL.
+    #[serde(default)]
+    pub homepage: Option<String>,
+    /// Documentation URL.
+    #[serde(default)]
+    pub documentation: Option<String>,
     /// Up to five keywords.
     pub keywords: Vec<String>,
+    /// Up to five registry categories.
+    #[serde(default)]
+    pub categories: Vec<String>,
     /// The README, rendered.
     pub readme_html: Option<String>,
     /// Newest first.
@@ -204,8 +280,21 @@ impl CratePage {
     /// The install line a reader copies.
     #[must_use]
     pub fn install_command(&self) -> String {
-        format!("aevia pkg add {}@{}", self.id, self.selected.version)
+        format!("aevia add {}@{}", self.id, self.selected.version)
     }
+}
+
+/// A publisher's public page.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct UserPage {
+    /// Who they are.
+    pub owner: OwnerView,
+    /// When they first signed in, RFC 3339.
+    pub joined_at: String,
+    /// Downloads across everything they publish.
+    pub downloads: i64,
+    /// Their packages, newest change first.
+    pub packages: Vec<CrateCard>,
 }
 
 /// One module in the documentation sidebar.
@@ -248,7 +337,11 @@ impl DocsIndexPage {
             return 100;
         }
         let documented = self.total_decls.saturating_sub(self.undocumented);
-        u32::try_from(documented * 100 / self.total_decls).unwrap_or(0)
+        let ratio = (documented as u128)
+            .saturating_mul(100)
+            .checked_div(self.total_decls as u128)
+            .unwrap_or(100);
+        u32::try_from(ratio).unwrap_or(0)
     }
 }
 
@@ -295,8 +388,45 @@ impl Viewer {
             handle: self.handle.clone(),
             display_name: self.display_name.clone(),
             avatar_url: self.avatar_url.clone(),
+            ..OwnerView::default()
         }
     }
+}
+
+/// A FIDO2 passkey on the account page.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PasskeyView {
+    /// The row's id.
+    pub id: i64,
+    /// A label the publisher chose.
+    pub label: Option<String>,
+    /// Human-readable algorithm (`ES256`, `EdDSA`, `RS256`).
+    pub algorithm: String,
+    /// When it was registered, RFC 3339.
+    pub created_at: String,
+    /// When it was last used to sign in, RFC 3339.
+    pub last_used_at: Option<String>,
+}
+
+/// Linked external identities on the account page.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "two providers each carry configured and unlinkable flags"
+)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LinkedIdentitiesView {
+    /// Whether GitHub OAuth is configured on this deployment.
+    pub github_configured: bool,
+    /// Whether ORCID OAuth is configured on this deployment.
+    pub orcid_configured: bool,
+    /// Verified GitHub login, when linked.
+    pub github_login: Option<String>,
+    /// Whether GitHub can be unlinked (false when it is the primary namespace).
+    pub can_unlink_github: bool,
+    /// Verified ORCID iD, when linked.
+    pub orcid_id: Option<String>,
+    /// Whether ORCID can be unlinked (false when it is the primary namespace).
+    pub can_unlink_orcid: bool,
 }
 
 /// A signing key on the account page.
@@ -321,6 +451,36 @@ pub struct KeyView {
 pub struct AccountPage {
     /// Who is signed in.
     pub viewer: Viewer,
+    /// Their current status text.
+    #[serde(default)]
+    pub profile_status: Option<String>,
+    /// Their one-sentence bio.
+    #[serde(default)]
+    pub profile_bio: Option<String>,
+    /// Their raw Markdown about text.
+    #[serde(default)]
+    pub profile_about: Option<String>,
+    /// Their affiliation.
+    #[serde(default)]
+    pub profile_affiliation: Option<String>,
+    /// Their location.
+    #[serde(default)]
+    pub profile_location: Option<String>,
+    /// Their public contact email.
+    #[serde(default)]
+    pub profile_public_email: Option<String>,
+    /// Their website URL.
+    #[serde(default)]
+    pub profile_website: Option<String>,
+    /// Their custom social/personal links.
+    #[serde(default)]
+    pub profile_social_links: Vec<ProfileLink>,
+    /// Linked external identities (GitHub / ORCID).
+    #[serde(default)]
+    pub identities: LinkedIdentitiesView,
+    /// Their FIDO2 passkeys.
+    #[serde(default)]
+    pub passkeys: Vec<PasskeyView>,
     /// Their keys.
     pub keys: Vec<KeyView>,
     /// Their packages.
@@ -377,6 +537,15 @@ pub struct SpecChapter {
     pub toc: Vec<SpecHeading>,
     /// Approximate word count, for the index.
     pub words: usize,
+    /// The English edition's body, rendered, when `spec/en/` has one.
+    #[serde(default)]
+    pub html_en: Option<String>,
+    /// The English edition's headings.
+    #[serde(default)]
+    pub toc_en: Vec<SpecHeading>,
+    /// The English edition's word count.
+    #[serde(default)]
+    pub words_en: usize,
     /// Whether the chapter is normative.
     pub normative: bool,
 }
@@ -425,7 +594,7 @@ impl SpecBook {
             .chapters
             .iter()
             .position(|chapter| chapter.slug == slug)?;
-        self.chapters.get(index + 1)
+        self.chapters.get(index.saturating_add(1))
     }
 
     /// Total words across every chapter.
@@ -435,21 +604,154 @@ impl SpecBook {
     }
 }
 
+/// One of the platform's repository-authored manuals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ManualKind {
+    /// The Aevia language tutorial.
+    Book,
+    /// Aevia, RSSN and platform architecture.
+    Architecture,
+}
+
+impl ManualKind {
+    /// The section's URL.
+    #[must_use]
+    pub const fn route(self) -> &'static str {
+        match self {
+            | Self::Book => "/book",
+            | Self::Architecture => "/architecture",
+        }
+    }
+
+    /// The section title in the selected language.
+    #[must_use]
+    pub const fn title(
+        self,
+        lang: crate::Lang,
+    ) -> &'static str {
+        match (self, lang) {
+            | (Self::Book, crate::Lang::En) => "The Aevia Book",
+            | (Self::Book, crate::Lang::Zh) => "Aevia 教程",
+            | (Self::Architecture, crate::Lang::En) => "Architecture",
+            | (Self::Architecture, crate::Lang::Zh) => "架构",
+        }
+    }
+}
+
+/// One rendered chapter of a manual.
+#[derive(Clone, Debug)]
+pub struct ManualChapter {
+    /// Its filename stem and URL segment.
+    pub slug: String,
+    /// Its localized title.
+    pub title: String,
+    /// The localized Markdown source, including the title.
+    pub markdown: String,
+    /// The chapter body for its own route.
+    pub html: String,
+    /// Headings on the chapter page.
+    pub toc: Vec<SpecHeading>,
+    /// The same body with chapter-scoped anchors for the single-page edition.
+    pub combined_html: String,
+}
+
+/// One documented item (function, operator, type, unit, etc.) in a stdlib module.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StdlibItem {
+    /// `fn`, `operator`, `let`, `type`, `unit`, `dimension`, `class`, `instance`.
+    #[serde(default)]
+    pub kind: String,
+    /// The item's name or operator symbol.
+    #[serde(default)]
+    pub name: String,
+    /// The full signature.
+    #[serde(default)]
+    pub signature: String,
+    /// The raw `##` documentation text, if any.
+    #[serde(default)]
+    pub doc: Option<String>,
+    /// The rendered HTML for the documentation.
+    #[serde(default)]
+    pub doc_html: String,
+    /// Code examples associated with this item.
+    #[serde(default)]
+    pub examples: Vec<String>,
+}
+
+/// One module of the standard library documentation.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StdlibModule {
+    /// The module's display name, e.g. `Prelude` or `Linalg`.
+    #[serde(default)]
+    pub name: String,
+    /// The URL slug, e.g. `Prelude` or `Math.Trig`.
+    #[serde(default)]
+    pub slug: String,
+    /// A short summary of the module.
+    #[serde(default)]
+    pub summary: Option<String>,
+    /// Pre-rendered HTML for module-level prose (or a Markdown-sourced module page).
+    #[serde(default)]
+    pub html: String,
+    /// Documented items in this module.
+    #[serde(default)]
+    pub items: Vec<StdlibItem>,
+}
+
+/// The complete standard library documentation book.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StdlibBook {
+    /// Optional version or revision label.
+    #[serde(default)]
+    pub version: String,
+    /// The modules, in display order.
+    #[serde(default)]
+    pub modules: Vec<StdlibModule>,
+}
+
+impl StdlibBook {
+    /// Looks up a module by slug (exact or ASCII case-insensitive).
+    #[must_use]
+    pub fn module(
+        &self,
+        slug: &str,
+    ) -> Option<&StdlibModule> {
+        self.modules
+            .iter()
+            .find(|module| module.slug == slug)
+            .or_else(|| {
+                self.modules
+                    .iter()
+                    .find(|module| module.slug.eq_ignore_ascii_case(slug))
+            })
+    }
+
+    /// Total documented items across all modules.
+    #[must_use]
+    pub fn total_items(&self) -> usize {
+        self.modules.iter().map(|module| module.items.len()).sum()
+    }
+}
+
 /// Formats a byte count the way a person reads it.
 #[must_use]
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::cast_precision_loss,
+    reason = "byte counts are displayed rounded to one decimal after division by a power of two"
+)]
 pub fn human_bytes(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
     let mut value = bytes as f64;
-    let mut unit = 0;
-    while value >= 1024.0 && unit + 1 < UNITS.len() {
+    for unit in ["KiB", "MiB", "GiB"] {
         value /= 1024.0;
-        unit += 1;
+        if value < 1024.0 {
+            return format!("{value:.1} {unit}");
+        }
     }
-    if unit == 0 {
-        format!("{bytes} B")
-    } else {
-        format!("{value:.1} {}", UNITS[unit])
-    }
+    format!("{:.1} TiB", value / 1024.0)
 }
 
 #[cfg(test)]
@@ -470,6 +772,12 @@ mod tests {
         let last = CrateList { page: 3, ..list };
         assert!(!last.has_next());
         assert!(last.has_previous());
+        let huge = CrateList {
+            total: i64::MAX,
+            per_page: i64::MAX,
+            ..CrateList::default()
+        };
+        assert_eq!(huge.last_page(), 1);
     }
 
     #[test]
@@ -503,17 +811,34 @@ mod tests {
             other_versions: Vec::new(),
         };
         assert_eq!(page.documented_percent(), 70);
+        let huge = DocsIndexPage {
+            total_decls: usize::MAX,
+            undocumented: 0,
+            ..page
+        };
+        assert_eq!(huge.documented_percent(), 100);
     }
 
     #[test]
-    fn identities_link_to_their_provider() {
+    fn publisher_profiles_use_registry_namespaces_and_durable_orcid_links() {
         let owner = OwnerView {
             kind: "orcid".to_string(),
             handle: "0000-0002-1825-0097".to_string(),
             display_name: None,
             avatar_url: None,
+            github_login: Some("researcher".to_string()),
+            orcid_id: Some("0000-0002-1825-0097".to_string()),
+            ..OwnerView::default()
         };
-        assert_eq!(owner.profile_url(), "https://orcid.org/0000-0002-1825-0097");
+        assert_eq!(owner.profile_url(), "/users/0000-0002-1825-0097");
+        assert_eq!(
+            owner.orcid_profile_url().as_deref(),
+            Some("https://orcid.org/0000-0002-1825-0097")
+        );
+        assert_eq!(
+            owner.github_profile_url().as_deref(),
+            Some("https://github.com/researcher")
+        );
         assert_eq!(owner.provider(), "ORCID");
     }
 }

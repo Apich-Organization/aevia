@@ -14,17 +14,14 @@ use leptos::prelude::AnyView;
 use leptos::prelude::*;
 
 use crate::Msg;
+use crate::cli::INSTALL_PREREQUISITES;
+use crate::cli::installer_commands;
 use crate::crates::card_in;
 use crate::layout;
 use crate::thousands;
 
-/// The snippet in the hero.
-///
-/// It is the kinematics example from the language tour, deliberately small:
-/// three lines that show a signature, a `##` doc comment and a call with a
-/// dimensioned literal, which is the shortest honest sample of what a package
-/// on this registry contains.
-const SNIPPET: &str = "fn fall_time(h: Real[L]): Real[T] = sqrt(2 * h / g)\n\n## The time a body takes to fall from height `h` under gravity `g`.\nlet t = fall_time(3.2 m)";
+/// The same runnable source that opens as the first Playground example.
+const SNIPPET: &str = include_str!("../examples/hello_units.aev");
 
 const TITLE: Msg = Msg::new(
     "signed packages for the Aevia language",
@@ -35,13 +32,19 @@ const HEADLINE: Msg = Msg::new(
     "为 Aevia 语言提供带签名的包",
 );
 const LEDE: Msg = Msg::new(
-    "Every version is signed by a verified publisher, checked against the archive it names, \
-     and recorded in a public hash chain.",
-    "每个版本都由已验证的发布者签名，与它声明的归档逐字节比对，并记入公开的哈希链。",
+    "Inspect each release’s archive digest, publisher signature and entry in the public transparency log.",
+    "每个已发布版本都可查询归档摘要、发布者签名和公开透明日志条目。",
 );
 const COPY_LABEL: Msg = Msg::new("Copy the install command", "复制安装命令");
 const COPY: Msg = Msg::new("copy", "复制");
+const INSTALL_UNIX: Msg = Msg::new("macOS / Linux", "macOS / Linux");
+const INSTALL_WINDOWS: Msg = Msg::new("Windows PowerShell", "Windows PowerShell");
+const INSTALL_PKG: Msg = Msg::new("package", "安装包");
 const BROWSE: Msg = Msg::new("browse crates", "浏览包");
+const READ_BOOK: Msg = Msg::new("Read the Book", "阅读入门手册");
+const PLAYGROUND_CTA: Msg = Msg::new("Playground", "在线演练场");
+const OPEN_IN_PLAYGROUND: Msg = Msg::new("Open in Playground", "在演练场中打开");
+const CLI_GUIDE: Msg = Msg::new("command line", "命令行");
 const READ_DOCS: Msg = Msg::new("read the docs", "阅读文档");
 const STAT_PACKAGES: Msg = Msg::new("packages", "包");
 const STAT_VERSIONS: Msg = Msg::new("versions", "版本");
@@ -50,24 +53,18 @@ const STAT_PUBLISHERS: Msg = Msg::new("publishers", "发布者");
 const RECENT: Msg = Msg::new("recently published", "最近发布");
 const IDENTITIES_TITLE: Msg = Msg::new("Verified identities", "身份已验证");
 const IDENTITIES_BODY: Msg = Msg::new(
-    "A publisher is a GitHub login or an ORCID iD proven through OAuth, and a package name is \
-     scoped to that identity, so a name cannot be claimed before its owner exists.",
-    "发布者是经 OAuth 验证的 GitHub 账号或 ORCID iD，包名绑定到该身份，因此一个名字不可能在其\
-     主人出现之前被抢注。",
+    "Packages live under an account or organization namespace. Publishers can verify a GitHub account or link an ORCID iD.",
+    "包按账户或组织划分命名空间。发布者可以验证 GitHub 账户或关联 ORCID iD。",
 );
-const SIGNATURE_TITLE: Msg = Msg::new("Signature-based publishing", "以签名发布");
+const SIGNATURE_TITLE: Msg = Msg::new("Signed releases", "带签名的版本");
 const SIGNATURE_BODY: Msg = Msg::new(
-    "There are no API tokens. A publish is an archive, a manifest and a signature over a \
-     canonical statement; the registry checks the signature against a key bound to the publisher.",
-    "这里没有 API 令牌。一次发布是归档、清单，以及对一段规范化声明的签名；注册中心用绑定到\
-     发布者的密钥验证该签名。",
+    "The publisher signs the package name, version and archive digest. Readers can verify the downloaded bytes with aevia-pkg verify.",
+    "发布者签署包名、版本与归档摘要。读者可用 aevia-pkg verify 核验下载的归档。",
 );
-const DOCS_TITLE: Msg = Msg::new("Docs built by the compiler", "文档由编译器生成");
+const DOCS_TITLE: Msg = Msg::new("Documentation for each version", "按版本查阅文档");
 const DOCS_BODY: Msg = Msg::new(
-    "The compiler reads `##` comments at publish time and renders them from the same syntax tree \
-     it type-checks, so the documentation cannot drift from the code it describes.",
-    "编译器在发布时读取 `##` 注释，并从它做类型检查的同一棵语法树渲染页面，因此文档不会与它\
-     描述的代码脱节。",
+    "Each build reads declarations and ## comments from the published archive. Open a version's documentation to see the API shipped with it.",
+    "文档构建会读取已发布归档中的声明和 ## 注释。打开指定版本的文档，即可查看该版本提供的 API。",
 );
 
 /// Renders `/`.
@@ -75,10 +72,12 @@ const DOCS_BODY: Msg = Msg::new(
 /// `recent` is truncated to six here rather than by the caller: the front page
 /// is the only consumer that wants a fixed count, and keeping the cut next to
 /// the grid means the grid and the count cannot drift apart.
+#[must_use]
 pub fn home(
     lang: Lang,
     stats: &SiteStats,
     recent: &[CrateCard],
+    base_url: &str,
     viewer: Option<&Viewer>,
 ) -> String {
     let cards: Vec<AnyView> = recent
@@ -91,6 +90,7 @@ pub fn home(
     let versions = thousands(stats.versions);
     let downloads = thousands(stats.downloads);
     let publishers = thousands(stats.publishers);
+    let [sh_install, ps_install] = installer_commands(base_url);
 
     layout::page(
         lang,
@@ -101,24 +101,66 @@ pub fn home(
             <section class="hero">
                 <h1>{HEADLINE.of(lang)}</h1>
                 <p class="lede">{LEDE.of(lang)}</p>
-                <div class="install">
-                    <code id="install-home">"aevia pkg add <owner>/<name>"</code>
-                    <button
-                        type="button"
-                        class="copy"
-                        data-copy="#install-home"
-                        aria-label=COPY_LABEL.of(lang)
-                    >
-                        {COPY.of(lang)}
-                    </button>
+                <p>{INSTALL_PREREQUISITES.of(lang)}</p>
+                <div class="install-stack">
+                    <div class="install">
+                        <span class="install-tag">{INSTALL_UNIX.of(lang)}</span>
+                        <code id="install-sh">{sh_install}</code>
+                        <button
+                            type="button"
+                            class="copy"
+                            data-copy="#install-sh"
+                            aria-label=COPY_LABEL.of(lang)
+                        >
+                            {COPY.of(lang)}
+                        </button>
+                    </div>
+                    <div class="install">
+                        <span class="install-tag">{INSTALL_WINDOWS.of(lang)}</span>
+                        <code id="install-ps">{ps_install}</code>
+                        <button
+                            type="button"
+                            class="copy"
+                            data-copy="#install-ps"
+                            aria-label=COPY_LABEL.of(lang)
+                        >
+                            {COPY.of(lang)}
+                        </button>
+                    </div>
+                    <div class="install">
+                        <span class="install-tag">{INSTALL_PKG.of(lang)}</span>
+                        <code id="install-home">"aevia add <owner>/<name>"</code>
+                        <button
+                            type="button"
+                            class="copy"
+                            data-copy="#install-home"
+                            aria-label=COPY_LABEL.of(lang)
+                        >
+                            {COPY.of(lang)}
+                        </button>
+                    </div>
                 </div>
                 <div class="actions">
-                    <a class="btn" href="/crates">{BROWSE.of(lang)}</a>
+                    <a class="btn" href="/book">{READ_BOOK.of(lang)}</a>
+                    <a class="btn btn-ghost" href="/playground">{PLAYGROUND_CTA.of(lang)}</a>
+                    <a class="btn btn-ghost" href="/crates">{BROWSE.of(lang)}</a>
                     <a class="btn btn-ghost" href="/docs">{READ_DOCS.of(lang)}</a>
+                    <a class="btn btn-ghost" href="/cli">{CLI_GUIDE.of(lang)}</a>
                 </div>
             </section>
             <div class="hero-grid">
-                <pre class="code"><code>{SNIPPET}</code></pre>
+                <div class="hero-code-wrap">
+                    <pre class="code"><code class="language-aevia" id="hero-snippet">{SNIPPET}</code></pre>
+                    <div class="hero-code-actions">
+                        <a
+                            class="btn btn-ghost small"
+                            href="/playground"
+                            data-open-playground="#hero-snippet"
+                        >
+                            {OPEN_IN_PLAYGROUND.of(lang)}
+                        </a>
+                    </div>
+                </div>
                 <div class="stats">
                     <div class="stat">
                         <span class="stat-value">{packages}</span>
@@ -175,9 +217,18 @@ mod tests {
 
     #[test]
     fn the_front_page_shows_the_install_line_and_the_counts() {
-        let html = home(Lang::En, &stats(), &[], None);
+        let html = home(Lang::En, &stats(), &[], "https://aevia.apich.org", None);
         assert!(
-            html.contains("aevia pkg add &lt;owner&gt;/&lt;name&gt;"),
+            html.contains("curl -fsSL 'https://aevia.apich.org/install.sh' | sh"),
+            "the Unix install one-liner is present"
+        );
+        assert!(
+            html.contains("irm 'https://aevia.apich.org/install.ps1'"),
+            "the PowerShell install one-liner is present"
+        );
+        assert!(html.contains("SHA-256"));
+        assert!(
+            html.contains("aevia add &lt;owner&gt;/&lt;name&gt;"),
             "the install line is present and escaped"
         );
         assert!(html.contains("1,204"), "package count");
@@ -193,12 +244,12 @@ mod tests {
 
     #[test]
     fn the_chinese_front_page_is_chinese() {
-        let html = home(Lang::Zh, &stats(), &[], None);
+        let html = home(Lang::Zh, &stats(), &[], "https://aevia.apich.org", None);
         assert!(html.contains("为 Aevia 语言提供带签名的包"), "headline");
         assert!(html.contains("最近发布"), "recent section");
         assert!(html.contains("lang=\"zh-CN\""), "document language");
         assert!(
-            html.contains("aevia pkg add &lt;owner&gt;/&lt;name&gt;"),
+            html.contains("aevia add &lt;owner&gt;/&lt;name&gt;"),
             "the command stays untranslated"
         );
     }
@@ -217,7 +268,7 @@ mod tests {
                 }
             })
             .collect();
-        let html = home(Lang::En, &stats(), &items, None);
+        let html = home(Lang::En, &stats(), &items, "https://aevia.apich.org", None);
         assert_eq!(html.matches("class=\"card\"").count(), 6);
         assert!(html.contains("apich/pkg5"));
         assert!(!html.contains("apich/pkg6"));

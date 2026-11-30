@@ -1,0 +1,20 @@
+fn parse_positive(text: String): Result<Float[Length], String> =
+    match parse_float(text) with
+    | Err(_) -> Err("expected a number, got: {text}")
+    | Ok(v) ->
+        if v > 0.0 then Ok(v * 1.0 m)
+        else Err("length must be positive")
+
+fn compute_speed(dist_text: String, time_text: String): Result<Float[Length / Time], String> =
+    let d = parse_positive(dist_text)?
+    let t = match parse_float(time_text) with
+        | Err(_) -> Err("invalid time")?
+        | Ok(v) -> if v > 0.0 then v * 1.0 s else Err("time must be positive")?
+    Ok(d / t)
+
+test "valid inputs produce speed" =
+    compute_speed("10.0", "2.0") == Ok(5.0 m/s)
+
+fn main(): IO Unit = do
+    println(compute_speed("100.0", "12.5"))
+    println(compute_speed("-5.0", "2.0"))

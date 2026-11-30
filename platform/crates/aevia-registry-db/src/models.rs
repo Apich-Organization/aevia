@@ -16,14 +16,122 @@ pub struct Publisher {
     pub id: i64,
     /// `github`, `orcid` or `github-org`.
     pub kind: String,
-    /// The normalised handle.
+    /// The permanent Aevia namespace.
     pub handle: String,
-    /// The name the provider shows.
+    /// The stable GitHub account ID, once independently verified.
+    pub github_id: Option<i64>,
+    /// The verified GitHub login, when linked.
+    pub github_login: Option<String>,
+    /// The verified ORCID iD, when linked.
+    pub orcid_id: Option<String>,
+    /// The name the provider or publisher shows.
     pub display_name: Option<String>,
     /// The avatar the provider shows.
     pub avatar_url: Option<String>,
+    /// A short current status line (e.g. working on PDE solvers).
+    pub status_text: Option<String>,
+    /// A short one-sentence bio on the public profile.
+    pub bio: Option<String>,
+    /// Extended Markdown biography / research overview.
+    pub about: Option<String>,
+    /// Institution, lab, or organisation affiliation.
+    pub affiliation: Option<String>,
+    /// City, country, or timezone.
+    pub location: Option<String>,
+    /// Optional public contact email address.
+    pub public_email: Option<String>,
+    /// Personal or lab website URL.
+    pub website: Option<String>,
+    /// Custom social / personal links as JSON array of `{ label, url }`.
+    pub social_links: serde_json::Value,
     /// When the account first signed in.
     pub created_at: DateTime<Utc>,
+}
+
+/// Profile fields editable from `/account`.
+#[derive(Clone, Debug, Default)]
+pub struct ProfileUpdate<'a> {
+    /// Display name, or `None` to fall back to the handle.
+    pub display_name: Option<&'a str>,
+    /// Short current status text.
+    pub status_text: Option<&'a str>,
+    /// One-sentence bio.
+    pub bio: Option<&'a str>,
+    /// Extended Markdown about section.
+    pub about: Option<&'a str>,
+    /// Institution or organisation affiliation.
+    pub affiliation: Option<&'a str>,
+    /// Geographic location.
+    pub location: Option<&'a str>,
+    /// Public contact email.
+    pub public_email: Option<&'a str>,
+    /// Website URL.
+    pub website: Option<&'a str>,
+    /// Custom social / personal links JSON array.
+    pub social_links: serde_json::Value,
+}
+
+/// A FIDO2/WebAuthn passkey bound to a publisher.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Passkey {
+    /// Row id.
+    pub id: i64,
+    /// The publisher this passkey authenticates.
+    pub publisher_id: i64,
+    /// Raw WebAuthn credential ID bytes.
+    pub credential_id: Vec<u8>,
+    /// COSE algorithm identifier (`-7` ES256, `-8` `EdDSA`, `-257` RS256).
+    pub cose_alg: i32,
+    /// Raw `COSE_Key` CBOR map bytes.
+    pub public_key_cbor: Vec<u8>,
+    /// Last observed signature counter.
+    pub sign_count: i64,
+    /// Authenticator transports reported at registration.
+    pub transports: Vec<String>,
+    /// User-chosen device label.
+    pub label: Option<String>,
+    /// When the passkey was registered.
+    pub created_at: DateTime<Utc>,
+    /// When the passkey was last used to sign in.
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// A single-use WebAuthn registration or authentication challenge.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct WebAuthnChallenge {
+    /// Random cookie-bound lookup key.
+    pub id: String,
+    /// `register` or `login`.
+    pub kind: String,
+    /// Base64url-encoded random challenge sent to the authenticator.
+    pub challenge: String,
+    /// Target publisher when registering a passkey.
+    pub publisher_id: Option<i64>,
+    /// Post-authentication redirect path.
+    pub redirect: String,
+    /// When the challenge expires.
+    pub expires_at: DateTime<Utc>,
+    /// When it was issued.
+    pub created_at: DateTime<Utc>,
+}
+
+/// Result of attempting to link an external identity to an existing publisher.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinkOutcome {
+    /// The external identity is now linked to the current publisher.
+    Linked,
+    /// Another publisher already holds this external identity.
+    Conflict,
+}
+
+/// An organisation whose installation and active membership were verified.
+pub struct GithubOrganisation {
+    /// Stable GitHub organisation account ID.
+    pub github_id: i64,
+    /// Current login, used to claim a namespace for a new registry identity.
+    pub login: String,
+    /// The avatar reported by GitHub.
+    pub avatar_url: Option<String>,
 }
 
 /// A public key bound to a publisher.
@@ -58,14 +166,26 @@ pub struct Package {
     pub name: String,
     /// `lower(name)`.
     pub name_key: String,
+    /// Language edition declared in `aevia.toml`.
+    pub edition: Option<String>,
+    /// Package authors declared in `aevia.toml`.
+    pub authors: Vec<String>,
     /// One sentence.
     pub description: Option<String>,
     /// An SPDX identifier.
     pub license: Option<String>,
+    /// Custom license file path when `license-file` is used.
+    pub license_file: Option<String>,
     /// Where the source lives.
     pub repository: Option<String>,
+    /// Project homepage URL.
+    pub homepage: Option<String>,
+    /// Documentation URL.
+    pub documentation: Option<String>,
     /// Up to five keywords.
     pub keywords: Vec<String>,
+    /// Up to five registry categories.
+    pub categories: Vec<String>,
     /// When the package first appeared.
     pub created_at: DateTime<Utc>,
     /// When it last changed.
@@ -212,6 +332,17 @@ pub struct LogEntry {
     pub created_at: DateTime<Utc>,
 }
 
+/// The newest transparency log entry's cursor and digest.
+#[derive(Clone, Debug)]
+pub struct LogHead {
+    /// The entry's sequence number.
+    pub seq: i64,
+    /// The hash of the newest entry.
+    pub entry_hash: String,
+    /// When it was appended.
+    pub created_at: DateTime<Utc>,
+}
+
 /// A package as a list shows it: with its owner and its newest version.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct PackageSummary {
@@ -252,6 +383,23 @@ pub struct Dependent {
     pub req: String,
 }
 
+/// One published version, as the feed lists it.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Release {
+    /// The owner's handle.
+    pub owner_handle: String,
+    /// The package name, as its author spells it.
+    pub name: String,
+    /// The version.
+    pub version: String,
+    /// The package's sentence.
+    pub description: Option<String>,
+    /// `sha256:<hex>`.
+    pub checksum: String,
+    /// When it was published.
+    pub created_at: DateTime<Utc>,
+}
+
 /// The columns a new version writes.
 pub struct NewVersion<'a> {
     /// The package.
@@ -278,4 +426,21 @@ pub struct NewVersion<'a> {
     pub signature: &'a str,
     /// The statement.
     pub statement: &'a str,
+    /// Whether a documentation job should be queued for this version.
+    pub build_docs: bool,
+}
+
+/// The information needed to rebuild documentation from an immutable archive.
+#[derive(sqlx::FromRow)]
+pub struct DocsJob {
+    /// Registry version identifier.
+    pub version_id: i64,
+    /// Published version string.
+    pub version: String,
+    /// The signed archive digest.
+    pub checksum: String,
+    /// Package owner path segment.
+    pub owner: String,
+    /// Canonical package name.
+    pub name: String,
 }

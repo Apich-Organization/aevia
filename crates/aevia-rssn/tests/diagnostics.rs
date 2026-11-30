@@ -16,6 +16,19 @@ use num_bigint::BigInt;
 use rssn::kernel::Diag;
 use rssn::kernel::DiagKind;
 
+#[test]
+fn foreign_compute_terms_keep_the_stale_handle_diagnostic() {
+    let owner = rssn::Session::new();
+    let receiver = rssn::Session::new();
+    let term = owner.sym("owner_only");
+    let error = receiver
+        .compute(term, &rssn::api::Config::new())
+        .expect_err("a term belongs to its creating session");
+    let diag = aevia_rssn::error::from_compute_error(&error);
+    assert_eq!(diag.code, "E0899");
+    assert_eq!(diag.kind, Failure::Stale);
+}
+
 fn float(x: f64) -> Val {
     Val::Num(Num::Float(x))
 }

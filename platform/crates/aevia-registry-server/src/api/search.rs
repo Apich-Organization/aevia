@@ -51,8 +51,14 @@ pub async fn search(
     };
     let page = query.page.unwrap_or(1).max(1);
     let per_page = 20;
-    let (items, total) =
-        repo::list_packages(&state.pool, &search, &sort, per_page, (page - 1) * per_page).await?;
+    let (items, total) = repo::list_packages(
+        &state.pool,
+        &search,
+        &sort,
+        per_page,
+        page.saturating_sub(1).saturating_mul(per_page),
+    )
+    .await?;
     let items = items
         .iter()
         .filter_map(|item| {
@@ -90,7 +96,7 @@ pub async fn detail(
     Path((owner, name)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> ApiResult<Json<CratePage>> {
-    let page = build_crate_page(&state, &headers, &owner, &name, None)
+    let (page, _) = build_crate_page(&state, &headers, &owner, &name, None)
         .await
         .map_err(|error| ApiError::new(error.status, "E_NOT_FOUND", error.message))?;
     Ok(Json(page))

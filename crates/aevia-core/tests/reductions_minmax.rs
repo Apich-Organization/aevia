@@ -1,8 +1,4 @@
-//! Whole-tensor `min_all`/`max_all` (§8.1) — dense fast path.
-//!
-//! The spec declares `min`/`max` only as *binary scalar* functions and the
-//! tensor reductions only as whole-tensor `min_all`/`max_all`: there is no axis
-//! form and no `argmin`/`argmax`, so none is invented here.
+//! Whole-tensor extrema and rank-one extremum indices.
 
 #![allow(clippy::result_large_err)]
 
@@ -304,4 +300,69 @@ fn the_dense_scan_is_the_fast_path() {
             elapsed.as_secs_f64() * 1e3 / 5.0
         );
     }
+}
+
+#[test]
+fn extrema_distinguish_adjacent_exact_values_after_two_to_the_53() {
+    let source = r"let a = 9007199254740992
+let b = a + 1
+let lo = min(b, a)
+let hi = max(a, b)
+let min_half = min_all([b / 2, a / 2])
+let max_half = max_all([a / 2, b / 2])
+let clipped = clamp(b + 1, a, b)
+let tiny_sign = sign(-1 / 10^400)
+";
+    assert_eq!(
+        evaluate_both(
+            source,
+            &["lo", "hi", "min_half", "max_half", "clipped", "tiny_sign"]
+        ),
+        [
+            "9007199254740992",
+            "9007199254740993",
+            "4503599627370496",
+            "4503599627370496.5",
+            "9007199254740993",
+            "-1"
+        ]
+    );
+}
+
+#[test]
+fn extremum_indices_keep_exact_order_and_the_first_tie() {
+    let source = r"let a = 9007199254740992
+let b = a + 1
+let hi = argmax([a, b, b])
+let lo = argmin([b / 2, a / 2, a / 2])
+let tiny = argmin([0, -1 / 10^400, 0])
+";
+    assert_eq!(
+        evaluate_both(source, &["hi", "lo", "tiny"]),
+        ["1", "1", "1"]
+    );
+}
+
+#[test]
+fn extremum_indices_skip_nan_and_retain_the_first_tie() {
+    let mut interp = interpreter();
+    let values = [f64::NAN, 1.0, f64::NAN, 3.0, 3.0];
+    let boxed = Value::Tensor(std::rc::Rc::new(TensorData::new(
+        vec![values.len()],
+        Storage::Boxed(values.into_iter().map(Value::float).collect()),
+        aevia_dim::Dim::one(),
+        None,
+    )));
+    for tensor in [dense(vec![values.len()], values.to_vec()), boxed] {
+        assert_eq!(
+            number(&call(&mut interp, "argmin", vec![tensor.clone()])),
+            1.0
+        );
+        assert_eq!(number(&call(&mut interp, "argmax", vec![tensor])), 3.0);
+    }
+    let all_nan = dense(vec![2], vec![f64::NAN; 2]);
+    let error = interp
+        .call_named("argmax", vec![all_nan], Span::default())
+        .expect_err("no ordered element");
+    assert_eq!(error.code, "E0802");
 }

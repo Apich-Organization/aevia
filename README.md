@@ -1,266 +1,107 @@
-# aevia
+# Aevia
 
-Aevia is a pure functional language for scientific computing in which
-**dimensions are part of the type system**. The compiler rejects `3 m + 2 s`,
-`sin(3 kg)` and `exp(1 m)` before any code runs; units are compile-time scales;
-symbolic and numeric evaluation are two phases of the same expression.
+[简体中文](README.zh-CN.md) · [Try the Playground](https://aevia.apich.org/playground?lang=en) · [The Aevia Book](https://aevia.apich.org/book?lang=en)
 
-This repository is the implementation of the [design standard](spec/README.md):
-a lexer and parser for the full grammar, a dimension-aware type checker, an
-interpreter with tensors and IO, and a manifest-driven bridge to the
-[`rssn`](../rssn) kernel.
+Aevia is a functional language for scientific computing. Differentiating a potential energy with respect to displacement gives a gradient in newtons. Its negative is the restoring force. Aevia tracks those dimensions through symbolic differentiation, numerical solvers and tensor operations. The [RSSN kernel](https://github.com/Apich-Organization/rssn) supplies the algebra and numerical algorithms.
 
-```aevia
-module Kinematics
+```aevia,test
+fn energy(x: Real[Length]): Real[Energy] = (2 N/m) * x^2 / 2
 
-## `h` is a length by its type, so `sqrt(2 * h / g)` is checked before it runs.
-## `h` and `g` are exact quantities, so the answer is exact; `approx` is the
-## explicit step from the exact answer to a number (§0.5, §6.3.1).
-let g = 9.80665 m/s^2
-
-fn fall_time(h: Real[L]): Real[T] =
-    sqrt(2 * h / g)
-
-fn main(): IO Unit = do
-    let h = 20.0 m
-    println("fall time from {h} = {fall_time(h)}")
-    match approx(fall_time(h)) with
-    | Ok(t) -> println("numerically       = {t}")
-    | Err(e) -> println("approx failed: {e}")
+test "restoring force at three metres" =
+    let gradient = diff(energy)
+    approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
+
+## Recover a matrix jump from 18 samples
+
+The [Riemann–Hilbert example](examples/riemann_hilbert_jump.aev) specifies a triangular matrix jump on the segment [−1, 1]. RSSN samples it at 16 Gauss–Legendre nodes and both endpoints. The program reuses the resulting solution at four complex points and compares its upper-right entry with an independently evaluated Cauchy integral.
+
+| Probe | Numerical result | Analytic check |
+|---|---:|---|
+| Upper-right entry at `z = i` | 0.18169011381620936 | Absolute error 5.56 × 10⁻¹⁷ from ½ − 1/π |
+| Upper minus lower entry at `z = ±10⁻⁸ i` | 0.9999999872676045 | The boundary jump at the midpoint is 1 |
 
 ```console
-$ cargo run -p aevia-cli -- run examples/kinematics.aev
-fall time from 20 m = sqrt(800000/196133) s
-numerically       = 2.0196199771025523 s
+aevia test examples/riemann_hilbert_jump.aev
+aevia run examples/riemann_hilbert_jump.aev
 ```
 
-The first line is the exact answer: `sqrt` of an exact value that has no exact
-root stays symbolic (§6.3.1) and `Real` is exact rational arithmetic. The
-second line runs the numeric phase; it converts to `Float` and is therefore
-subject to floating-point rounding in the last digits.
+![Eighteen samples of the prescribed matrix jump and two branches of the solution on the imaginary axis](examples/figures/riemann-hilbert-jump.png)
 
-## Building and running
+The left panel shows the 18 samples of the jump. The right compares 48 evaluations of the same solution with the analytic curve. The largest absolute discrepancy on those 48 points was $3.89 \times 10^{-16}$.
+
+## Round a floating-point sum once
+
+Aevia accumulates each represented binary64 value as an integer multiple of $2^{-1074}$. It cancels the positive and negative totals before rounding once to nearest, with ties to even. Whole-tensor and axis reductions use the same accumulator for contiguous buffers, strided views and boxed floats. Parallel partial sums can be merged in any order.
+
+```aevia,test
+let samples = [1.7e308 m, 1.7e308 m, -1.7e308 m]
+
+test "the measured sum survives overflow in an intermediate order" =
+    sum(samples) == samples[0] && sum(reverse(samples)) == samples[0]
+```
+
+The exact integer total remains representable after the two large positive terms cancel against the negative term. The result retains its length dimension. [Superaccumulator background](https://arxiv.org/abs/1505.05571)
+
+## From a physical model to a measurement
+
+Release a critically damped spring from rest. Where is it after one second, and do eight synthetic sensor readings agree with the model? In the [complete program](examples/sim_io_visualization.aev), the state carries position in metres and velocity in metres per second. The adaptive Runge–Kutta solver accepts a separate absolute tolerance for each.
+
+Run these commands from the source checkout or the extracted release archive. The last command writes the exports in the current directory.
 
 ```console
-cargo build --release
-cargo test --workspace
-cargo run -p aevia-cli -- check examples/units.aev
-cargo run -p aevia-cli -- run examples/symbolic.aev
-cargo run -p aevia-cli -- run examples/calculus.aev
-cargo run -p aevia-cli -- test tests/units.aev
-cargo run -p aevia-cli -- repl
-cargo run -p aevia-cli -- rssn --audit
-cargo run -p aevia-cli -- rssn --emit generated/ --namespaces
+aevia check examples/sim_io_visualization.aev
+aevia test examples/sim_io_visualization.aev
+aevia run examples/sim_io_visualization.aev
 ```
 
-The binary is called `aevia`. Its commands:
+![Numerical displacement and eight synthetic readings over 3.5 seconds, with residuals in millimetres](examples/figures/damped-spring.png)
 
-| Command | Purpose |
+Starting at 1 m, the predicted position at 1 s is **0.735759 m**. The test compares all eight predictions against the closed-form solution within 1 µm, then checks the sensor residuals against a 15 mm tolerance. The CSV and NumPy exports contain the same eight rows. The program also writes an SVG overlay, an HTML residual plot and an animated GIF.
+
+## Find a loop in a point cloud
+
+The [point-cloud workflow](examples/point_cloud_persistence.aev) reads eight simulated survey points from CSV, assigns millimetre units, and computes Vietoris–Rips persistent homology. The longest loop lives from **0.771 m to 1.848 m**. At a connection distance of **1.2 m**, adding one observation at the centre fills the loop. Tests use an independent regular-octagon calculation to check the two endpoints and the effect of the centre point.
+
+```console
+aevia test examples/point_cloud_persistence.aev
+aevia run examples/point_cloud_persistence.aev
+```
+
+![Surveyed points and their 1.2 m connections, with and without a centre observation, above their persistence intervals](examples/figures/point-cloud-persistence.png)
+
+| Explore | What to try |
 |---|---|
-| `run [--example NAME] [file] [-- args…]` | compile and run a program (the package entry by default) |
-| `check [--all] [file…]`, `watch [file]` | type-check; `watch` re-checks only the modules whose source or imported interfaces changed |
-| `test [--filter PAT] [--doc]` | run `test` declarations; with `--doc`, compile the `aevia` code blocks of `##` doc comments |
-| `repl` | interactive session |
-| `fmt [--check]`, `doc [--open]`, `bench` | formatter, Markdown API docs, `@bench` timing with baselines |
-| `init`, `add <path>`, `update`, `clean` | packages (`aevia.toml`, `aevia.lock`); dependencies are local paths |
-| `lsp` | language server on stdio |
-| `rssn [--audit] [--emit DIR [--namespaces]]` | audit the Kernel Manifest and generate the `Rssn` module |
-| `pkg …` | registry client (publish, yank, search, add, verify); forwards to `aevia-pkg` from [`platform/`](platform/README.md) |
+| [Exact arithmetic](examples/multiprecision_interval.aev) | Enclose √2 between two dyadics rounded in opposite directions. |
+| [Natural units](examples/natural.aev) | Compute a Compton wavelength with ℏ = c = 1 and convert the result back to SI. |
+| [Sparse systems](examples/sparse.aev) | Assemble a heat-conduction stencil and compare conjugate-gradient and sparse LU solutions. |
+| [All examples](examples/README.md) | Explore signal processing, symbolic algebra, multiprecision and ODE, PDE and SDE solvers. |
 
-`aevia --help` is the full reference; chapter 9.9 of the standard documents it.
-Useful flags: `--jobs N` (parallel evaluation), `--caps fs,net,env,rand,gpu`
-(run with only these capabilities), `--no-cache`, `--locked`.
+## Install and run
 
-The requirements are Rust 1.97 or newer (edition 2024) and the `rssn` kernel
-(`3.0.0-rc.1`, `api_version = 2`) checked out next to this repository
-(`../rssn`). `aevia-rssn` links it directly, so the operator set, the unit table
-and the physical constants all come from rssn's Kernel Manifest — there is no
-second list to keep in step. `aevia rssn` prints the live version, API version,
-manifest hash, operator/signature-source counts and unit/constant counts.
-`rssn --audit` classifies each overload as an exact typed binding, a
-dynamic/approximate signature, or unavailable and explains the limits.
-`--emit DIR --namespaces` additionally generates modules grouped by kernel rule
-set: exact signatures use pinned keys; other entries use the dynamic value-list
-ABI and return its `Result` error channel. The manifest only covers registered
-operators, and callback-based Rust kernels still require a host callback bridge.
+The installers select the latest stable release by default. To pin v0.1.0 when its release archive is available, run the command for your system.
 
-Domain modules (`import Rssn_NumberTheory`, `Rssn_Numeric`, ...) give the
-operators curated typed signatures with a `Result<_, OpError>` channel. The
-numeric operator groups of rssn's `numeric` rule set live in `Rssn_Numeric`:
-robust statistics (`mad`, `trimmed_mean`, `kde`, `bootstrap_ci`), windows and
-spectra (`hann_window`, `fft_re`, `ifft_re`, `frft_re`), wavelets (`dwt_approx`,
-`wavedec`, `dwt2`), Krylov, sparse and low-rank solvers (`minres_solve`,
-`sparse_solve`, `randomized_singular_values`), complex special functions
-(`gamma_complex`, `lambert_w_complex`) and operators over expressions
-(`ode_solve`, `ode_symplectic`, `newton_cg_minimize`). Their results are
-`Float`; a wavelet, method or statistic is named by a symbol that must be created
-once with `let`. The finite-difference solvers (`heat_fd`, `wave_fd`,
-`poisson_fd`, `advect_fd`) are dimension free in the kernel (the dimension is the
-nesting depth of the data), but an Aevia type has a literal rank, so each has one
-signature per space dimension: the bare name is the one-dimensional solver and
-`heat_fd_2d`, `heat_fd_3d`, ... take `Tensor<2, Float>` and `Tensor<3, Float>`
-fields. The rank-polymorphic tensor operators are named by rank the same way
-(`tensor_norm_3`, `tensor_inner_2`, `tensordot_2_2_1`: ranks of both operands and
-the number of contracted axes), and the decompositions `hosvd_3`, `hooi_3`,
-`cp_als_3`, `tt_svd_3`, `tt_dense_3` (ranks 2 to 4) answer with records (`Hosvd3`,
-`Hooi3`, `CpFit`, `TensorTrain`; `tucker_dense_3` and `cp_dense_3` rebuild the
-dense tensor, `tensor_contract_3` is the generalised trace). The boundary-condition
-solvers `heat_fd_bc`, `wave_fd_bc` and `poisson_fd_bc` (with `_2d`/`_3d` forms) take
-the boundary kind as a symbol (`dirichlet`, `neumann` or a pattern such as `dn`);
-`advect_fd_upwind`, `ifft_abs`, `erf_complex` and `fresnel_s_complex`/`fresnel_c_complex`
-complete their families. Only the symbolic PDE names
-(`solve_heat_equation`, ...) are still dimension free.
+```console
+curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0
+```
 
-When a kernel operator declines its arguments the wrapper's `Err(OpError)` carries
-the kernel's reason instead of a generic message: a stable code
-(`rssn.diag.shape`, `.domain`, `.singular`, `.incompatible`, `.not_converged`, ...),
-the Aevia function and the offending parameter by name and position, e.g.
-`Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): ...)`. A pure-Neumann
-`poisson_fd_bc` whose data do not balance is `rssn.diag.incompatible`, never a wrong
-field. Operators without a curated
-signature get type-derived parameter
-names (`n`, `x`, `xs`, `m`, `t3`, `flag`, `v`; repeats are numbered). See
-`tests/domain_numeric.aev` for closed-form checks (`aevia test tests/domain_numeric.aev`).
+```powershell
+& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0
+```
 
-On the device side, rssn's wgpu device offers `f64` by double-single arithmetic
-(a pair of `f32`, about 48 bits, the exponent range of `f32`) and fuses chains of
-elementwise launches with its launch planner. Neither is exposed as a language
-primitive yet: `Gpu(n)` is still reported as unsupported (`E1001`).
+Both installers verify the archive checksum. With an authenticated GitHub CLI that supports `gh release verify-asset`, they also verify the release attestation. The archive contains `aevia`, `aevia-lsp`, `aevia-pkg`, examples and the specification. [Manual installation and nightly builds](https://aevia.apich.org/cli)
 
-The test profile keeps source line tables for backtraces while omitting full
-variable and type debug data. This bounds disk and linker-memory costs when
-many integration tests link the RSSN kernel. For debugger inspection of a
-particular test, use `CARGO_PROFILE_TEST_DEBUG=2 cargo test -p <crate> --test <name>`.
-Use a shared `CARGO_TARGET_DIR` and run Cargo jobs in sequence when working on
-both repositories; separate feature combinations can rebuild the kernel. The
-optional `jit` feature (`cargo build -p aevia-cli --features jit`) lowers pure
-numeric code to machine code through rssn's Cranelift backend.
+Run `aevia` for the REPL. Try `2 m + 30 cm`, then `:type 2 m + 30 cm`. To start a package, run `aevia init model`, change to the new directory and use `aevia run` or `aevia test`. [Package guide](platform/manuals/book/en/10-modules-and-packages.md)
 
-## Repository layout
+## Build from source
 
-| Path | What it holds |
-|---|---|
-| `crates/` | the compiler, runtime and tooling, one crate per concern (table below) |
-| `spec/` | the design standard, chapter by chapter; `Aevia-Language-Specification.md` and `.html` are generated from it by `tools/bundle_spec.py` and never edited by hand |
-| `examples/`, `tests/` | runnable programs, and conformance tests written in Aevia itself |
-| `platform/` | the package registry, the documentation site and the signed-publish client (a separate Cargo workspace) |
-| `tools/` | `aevia-stdlib-gen` (standard-library generation check), `rssn-api-audit` (kernel API inventory), `aevia-prof` (profiler), `bundle_spec.py` |
+Use Rust 1.100 or later and place the matching RSSN checkout beside Aevia. For the stable v0.1.0 toolchain, use RSSN v0.3.0. The default native toolchain includes Cranelift, wgpu and NumPy I/O. Run `aevia devices` to inspect the available backends and use `--jobs` to limit parallel workers.
 
-## What is where
+```console
+bazel build //:toolchain //:platform_cli
+bazel test //:rust_all_features_test
+```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how a program travels through these
-crates and where the boundary with rssn lies.
+The [Bazel guide](BAZEL.md) covers joint testing with RSSN, generated sources and distributions. The [platform guide](platform/README.md) covers signing and publishing packages, browser-based evaluation and deployment.
 
-| Crate | Responsibility | Spec |
-|---|---|---|
-| `crates/aevia-dim` | dimension algebra (exact rational exponents, unification with occurs check), unit registry with SI prefixes and affine scales, unit systems | ch. 04, 05 |
-| `crates/aevia-syntax` | UTF-8 lexer with the layout algorithm, parser for the complete grammar, AST, diagnostics renderer | ch. 01, 02, app. A/B |
-| `crates/aevia-types` | `Scalar<ρ, δ>`, tensors, records with rows, nominal variants, classes, HM inference with dimension unification, defaulting, exhaustiveness | ch. 03, 04 |
-| `crates/aevia-rssn` | the kernel bridge: session, value conversion, manifest registry, `Rssn` module generation | ch. 10, 13 |
-| `crates/aevia-ir` | the Core IR: ANF, closure conversion, per-node spans and call sites, lowering from the typed AST | §9.2.2 |
-| `crates/aevia-std`, `crates/aevia-stdlib-model` | the standard library: embedded module tree, linear algebra, statistics, special functions, distributions, FFT, interpolation, ODE/SDE/PDE, sparse, tables; and its generation model | ch. 08 |
-| `crates/aevia-core` | values, tensors, closures, IO actions, the symbolic layer on top of rssn, the interpreters, built-ins, the module loader, caches, parallel replicas, source plugins, optional JIT | ch. 06, 07, 08, 09 |
-| `crates/aevia-fmt`, `crates/aevia-doc` | formatter; API documentation and doctests | §9.9 |
-| `crates/aevia-analysis`, `crates/aevia-lsp` | editor-independent semantic queries; the language-server adapter | §9.10 |
-| `crates/aevia-cli` | the `aevia` binary | ch. 09 |
-
-## Design decisions worth knowing
-
-These are the places where the implementation had to choose, and the reasoning:
-
-* **Units never enter a type.** `3 km` and `3000 m` have the same type
-  `Real[L]` and the same value; only the display unit differs. This is the
-  central rule of §0.4 and it is what keeps type equality decidable.
-* **Dimensions are exact.** Exponents are `BigRational`, so `L^(2/4)` is `L^(1/2)`
-  and unit scales such as `0.3048 m` convert exactly.
-* **Literals are representation-polymorphic, not dimension-polymorphic.** `1`
-  may become `Int`, `Real`, `Float` or `Complex`, but only `1 m` is a length
-  (§3.10.1). The checker enforces this and suggests `1 m` in the diagnostic.
-* **`Real` and `Float` are different types.** `Float` is always an `f64`;
-  mixing it with `Real` promotes to `Real` (exact), never the other way.
-* **The runtime keeps witnesses.** Types are erased, but a scalar carries its
-  dimension and display unit, a tensor its shape, and a variant its constructor
-  tag, so `show`, `to`, `value_in` and pattern matching work without types.
-* **The kernel is the only operator registry.** `Rssn.sin`, the unit table and
-  `Units.Constants` are all generated from the Kernel Manifest (1476 operators,
-  82 units and 30 constants at rssn 3.0.0-rc.1), and symbolic values *are*
-  rssn terms: an integral the local layer has no node for is carried by handle,
-  not approximated.
-* **Source operators are kernel operators.** `@op("ns/name")` publishes a
-  function as a kernel definition with a dimension signature taken from its
-  checked type; on symbolic arguments the function then builds the operator
-  node, so `@rule`s, `diff` and `simplify` see the operator rather than its
-  expansion (§13.5.2).
-* **Checked modules are cached on disk.** `aevia check`/`run` keep a `.aevi`
-  file per module under `.aevia/cache/modules`; process-local ADT ids are
-  replaced by symbolic keys and remapped on load (§9.11.3). `--no-cache`
-  bypasses it and `aevia clean` removes it.
-* **Dimensions stop at the kernel boundary.** The term graph is dimensionless
-  (§10.3.6); a result's dimension is restored from the static type and the
-  argument, which is why `antiderivative(fn t: Real[L] => t)(2.0 m)` is `2 m^2`.
-
-## Status
-
-The standard's revision history and its known gaps are in
-[appendix C](spec/appendix-c-changelog.md); the current text is Revision 13. All
-nine complete programs in chapter 11 of the standard type-check (and the
-runnable ones run). The standard library's module tree is embedded in
-`crates/aevia-std/stdlib/` and the loader falls back to it when no package root
-resolves a module, so `import Math { sqrt }`, `open Units.SI` and
-`import Physics.Ising` work from user source (a local file still wins); chapter
-8's names also remain reachable through the Prelude, which is why the quick
-start needs no imports.
-
-Revision 19 closed a batch of language-side gaps: rank-complete tensor operations
-(`sum`, `mean`, `var`, `std`, `norm`, `map`, `zip_with`, `flatten`, `transpose` at ranks
-2 to 4), `Result` combinators (`map`, `and_then`, `unwrap_or`, `is_ok`, `is_err`,
-`ok`, `ok_or`), `first`/`last`/`cumsum`/`cumprod`/`argmax`/`argmin`, `round(x, n)`,
-`is_nan`/`is_finite`/`is_infinite`, suggestions in unit and dimension diagnostics, and a
-formatter that keeps the blank lines between statements. The tests are
-`tests/stdlib_ergonomics.aev`.
-
-Revision 20 completed the families that Revision 19 left with holes. The FFT family accepts
-real and integer tensors and is complete in N dimensions (`fft2`, `fftn`, `fft_axis`,
-`fftn_axes`, `rfft2`, `rfftn`, their inverses, `fftshift`/`ifftshift`, `rfftfreq`, ranks 1 to
-4). A tensor of rank 2 or more is a sequence of rows: `reverse`, `reverse_axis`, `filter`,
-`take`, `drop`, `concat`, `any`, `all`, `find`, `first` and `last` act on the first axis (it
-used to be rank 1 only, and `reverse` flattened a matrix). The unit "did you mean" prefers the
-smallest edit (`kmm` suggests `km`). The tests are `tests/fft_and_sequences.aev`.
-
-Revision 22 removed the three limits Revision 20 left. The rank-generic built-ins (the FFT
-family, `sum`/`mean`/`norm`/`map`/`flatten`/`reverse_axis`, the sequence operations, ...) are
-templates over the rank, so they work at any rank rather than 1 to 4. `fold`, `sort`,
-`sort_by`, `sort_float`, `zip` and `enumerate` now follow the rows of a tensor of rank 2 or
-more as well (a deliberate change: they used to flatten); `sort_by_key`, `sort_axis` and
-`argsort` are new. `rfftn_axes`/`irfftn_axes` give the real transform over an axes subset.
-The tests are `tests/rank_generic.aev`.
-
-Implemented beyond the core language, each specified in its chapter:
-
-* **Unit systems** (§5.11): `module Hep with units natural` (also `planck`,
-  `atomic`, `geometrized`) reduces the dimensions written in the module — a
-  length is an inverse energy — while every value stays an honest SI quantity.
-  `to_system` / `from_system<D>` convert explicitly.
-* **Parallel evaluation and tasks** (§9.7): `par_map`, `par_tabulate` and
-  `par_reduce` run on shared-nothing interpreter replicas (`--jobs N`) and
-  never change a value; `spawn`/`await` run IO concurrently with deterministic
-  output. `AEVIA_PARALLEL_TRACE=1` explains every sequential fallback.
-* **Source plugins** (§13.5.2): `@op`/`@rule` functions are traced into kernel
-  definitions and rewrites; `load_plugin(path)` loads a plugin file at run time.
-* **Incremental checking** (§9.11): `aevia watch file.aev` re-checks only the
-  modules whose source or imported interfaces changed.
-* **SDE** (§8.9.1): the kernel exposes the noise primitives
-  `sde_wiener`/`sde_levy_areas` and the metadata query `sde_scheme_info`;
-  `Sde` and the Prelude provide the typed solver surface (`sdeint_diag`,
-  `sdeint_general`, `wiener`, `sde_order`, `sde_ensemble_seed`). The solver loops
-  stay host-side because they need Aevia closures.
-
-Known gaps (appendix C, section 5): dependency resolution in the toolchain is
-local-path only, GPU/distributed targets are reported as unsupported
-capabilities (`E1001`), sparse values do not enter the rssn term graph, and
-SDE event handling is missing.
-
-## License
-
-Apache-2.0, matching the specification's reference backend.
+[Standard library](platform/stdlib-docs/stdlib.md) · [Specification](spec/en/README.md) · [Editors](editors/README.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)

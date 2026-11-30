@@ -59,6 +59,10 @@ pub struct PublishAccepted {
     /// The transparency-log entry the publish appended.
     #[serde(default)]
     pub log: Option<LogPosition>,
+    /// Policy warnings returned by the server (e.g. preferring `OpenPGP` +
+    /// hardware keys over SSH).
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 /// A position in the transparency log.
@@ -107,6 +111,10 @@ pub struct DeviceStart {
     /// How often to poll, in seconds.
     #[serde(default)]
     pub interval: u64,
+    /// Policy warnings returned by the server (e.g. preferring `OpenPGP` +
+    /// hardware keys over SSH).
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 impl DeviceStart {
@@ -152,6 +160,8 @@ pub struct Download {
 #[derive(Clone, Debug)]
 pub struct Client {
     base: String,
+    /// Whether the transport must refuse registry requests.
+    pub offline: bool,
     http: reqwest::Client,
 }
 
@@ -164,7 +174,14 @@ impl Client {
     /// A usage error when the URL cannot be parsed or the TLS backend cannot be
     /// initialised, both of which are configuration mistakes rather than
     /// transient failures.
-    pub fn new(base: &str) -> Result<Self, CliError> {
+    #[allow(
+        clippy::single_call_fn,
+        reason = "client setup validates the base URL and installs the registry transport defaults"
+    )]
+    pub fn new(
+        base: &str,
+        offline: bool,
+    ) -> Result<Self, CliError> {
         let base = base.trim().trim_end_matches('/').to_string();
         if !base.starts_with("http://") && !base.starts_with("https://") {
             return Err(CliError::usage(format!(
@@ -178,7 +195,7 @@ impl Client {
             .map_err(|error| {
                 CliError::new(format!("cannot initialise the HTTP client: {error}"))
             })?;
-        Ok(Self { base, http })
+        Ok(Self { base, offline, http })
     }
 
     /// The registry root, without a trailing slash.
@@ -190,13 +207,22 @@ impl Client {
     fn api(
         &self,
         path: &str,
-    ) -> String {
+    ) -> Result<String, CliError> {
+        if self.offline {
+            return Err(
+                CliError::new("this operation requires a registry request (offline)")
+                    .with_next_step("run the command again without `--offline`"),
+            );
+        }
         let url = format!("{}/api/v1{path}", self.base);
         // The only trace this client emits: which endpoint was called. It is
         // off unless `AEVIA_PKG_LOG` asks for it, and it is what a bug report
         // about "the wrong thing was published" needs first.
-        tracing::debug!("requesting {url}");
-        url
+        tracing::debug!(
+            "requesting registry endpoint {}",
+            path.split('/').nth(1).unwrap_or_default()
+        );
+        Ok(url)
     }
 
     /// Asks for a statement authorising a publish.
@@ -253,7 +279,7 @@ impl Client {
         let body = multipart_body(&boundary, envelope, archive);
         let response = self
             .http
-            .post(self.api("/publish"))
+            .post(self.api("/publish")?)
             .header(
                 reqwest::header::CONTENT_TYPE,
                 format!("multipart/form-data; boundary={boundary}"),
@@ -281,7 +307,7 @@ impl Client {
         &self,
         body: &serde_json::Value,
     ) -> Result<(), CliError> {
-        let response = self.http.post(self.api("/yank")).json(body).send().await;
+        let response = self.http.post(self.api("/yank")?).json(body).send().await;
         self.check(response).await?;
         Ok(())
     }
@@ -299,7 +325,7 @@ impl Client {
     ) -> Result<CrateList, CliError> {
         let response = self
             .http
-            .get(self.api("/search"))
+            .get(self.api("/search")?)
             .query(&[("q", query), ("sort", sort), ("page", &page.to_string())])
             .send()
             .await;
@@ -323,7 +349,7 @@ impl Client {
     ) -> Result<CratePage, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/crates/{owner}/{name}")))
+            .get(self.api(&format!("/crates/{owner}/{name}"))?)
             .send()
             .await;
         let response = self.check(response).await?;
@@ -350,10 +376,10 @@ impl Client {
     ) -> Result<Download, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/download/{owner}/{name}/{version}")))
+            .get(self.api(&format!("/download/{owner}/{name}/{version}"))?)
             .send()
             .await;
-        let response = self.check(response).await?;
+        let mut response = self.check(response).await?;
         let header = |name: &str| {
             response
                 .headers()
@@ -363,12 +389,27 @@ impl Client {
         };
         let checksum = header("x-aevia-checksum");
         let fingerprint = header("x-aevia-signature-fingerprint");
-        let bytes = response.bytes().await.map_err(|error| {
+        let limit = aevia_registry_core::tarball::MAX_ARCHIVE_BYTES;
+        let too_large = || {
+            CliError::new(format!(
+                "the archive exceeds the {limit}-byte download limit"
+            ))
+        };
+        if response.content_length().is_some_and(|size| size > limit) {
+            return Err(too_large());
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|error| {
             CliError::new(format!("the download did not complete: {error}"))
                 .with_next_step("run the command again; a partial archive is never written")
-        })?;
+        })? {
+            if chunk.len() as u64 > limit.saturating_sub(bytes.len() as u64) {
+                return Err(too_large());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
         Ok(Download {
-            bytes: bytes.to_vec(),
+            bytes,
             checksum,
             fingerprint,
         })
@@ -387,7 +428,7 @@ impl Client {
     ) -> Result<String, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/download/{owner}/{name}/{version}/signature")))
+            .get(self.api(&format!("/download/{owner}/{name}/{version}/signature"))?)
             .send()
             .await;
         let response = self.check(response).await?;
@@ -410,7 +451,7 @@ impl Client {
     ) -> Result<Vec<IndexRecord>, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/index/{owner}/{name}")))
+            .get(self.api(&format!("/index/{owner}/{name}"))?)
             .send()
             .await;
         let response = self.check(response).await?;
@@ -437,7 +478,7 @@ impl Client {
     ) -> Result<String, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/index/{owner}/{name}")))
+            .get(self.api(&format!("/index/{owner}/{name}"))?)
             .send()
             .await;
         let response = self.check(response).await?;
@@ -477,7 +518,7 @@ impl Client {
     ) -> Result<DevicePoll, CliError> {
         let response = self
             .http
-            .get(self.api(&format!("/auth/device/{device_code}")))
+            .get(self.api(&format!("/auth/device/{device_code}"))?)
             .send()
             .await;
         let response = self.check(response).await?;
@@ -498,7 +539,7 @@ impl Client {
     ) -> Result<KeyStatus, CliError> {
         let response = self
             .http
-            .get(self.api("/keys"))
+            .get(self.api("/keys")?)
             .query(&[("fingerprint", fingerprint)])
             .send()
             .await;
@@ -525,7 +566,7 @@ impl Client {
     ) -> Result<String, CliError> {
         let response = self
             .http
-            .get(self.api("/keys/public"))
+            .get(self.api("/keys/public")?)
             .query(&[("fingerprint", fingerprint)])
             .send()
             .await;
@@ -541,7 +582,7 @@ impl Client {
         path: &str,
         body: &serde_json::Value,
     ) -> Result<T, CliError> {
-        let response = self.http.post(self.api(path)).json(body).send().await;
+        let response = self.http.post(self.api(path)?).json(body).send().await;
         let response = self.check(response).await?;
         response.json::<T>().await.map_err(|error| {
             CliError::new(format!(
@@ -587,6 +628,10 @@ struct ErrorBody {
 /// The fallback matters: a reverse proxy in front of the registry answers with
 /// HTML, and "the registry answered 502" plus a line of that HTML is far more
 /// actionable than a JSON parse error.
+#[allow(
+    clippy::single_call_fn,
+    reason = "proxy errors and registry error documents use separate decoding rules"
+)]
 fn server_error(
     status: u16,
     body: &str,
@@ -616,37 +661,39 @@ fn server_error(
 /// A boundary that appeared in the payload would split the upload in the wrong
 /// place; the chance is vanishingly small, but checking costs one scan and
 /// removes the question.
+#[allow(
+    clippy::single_call_fn,
+    reason = "multipart boundaries must remain absent from the uploaded archive"
+)]
 fn multipart_boundary(archive: &[u8]) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or(0);
+        .map_or(0, |elapsed| elapsed.as_nanos());
     let mut boundary = format!("aevia-pkg-{}-{nanos}", std::process::id());
-    while contains(archive, boundary.as_bytes()) {
+    while archive
+        .windows(boundary.len())
+        .any(|window| window == boundary.as_bytes())
+    {
         boundary.push('x');
     }
     boundary
 }
 
-fn contains(
-    haystack: &[u8],
-    needle: &[u8],
-) -> bool {
-    if needle.is_empty() || haystack.len() < needle.len() {
-        return false;
-    }
-    haystack
-        .windows(needle.len())
-        .any(|window| window == needle)
-}
-
 /// Assembles the two-part `multipart/form-data` body.
+#[allow(
+    clippy::single_call_fn,
+    reason = "multipart part names and their binary framing form a single wire contract"
+)]
 fn multipart_body(
     boundary: &str,
     envelope: &str,
     archive: &[u8],
 ) -> Vec<u8> {
-    let mut body = Vec::with_capacity(archive.len() + envelope.len() + 512);
+    let capacity = archive
+        .len()
+        .saturating_add(envelope.len())
+        .saturating_add(512);
+    let mut body = Vec::with_capacity(capacity);
     body.extend_from_slice(
         format!(
             "--{boundary}\r\n\
@@ -706,14 +753,18 @@ mod tests {
     fn a_boundary_that_occurs_in_the_archive_is_extended() {
         let archive = b"aevia-pkg-1-2";
         let boundary = multipart_boundary(archive);
-        assert!(!contains(archive, boundary.as_bytes()));
+        assert!(
+            !archive
+                .windows(boundary.len())
+                .any(|window| window == boundary.as_bytes())
+        );
     }
 
     #[test]
     fn a_registry_url_must_be_http() {
-        let error = Client::new("aevia.apich.org").expect_err("refused");
+        let error = Client::new("aevia.apich.org", false).expect_err("refused");
         assert_eq!(error.exit, crate::error::Exit::Usage);
-        assert!(Client::new("https://aevia.apich.org/").is_ok());
+        assert!(Client::new("https://aevia.apich.org/", false).is_ok());
     }
 
     #[test]
@@ -724,6 +775,7 @@ mod tests {
             verification_uri: "https://aevia.apich.org/activate".to_string(),
             expires_at: String::new(),
             interval: 0,
+            warnings: Vec::new(),
         };
         assert_eq!(start.interval(), Duration::from_secs(5));
     }

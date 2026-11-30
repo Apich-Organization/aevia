@@ -1,4 +1,4 @@
-//! Native code for `@jit` functions.
+//! Native code for checked hot scalar functions and `@jit` functions.
 //!
 //! Pure `Float`/`Int`/`Bool` functions are lowered to RSSN's LIR (a typed
 //! register machine with real branches, loops and calls) and compiled with
@@ -6,6 +6,7 @@
 //! straight-line [`Builder`] remains for the device seam ([`map_floats`]),
 //! which needs a tape a GPU can run. Effects, captures, exact numbers, units
 //! and tensors stay in the interpreter.
+use crate::fxhash::FxHashMap;
 use crate::value::NumKind;
 use crate::value::NumVal;
 use crate::value::Value;
@@ -29,13 +30,13 @@ use aevia_syntax::Span;
 use aevia_syntax::ast::BinOp;
 use aevia_syntax::ast::PatLit;
 use aevia_syntax::ast::UnOp;
+use std::any::Any;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::rc::Weak;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Kind {
+pub enum Kind {
     Float,
     Bool,
     Int,
@@ -238,7 +239,7 @@ use aevia_rssn::jit::lir::Ty;
 
 /// A numeric literal resolved under one activation.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Lit {
+pub enum Lit {
     /// A `Float`, by its exact bits (so `-0.0` and `0.0` differ).
     F(u64),
     /// An `Int` that fits 64 bits.
@@ -264,10 +265,10 @@ const fn lir_ty(kind: Kind) -> Ty {
 }
 
 /// Whether the global `name` is the builtin of that name (not shadowed).
-pub(crate) type BuiltinCheck<'a> = &'a mut dyn FnMut(&str) -> bool;
+type BuiltinCheck<'a> = &'a mut dyn FnMut(&str) -> bool;
 
 /// What native execution asks the interpreter before entering.
-pub(crate) enum Ask<'a> {
+pub enum Ask<'a> {
     /// Does the self call whose callee is written at this span still call
     /// this very activation?
     IsSelf(Span),
@@ -283,6 +284,28 @@ enum Cont {
     /// It is assigned to the result register of a value-position block, and
     /// control continues at `join`.
     Assign { join: lir::BlockId },
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "native log2 needs a C ABI entry point"
+    )
+)]
+extern "C" fn log2(x: f64) -> f64 {
+    x.log2()
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "native log10 needs a C ABI entry point"
+    )
+)]
+extern "C" fn log10(x: f64) -> f64 {
+    x.log10()
 }
 
 /// The activation being compiled.
@@ -302,8 +325,8 @@ struct Lower<'a> {
     sites: Vec<(Span, Span)>,
     /// The result register of the value-position block being lowered.
     assign: Vec<Option<(LReg, Kind)>>,
-    /// Number of tail self calls (native loops).
-    tails: usize,
+    /// Whether the activation contains a native tail loop.
+    has_tail_loop: bool,
     /// Builtins the code calls, re-checked before every native run.
     used: Vec<String>,
 }
@@ -467,12 +490,6 @@ impl Lower<'_> {
             | Kind::Float => x.0,
             | _ => return None,
         };
-        extern "C" fn log2(x: f64) -> f64 {
-            x.log2()
-        }
-        extern "C" fn log10(x: f64) -> f64 {
-            x.log10()
-        }
         let unary = |i: I| L::FUnary(i, x);
         let y = match name {
             | "sqrt" | "cbrt" => {
@@ -814,7 +831,7 @@ impl Lower<'_> {
                 if self.is_self_call(call) && matches!(cont, Cont::Return) {
                     let args = self.self_args(call, env)?;
                     let site = self.sites.len();
-                    self.tails += 1;
+                    self.has_tail_loop = true;
                     // A tail jump costs one unit of fuel; with none left the
                     // interpreter continues the trampoline.
                     let zero = self.f.ins(L::I(0));
@@ -859,7 +876,7 @@ fn lower_form(
     params: &[Kind],
     result: Kind,
     entry: bool,
-) -> Option<(lir::Function, Vec<(Span, Span)>, usize, Vec<String>)> {
+) -> Option<(lir::Function, Vec<(Span, Span)>, bool, Vec<String>)> {
     let mut sig: Vec<Ty> = params.iter().map(|&k| lir_ty(k)).collect();
     sig.push(Ty::I64);
     let results: Vec<Ty> = if entry {
@@ -889,11 +906,11 @@ fn lower_form(
         result,
         entry,
         head,
-        head_params: head_params.clone(),
+        head_params,
         fuel,
         sites: Vec::new(),
         assign: Vec::new(),
-        tails: 0,
+        has_tail_loop: false,
         used: Vec::new(),
     };
     let mut env: Env = vec![None; function.nslots as usize];
@@ -904,8 +921,12 @@ fn lower_form(
         *env.get_mut(*slot as usize)? = Some((*lower.head_params.get(index)?, *params.get(index)?));
     }
     lower.block(&function.body, &mut env, Cont::Return)?;
-    let (sites, tails, used) = (lower.sites, lower.tails, lower.used);
-    Some((lower.f.finish().ok()?, sites, tails, used))
+    Some((
+        lower.f.finish().ok()?,
+        lower.sites,
+        lower.has_tail_loop,
+        lower.used,
+    ))
 }
 
 /// Native code for one activation.
@@ -929,10 +950,10 @@ fn compile_native(
     expected_result: Kind,
     builtin: BuiltinCheck<'_>,
 ) -> Option<Native> {
-    if !function.jit || !function.captures.is_empty() || parameters.len() != function.params.len() {
+    if !function.captures.is_empty() || parameters.len() != function.params.len() {
         return None;
     }
-    let (entry, sites, tails, used) = lower_form(
+    let (entry, sites, loops, used) = lower_form(
         function,
         literals,
         &mut *builtin,
@@ -948,7 +969,6 @@ fn compile_native(
         expected_result,
         false,
     )?;
-    let loops = tails > 0;
     let module = lir::Module {
         functions: vec![entry, value],
     };
@@ -979,6 +999,13 @@ fn compile(
 /// Straight-line SSA for a pure function (no tail loop): the instruction
 /// sequence and its result operand. Shared by the scalar machine-code path and
 /// by [`map_floats`].
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "keeps device tape lowering separate from batch execution"
+    )
+)]
 fn lower_scalar(
     function: &Function,
     literals: &[(Span, u64)],
@@ -997,7 +1024,8 @@ fn lower_scalar(
         let Pattern::Bind { slot, inner: None } = pattern else {
             return None;
         };
-        let value = builder.emit(Inst::Input(u32::try_from(index).ok()?), parameters[index])?;
+        let kind = *parameters.get(index)?;
+        let value = builder.emit(Inst::Input(u32::try_from(index).ok()?), kind)?;
         *slots.get_mut(*slot as usize)? = Some(value);
     }
     let result = builder.block(&function.body, &mut slots)?;
@@ -1022,7 +1050,7 @@ fn lower_scalar(
 /// No builtin calls this yet: registering `Device.map` needs entries in the
 /// type and builtin tables, which the stdlib generator owns (see the spec).
 #[allow(dead_code)]
-pub(crate) fn map_floats(
+pub fn map_floats(
     function: &Function,
     literals: &[(Span, u64)],
     columns: &[&[f64]],
@@ -1036,24 +1064,216 @@ pub(crate) fn map_floats(
 
 // The weak reference guards against pointer reuse. All live and dead entries
 // count toward the hard cap; machine code is never shared across threads.
-type Entry = (Weak<Function>, Option<Rc<Native>>);
-type CacheKey = (usize, Vec<Kind>, Kind, Vec<(Span, Lit)>);
-thread_local! { static CACHE: RefCell<HashMap<CacheKey, Entry>> = RefCell::new(HashMap::new()); }
+const CACHE_CAP: usize = 256;
+
+struct CacheEntry {
+    fn_ptr: usize,
+    owner: Weak<Function>,
+    kinds: Box<[Kind]>,
+    expected_result: Kind,
+    literals: Box<[(Span, Lit)]>,
+    native: Option<Rc<Native>>,
+    referenced: bool,
+}
+
+struct ClockCache<E> {
+    entries: Vec<E>,
+    by_fn: FxHashMap<usize, Vec<usize>>,
+    hand: usize,
+}
+
+impl<E> ClockCache<E> {
+    fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            by_fn: FxHashMap::default(),
+            hand: 0,
+        }
+    }
+
+    fn find_mut(
+        &mut self,
+        fn_ptr: usize,
+        mut pred: impl FnMut(&E) -> bool,
+    ) -> Option<&mut E> {
+        let Self { entries, by_fn, .. } = self;
+        let slots = by_fn.get(&fn_ptr)?;
+        for &idx in slots {
+            if let Some(entry) = entries.get(idx)
+                && pred(entry)
+            {
+                return entries.get_mut(idx);
+            }
+        }
+        None
+    }
+
+    fn insert(
+        &mut self,
+        fn_ptr: usize,
+        new_entry: E,
+        is_evictable: impl Fn(&E) -> bool,
+        clear_ref: impl Fn(&mut E),
+        entry_fn_ptr: impl Fn(&E) -> usize,
+    ) {
+        if self.entries.len() < CACHE_CAP {
+            let idx = self.entries.len();
+            self.entries.push(new_entry);
+            self.by_fn.entry(fn_ptr).or_default().push(idx);
+            return;
+        }
+        let len = self.entries.len();
+        let mut evicted_idx = None;
+        for _ in 0..=len {
+            let idx = self.hand;
+            let next = idx.wrapping_add(1);
+            self.hand = if next >= len { 0 } else { next };
+            if let Some(entry) = self.entries.get_mut(idx) {
+                if is_evictable(entry) {
+                    let old_fn_ptr = entry_fn_ptr(entry);
+                    *entry = new_entry;
+                    if let Some(slots) = self.by_fn.get_mut(&old_fn_ptr) {
+                        slots.retain(|&slot| slot != idx);
+                        if slots.is_empty() {
+                            self.by_fn.remove(&old_fn_ptr);
+                        }
+                    }
+                    self.by_fn.entry(fn_ptr).or_default().push(idx);
+                    evicted_idx = Some(idx);
+                    break;
+                }
+                clear_ref(entry);
+            }
+        }
+        debug_assert!(evicted_idx.is_some());
+    }
+
+    #[cfg(test)]
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.by_fn.clear();
+        self.hand = 0;
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    #[cfg(test)]
+    fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+struct LitEntry {
+    fn_ptr: usize,
+    fn_owner: Weak<Function>,
+    context_ptr: usize,
+    context_owner: Weak<dyn Any>,
+    bindings_ptr: usize,
+    bindings_owner: Option<Weak<dyn Any>>,
+    literals: Rc<[(Span, Lit)]>,
+    referenced: bool,
+}
+
+thread_local! { static CACHE: RefCell<ClockCache<CacheEntry>> = RefCell::new(ClockCache::new()); }
+thread_local! { static LIT_CACHE: RefCell<ClockCache<LitEntry>> = RefCell::new(ClockCache::new()); }
 #[cfg(test)]
 thread_local! { static NATIVE_LOOPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 #[cfg(test)]
 thread_local! { static NATIVE_SCALARS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "owns specialization cache lookup and replacement"
+    )
+)]
+fn cached_native(
+    function: &Rc<Function>,
+    kinds: &[Kind],
+    expected_result: Kind,
+    literals: &[(Span, Lit)],
+    check: BuiltinCheck<'_>,
+) -> Option<Rc<Native>> {
+    CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let fn_ptr = Rc::as_ptr(function) as usize;
+        let owner = Rc::downgrade(function);
+        if let Some(entry) = cache.find_mut(fn_ptr, |entry| {
+            entry.expected_result == expected_result
+                && entry.kinds.as_ref() == kinds
+                && entry.literals.as_ref() == literals
+        }) {
+            if entry.owner.ptr_eq(&owner) {
+                entry.referenced = true;
+                return entry.native.clone();
+            }
+            let native =
+                compile_native(function, literals, kinds, expected_result, check).map(Rc::new);
+            entry.owner = owner;
+            entry.native.clone_from(&native);
+            entry.referenced = true;
+            return native;
+        }
+        let native = compile_native(function, literals, kinds, expected_result, check).map(Rc::new);
+        let new_entry = CacheEntry {
+            fn_ptr,
+            owner,
+            kinds: kinds.into(),
+            expected_result,
+            literals: literals.into(),
+            native: native.clone(),
+            referenced: true,
+        };
+        cache.insert(
+            fn_ptr,
+            new_entry,
+            |entry| entry.owner.strong_count() == 0 || !entry.referenced,
+            |entry| entry.referenced = false,
+            |entry| entry.fn_ptr,
+        );
+        native
+    })
+}
+
+/// Count warm-up entries before the checked native specialization path.
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "keeps the native warm-up in the JIT module"
+    )
+)]
+pub fn is_hot(function: &Function) -> bool {
+    const WARMUP_CALLS: u16 = 2_000;
+    if !function.captures.is_empty() {
+        return false;
+    }
+    let calls = function.native_calls.get();
+    if calls >= WARMUP_CALLS {
+        return true;
+    }
+    function.native_calls.set(calls.saturating_add(1));
+    false
+}
+
 /// Resolve numeric literals under the actual activation before consulting the
 /// machine-code cache. Failure is a normal interpreter fallback and never
 /// inserts a negative cache entry for a different specialization.
-pub(crate) fn specialization<T: Into<Lit>>(
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "resolves literal evidence before native dispatch"
+    )
+)]
+pub fn specialization<T: Into<Lit>>(
     function: &Function,
     mut resolve: impl FnMut(&aevia_syntax::ast::NumberLit, Span) -> Option<T>,
 ) -> Option<Vec<(Span, Lit)>> {
-    if !function.jit || !function.captures.is_empty() {
-        return None;
-    }
     fn visit<T: Into<Lit>>(
         block: &Block,
         out: &mut Vec<(Span, Lit)>,
@@ -1093,12 +1313,91 @@ pub(crate) fn specialization<T: Into<Lit>>(
         }
         Some(())
     }
+    if !function.captures.is_empty() {
+        return None;
+    }
     let mut literals = Vec::new();
     visit(&function.body, &mut literals, &mut resolve)?;
     Some(literals)
 }
 
-pub(crate) enum Outcome {
+/// Cached variant of [`specialization`] keyed by function, context, and
+/// active generic bindings so hot activations avoid re-walking the IR AST and
+/// re-parsing numeric literals on every call.
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "caches resolved literal evidence per function activation"
+    )
+)]
+pub fn specialization_cached(
+    function: &Rc<Function>,
+    context_ptr: usize,
+    context_owner: Weak<dyn Any>,
+    bindings_ptr: usize,
+    bindings_owner: Option<Weak<dyn Any>>,
+    resolve: impl FnMut(&aevia_syntax::ast::NumberLit, Span) -> Option<Lit>,
+) -> Option<Rc<[(Span, Lit)]>> {
+    let fn_ptr = Rc::as_ptr(function) as usize;
+    let fn_owner = Rc::downgrade(function);
+    let bindings_match = |entry: &LitEntry| -> bool {
+        entry.bindings_ptr == bindings_ptr
+            && match (&entry.bindings_owner, &bindings_owner) {
+                | (None, None) => true,
+                | (Some(a), Some(b)) => a.ptr_eq(b),
+                | _ => false,
+            }
+    };
+    let hit = LIT_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let entry = cache.find_mut(fn_ptr, |entry| {
+            entry.context_ptr == context_ptr
+                && entry.fn_owner.ptr_eq(&fn_owner)
+                && entry.context_owner.ptr_eq(&context_owner)
+                && bindings_match(entry)
+        })?;
+        entry.referenced = true;
+        Some(entry.literals.clone())
+    });
+    if let Some(literals) = hit {
+        return Some(literals);
+    }
+    let resolved: Rc<[(Span, Lit)]> = Rc::from(specialization(function, resolve)?);
+    LIT_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(entry) = cache.find_mut(fn_ptr, |entry| {
+            entry.context_ptr == context_ptr && entry.bindings_ptr == bindings_ptr
+        }) {
+            entry.fn_owner = fn_owner;
+            entry.context_owner = context_owner;
+            entry.bindings_owner = bindings_owner;
+            entry.literals = resolved.clone();
+            entry.referenced = true;
+            return;
+        }
+        let new_entry = LitEntry {
+            fn_ptr,
+            fn_owner,
+            context_ptr,
+            context_owner,
+            bindings_ptr,
+            bindings_owner,
+            literals: resolved.clone(),
+            referenced: true,
+        };
+        cache.insert(
+            fn_ptr,
+            new_entry,
+            |entry| entry.fn_owner.strong_count() == 0 || !entry.referenced,
+            |entry| entry.referenced = false,
+            |entry| entry.fn_ptr,
+        );
+    });
+    Some(resolved)
+}
+
+pub enum Outcome {
     Value(Value),
     Tail {
         args: Vec<Value>,
@@ -1110,7 +1409,7 @@ pub(crate) enum Outcome {
 /// [`run_with`] without access to builtins (a call of `sqrt` and the like
 /// then keeps the function in the interpreter).
 #[cfg(test)]
-pub(crate) fn run(
+pub fn run(
     function: &Rc<Function>,
     args: &[Value],
     fuel: usize,
@@ -1131,7 +1430,14 @@ pub(crate) fn run(
 /// self call no longer refers to this activation, or the code bailed).
 ///
 /// `ask` answers the interpreter-side questions of [`Ask`].
-pub(crate) fn run_with(
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "entry point from the IR interpreter to native execution"
+    )
+)]
+pub fn run_with(
     function: &Rc<Function>,
     args: &[Value],
     fuel: usize,
@@ -1140,11 +1446,11 @@ pub(crate) fn run_with(
     mut ask: impl FnMut(Ask<'_>) -> bool,
 ) -> Option<Outcome> {
     use aevia_rssn::jit::lir::Value as V;
-    if !function.jit || args.len() != function.params.len() {
+    if args.len() != function.params.len() {
         return None;
     }
     let plain = |num: &NumVal| num.dim == Dim::one() && num.display.is_none();
-    let values: Option<Vec<(Kind, V<'static>)>> = args
+    let (kinds, mut call_args): (Vec<Kind>, Vec<V<'static>>) = args
         .iter()
         .map(|value| {
             match value {
@@ -1164,39 +1470,11 @@ pub(crate) fn run_with(
                 | _ => None,
             }
         })
-        .collect();
-    let values = values?;
-    let kinds: Vec<Kind> = values.iter().map(|(kind, _)| *kind).collect();
-    let mut call_args: Vec<V<'static>> = values.into_iter().map(|(_, v)| v).collect();
+        .collect::<Option<_>>()?;
     let limit = i64::try_from(fuel).unwrap_or(i64::MAX);
     call_args.push(V::I(limit));
-    let native = CACHE.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        let key = (
-            Rc::as_ptr(function) as usize,
-            kinds.clone(),
-            expected_result,
-            literals.to_vec(),
-        );
-        if cache.len() >= 256 {
-            cache.retain(|_, (function, _)| function.strong_count() > 0);
-        }
-        if !cache.contains_key(&key) && cache.len() >= 256 {
-            if let Some(evicted) = cache.keys().next().cloned() {
-                cache.remove(&evicted);
-            }
-        }
-        let mut check = |name: &str| ask(Ask::Builtin(name));
-        let mut compile =
-            || compile_native(function, literals, &kinds, expected_result, &mut check).map(Rc::new);
-        let entry = cache
-            .entry(key)
-            .or_insert_with(|| (Rc::downgrade(function), compile()));
-        if !entry.0.ptr_eq(&Rc::downgrade(function)) {
-            *entry = (Rc::downgrade(function), compile());
-        }
-        entry.1.clone()
-    })?;
+    let mut check = |name: &str| ask(Ask::Builtin(name));
+    let native = cached_native(function, &kinds, expected_result, literals, &mut check)?;
     // Pure native code cannot rebind a name, so one check per self-call site
     // before entering is enough even in a mutable REPL scope.
     if !native
@@ -1211,15 +1489,7 @@ pub(crate) fn run_with(
     let lir::Outcome::Returned(out) = outcome else {
         return None;
     };
-    let to_value = |v: &V<'_>, kind: Kind| -> Option<Value> {
-        Some(match (v, kind) {
-            | (V::F(x), Kind::Float) => Value::float(*x),
-            | (V::I(x), Kind::Int) => Value::int(*x),
-            | (V::B(x), Kind::Bool) => Value::Bool(*x),
-            | _ => return None,
-        })
-    };
-    let V::I(status) = out.first()? else {
+    let [V::I(status), value, tail @ ..] = out.as_slice() else {
         return None;
     };
     #[cfg(test)]
@@ -1232,25 +1502,51 @@ pub(crate) fn run_with(
         counter.with(|count| count.set(count.get() + 1));
     }
     if *status == 0 {
-        return Some(Outcome::Value(to_value(out.get(1)?, native.result)?));
+        return Some(Outcome::Value(unpack(value, native.result)?));
     }
     let site = usize::try_from(*status).ok()?.checked_sub(1)?;
     let (span, _) = *native.sites.get(site)?;
-    let V::I(left) = out.last()? else {
+    let (args, consumed) = tail_values(tail, &kinds, limit)?;
+    Some(Outcome::Tail { args, span, consumed })
+}
+
+fn unpack(
+    value: &lir::Value<'_>,
+    kind: Kind,
+) -> Option<Value> {
+    match (value, kind) {
+        | (lir::Value::F(x), Kind::Float) => Some(Value::float(*x)),
+        | (lir::Value::I(x), Kind::Int) => Some(Value::int(*x)),
+        | (lir::Value::B(x), Kind::Bool) => Some(Value::Bool(*x)),
+        | _ => None,
+    }
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "validates tail-resume values at the native boundary"
+    )
+)]
+fn tail_values(
+    tail: &[lir::Value<'_>],
+    kinds: &[Kind],
+    limit: i64,
+) -> Option<(Vec<Value>, usize)> {
+    let (lir::Value::I(left), arguments) = tail.split_last()? else {
         return None;
     };
+    if arguments.len() != kinds.len() || !(0..=limit).contains(left) {
+        return None;
+    }
     let consumed = usize::try_from(limit.checked_sub(*left)?).ok()?;
-    let next: Option<Vec<Value>> = out
-        .get(2..2 + kinds.len())?
+    let args = arguments
         .iter()
-        .zip(&kinds)
-        .map(|(v, &k)| to_value(v, k))
-        .collect();
-    Some(Outcome::Tail {
-        args: next?,
-        span,
-        consumed,
-    })
+        .zip(kinds)
+        .map(|(value, &kind)| unpack(value, kind))
+        .collect::<Option<_>>()?;
+    Some((args, consumed))
 }
 
 #[cfg(test)]
@@ -1281,6 +1577,7 @@ mod tests {
         Rc::new(Function {
             name: Rc::from("dynamic_literal"),
             jit: true,
+            native_calls: std::cell::Cell::new(0),
             params: vec![Pattern::Bind { slot: 0, inner: None }],
             body: Rc::new(Block {
                 stmts: vec![
@@ -1367,6 +1664,7 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
         let function = Rc::new(Function {
             name: Rc::from("signed_zero"),
             jit: true,
+            native_calls: std::cell::Cell::new(0),
             params: vec![],
             body: Rc::new(Block {
                 stmts: vec![Stmt::Let(aevia_ir::Let {
@@ -1451,15 +1749,44 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
                 "exact calls must not enter the native cache"
             );
             assert!(
-                cache.values().any(|(_, compiled)| compiled.is_some()),
+                cache.entries.iter().any(|entry| entry.native.is_some()),
                 "Float activation must compile machine code"
             );
-            assert!(cache.keys().any(|(_, _, _, literals)| {
-                literals
+            assert!(cache.entries.iter().any(|entry| {
+                entry
+                    .literals
                     .iter()
                     .any(|(_, bits)| *bits == Lit::F(1.0_f64.to_bits()))
             }));
         });
+    }
+
+    #[test]
+    fn automatic_native_execution_compiles_verified_hot_source_calls() {
+        NATIVE_LOOPS.with(|count| count.set(0));
+        let source = "fn sum(n: Float, acc: Float): Float = if n <= 0.0 then acc else sum(n - 1.0, acc + 0.5)\nlet result = sum(3000.0, 0.0)\n";
+        let compilation = compile_source("hot-source.aev", source);
+        assert!(
+            !compilation.diagnostics.has_errors(),
+            "{:?}",
+            compilation.diagnostics.items
+        );
+        let module = compilation.module.as_ref().unwrap();
+        for automatic in [false, true] {
+            let mut interp = crate::Interp::new(&compilation.checked).with_mode(crate::Mode::Ir);
+            interp.jit_policy = if automatic {
+                crate::JitPolicy::Automatic
+            } else {
+                crate::JitPolicy::Annotated
+            };
+            let diagnostics = interp.load(module);
+            assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+            assert_eq!(
+                interp.eval_toplevel("result").unwrap().as_f64(),
+                Some(1500.0)
+            );
+            assert_eq!(NATIVE_LOOPS.with(|count| count.get()) > 0, automatic);
+        }
     }
 
     #[test]
@@ -1509,13 +1836,11 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
         assert_eq!(NATIVE_SCALARS.with(|count| count.get()), 3);
         CACHE.with(|cache| {
             let cache = cache.borrow();
-            assert!(
-                cache
-                    .keys()
-                    .any(|(_, inputs, result, _)| inputs == &[Kind::Bool] && *result == Kind::Bool)
-            );
-            assert!(cache.keys().any(|(_, inputs, result, _)| {
-                inputs == &[Kind::Float] && *result == Kind::Float
+            assert!(cache.entries.iter().any(|entry| {
+                entry.kinds.as_ref() == [Kind::Bool] && entry.expected_result == Kind::Bool
+            }));
+            assert!(cache.entries.iter().any(|entry| {
+                entry.kinds.as_ref() == [Kind::Float] && entry.expected_result == Kind::Float
             }));
         });
     }
@@ -1560,6 +1885,35 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
         let effectful =
             function("@jit\nfn both(a: Bool): Bool = a && effect()\nfn effect(): Bool = true\n");
         assert!(compile(&effectful, &[], &[Kind::Bool], Kind::Bool).is_none());
+    }
+
+    #[test]
+    fn native_tail_requires_exact_arguments_and_remaining_fuel() {
+        use lir::Value as NativeValue;
+
+        let exact = 9_007_199_254_740_993;
+        let kinds = [Kind::Int, Kind::Bool];
+        let native = [
+            NativeValue::I(exact),
+            NativeValue::B(true),
+            NativeValue::I(2),
+        ];
+        let (arguments, consumed) = tail_values(&native, &kinds, 5).unwrap();
+        assert_eq!(consumed, 3);
+        assert!(matches!(
+            arguments.as_slice(),
+            [Value::Num(number), Value::Bool(true)]
+                if matches!(&number.kind, NumKind::Int(value) if value.as_i64() == Some(exact))
+        ));
+        assert!(tail_values(&native, &[Kind::Int], 5).is_none());
+        assert!(tail_values(&native, &[Kind::Int, Kind::Float], 5).is_none());
+        assert!(tail_values(&native, &kinds, 1).is_none());
+        let negative = [
+            NativeValue::I(exact),
+            NativeValue::B(true),
+            NativeValue::I(-1),
+        ];
+        assert!(tail_values(&negative, &kinds, 5).is_none());
     }
 
     #[test]
@@ -1638,7 +1992,11 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
     }
 
     #[test]
-    fn rebound_specialized_clone_of_same_origin_stays_on_trampoline() {
+    fn replacing_the_lexical_self_binding_disables_the_cached_native_loop() {
+        use crate::value::Closure;
+        use crate::value::ClosureBody;
+        use crate::value::ClosureEnv;
+
         CACHE.with(|cache| cache.borrow_mut().clear());
         NATIVE_LOOPS.with(|count| count.set(0));
         let source = "@jit\nfn sum<r: Rep>(n: Float, acc: r): r = if n <= 0.0 then acc else sum(n - 1.0, acc + 1)\nlet original = sum<Float>\nlet sum = original\nlet result = original(3.0, 0.0)\n";
@@ -1652,10 +2010,44 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
         let diagnostics = interp.load(compilation.module.as_ref().unwrap());
         assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
         assert_eq!(interp.eval_toplevel("result").unwrap().as_f64(), Some(3.0));
+        assert!(
+            NATIVE_LOOPS.with(|count| count.get()) > 0,
+            "lexical shadowing must leave the earlier recursive binding available to the JIT"
+        );
+
+        let Value::Closure(selected) = interp.eval_toplevel("original").unwrap() else {
+            panic!("expected the selected callable");
+        };
+        let (ClosureBody::Ir(function), ClosureEnv::Ir(environment)) =
+            (&selected.body, &selected.env)
+        else {
+            panic!("expected an IR callable");
+        };
+        let scope = environment.scope.as_ref().expect("the module scope");
+        let site = function.span;
+        // Replace the declaration that the recursive reference actually reads,
+        // as source registrations can do when instrumenting a function.
+        let Some(Value::Closure(canonical)) =
+            scope.replace_source_at("sum", site, Value::Closure(selected.clone()))
+        else {
+            panic!("expected to replace the original lexical binding");
+        };
+        assert!(Closure::same_origin(&selected, &canonical));
+        assert!(!Rc::ptr_eq(&selected, &canonical));
+
+        NATIVE_LOOPS.with(|count| count.set(0));
+        let result = interp
+            .apply(
+                Value::Closure(selected),
+                vec![Value::float(3.0), Value::float(0.0)],
+                site,
+            )
+            .unwrap();
+        assert_eq!(result.as_f64(), Some(3.0));
         assert_eq!(
             NATIVE_LOOPS.with(|count| count.get()),
             0,
-            "a rebound selected clone must not take the native self loop"
+            "a selected clone replacing the lexical binding must use the trampoline"
         );
     }
 

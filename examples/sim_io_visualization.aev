@@ -1,0 +1,83 @@
+## Release a critically damped spring from rest. Sample the numerical trajectory
+## at the sensor times, compare it to synthetic readings, and export the same rows.
+open Units.SI
+import Ode { OdePhysicalOpts, AdaptiveRk4, ode_solve }
+import Data as Data
+import Plot as Plots
+
+let mass = 1.0 kg
+let spring = 1.0 N/m
+let damping = 2.0 kg/s
+
+type State = { x: Float[Length], v: Float[Length/Time] }
+type Rate = { x: Float[Length/Time], v: Float[Length/Time^2] }
+
+fn motion(_t: Float[Time], state: State): Rate =
+    { x = state.v, v = (-spring * state.x - damping * state.v) / mass }
+
+let initial = { x = 1.0 m, v = 0.0 m/s }
+let options: OdePhysicalOpts<State> = {
+    method = AdaptiveRk4, atol = { x = 1e-8 m, v = 1e-8 m/s }, rtol = 1e-7,
+    steps = None, events = None, h0 = 0.1 s, h_min = 1e-8 s, h_max = 0.5 s,
+    max_steps = 2000, max_evaluations = 50000
+}
+let times = [0.0 s, 0.5 s, 1.0 s, 1.5 s, 2.0 s, 2.5 s, 3.0 s, 3.5 s]
+let observed = [1.00 m, 0.92 m, 0.73 m, 0.56 m, 0.40 m, 0.29 m, 0.20 m, 0.14 m]
+let trajectory = ode_solve(motion, initial, (times[0], times[length(times) - 1]), options, [])
+let predicted = map(fn t => trajectory.at(t).x, times)
+let residuals = observed - predicted
+
+## Closed form for these parameters and initial conditions.
+fn reference(t: Float[Time]): Float[Length] =
+    let u = t / (1.0 s)
+    initial.x * (1.0 + u) * exp(-u)
+
+test "dense output agrees with the independent solution at every sensor time" =
+    max_all(map(abs, predicted - map(reference, times))) < 1e-6 m
+
+test "the synthetic sensor stays within its one-and-a-half-centimetre tolerance" =
+    max_all(map(abs, residuals)) < 1.5 cm
+
+## Strip units only at the file boundary. Both tabular exports use these columns.
+let matrix = transpose([
+    times / (1.0 s), observed / (1.0 m),
+    predicted / (1.0 m), residuals / (1.0 m)
+])
+
+fn export_row(i: Int) = {
+    time_s = matrix[i, 0], observed_m = matrix[i, 1],
+    predicted_m = matrix[i, 2], residual_m = matrix[i, 3]
+}
+
+let rows = map(export_row, range(0, length(times)))
+
+let style = { Plots.default_plot_opts with color = Some("#228855"), label = Some("ODE"), xunit = Some("s"), yunit = Some("m") }
+let comparison = Plots.combine([
+    Plots.line_with(times, predicted, style),
+    Plots.scatter_with(times, observed, { style with color = Some("#2255aa"), label = Some("Sensor") })
+])
+let residual_plot = Plots.combine([Plots.line_with(times, residuals, { style with label = Some("Observed minus predicted") })])
+
+fn export_failed(message: String): IO Unit = do
+    eprintln(message)
+    assert(false)
+
+fn main(): IO Unit = do
+    println("Predicted displacement at 1 s: {predicted[2]}")
+    match Data.to_table(rows) with
+    | Ok(table) -> do
+        csv <- Data.write_csv("damped_oscillator.csv", table)
+        match csv with
+        | Ok(_) -> println("Wrote damped_oscillator.csv")
+        | Err(error) -> export_failed("CSV: {error}")
+    | Err(error) -> export_failed("CSV: {error}")
+    npy <- Data.write_npy("damped_oscillator.npy", matrix)
+    match npy with
+    | Ok(_) -> println("Wrote damped_oscillator.npy")
+    | Err(error) -> export_failed("NumPy: {error}")
+    Plots.save("damped_oscillator.svg", comparison)
+    Plots.save("damped_residuals.html", residual_plot)
+    anim <- Plots.plot_save_gif("damped_evolution.gif", [comparison, residual_plot], 60)
+    match anim with
+    | Ok(_) -> println("Wrote damped_oscillator.svg, damped_residuals.html and damped_evolution.gif")
+    | Err(error) -> export_failed("GIF: {error}")

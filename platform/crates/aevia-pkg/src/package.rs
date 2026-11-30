@@ -1,13 +1,11 @@
 //! The package in the current directory: finding it, packing it, naming it.
 //!
-//! # Why the manifest is read through `aevia-registry-core`
+//! # The registry manifest reader
 //!
-//! `aevia_core::manifest` owns the real parser, but that crate links the RSSN
-//! kernel. `aevia-registry-core` re-implements the same subset — same keys,
-//! same refusals — precisely so a registry client can read `aevia.toml` without
-//! building a computer-algebra system. This module uses that reader, which
-//! means `aevia-pkg` accepts exactly the manifests `aevia check` accepts: a
-//! package that publishes here is a package that builds there.
+//! This client uses [`PackageManifest`] to read package metadata and
+//! dependencies without linking the RSSN kernel. Publication uses
+//! `[package] entry` or its default, `src/main.aev`. The toolchain also reads
+//! `[lib]` and validates lint settings when it checks the package.
 //!
 //! # Why the archive is built by `aevia-registry-core` too
 //!
@@ -76,6 +74,10 @@ pub fn load_from(start: &Path) -> Result<Package, CliError> {
 ///
 /// `E_TARBALL` when the tree cannot be packed — a missing entry file, an
 /// archive over the size limit, an unreadable file.
+#[allow(
+    clippy::single_call_fn,
+    reason = "the package command hands off parsed metadata and its source directory together"
+)]
 pub fn pack(package: &Package) -> Result<Vec<u8>, CliError> {
     tarball::pack_dir(&package.root, &package.manifest).map_err(CliError::from)
 }
@@ -87,6 +89,10 @@ pub fn pack(package: &Package) -> Result<Vec<u8>, CliError> {
 /// as clean because refusing to publish an unpacked tarball of a source release
 /// would be worse than publishing one that happens to sit in a git checkout.
 #[must_use]
+#[allow(
+    clippy::single_call_fn,
+    reason = "publish checks tracked and untracked file state independently of packing"
+)]
 pub fn dirty_files(root: &Path) -> Option<Vec<String>> {
     let output = Command::new("git")
         .arg("-C")
@@ -129,12 +135,7 @@ pub fn parse_target(spec: &str) -> Result<(PackageId, Option<String>), CliError>
     };
     let id: PackageId = identity.parse().map_err(CliError::from)?;
     if let Some(version) = version {
-        if !valid_version(version) {
-            return Err(CliError::new(format!(
-                "E_VERSION: `{version}` is not a `major.minor.patch` version"
-            ))
-            .with_next_step("write the version as `0.2.0`, as `aevia.toml` does"));
-        }
+        registry_version(version)?;
         return Ok((id, Some(version.to_string())));
     }
     Ok((id, None))
@@ -171,14 +172,21 @@ pub fn parse_requirement_target(
     Ok((id, req))
 }
 
-/// Whether `version` is the `major.minor.patch` shape the toolchain writes.
+/// Parses a release version for the registry and its cache paths.
 ///
-/// Pre-release and build suffixes are refused here for the same reason
-/// [`aevia_registry_core::statement`] refuses them: `aevia.toml` cannot express
-/// them, so a version with `-rc.1` could never be reproduced by the toolchain.
-#[must_use]
-pub fn valid_version(version: &str) -> bool {
-    aevia_resolve::Version::parse(version).is_ok_and(|parsed| parsed.build.is_empty())
+/// # Errors
+///
+/// Returns `E_VERSION` for invalid semantic versions, surrounding whitespace or build
+/// metadata. Build metadata cannot distinguish releases in resolver precedence.
+pub fn registry_version(text: &str) -> Result<aevia_resolve::Version, CliError> {
+    aevia_resolve::Version::parse(text)
+        .ok()
+        .filter(|version| version.build.is_empty() && text.trim() == text)
+        .ok_or_else(|| {
+            CliError::new(format!("E_VERSION: `{text}` is not a registry version")).with_next_step(
+                "use a semantic version such as `0.2.0` or `0.2.0-rc.1`, without build metadata",
+            )
+        })
 }
 
 /// The `[dependencies]` key a package is imported under, `UnitsExtra`.
@@ -189,6 +197,10 @@ pub fn valid_version(version: &str) -> bool {
 /// is used only to print the line a publisher pastes into `aevia.toml`, so the
 /// worst a divergence could do is print a key the toolchain then refuses.
 #[must_use]
+#[allow(
+    clippy::single_call_fn,
+    reason = "default module aliases follow the package-to-identifier conversion policy"
+)]
 pub fn import_root(name: &str) -> String {
     let mut out = String::new();
     for part in name.split(['_', '-']).filter(|part| !part.is_empty()) {
@@ -261,25 +273,21 @@ mod tests {
 
     #[test]
     fn a_bad_target_is_refused_with_the_reason() {
-        for spec in [
-            "units-extra",
-            "apich/units@1.0",
-            "apich/9lives",
-        ] {
+        for spec in ["units-extra", "apich/units@1.0", "apich/9lives"] {
             let error = parse_target(spec).expect_err(spec);
             assert!(!error.message.is_empty(), "{spec}");
         }
     }
 
     #[test]
-    fn versions_are_three_numbers() {
-        assert!(valid_version("0.2.0"));
-        assert!(valid_version("10.20.30"));
-        assert!(!valid_version("1.0"));
-        assert!(!valid_version("1.0.0.0"));
-        assert!(!valid_version("v1.0.0"));
-        assert!(valid_version("1.0.0-rc.1"));
-        assert!(!valid_version("1.0.0+build"));
+    fn registry_versions_accept_prereleases_and_reject_build_metadata() {
+        assert!(registry_version("0.2.0").is_ok());
+        assert!(registry_version("10.20.30").is_ok());
+        assert!(registry_version("1.0").is_err());
+        assert!(registry_version("1.0.0.0").is_err());
+        assert!(registry_version("v1.0.0").is_err());
+        assert!(registry_version("1.0.0-rc.1").is_ok());
+        assert!(registry_version("1.0.0+build").is_err());
     }
 
     #[test]

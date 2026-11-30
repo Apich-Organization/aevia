@@ -1,0 +1,11 @@
+[advisories]
+ignore = [
+    # Transitive dependencies of `pgp` 0.21.1 (latest on crates.io), used by
+    # `aevia-registry-core` only for public-key OpenPGP signature verification:
+    # - RUSTSEC-2026-0387: crypto-bigint 0.5.5 constant-time timing variability
+    # - RUSTSEC-2026-0620: curve25519-dalek 4.1.3 AVX-512 scalar multiplication bug
+    # - RUSTSEC-2023-0071: rsa 0.9.10 Marvin Attack (timing sidechannel)
+    "RUSTSEC-2026-0387",
+    "RUSTSEC-2026-0620",
+    "RUSTSEC-2023-0071",
+]
