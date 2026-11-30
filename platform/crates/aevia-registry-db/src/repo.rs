@@ -745,7 +745,10 @@ pub async fn list_packages(
          ORDER BY {order}
          LIMIT $3 OFFSET $4"
     );
-    let items = sqlx::query_as::<_, PackageSummary>(&sql)
+    // The only interpolated fragments are the column list, the fixed search
+    // predicate and one of three hard-coded `ORDER BY` clauses; every value
+    // arrives as a bind parameter.
+    let items = sqlx::query_as::<_, PackageSummary>(sqlx::AssertSqlSafe(sql))
         .bind(has_query)
         .bind(&pattern)
         .bind(limit)
@@ -754,7 +757,7 @@ pub async fn list_packages(
         .await
         .map_err(|error| sql_error("cannot list packages", error))?;
     let count_sql = format!("SELECT count(*) FROM packages p WHERE {PACKAGE_SEARCH_WHERE}");
-    let total: i64 = sqlx::query_scalar(&count_sql)
+    let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(count_sql))
         .bind(has_query)
         .bind(&pattern)
         .fetch_one(pool)
@@ -778,7 +781,7 @@ pub async fn packages_for_publisher(
          WHERE p.owner_id = $1
          ORDER BY p.updated_at DESC"
     );
-    sqlx::query_as::<_, PackageSummary>(&sql)
+    sqlx::query_as::<_, PackageSummary>(sqlx::AssertSqlSafe(sql))
         .bind(publisher_id)
         .fetch_all(pool)
         .await

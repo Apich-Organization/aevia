@@ -12,13 +12,13 @@ use axum::response::IntoResponse;
 use axum::response::Redirect;
 use axum::response::Response;
 use serde::Deserialize;
-use std::fmt::Write as _;
 
 use aevia_registry_db::models::LinkOutcome;
 use aevia_registry_db::repo;
 
 use crate::auth::Provider;
 use crate::error::PageError;
+use crate::http;
 use crate::state::AppState;
 use crate::state::safe_next;
 
@@ -113,8 +113,8 @@ async fn begin_oauth(
     let target = format!(
         "{}/oauth/authorize?client_id={}&response_type=code&scope=/authenticate&redirect_uri={}&state={}",
         orcid.base,
-        urlencode(&orcid.client_id),
-        urlencode(&redirect_uri),
+        http::urlencode(&orcid.client_id),
+        http::urlencode(&redirect_uri),
         state_token,
     );
     let mut response = Redirect::temporary(&target).into_response();
@@ -284,19 +284,4 @@ async fn person_name(
     } else {
         Some(joined.to_string())
     }
-}
-
-fn urlencode(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(char::from(byte));
-            },
-            | _ => {
-                let _ = write!(out, "%{byte:02X}");
-            },
-        }
-    }
-    out
 }

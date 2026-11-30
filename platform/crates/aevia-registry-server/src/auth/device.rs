@@ -250,7 +250,7 @@ pub async fn page(
         // Send them through sign-in and back here, rather than showing a button
         // that cannot work.
         let next = format!("/activate?code={user_code}");
-        let target = format!("/login?next={}", crate::pages::urlencode(&next));
+        let target = format!("/login?next={}", crate::http::urlencode(&next));
         return Ok(Redirect::to(&target).into_response());
     }
     Ok(Html(aevia_registry_web::activate(

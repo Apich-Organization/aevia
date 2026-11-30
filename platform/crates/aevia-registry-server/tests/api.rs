@@ -112,7 +112,7 @@ impl Drop for TestSchema {
                         .bind(&name)
                         .execute(&mut connection)
                         .await?;
-                        sqlx::query(&format!("DROP SCHEMA {name} CASCADE"))
+                        sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA {name} CASCADE")))
                             .execute(&mut connection)
                             .await?;
                         Ok(())
@@ -155,7 +155,8 @@ async fn start_with_docs(docs_enabled: bool) -> Option<TestApp> {
     let mut admin = PgConnection::connect(&url)
         .await
         .expect("connect to AEVIA_TEST_DATABASE_URL");
-    sqlx::query(&format!("CREATE SCHEMA {name}"))
+    // `name` is `aevia_it_` plus hexadecimal, so it is a safe identifier.
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {name}")))
         .execute(&mut admin)
         .await
         .expect("create isolated test schema");

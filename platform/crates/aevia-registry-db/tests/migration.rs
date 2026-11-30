@@ -51,7 +51,9 @@ impl Fixture {
         let mut observer = PgConnection::connect_with(&options)
             .await
             .expect("observer session");
-        sqlx::query(&format!("CREATE SCHEMA {schema}"))
+        // The schema name is built from the process id, a clock nonce and a
+        // counter, so it contains only ASCII letters, digits and underscores.
+        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
             .execute(&mut observer)
             .await
             .expect("create isolated test schema");
@@ -81,10 +83,13 @@ impl Fixture {
     async fn close(mut self) {
         self.first.close().await;
         self.second.close().await;
-        sqlx::query(&format!("DROP SCHEMA {} CASCADE", self.schema))
-            .execute(&mut self.observer)
-            .await
-            .expect("drop isolated test schema");
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DROP SCHEMA {} CASCADE",
+            self.schema
+        )))
+        .execute(&mut self.observer)
+        .await
+        .expect("drop isolated test schema");
     }
 }
 

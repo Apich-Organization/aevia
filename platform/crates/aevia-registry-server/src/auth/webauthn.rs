@@ -2,15 +2,21 @@
 //!
 //! Supports ES256 (P-256), `EdDSA` (Ed25519), and RS256 (RSA PKCS#1 v1.5)
 //! credentials without requiring OpenSSL or any C FFI.
+//!
+//! # Why the CBOR reader lives here
+//!
+//! Only two shapes are ever decoded: the `attestationObject` map and a
+//! `COSE_Key` map. A general-purpose CBOR crate would add a dependency, an
+//! unbounded allocation surface and a second opinion about what a valid
+//! encoding is; this reader accepts exactly what CTAP2 permits and rejects
+//! everything else — indefinite lengths, duplicate keys and nesting beyond
+//! `MAX_CBOR_DEPTH` — while the callers refuse trailing bytes.
 
 use std::collections::BTreeMap;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use rsa::pkcs1v15::VerifyingKey as RsaVerifyingKey;
 use rsa::sha2::Sha256 as RsaSha256;
-use rsa::signature::Verifier as _;
-use rsa::traits::PublicKeyParts as _;
 use serde::Deserialize;
 use sha2::Digest as _;
 use sha2::Sha256;
@@ -26,6 +32,10 @@ pub const ALG_RS256: i32 = -257;
 const FLAG_UP: u8 = 0x01;
 const FLAG_AT: u8 = 0x40;
 const MAX_CBOR_DEPTH: usize = 16;
+/// Smallest RSA modulus WebAuthn allows for an RS256 credential.
+const MIN_RSA_BITS: usize = 2048;
+/// Largest RSA modulus `rsa` will accept; anything bigger is not a passkey.
+const MAX_RSA_BITS: usize = 8192;
 
 /// Human-readable name for a stored COSE algorithm identifier.
 #[must_use]
@@ -124,7 +134,10 @@ pub fn verify_registration(
     )?;
 
     let attestation_bytes = decode_b64url(attestation_object_b64)?;
-    let (attestation, _) = decode_cbor(&attestation_bytes, 0)?;
+    let (attestation, consumed) = decode_cbor(&attestation_bytes, 0)?;
+    if consumed != attestation_bytes.len() {
+        return Err("attestationObject has trailing bytes".to_string());
+    }
     let att_map = attestation
         .as_map()
         .ok_or_else(|| "attestationObject must be a CBOR map".to_string())?;
@@ -348,11 +361,7 @@ fn verify_cose_signature(
         },
         | ALG_RS256 => {
             let key = parse_rsa_key(&map)?;
-            let verifying = RsaVerifyingKey::<RsaSha256>::new(key);
-            let sig = rsa::pkcs1v15::Signature::try_from(signature)
-                .map_err(|_| "invalid RS256 signature".to_string())?;
-            verifying
-                .verify(signed_data, &sig)
+            key.pkcs1v15_verify::<RsaSha256>(signed_data, signature)
                 .map_err(|_| "RS256 signature verification failed".to_string())
         },
         | _ => Err("unsupported stored COSE algorithm".to_string()),
@@ -416,7 +425,7 @@ fn parse_ed25519_key(
         .map_err(|_| "invalid Ed25519 public key".to_string())
 }
 
-fn parse_rsa_key(map: &BTreeMap<i64, &CborValue>) -> Result<rsa::RsaPublicKey, String> {
+fn parse_rsa_key(map: &BTreeMap<i64, &CborValue>) -> Result<rsa::PublicKey, String> {
     let n_bytes = map
         .get(&-1)
         .copied()
@@ -427,18 +436,17 @@ fn parse_rsa_key(map: &BTreeMap<i64, &CborValue>) -> Result<rsa::RsaPublicKey, S
         .copied()
         .and_then(CborValue::as_bytes)
         .ok_or_else(|| "RSA key missing e".to_string())?;
-    let n = rsa::BigUint::from_bytes_be(n_bytes);
-    let e = rsa::BigUint::from_bytes_be(e_bytes);
-    let key = rsa::RsaPublicKey::new(n, e).map_err(|_| "invalid RSA public key".to_string())?;
-    if key.size().saturating_mul(8) < 2048 {
-        return Err("RSA passkey must be at least 2048 bits".to_string());
-    }
-    Ok(key)
+    let n = rsa::BoxedUint::from_be_slice_vartime(n_bytes);
+    let e = rsa::BoxedUint::from_be_slice_vartime(e_bytes);
+    // The size limit is the WebAuthn requirement: RS256 passkeys must be at
+    // least 2048 bits, and `rsa` refuses anything outside the range itself.
+    rsa::PublicKey::new_with_size_limits(n, e, MIN_RSA_BITS..=MAX_RSA_BITS)
+        .map_err(|_| "invalid RSA public key".to_string())
 }
 
 // --------------------------------------------------------------- minimal CBOR
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 enum CborValue {
     Unsigned(u64),
     Negative(i64),
@@ -556,7 +564,7 @@ fn decode_cbor(
         },
         | 5 => {
             let count = usize::try_from(arg).map_err(|_| "CBOR map too large".to_string())?;
-            let mut entries = Vec::with_capacity(count.min(64));
+            let mut entries: Vec<(CborValue, CborValue)> = Vec::with_capacity(count.min(64));
             for _ in 0..count {
                 let slice_k = input
                     .get(offset..)
@@ -572,6 +580,12 @@ fn decode_cbor(
                 offset = offset
                     .checked_add(used_v)
                     .ok_or_else(|| "CBOR offset overflow".to_string())?;
+                // A repeated key lets the sender show one value to a validator
+                // and another to whatever consumes the map afterwards. The
+                // whole point of parsing here is that only one reading exists.
+                if entries.iter().any(|(existing, _)| existing == &k) {
+                    return Err("duplicate CBOR map key".to_string());
+                }
                 entries.push((k, v));
             }
             Ok((CborValue::Map(entries), offset))
@@ -689,7 +703,7 @@ mod tests {
     }
 
     fn build_es256_cose(key: &SigningKey) -> Vec<u8> {
-        let point = key.verifying_key().to_encoded_point(false);
+        let point = key.verifying_key().to_sec1_point(false);
         let x = point.x().unwrap();
         let y = point.y().unwrap();
         let mut out = vec![0xA5]; // map(5)
@@ -739,6 +753,98 @@ mod tests {
         att.extend(cbor_text("authData"));
         att.extend(cbor_bytes(&auth_data));
         encode_b64url(&att)
+    }
+
+    /// An `attestationObject` carrying only `authData`, with no COSE key.
+    fn attestation_of(auth_data: &[u8]) -> Vec<u8> {
+        let mut att = vec![0xA1]; // map(1)
+        att.extend(cbor_text("authData"));
+        att.extend(cbor_bytes(auth_data));
+        att
+    }
+
+    #[test]
+    fn a_repeated_map_key_is_refused() {
+        // Two readings of the same map is how a signature ends up covering
+        // something other than what was validated.
+        let mut att = vec![0xA2]; // map(2)
+        att.extend(cbor_text("authData"));
+        att.extend(cbor_bytes(b"first"));
+        att.extend(cbor_text("authData"));
+        att.extend(cbor_bytes(b"second"));
+        let error = decode_cbor(&att, 0).expect_err("duplicate key refused");
+        assert!(error.contains("duplicate"), "{error}");
+    }
+
+    #[test]
+    fn nesting_beyond_the_limit_is_refused() {
+        let mut nested = vec![0x81; MAX_CBOR_DEPTH.saturating_add(2)]; // array(1)
+        nested.push(0x00);
+        let error = decode_cbor(&nested, 0).expect_err("depth refused");
+        assert!(error.contains("nesting"), "{error}");
+    }
+
+    #[test]
+    fn a_truncated_map_is_refused() {
+        let mut att = attestation_of(b"auth-data-bytes");
+        att.pop();
+        assert!(decode_cbor(&att, 0).is_err());
+    }
+
+    #[test]
+    fn an_attestation_object_must_consume_its_whole_payload() {
+        let origin = "https://aevia.apich.org";
+        let rp_id = rp_id_from_origin(origin).unwrap();
+        let client_data = serde_json::json!({
+            "type": "webauthn.create",
+            "challenge": "challenge",
+            "origin": origin
+        })
+        .to_string();
+        let mut raw = attestation_of(&[0u8; 37]);
+        raw.push(0x00);
+        let error = verify_registration(
+            "challenge",
+            origin,
+            &rp_id,
+            &encode_b64url(b"cred"),
+            &encode_b64url(client_data.as_bytes()),
+            &encode_b64url(&raw),
+        )
+        .expect_err("trailing bytes refused");
+        assert!(error.contains("trailing"), "{error}");
+    }
+
+    #[test]
+    fn an_rsa_passkey_below_2048_bits_is_refused() {
+        let modulus = CborValue::Bytes(vec![0xFFu8; 128]);
+        let exponent = CborValue::Bytes(vec![0x01, 0x00, 0x01]);
+        let mut map = BTreeMap::new();
+        map.insert(-1, &modulus);
+        map.insert(-2, &exponent);
+        assert!(parse_rsa_key(&map).is_err());
+    }
+
+    #[test]
+    fn an_attestation_object_that_is_not_a_map_is_refused() {
+        let origin = "https://aevia.apich.org";
+        let rp_id = rp_id_from_origin(origin).unwrap();
+        let client_data = serde_json::json!({
+            "type": "webauthn.create",
+            "challenge": "challenge",
+            "origin": origin
+        })
+        .to_string();
+        let error = verify_registration(
+            "challenge",
+            origin,
+            &rp_id,
+            &encode_b64url(b"cred"),
+            &encode_b64url(client_data.as_bytes()),
+            &encode_b64url(&[0x01]),
+        )
+        .expect_err("a bare integer is not an attestation object");
+        assert!(error.contains("CBOR map"), "{error}");
     }
 
     #[test]

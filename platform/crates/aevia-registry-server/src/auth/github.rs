@@ -6,7 +6,6 @@
 
 use std::collections::BTreeMap;
 use std::collections::HashSet;
-use std::fmt::Write as _;
 use std::time::Duration;
 
 use axum::extract::Query;
@@ -25,6 +24,7 @@ use aevia_registry_db::repo;
 
 use crate::auth::Provider;
 use crate::error::PageError;
+use crate::http;
 use crate::state::AppState;
 use crate::state::safe_next;
 
@@ -137,9 +137,9 @@ async fn begin_oauth(
     let redirect_uri = state.config.url("/auth/github/callback");
     let target = format!(
         "https://github.com/login/oauth/authorize?client_id={}&state={}&redirect_uri={}&allow_signup=false",
-        urlencode(&github.client_id),
+        http::urlencode(&github.client_id),
         state_token,
-        urlencode(&redirect_uri),
+        http::urlencode(&redirect_uri),
     );
     let mut response = Redirect::temporary(&target).into_response();
     super::set_state_cookie(&mut response, state, Provider::Github, Some(&state_token));
@@ -433,20 +433,6 @@ fn github_error(error: &reqwest::Error) -> aevia_registry_core::Error {
     )
 }
 
-fn urlencode(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(char::from(byte));
-            },
-            | _ => {
-                let _ = write!(out, "%{byte:02X}");
-            },
-        }
-    }
-    out
-}
 
 #[cfg(test)]
 mod tests {

@@ -182,7 +182,7 @@ async fn resolve<T: for<'row> sqlx::FromRow<'row, PgRow> + Send + Unpin>(
     owner: &str,
     name: &str,
     version: &str,
-    query: &str,
+    query: &'static str,
 ) -> ApiResult<(PackageId, T)> {
     let requested = PackageId::new(owner, name).map_err(ApiError::from_core)?;
     let Some((package, owner_row)) =

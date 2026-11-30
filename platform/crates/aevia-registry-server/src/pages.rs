@@ -8,7 +8,6 @@
 //! touching a template.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use axum::Form;
 use axum::extract::OriginalUri;
@@ -60,22 +59,6 @@ const PER_PAGE: i64 = 20;
 /// How many entries the log page shows.
 const LOG_PAGE: i64 = 100;
 
-/// Percent-encodes a value for a query string.
-#[must_use]
-pub fn urlencode(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(char::from(byte));
-            },
-            | _ => {
-                let _ = write!(out, "%{byte:02X}");
-            },
-        }
-    }
-    out
-}
 
 /// `GET /`
 ///

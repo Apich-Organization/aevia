@@ -5,6 +5,8 @@
 //! the cookie flags, the trust boundary for `X-Forwarded-For`, and the source
 //! of randomness for session ids and nonces.
 
+use std::fmt::Write as _;
+
 use axum::extract::FromRequestParts;
 use axum::extract::Request;
 use axum::extract::State;
@@ -406,9 +408,49 @@ pub fn is_secure(base_url: &str) -> bool {
     base_url.starts_with("https://")
 }
 
+/// Percent-encodes a value so it can be placed in a query string, a path
+/// segment or a form body without changing meaning.
+///
+/// Only the RFC 3986 unreserved set — `ALPHA / DIGIT / "-" / "." / "_" / "~"` —
+/// is passed through. Everything else, including `/`, `&`, `=` and `+`, becomes
+/// `%XX` with upper-case hex, so the result is identical in every position and
+/// a value that already contains escapes is not double-interpreted.
+#[must_use]
+pub fn urlencode(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(char::from(byte));
+            },
+            | _ => {
+                let _ = write!(out, "%{byte:02X}");
+            },
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unreserved_characters_survive_encoding() {
+        assert_eq!(urlencode("plain-1.0_~"), "plain-1.0_~");
+        assert_eq!(urlencode("Aa0"), "Aa0");
+    }
+
+    #[test]
+    fn reserved_characters_are_escaped_with_upper_case_hex() {
+        // A value must mean the same thing in a query, a path segment and a
+        // form body, so `/`, `&`, `=` and `+` are always escaped.
+        assert_eq!(urlencode("a/b&c=d+e"), "a%2Fb%26c%3Dd%2Be");
+        assert_eq!(urlencode(" "), "%20");
+        assert_eq!(urlencode("é"), "%C3%A9");
+        // An existing escape is escaped again rather than passed through.
+        assert_eq!(urlencode("%41"), "%2541");
+    }
 
     #[test]
     fn a_language_cookie_is_a_preference() {
