@@ -2,6 +2,14 @@
 
 [English](README.md) · [在线试用](https://aevia.apich.org/playground?lang=zh) · [Aevia 教程](https://aevia.apich.org/book?lang=zh)
 
+[![Discord Server](https://img.shields.io/discord/1459399539403522074.svg?label=Discord&logo=discord&color=blue)](https://discord.gg/D5e2czMTT9)
+[![Zulip Chat](https://img.shields.io/badge/chat-on%20Zulip-5e7ce2?logo=zulip&logoColor=white)](https://apich.zulipchat.com/)
+[![License](https://img.shields.io/crates/l/aevia)](https://opensource.org/license/apache-2.0)
+[![Scc Count Badge Code](https://sloc.xyz/github/Apich-Organization/aevia/?category=code)](https://github.com/Apich-Organization/aevia/)
+[![DOI](https://zenodo.org/badge/DOI/10.6084/m9.figshare.35156686.svg)](https://doi.org/10.6084/m9.figshare.35156686)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17322/badge)](https://www.bestpractices.dev/projects/17322)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Apich-Organization/aevia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Apich-Organization/aevia)
+
 Aevia 是面向科学计算的函数式语言。若一个函数把位移映射为势能，它对位移的导数就具有力的量纲，取负号得到回复力。Aevia 在符号求导、数值求解和张量运算中追踪这些量纲。[RSSN 内核](https://github.com/Apich-Organization/rssn)提供代数与数值算法。
 
 ```aevia,test

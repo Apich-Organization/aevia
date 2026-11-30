@@ -2,6 +2,14 @@
 
 [简体中文](README.zh-CN.md) · [Try the Playground](https://aevia.apich.org/playground?lang=en) · [The Aevia Book](https://aevia.apich.org/book?lang=en)
 
+[![Discord Server](https://img.shields.io/discord/1459399539403522074.svg?label=Discord&logo=discord&color=blue)](https://discord.gg/D5e2czMTT9)
+[![Zulip Chat](https://img.shields.io/badge/chat-on%20Zulip-5e7ce2?logo=zulip&logoColor=white)](https://apich.zulipchat.com/)
+[![License](https://img.shields.io/crates/l/aevia)](https://opensource.org/license/apache-2.0)
+[![Scc Count Badge Code](https://sloc.xyz/github/Apich-Organization/aevia/?category=code)](https://github.com/Apich-Organization/aevia/)
+[![DOI](https://zenodo.org/badge/DOI/10.6084/m9.figshare.35156686.svg)](https://doi.org/10.6084/m9.figshare.35156686)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17322/badge)](https://www.bestpractices.dev/projects/17322)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Apich-Organization/aevia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Apich-Organization/aevia)
+
 Aevia is a functional language for scientific computing. Differentiating a potential energy with respect to displacement gives a gradient in newtons. Its negative is the restoring force. Aevia tracks those dimensions through symbolic differentiation, numerical solvers and tensor operations. The [RSSN kernel](https://github.com/Apich-Organization/rssn) supplies the algebra and numerical algorithms.
 
 ```aevia,test
