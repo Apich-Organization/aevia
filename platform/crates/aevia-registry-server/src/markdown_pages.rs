@@ -80,8 +80,8 @@ pub async fn home_md(
         ),
         tr(
             lang,
-            "Every version is signed by a verified publisher, checked against the archive it names, and recorded in a public hash chain.",
-            "每个版本都由已验证的发布者签名，与它声明的归档逐字节比对，并记入公开的哈希链。"
+            "Inspect each release’s archive digest, publisher signature and entry in the public transparency log.",
+            "每个已发布版本都可查询归档摘要、发布者签名和公开透明日志条目。"
         ),
         tr(lang, "Install", "安装"),
         tr(lang, "Registry Statistics", "注册中心统计"),

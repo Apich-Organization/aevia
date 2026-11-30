@@ -135,12 +135,7 @@ pub fn parse_target(spec: &str) -> Result<(PackageId, Option<String>), CliError>
     };
     let id: PackageId = identity.parse().map_err(CliError::from)?;
     if let Some(version) = version {
-        if !valid_version(version) {
-            return Err(CliError::new(format!(
-                "E_VERSION: `{version}` is not a `major.minor.patch` version"
-            ))
-            .with_next_step("write the version as `0.2.0`, as `aevia.toml` does"));
-        }
+        registry_version(version)?;
         return Ok((id, Some(version.to_string())));
     }
     Ok((id, None))
@@ -177,14 +172,21 @@ pub fn parse_requirement_target(
     Ok((id, req))
 }
 
-/// Whether `version` is the `major.minor.patch` shape the toolchain writes.
+/// Parses a release version for the registry and its cache paths.
 ///
-/// Pre-release and build suffixes are refused here for the same reason
-/// [`aevia_registry_core::statement`] refuses them: `aevia.toml` cannot express
-/// them, so a version with `-rc.1` could never be reproduced by the toolchain.
-#[must_use]
-pub fn valid_version(version: &str) -> bool {
-    aevia_resolve::Version::parse(version).is_ok_and(|parsed| parsed.build.is_empty())
+/// # Errors
+///
+/// Returns `E_VERSION` for invalid semantic versions, surrounding whitespace or build
+/// metadata. Build metadata cannot distinguish releases in resolver precedence.
+pub fn registry_version(text: &str) -> Result<aevia_resolve::Version, CliError> {
+    aevia_resolve::Version::parse(text)
+        .ok()
+        .filter(|version| version.build.is_empty() && text.trim() == text)
+        .ok_or_else(|| {
+            CliError::new(format!("E_VERSION: `{text}` is not a registry version")).with_next_step(
+                "use a semantic version such as `0.2.0` or `0.2.0-rc.1`, without build metadata",
+            )
+        })
 }
 
 /// The `[dependencies]` key a package is imported under, `UnitsExtra`.
@@ -278,14 +280,14 @@ mod tests {
     }
 
     #[test]
-    fn versions_are_three_numbers() {
-        assert!(valid_version("0.2.0"));
-        assert!(valid_version("10.20.30"));
-        assert!(!valid_version("1.0"));
-        assert!(!valid_version("1.0.0.0"));
-        assert!(!valid_version("v1.0.0"));
-        assert!(valid_version("1.0.0-rc.1"));
-        assert!(!valid_version("1.0.0+build"));
+    fn registry_versions_accept_prereleases_and_reject_build_metadata() {
+        assert!(registry_version("0.2.0").is_ok());
+        assert!(registry_version("10.20.30").is_ok());
+        assert!(registry_version("1.0").is_err());
+        assert!(registry_version("1.0.0.0").is_err());
+        assert!(registry_version("v1.0.0").is_err());
+        assert!(registry_version("1.0.0-rc.1").is_ok());
+        assert!(registry_version("1.0.0+build").is_err());
     }
 
     #[test]

@@ -39,6 +39,8 @@ pub(crate) struct Authorised {
     pub statement: Statement,
     /// The publisher whose key signed it.
     pub publisher: Publisher,
+    /// The verified binding, rechecked in the catalogue transaction.
+    pub key_id: i64,
     /// The fingerprint that signed.
     pub fingerprint: String,
     /// `openpgp` or `ssh`.
@@ -120,6 +122,7 @@ pub(crate) async fn authorise(
     Ok(Authorised {
         statement,
         publisher,
+        key_id: bound.id,
         fingerprint,
         key_kind: key.kind.as_str().to_string(),
     })

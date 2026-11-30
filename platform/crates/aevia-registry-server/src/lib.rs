@@ -272,7 +272,7 @@ async fn yank_from_browser(
             version: &form.version,
             yanked: form.yanked.is_some(),
             publisher: &publisher.handle,
-            fingerprint: None,
+            signing_key: None,
         },
     )
     .await

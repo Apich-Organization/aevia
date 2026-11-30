@@ -244,10 +244,10 @@ fn verify_client_data(
     if data.cross_origin == Some(true) {
         return Err("cross-origin WebAuthn requests are not permitted".to_string());
     }
-    let normalized_expected = url::Url::parse(expected_origin)
-        .ok()
-        .map(|u| u.origin().ascii_serialization())
-        .unwrap_or_else(|| expected_origin.trim_end_matches('/').to_string());
+    let normalized_expected = url::Url::parse(expected_origin).map_or_else(
+        |_| expected_origin.trim_end_matches('/').to_string(),
+        |url| url.origin().ascii_serialization(),
+    );
     if data.origin != normalized_expected {
         return Err("origin mismatch".to_string());
     }

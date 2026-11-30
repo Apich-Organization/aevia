@@ -119,7 +119,9 @@ bazel build --config=release //:platform_binaries
 bazel run //:playground_image -- --tag localhost/aevia/playground:release
 ```
 
-打包已有的配套 CLI 时，使用 `bazel run //:playground_image_from_binary -- --aevia /path/to/aevia --tag localhost/aevia/playground:release`。
+工作镜像以 Debian trixie 为基础。请在 trixie 上构建 CLI，或使用兼容的较早版本 glibc 工具链。镜像构建会启动 CLI，以检查所需的运行库。打包已有的配套 CLI 时，使用 `bazel run //:playground_image_from_binary -- --aevia /path/to/aevia --tag localhost/aevia/playground:release`。
+
+工作进程在开始监听前，会在处理请求所用的同一无根沙箱内运行 `aevia --version`，验证已安装的镜像并为首个请求准备容器存储。
 
 将 `bazel-bin/platform_binaries/bin/aevia-playground` 安装到工作账户的 `~/.local/bin/aevia-playground`，再建立权限为 `0600` 的 `~/.config/aevia/playground.env`。
 

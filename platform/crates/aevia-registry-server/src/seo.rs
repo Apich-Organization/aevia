@@ -316,7 +316,7 @@ pub async fn llms(
             },
         };
     let mut body = format!(
-        "# Aevia\n\n> {overview}\n\n## Markdown\n\n{}\n\n## {documentation}\n\n- [Home (Markdown)]({base}/index.md?lang={code})\n- [CLI]({base}/cli.md?lang={code})\n- [Playground]({base}/playground.md?lang={code})\n- [{specification}]({base}/spec.md?lang={code})\n- [{specification} (all)]({base}/spec/all.md?lang={code})\n- [{library}]({base}/stdlib.md?lang={code})\n- [{registry}]({base}/crates.md?lang={code})\n- [Docs]({base}/docs.md?lang={code})\n- [Book]({base}/book.md?lang={code})\n- [Book (all)]({base}/book/all.md?lang={code})\n- [Architecture]({base}/architecture.md?lang={code})\n- [Architecture (all)]({base}/architecture/all.md?lang={code})\n- [Transparency log]({base}/log.md?lang={code})\n",
+        "# Aevia\n\n> {overview}\n\n## Markdown\n\n{}\n\n## {documentation}\n\n- [Home (Markdown)]({base}/index.md?lang={code})\n- [CLI]({base}/cli.md?lang={code})\n- [Playground]({base}/playground.md?lang={code})\n- [{specification}]({base}/spec.md?lang={code})\n- [{specification} (all)]({base}/spec/all.md?lang={code})\n- [{library}]({base}/stdlib.md?lang={code})\n- [{registry}]({base}/crates.md?lang={code})\n- [Docs]({base}/docs.md?lang={code})\n- [Transparency log]({base}/log.md?lang={code})\n",
         match lang {
             | Lang::En =>
                 "Every public HTML page also has a `.md` Markdown edition (append `.md` to any path, or `/index.md` for `/`), advertised via `Link: rel=\"alternate\"; type=\"text/markdown\"`.",
@@ -345,7 +345,21 @@ pub async fn llms(
     drop(stdlib);
     let manuals = state.manuals.read().await.clone();
     for kind in [ManualKind::Book, ManualKind::Architecture] {
-        for chapter in manuals.edition(kind, lang) {
+        let chapters = manuals.edition(kind, lang);
+        if chapters.is_empty() {
+            continue;
+        }
+        let title = kind.title(lang);
+        let route = kind.route();
+        let all = match lang {
+            | Lang::En => "all chapters",
+            | Lang::Zh => "全部章节",
+        };
+        let _ = writeln!(
+            body,
+            "- [{title}]({base}{route}.md?lang={code})\n- [{title} · {all}]({base}{route}/all.md?lang={code})"
+        );
+        for chapter in chapters {
             let _ = writeln!(
                 body,
                 "- [{} {}]({base}{}/{}.md?lang={code})",

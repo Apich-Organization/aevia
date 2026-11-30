@@ -77,8 +77,6 @@ pub struct App {
     pub json: bool,
     /// `--quiet`: suppress progress and warnings.
     pub quiet: bool,
-    /// `--offline`: never contact the registry; use the cache only.
-    pub offline: bool,
     /// `--cache`: where the index and vendored sources live.
     pub cache: Option<PathBuf>,
 }
@@ -290,14 +288,13 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         eprintln!("aevia-pkg: {warning}");
     }
     let registry = config.registry(cli.registry.as_deref());
-    let client = Client::new(&registry)?;
+    let client = Client::new(&registry, cli.offline)?;
     let app = App {
         client,
         config,
         home,
         json: cli.json,
         quiet: cli.quiet,
-        offline: cli.offline,
         cache: cli.cache.clone(),
     };
     let cache = registry::Cache::locate(

@@ -17,7 +17,7 @@
 .EXAMPLE
     irm https://aevia.apich.org/install.ps1 | iex
 .EXAMPLE
-    .\platform\install.ps1 -Version 0.1.0-beta.1
+    .\platform\install.ps1 -Version 0.1.0
 #>
 [CmdletBinding(DefaultParameterSetName = 'Channel')]
 param(

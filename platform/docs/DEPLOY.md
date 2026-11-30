@@ -122,7 +122,9 @@ bazel build --config=release //:platform_binaries
 bazel run //:playground_image -- --tag localhost/aevia/playground:release
 ```
 
-To package a matching existing CLI, use `bazel run //:playground_image_from_binary -- --aevia /path/to/aevia --tag localhost/aevia/playground:release`.
+The image runs on Debian trixie. Build the CLI on trixie or with a compatible older glibc toolchain. The image build starts the CLI to check its runtime libraries. To package a matching existing CLI, use `bazel run //:playground_image_from_binary -- --aevia /path/to/aevia --tag localhost/aevia/playground:release`.
+
+Before opening its listener, the worker runs `aevia --version` in the same rootless sandbox it uses for requests. This checks the installed image and prepares its storage before the first request.
 
 Install `bazel-bin/platform_binaries/bin/aevia-playground` at `~/.local/bin/aevia-playground` for the worker account. Set these values in `~/.config/aevia/playground.env`, mode `0600`.
 

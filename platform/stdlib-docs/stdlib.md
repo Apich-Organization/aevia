@@ -10062,11 +10062,6 @@ not produced, and a constant series yields zeros after lag zero.
 
 `acos(x)`: principal inverse cosine of `x`, in `[0, pi]` for real `x` in `[-1, 1]`.
 
-`acos(x)` as a ball, for `|x| <= 1`.
-
-# Errors
-Fails outside `[-1, 1]` or when an exponent leaves the range.
-
 ## `complex.acos_branch` (Stable)
 
 ```aevia
@@ -10701,11 +10696,6 @@ regression.
 
 `asin(x)`: principal inverse sine of `x`, in `[-pi/2, pi/2]` for real `x` in `[-1, 1]`.
 
-`asin(x)` as a ball, for `|x| <= 1`.
-
-# Errors
-Fails outside `[-1, 1]` or when an exponent leaves the range.
-
 ## `complex.asin_branch` (Stable)
 
 ```aevia
@@ -10756,11 +10746,6 @@ Fails outside `[-1, 1]` or when an exponent leaves the range.
 
 `atan(x)`: principal inverse tangent of `x`, in `(-pi/2, pi/2)` for real `x`.
 
-`atan(x)` as a ball.
-
-# Errors
-Fails when an exponent leaves the representable range.
-
 ## `elementary.atan2` (Stable)
 
 ```aevia
@@ -10769,11 +10754,6 @@ Fails when an exponent leaves the representable range.
 ```
 
 `atan2(y, x)`: two-argument arctangent of `(y, x)`, giving the angle in `(-pi, pi]` from the positive x-axis.
-
-`atan2(y, x)` as a ball, with the quadrant resolved.
-
-# Errors
-Fails when both operands are zero or an exponent leaves the range.
 
 ## `complex.atan_branch` (Stable)
 
@@ -11863,7 +11843,8 @@ $R = 1 + \max_{0 \le k < n} |`c_k` / `c_n`|$.
 
 `cayley_transform(z)`: Cayley transform `(z - I) / (z + I)` mapping the upper half-plane to the unit disk.
 
-Cayley transform $C(z) = \frac{z - i}{z + i}$ mapping the upper half-plane to the unit disk.
+`cayley_transform(z)` returns the Möbius map `(z - i) / (z + i)`.
+Its pole is at `-i`. On the upper half-plane its image is the open unit disk.
 
 ## `numeric.cball_abs` (Stable)
 
@@ -11906,8 +11887,6 @@ Inverse hyperbolic cosine `acosh(z)`. Returns `None` if the ball meets `(-inf, 1
 ```
 
 `cball_add(a, b)`: sum of two complex balls `list(re, im, rad)`.
-
-Addition `self + other`.
 
 ## `numeric.cball_arg` (Stable)
 
@@ -12050,8 +12029,6 @@ Returns `None` if the ball intersects the non-positive real axis `(-inf, 0]`.
 
 `cball_mul(a, b)`: product of two complex balls `list(re, im, rad)`.
 
-Multiplication `self * other`.
-
 ## `numeric.cball_overlaps` (Stable)
 
 ```aevia
@@ -12061,7 +12038,7 @@ Multiplication `self * other`.
 
 `cball_overlaps(a, b)`: returns `1` if complex balls `a` and `b` overlap, else `0`.
 
-Whether two balls intersect.
+Whether two balls may intersect.
 
 ## `numeric.cball_pow` (Stable)
 
@@ -12597,7 +12574,7 @@ Cholesky factor `L` (lower triangular) with `A = L L^T`.
 
 `chordal_distance(z1, z2)`: spherical chordal distance `2*abs(z1 - z2) / sqrt((1 + abs(z1)^2)*(1 + abs(z2)^2))` on `S^2`.
 
-Spherical chordal distance on the Riemann sphere:
+`chordal_distance(z1, z2)` returns the Euclidean distance of the images on the unit sphere.
 `2 * |z1 - z2| / sqrt((1 + |z1|^2) * (1 + |z2|^2))`.
 Overflow-safe for large moduli.
 
@@ -12893,7 +12870,8 @@ Converts a rectangular [`Cball`] into an enclosing [`ComplexBall`].
 
 `cis(t)`: unit complex number `cos(t) + I*sin(t)`.
 
-Unit complex number `cos(theta) + i * sin(theta)`.
+`cis(theta)` returns the unit complex number `cos(theta) + i * sin(theta)`.
+The angle is in radians.
 
 ## `physics_quantum.clebsch_gordan` (Stable)
 
@@ -13387,11 +13365,6 @@ Complex sine and cosine integrals `(Si(z), Ci(z))`.
 
 `cosh(x)`: hyperbolic cosine `(e^x + e^-x) / 2`.
 
-`cosh(x)` as a ball.
-
-# Errors
-Fails when an exponent leaves the representable range.
-
 ## `numeric.cosh_integral_complex` (Stable)
 
 ```aevia
@@ -13884,7 +13857,7 @@ let res = cross_correlation(&a, &v);
 
 `cross_ratio(z1, z2, z3, z4)`: Möbius-invariant cross ratio `((z1 - z3)*(z2 - z4)) / ((z1 - z4)*(z2 - z3))`.
 
-Computes the cross ratio `(z_1, z_2; z_3, z_4) = \frac{(z_1 - z_3)(z_2 - z_4)}{(z_1 - z_4)(z_2 - z_3)}`.
+`cross_ratio(z1, z2, z3, z4)` computes `((z1 - z3) * (z2 - z4)) / ((z1 - z4) * (z2 - z3))`.
 
 ## `number_theory.crt` (Stable)
 
@@ -15414,11 +15387,6 @@ The Euclidean distance between two points.
 ```
 
 `exp(x)`: natural exponential function `e^x`.
-
-`exp(x)` as a ball.
-
-# Errors
-Fails when an exponent leaves the representable range.
 
 ## `numeric.exp_integral_e1_complex` (Stable)
 
@@ -18976,8 +18944,6 @@ Generates a Hann window of length `n`.
 
 `harmonic(n)`: `n`-th harmonic number `H_n = sum_{k=1}^n 1/k` (analytically continued via `psi(x + 1) + gamma`).
 
-The `n`-th harmonic number `sum_{k=1..n} 1/k`, with `H_0 = 0`.
-
 ### Examples
 
 - `harmonic(2)` → `Rat`
@@ -19910,8 +19876,7 @@ return NaN. Refinement in the far tail uses a logarithmic residual.
 
 `inverse_mellin_transform(F, s, x)`: symbolic inverse Mellin transform.
 
-Numerical inverse Mellin transform
-$f(x) = \frac{1}{2\pi i} \int_{c - i T}^{c + i T} x^{-s} F(s) \, ds$.
+Estimates inverse Mellin on the vertical line segment `c + i[-t_max, t_max]`.
 
 ## `numeric.inverse_wavelet_packet` (Stable)
 
@@ -20355,7 +20320,7 @@ Complex Jacobi theta functions `theta_k(z, q)` for `k in 1..=4` and `|q| < 1`.
 
 `joukowsky(z)`: Joukowsky conformal map `(z + 1/z) / 2`.
 
-Joukowsky airfoil transformation $J(z) = \frac{1}{2}(z + 1/z)$.
+`joukowsky(z)` returns the Joukowsky airfoil transformation `(z + 1/z)/2`.
 
 ## `discrete.julia_escape` (Stable)
 
@@ -21091,6 +21056,10 @@ the implemented range the result is `NaN`.
 
 Complex Lerch transcendent `Phi(z, s, a) = sum_{n>=0} z^n / (n + a)^s`.
 
+For positive real parts of `s` and `a`, the Euler integral continues the
+series outside the unit disk. On the real cut `z > 1`, the value is the
+limit from below, as for [`polylog_complex`].
+
 ## `special.lgamma` (Stable)
 
 ```aevia
@@ -21636,11 +21605,6 @@ A literal leaf: a number, a truth value, a string or a blob.
 ```
 
 `ln(x)`: natural logarithm (base `e`) of `x`.
-
-`ln(x)` as a ball, for `x > 0`.
-
-# Errors
-Fails for a non-positive operand or when an exponent leaves the range.
 
 ### Examples
 
@@ -22444,16 +22408,6 @@ The median of the data as an `f64`.
 
 `meijer_g(a_list, b_list, n, m, z)`: Meijer G-function `G_{p,q}^{m,n}(z | a; b)` with elementary reductions.
 
-Value of `G^{m,n}_{p,q}(z | a; b)`, the Meijer G-function, at complex
-parameters and complex `z` (principal branch; see the module
-documentation).
-
-`p = a.len()` and `q = b.len()`. Returns `None` for invalid orders
-(`m > q` or `n > p`), non-finite inputs, `z = 0` where the limit does not
-exist, or when a finite value cannot be resolved. The single-pole
-exponential reduction uses its closed form. Residue series use the
-Mellin-Barnes integral as an independent cross-check where it applies.
-
 ## `special.meijer_mellin` (Stable)
 
 ```aevia
@@ -22499,8 +22453,7 @@ Mellin-Barnes integral as an independent cross-check where it applies.
 
 `mellin_transform(f, x, s)`: symbolic Mellin transform `int_0^oo x^(s-1) f(x) dx`.
 
-Numerical Mellin transform `\mathcal{M}[f](s) = \int_0^\infty x^{s-1} f(x) \, dx`
-via the substitution `x = e^u` (`u \in [-L, L]`).
+Estimates the Mellin transform on `[exp(-log_bound), exp(log_bound)]`.
 
 ## `discrete.mesh_normals` (Stable)
 
@@ -23149,13 +23102,11 @@ Fails on malformed text or when an exponent leaves the range.
 
 Computes one MPC step.
 
-The quadratic program is condensed: the predicted states are eliminated
-with the prediction matrices, leaving only the control moves over the
-control horizon. Moves beyond the control horizon are held at zero.
+The state trajectory is eliminated before solving the control moves.
+Moves beyond the control horizon are held at zero.
 
 # Errors
-Returns an error for a continuous model, inconsistent option lengths, or a
-failed quadratic program.
+Returns an error for invalid data, an unsupported model, or a failed QP.
 
 ## `linalg.mpow` (Stable)
 
@@ -24099,7 +24050,7 @@ Fixed Clenshaw–Curtis quadrature of a scalar compiled integrand. Order is roun
 
 [`clenshaw_curtis`] with the node evaluations spread over the pool.
 
-Node values are collected in node order and the weighted terms are summed
+Weighted terms are collected in node order and summed
 in that order, so the value is bit-identical to [`clenshaw_curtis`] for
 every thread count.
 
@@ -25014,8 +24965,7 @@ Fixed Gauss–Legendre quadrature of a scalar compiled integrand. Bounds share t
 
 [`gauss_legendre`] with the `n` node evaluations spread over the pool.
 
-The node values are independent and are collected in node order, and the
-weighted terms are still summed in that order, so the value is bit-identical
+The weighted terms are independent and summed in node order, so the value is bit-identical
 to [`gauss_legendre`] for every thread count. Most useful when one
 evaluation of `f` is expensive.
 
@@ -29604,9 +29554,8 @@ Two-phase tableau simplex with a selectable pricing rule and an explicit
 total pivot budget across Phase I and Phase II.
 
 # Errors
-Returns an error string when the total number of pivots across Phase I and
-Phase II would exceed `max_iter` before optimality, infeasibility, or
-unboundedness is determined.
+Returns an error for malformed or nonfinite input, cancellation, or when
+reaching a decision would require more than `max_iter` pivots.
 
 ## `numerical_vector.num_analysis_simplex_scaled` (Experimental)
 
@@ -31799,6 +31748,9 @@ Session-owned native backend/compiled/scalar handles. Compile an elementary ASCI
 
 List valid backend selectors discovered on this host. The first device query can initialize GPU adapters.
 
+Lists selectors supported by this build and its discovered devices.
+The first call may initialize the GPU device registry.
+
 ## `numerical_matrix.num_backend_call` (Experimental)
 
 ```aevia
@@ -31864,9 +31816,11 @@ See [`BackendError`].
 
 Session-owned native backend/compiled/scalar handles. Compile an elementary ASCII expression in declared symbol order, normalized by positive physical coordinate references and a positive output reference. Scalar-value handles preserve mixed dimensions individually; call columns are [arity,rows] handles, not mixed-unit numeric tensors. The compiled object retains its private elementary RSSN Session and actual backend. Compilation enforces source, allocation and per-call work bounds for the selected backend. Current snapshots environment; scoped compile selects its backend explicitly. Process-default changes require an explicit action string. Kind/session/lifetime and units are checked; release invalidates every handle copy.
 
-The backend numeric kernels compile with: the innermost
-[`with_backend`] scope, else the process default ([`set_default`]),
-else the [`Interpreter`].
+Returns the backend numeric kernels compile with.
+
+A thread scope takes priority over a process override, then the automatic
+choice. On supported JIT hosts this starts with the CPU tape and compiles
+hot programs in the background.
 
 ## `numerical_matrix.num_backend_current_name` (Experimental)
 
@@ -31900,6 +31854,13 @@ Session-owned native backend/compiled/scalar handles. Compile an elementary ASCI
 
 Resolve a named backend into a session-owned handle for measured compilation. An unavailable selector returns Unsupported.
 
+Resolves `auto`, `interpreter`, `tiered`, `cranelift`, a CPU selector,
+or a device ID from [`available`]. `jit` is an alias for `cranelift`.
+`gpu` picks the first discovered `wgpu` adapter.
+
+# Errors
+Returns [`BackendError::Codegen`] when the requested backend is unavailable.
+
 ## `numerical_matrix.num_backend_reference` (Experimental)
 
 ```aevia
@@ -31924,6 +31885,12 @@ Session-owned native backend/compiled/scalar handles. Compile an elementary ASCI
 
 Set a named process default and return its resolved selector. Use auto to clear the override. Thread-local overrides keep priority.
 
+Sets the process default to a named backend and returns its canonical selector.
+`auto` clears the process override. Thread scopes retain priority.
+
+# Errors
+Returns [`BackendError::Codegen`] when the requested backend is unavailable.
+
 ## `numerical_matrix.num_backend_set_default` (Experimental)
 
 ```aevia
@@ -31932,7 +31899,7 @@ Set a named process default and return its resolved selector. Use auto to clear 
 
 Session-owned native backend/compiled/scalar handles. Compile an elementary ASCII expression in declared symbol order, normalized by positive physical coordinate references and a positive output reference. Scalar-value handles preserve mixed dimensions individually; call columns are [arity,rows] handles, not mixed-unit numeric tensors. The compiled object retains its private elementary RSSN Session and actual backend. Compilation enforces source, allocation and per-call work bounds for the selected backend. Current snapshots environment; scoped compile selects its backend explicitly. Process-default changes require an explicit action string. Kind/session/lifetime and units are checked; release invalidates every handle copy.
 
-Sets the process-wide default backend (`None` restores the interpreter).
+Sets the process-wide default backend. `None` restores automatic selection.
 
 ## `numerical_matrix.num_backend_value` (Experimental)
 
@@ -32230,8 +32197,8 @@ Combines the closed meshes `a` and `b` with the operation `op`.
 
 # Errors
 
-Returns `Err` when a mesh has no non-degenerate triangle, so that no solid
-can be built from it.
+Returns `Err` when an operand has no non-degenerate triangles or when the
+bounded Boolean calculation cannot resolve the input.
 
 ## `numerical_vector.num_cad_mesh_euler_characteristic` (Experimental)
 
@@ -32251,7 +32218,7 @@ The Euler characteristic `V - E + F` of `mesh`.
 
 Checks that every edge of the nonempty indexed surface has exactly two incident triangles.
 
-Whether every undirected edge of `mesh` is shared by exactly two triangles.
+Whether every undirected edge belongs to exactly two faces of a valid mesh.
 
 ## `numerical_vector.num_cad_mesh_is_manifold` (Experimental)
 
@@ -32979,7 +32946,7 @@ Checks the Cauchy-Riemann equations numerically at `z` via
 `num_complex_cauchy_riemann_polar_checked(radius, angle, radial_step, angular_step, value_scale, budget, callback)`: Returns radial and angular polar Cauchy–Riemann residuals with separate radial and angular steps. Invalid or collapsed stencils and exhaustion of the total callback budget produce errors.
 
 Numerical polar Cauchy-Riemann residual `(r * u_r - v_theta, u_theta + r * v_r)`
-at `(r, theta)`.
+at `(r, theta)`. The finite radial stencil must remain nonnegative.
 
 ## `numerical_callback.num_complex_circle_integral_scaled` (Experimental)
 
@@ -33042,10 +33009,6 @@ using Richardson extrapolation across `eps` and `eps / 2`.
 
 `chordal_distance(z1, z2)` returns the Euclidean distance of the images on the unit sphere. `2 * |z1 - z2| / sqrt((1 + |z1|^2) * (1 + |z2|^2))`. Overflow-safe for large moduli.
 
-Spherical chordal distance on the Riemann sphere:
-`2 * |z1 - z2| / sqrt((1 + |z1|^2) * (1 + |z2|^2))`.
-Overflow-safe for large moduli.
-
 ## `numerical_special.num_complex_coords_cis` (Experimental)
 
 ```aevia
@@ -33053,8 +33016,6 @@ Overflow-safe for large moduli.
 ```
 
 `cis(theta)` returns the unit complex number `cos(theta) + i * sin(theta)`. The angle is in radians.
-
-Unit complex number `cos(theta) + i * sin(theta)`.
 
 ## `numerical_special.num_complex_coords_continue_root` (Experimental)
 
@@ -33125,8 +33086,6 @@ Complex signum `z / |z|`, or `0` if `z == 0`.
 
 `spherical_metric_factor(z)` returns the conformal factor `2 / (1 + |z|^2)`.
 
-Spherical metric conformal factor `2 / (1 + |z|^2)`.
-
 ## `numerical_special.num_complex_coords_sqrt_cut` (Experimental)
 
 ```aevia
@@ -33145,7 +33104,8 @@ Square root `sqrt(|z|) * cis(arg_branch(z, theta0) / 2)` with branch cut along r
 
 Returns a measured radius and the principal angle in radians. Signed zero selects the angle on the negative real axis.
 
-Polar coordinates `(r, theta)` with `r = |z|` and `theta = arg(z) in (-pi, pi]`.
+Polar coordinates `(r, theta)` with `r = |z|` and the signed principal angle.
+On the negative real axis, signed zero distinguishes the two lips at ±π.
 
 ## `numerical_special.num_complex_coords_to_riemann_sphere` (Experimental)
 
@@ -33169,6 +33129,7 @@ Uses `1/z` scaling when `|z| > 1` to avoid overflow for huge `|z|`.
 Unwraps phases in radians of nonzero samples with a shared coordinate dimension. Consecutive increments are in (−π, π].
 
 Unwraps the phase `arg(samples[k])` continuously along a sampled path.
+The increment convention is `(-π, π]`.
 
 ## `numerical_callback.num_complex_count_zeros_poles_scaled` (Experimental)
 
@@ -33206,8 +33167,6 @@ analytic `f`).
 
 `num_complex_disk_add(a, b)` encloses every sum of points in two disks of the same dimension.
 
-Addition `self + other`.
-
 ## `numerical_special.num_complex_disk_bessel_j` (Experimental)
 
 ```aevia
@@ -33216,8 +33175,7 @@ Addition `self + other`.
 
 Encloses the principal Bessel function J of nonnegative real or negative integral order. Fractional orders use the principal branch on dimensionless disks.
 
-Complex Bessel function `J_nu(z)` enclosure for real `nu >= 0`,
-using `|J_nu'(w)| = 0.5 * |J_{nu-1}(w) - J_{nu+1}(w)|` Lipschitz bound.
+Encloses the principal Bessel function J for nonnegative real or negative integral order.
 
 ## `numerical_special.num_complex_disk_center` (Experimental)
 
@@ -33227,6 +33185,8 @@ using `|J_nu'(w)| = 0.5 * |J_{nu-1}(w) - J_{nu+1}(w)|` Lipschitz bound.
 
 `num_complex_disk_center(disk)` returns the disk center as a complex quantity.
 
+Center of the closed disk.
+
 ## `numerical_callback.num_complex_disk_certify_root` (Experimental)
 
 ```aevia
@@ -33234,12 +33194,6 @@ using `|J_nu'(w)| = 0.5 * |J_{nu-1}(w) - J_{nu+1}(w)|` Lipschitz bound.
 ```
 
 Krawczyk existence and uniqueness test. The callback must enclose the function and derivative on each entire normalized disk. None means the test could not certify a root.
-
-Certifies existence and uniqueness of a simple complex root of `f` inside `ball`.
-
-Uses the 1D complex Krawczyk operator:
-`K(B) = m - f(m)/f'(m) + (1 - f'(B)/f'(m)) * (B - m)`.
-Returns `Some(K(B))` if `K(B)` lies strictly inside `ball`.
 
 ## `numerical_callback.num_complex_disk_certify_rouche` (Experimental)
 
@@ -33249,10 +33203,6 @@ Returns `Some(K(B))` if `K(B)` lies strictly inside `ball`.
 
 Checks the strict Rouché inequality on every covering disk of the normalized circle. Both callbacks must enclose their functions on the entire input disk and the functions must be holomorphic in the enclosed region.
 
-Certifies Rouché's theorem on the circle `|z - center| = radius` by covering
-the circle with `segments` overlapping [`ComplexBall`]s and checking
-`|g(B)|_upper < |f(B)|_lower` on every segment.
-
 ## `numerical_callback.num_complex_disk_certify_system` (Experimental)
 
 ```aevia
@@ -33260,13 +33210,6 @@ the circle with `segments` overlapping [`ComplexBall`]s and checking
 ```
 
 Krawczyk existence and uniqueness test for a normalized complex box. The Jacobian callback must enclose every derivative on the entire box. None means no certificate was obtained.
-
-Multi-dimensional complex Krawczyk root certification for `F(z) = 0`.
-
-Given a box `balls` (`[B_0, ..., B_{n-1}]`), midpoint evaluation `f_mid = F(m)`,
-and Jacobian enclosure `jac_box = J_F(B)` (evaluated over `balls`), computes
-`K(B) = m - R * f_mid + (I - R * J_F(B)) * (B - m)` where `R ~ J_F(m)^{-1}`.
-Returns `Some(K(B))` if every component `K(B)_i` lies strictly inside `B_i`.
 
 ## `numerical_special.num_complex_disk_conj` (Experimental)
 
@@ -33286,7 +33229,9 @@ Complex conjugate of this ball.
 
 `num_complex_disk_contains(disk, point)` tests whether the point may lie in the closed disk. Uncertainty due to rounding at its boundary counts as possible membership.
 
-Whether `z` lies in this closed disk (checked with outward tolerance on `|z - mid|`).
+Whether a finite `z` may lie in this closed disk.
+
+A roundoff-sized uncertainty at the boundary counts as possible membership.
 
 ## `numerical_special.num_complex_disk_contains_zero` (Experimental)
 
@@ -33356,8 +33301,7 @@ Division `self / other`. Returns `None` if `other` cannot be separated from zero
 
 Encloses the complex error function for a dimensionless disk, using an explicit series remainder or a whole-disk integral bound.
 
-Complex error function enclosure `erf(z)` via midpoint evaluation + Lipschitz
-derivative bound `|erf'(w)| = (2/sqrt(pi)) * |exp(-w^2)|`.
+Encloses the complex error function using a bounded series or an integral bound.
 
 ## `numerical_special.num_complex_disk_gamma` (Experimental)
 
@@ -33367,7 +33311,7 @@ derivative bound `|erf'(w)| = (2/sqrt(pi)) * |exp(-w^2)|`.
 
 Encloses complex Gamma for a dimensionless disk on the supported log-Gamma domain. None indicates an unavailable finite enclosure.
 
-Complex gamma enclosure `Gamma(z) = exp(ln_gamma(z))` away from `(-inf, 0]`.
+Encloses the complex gamma function through the principal log-gamma enclosure.
 
 ## `numerical_special.num_complex_disk_i` (Experimental)
 
@@ -33637,8 +33581,7 @@ Independent variable `z` with derivative `1`.
 
 Encloses principal log Gamma on a dimensionless disk off the nonpositive real cut. Uses outward recurrence and a bounded Stirling remainder.
 
-Complex log-gamma enclosure `ln(Gamma(z))` away from `(-inf, 0]`,
-using `|psi(w)|` Lipschitz bound.
+Encloses the principal log-gamma function away from the nonpositive real cut.
 
 ## `numerical_special.num_complex_disk_matmul` (Experimental)
 
@@ -33648,8 +33591,6 @@ using `|psi(w)|` Lipschitz bound.
 
 `num_complex_disk_matmul(a, b)` encloses a product of disk matrices. Each input has nonempty row and column axes, and every disk uses a trailing coordinate axis of length 3; physical dimensions multiply.
 
-Matrix-matrix product over [`ComplexBall`].
-
 ## `numerical_special.num_complex_disk_matvec` (Experimental)
 
 ```aevia
@@ -33657,8 +33598,6 @@ Matrix-matrix product over [`ComplexBall`].
 ```
 
 `num_complex_disk_matvec(matrix, vector)` encloses a nonempty disk matrix of shape `[rows, columns, 3]` times a disk vector of shape `[columns, 3]`. Physical dimensions multiply.
-
-Matrix-vector product over [`ComplexBall`].
 
 ## `numerical_special.num_complex_disk_modulus_lower` (Experimental)
 
@@ -33688,8 +33627,6 @@ Upper bound on `|z|` for all `z` in this disk.
 
 `num_complex_disk_mul(a, b)` encloses products of points in two disks. The coordinate dimensions multiply.
 
-Multiplication `self * other`.
-
 ## `numerical_special.num_complex_disk_neg` (Experimental)
 
 ```aevia
@@ -33697,8 +33634,6 @@ Multiplication `self * other`.
 ```
 
 `num_complex_disk_neg(disk)` negates a disk and preserves its coordinate dimension.
-
-Negation `-self`.
 
 ## `numerical_special.num_complex_disk_new` (Experimental)
 
@@ -33739,7 +33674,7 @@ The unit ball `1 + 0i`.
 
 `num_complex_disk_overlaps(a, b)` tests whether two disks with the same coordinate dimension may intersect.
 
-Whether two balls intersect.
+Whether two balls may intersect.
 
 ## `numerical_special.num_complex_disk_point` (Experimental)
 
@@ -33759,6 +33694,8 @@ The exact point ball `re + i*im` with radius `0.0`.
 
 `num_complex_disk_radius(disk)` returns the disk radius with the coordinates’ physical dimension.
 
+Nonnegative radius of the closed disk.
+
 ## `numerical_special.num_complex_disk_recip` (Experimental)
 
 ```aevia
@@ -33776,8 +33713,6 @@ Reciprocal `1 / self`. Returns `None` if `self` cannot be separated from zero.
 ```
 
 `num_complex_disk_scale(disk, scale)` multiplies the disk by a finite real scalar. The physical dimensions multiply.
-
-Multiplication by a real scalar `s`.
 
 ## `numerical_special.num_complex_disk_sec` (Experimental)
 
@@ -33806,9 +33741,6 @@ Complex hyperbolic secant `sech(z) = 1 / cosh(z)`.
 ```
 
 `num_complex_disk_solve(matrix, rhs)` encloses the solution to a square disk-valued system when residual certification succeeds. The solution dimension is right-hand side over matrix; failed certification gives None.
-
-Solves `A x = b` over [`ComplexBall`] with verified enclosure via midpoint
-Gaussian elimination and Krawczyk/Rump residual certification.
 
 ## `numerical_special.num_complex_disk_square` (Experimental)
 
@@ -33909,7 +33841,8 @@ fixed point $`z_0`$ ($0 < |\lambda| < 1$), satisfying $\psi(f(z)) = \lambda \psi
 
 # Errors
 
-Returns an error if the multiplier does not satisfy `0 < |lambda| < 1`.
+Returns an error for an invalid multiplier, nonfinite orbit, or unrepresentable coordinate.
+If a power of the multiplier underflows to zero, returns the last representable estimate.
 
 ## `numerical_special.num_complex_dynamics_mandelbrot_distance` (Experimental)
 
@@ -33919,7 +33852,10 @@ Returns an error if the multiplier does not satisfy `0 < |lambda| < 1`.
 
 `num_complex_dynamics_mandelbrot_distance(c, max_steps)` returns an exterior distance estimate when an iterate crosses the native threshold, or None when no crossing was observed within the budget.
 
-Mandelbrot distance estimator `d(c) ≈ |z_n| * ln|z_n| / |z'_n|` (returns `0.0` if bounded).
+Mandelbrot distance estimate `d(c) ≈ 2 |z_n| ln|z_n| / |z'_n|`.
+
+Returns zero when no iterate crosses the estimator threshold within the
+budget and NaN if the estimate cannot be represented.
 
 ## `numerical_special.num_complex_dynamics_mandelbrot_escape` (Experimental)
 
@@ -34019,11 +33955,12 @@ Returns the root once a step is below `tolerance`, or `None` after
 
 Finds approximate roots with Aberth–Ehrlich in dimensionless coordinates. Coefficients are ascending. Reports the degree, root candidates including multiplicities, their coefficientwise relative backward errors and the largest coefficient error of the reconstructed polynomial after normalization. A nonzero constant has an empty root set. The zero polynomial, exceeded work budget and nonconvergence return errors.
 
-Finds all roots of a polynomial with ascending coefficients using the Aberth–Ehrlich method.
+Finds approximate roots with multiplicities from ascending coefficients using Aberth–Ehrlich.
 
 # Errors
 
-Returns an error for an empty coefficient slice or when the iterations fail to converge.
+Returns an error for an empty or zero polynomial, invalid controls, nonfinite iterates,
+cancellation, or failure to converge. A nonzero constant has no roots.
 
 ## `numerical_vector.num_complex_polynomial_durand_kerner` (Experimental)
 
@@ -34033,11 +33970,12 @@ Returns an error for an empty coefficient slice or when the iterations fail to c
 
 Finds approximate roots with Durand–Kerner in dimensionless coordinates. Coefficients are ascending. Reports the degree, root candidates including multiplicities, their coefficientwise relative backward errors and the largest coefficient error of the reconstructed polynomial after normalization. A nonzero constant has an empty root set. The zero polynomial, exceeded work budget and nonconvergence return errors.
 
-Finds all roots of a polynomial with ascending coefficients using the Durand–Kerner method.
+Finds approximate roots with multiplicities from ascending coefficients using Durand–Kerner.
 
 # Errors
 
-Returns an error for an empty coefficient slice or when the iterations fail to converge.
+Returns an error for an empty or zero polynomial, invalid controls, nonfinite iterates,
+cancellation, or failure to converge. A nonzero constant has no roots.
 
 ## `numerical_vector.num_complex_polynomial_isolate_verified` (Experimental)
 
@@ -34047,10 +33985,6 @@ Returns an error for an empty coefficient slice or when the iterations fail to c
 
 Certifies disjoint simple-root disks for an ascending dimensionless polynomial of degree at most 128. Each disk is [real, imaginary, radius]. complete is true only if the certificates account for every root; unresolved or multiple roots may produce a partial set.
 
-Verified root isolation for a complex polynomial inside `|Re(z)|, |Im(z)| <= R`
-using [`ComplexBall`](crate::kernels::complex_ball::ComplexBall) interval exclusion,
-quadtree subdivision, and 1D Krawczyk certification.
-
 ## `numerical_vector.num_complex_polynomial_laguerre` (Experimental)
 
 ```aevia
@@ -34059,11 +33993,13 @@ quadtree subdivision, and 1D Krawczyk certification.
 
 Finds an approximate root of an ascending dimensionless polynomial from the supplied complex seed. The result includes its coefficientwise relative backward error. A nonzero constant returns None. The zero polynomial, exceeded work budget and nonconvergence return errors.
 
-Finds a single root of a polynomial starting from `z0` via Laguerre's method.
+Finds an approximate root of an ascending polynomial starting from `z0` via Laguerre's method.
+`tol` controls the relative backward error of the returned candidate.
 
 # Errors
 
-Returns an error for a constant polynomial, a vanishing Laguerre denominator, or nonconvergence.
+Returns an error for a constant or zero polynomial, invalid controls, nonfinite iterates,
+cancellation, a vanishing Laguerre denominator, or failure to converge.
 
 ## `numerical_callback.num_complex_residue_scaled` (Experimental)
 
@@ -34089,7 +34025,8 @@ for $k = 0, \dots, \text{max\_moment}$ using the periodic trapezoidal rule.
 
 # Errors
 
-Returns an error for an invalid radius or sample count, or if the function is nearly zero on the circle.
+Returns an error for invalid circle geometry, insufficient samples, cancellation,
+a near-zero function value on the circle, or a nonfinite callback or moment.
 
 ## `numerical_callback.num_complex_root_circle_rouche_samples` (Experimental)
 
@@ -34099,11 +34036,12 @@ Returns an error for an invalid radius or sample count, or if the function is ne
 
 Reports |f|>|g| at each sampled point of a measured circle and returns actual counts. Takes the circle, shared callback value scale, sample count, host budget and two analytic functions. An entire-circle inequality requires a separate enclosure.
 
-Checks Rouché's condition $|f(z)| > |g(z)|$ on $|z - \text{center}| = \text{radius}$.
+Samples Rouché's condition $|f(z)| > |g(z)|$ on $|z - \text{center}| = \text{radius}$.
 
 # Errors
 
-Returns an error for an invalid circle radius or sample count.
+The result describes the sampled points.
+Returns an error for invalid geometry, insufficient samples, cancellation, or a nonfinite sample.
 
 ## `numerical_callback.num_complex_root_circle_winding` (Experimental)
 
@@ -34127,15 +34065,6 @@ Returns an error when moment evaluation fails or the winding estimate is too far
 
 Approximates zeros of a pole-free function inside a sampled circle. Takes its measured center and radius, residual reference scale, sample count, callback budget, f and f'.
 
-Finds zeros of an analytic function in a disk using Delves–Lyness localization.
-
-Uses argument-principle moments, Newton’s identities to form the monic polynomial, and
-Aberth–Ehrlich iteration to extract its zeros. The function must be pole-free in the disk.
-
-# Errors
-
-Returns an error when moment evaluation or the polynomial solve fails, or the winding number is invalid.
-
 ## `numerical_callback.num_complex_root_halley` (Experimental)
 
 ```aevia
@@ -34143,12 +34072,6 @@ Returns an error when moment evaluation or the polynomial solve fails, or the wi
 ```
 
 Halley root using a measured seed, coordinate and value scales, normalized residual tolerance, iteration limit, callback budget, f, f' and f''. The derivative units follow the axis dimension.
-
-Finds a complex root using Halley's cubically convergent method.
-
-# Errors
-
-Returns an error if the iterations fail to converge.
 
 ## `numerical_callback.num_complex_root_homotopy` (Experimental)
 
@@ -34158,15 +34081,6 @@ Returns an error if the iterations fail to converge.
 
 Follows a measured complex zero from t=0 to t=1. Takes seed, coordinate and value scales, normalized residual tolerance, nominal step count, correction limit, callback budget, H, dH/dz and dH/dt.
 
-Tracks a complex homotopy root from `t = 0` to `t = 1`.
-
-Starts at `z(0) = z_0` for `H(z(t), t) = 0`, using an adaptive RK4 predictor and Newton
-corrector with damping near a singular target.
-
-# Errors
-
-Returns an error for a zero step count, a singular Jacobian, or failure to reach and correct the endpoint within the step budget.
-
 ## `numerical_callback.num_complex_root_muller` (Experimental)
 
 ```aevia
@@ -34174,12 +34088,6 @@ Returns an error for a zero step count, a singular Jacobian, or failure to reach
 ```
 
 Muller root using three measured guesses, coordinate scale, residual scale, normalized residual tolerance, iteration limit, callback budget and one analytic callback.
-
-Finds a complex root of an arbitrary analytic function `f` using Muller's quadratic interpolation.
-
-# Errors
-
-Returns an error if the interpolation denominator vanishes or the iterations fail to converge.
 
 ## `numerical_callback.num_complex_step_derivative_checked` (Experimental)
 
@@ -34211,10 +34119,11 @@ assuming the `roots` are distinct.
 
 Tracks polynomial fibers on a normalized closed piecewise-linear loop. Coefficient rows index w degree and columns index z degree in ascending order. The last vertex is connected back to the first. Returns zero-based sheet images or an error for ambiguous fibers.
 
-Returns the monodromy permutation of `P(z, w) = 0` along a closed loop.
+Returns the numerical monodromy permutation of `P(z,w)=0` along a closed
+piecewise-linear loop.
 
-Tracks the `n` sheets from `loop_pts[0]` around the loop and back, subdividing steps
-adaptively to prevent sheet collisions. The permutation acts on `0..n`.
+The final vertex is connected to the first one. Unresolved fibers, poles
+and exhausted subdivision return `None`.
 
 ## `numerical_special.num_complex_surface_superelliptic` (Experimental)
 
@@ -34224,8 +34133,12 @@ adaptively to prevent sheet collisions. The permutation acts on `0..n`.
 
 Returns normalized superelliptic covering topology for w^degree with given finite roots. The infinity permutation uses a positive loop in the 1/z coordinate.
 
-Topological invariants for a superelliptic curve `w^n = prod_{k=1}^d (z - r_k)`
-deduplicating roots within `1e-12` (so repeated roots do not inflate genus).
+Topological invariants for a superelliptic curve `w^n = prod_{k=1}^d (z - r_k)`.
+
+Roots within `1e-12` count once when computing the genus.
+The generators use positive local loops, including a loop in the coordinate
+`1/z` at infinity. The finite permutations followed by the infinity
+permutation compose to the identity.
 
 ## `numerical_vector.num_complex_winding_number` (Experimental)
 
@@ -34332,8 +34245,6 @@ from a list of orthonormal polynomial basis vectors (each in ascending power coe
 
 `cayley_transform(z)` returns the Möbius map `(z - i) / (z + i)`. Its pole is at `-i`. On the upper half-plane its image is the open unit disk.
 
-Cayley transform $C(z) = \frac{z - i}{z + i}$ mapping the upper half-plane to the unit disk.
-
 ## `numerical_special.num_conformal_classify_mobius` (Experimental)
 
 ```aevia
@@ -34342,12 +34253,6 @@ Cayley transform $C(z) = \frac{z - i}{z + i}$ mapping the upper half-plane to th
 
 Classifies finite, projectively equivalent Möbius coefficients as identity, elliptic, parabolic, hyperbolic or loxodromic.
 
-Classifies a Möbius transformation by its normalized trace squared $\tau = (a+d)^2 / (ad-bc)$.
-
-# Errors
-
-Returns an error for a degenerate transformation.
-
 ## `numerical_special.num_conformal_cross_ratio` (Experimental)
 
 ```aevia
@@ -34355,8 +34260,6 @@ Returns an error for a degenerate transformation.
 ```
 
 `cross_ratio(z1, z2, z3, z4)` computes `((z1 - z3) * (z2 - z4)) / ((z1 - z4) * (z2 - z3))`.
-
-Computes the cross ratio `(z_1, z_2; z_3, z_4) = \frac{(z_1 - z_3)(z_2 - z_4)}{(z_1 - z_4)(z_2 - z_3)}`.
 
 ## `numerical_special.num_conformal_disk_automorphism` (Experimental)
 
@@ -34370,7 +34273,7 @@ Unit disk automorphism $f(z) = e^{i\theta} \frac{z - \alpha}{1 - \bar{\alpha} z}
 
 # Errors
 
-Returns an error if the translation parameter lies on or outside the unit circle.
+Returns an error if an argument is nonfinite or the translation lies on or outside the unit circle.
 
 ## `numerical_special.num_conformal_joukowsky` (Experimental)
 
@@ -34379,8 +34282,6 @@ Returns an error if the translation parameter lies on or outside the unit circle
 ```
 
 `joukowsky(z)` returns the Joukowsky airfoil transformation `(z + 1/z)/2`.
-
-Joukowsky airfoil transformation $J(z) = \frac{1}{2}(z + 1/z)$.
 
 ## `numerical_special.num_conformal_joukowsky_inverse` (Experimental)
 
@@ -34400,8 +34301,6 @@ Two branches of the inverse Joukowsky map $w \pm \sqrt{w^2 - 1}$.
 
 `karman_trefftz(z, exponent)` evaluates the Kármán–Trefftz map with principal complex powers. For exponent `n`, the map is `n * ((z+1)^n + (z-1)^n) / ((z+1)^n - (z-1)^n)`.
 
-Kármán–Trefftz transformation $`K_n(z)` = n \frac{(z+1)^n + (z-1)^n}{(z+1)^n - (z-1)^n}$.
-
 ## `numerical_special.num_conformal_koebe_map` (Experimental)
 
 ```aevia
@@ -34410,8 +34309,6 @@ Kármán–Trefftz transformation $`K_n(z)` = n \frac{(z+1)^n + (z-1)^n}{(z+1)^n
 
 `koebe_map(z)` returns the Koebe function `z / (1 - z)^2`.
 
-Koebe function $k(z) = \frac{z}{(1 - z)^2}$.
-
 ## `numerical_special.num_conformal_mobius_fixed_points` (Experimental)
 
 ```aevia
@@ -34419,8 +34316,6 @@ Koebe function $k(z) = \frac{z}{(1 - z)^2}$.
 ```
 
 Returns finite complex fixed points in the points field. For the identity all is true and points is empty.
-
-Returns the finite fixed points of $m(z) = z$, i.e. roots of $c z^2 + (d - a) z - b = 0$.
 
 ## `numerical_special.num_conformal_mobius_three_points` (Experimental)
 
@@ -34434,7 +34329,7 @@ Constructs the unique Möbius transformation mapping `(z1, z2, z3) -> (w1, w2, w
 
 # Errors
 
-Returns an error if the source triple or the target triple contains repeated points.
+Rejects nonfinite or repeated points and coefficients outside the representable projective range.
 
 ## `numerical_callback.num_conformal_numeric_checked` (Experimental)
 
@@ -34464,11 +34359,11 @@ Returns the local conformal magnification $|f'(z)|$ and rotation angle $\arg f'(
 
 Evaluates a normalized Schwarz–Christoffel map on the open upper half-plane. Provide the prepared map, point, positive absolute tolerance and panel budget. The result contains the complex value, absolute error estimate, evaluations and convergence.
 
-Evaluates the Schwarz–Christoffel integral from $`z_0` = i$ to $z$ (with $\text{Im}(z) > 0$).
-
+Evaluates the Schwarz–Christoffel integral from `z₀ = i` to a point
+in the open upper half-plane using a common complex sample grid.
 # Errors
-
-This method currently returns `Ok` for every evaluation.
+Rejects malformed parameters, nonfinite results, cancellation, or a
+quadrature estimate that misses the default tolerance.
 
 ## `numerical_special.num_conformal_schwarz_christoffel_solve` (Experimental)
 
@@ -34481,7 +34376,7 @@ Fits a reusable Schwarz–Christoffel map to a simple counterclockwise polygon i
 Solves for the prevertices of a Schwarz–Christoffel map.
 
 Maps the upper half-plane to the simple counterclockwise polygon `polygon_vertices`. Fixes
-the first three prevertices at `(-1, 0, 1)` and finds the remaining `n - 3` by damped Newton
+the first, second and last prevertices at `(-1, 0, 1)` and finds the remaining `n - 3` by damped Newton
 iteration.
 
 # Errors
@@ -34496,7 +34391,7 @@ Returns an error for an invalid polygon or when the quadrature or Newton solve f
 
 Evaluates an interior point against a portable prepared Szegő quadrature.
 
-Evaluates the Szegő kernel $S(w, a)$ at an interior point `w`.
+Evaluates the Szegő kernel at an interior point `w`.
 
 ## `numerical_special.num_conformal_szego_evaluate_bergman` (Experimental)
 
@@ -34506,7 +34401,7 @@ Evaluates the Szegő kernel $S(w, a)$ at an interior point `w`.
 
 Evaluates the Bergman kernel via the prepared Szegő quadrature at an interior point.
 
-Bergman kernel $K(z, a) = 4 \pi S(z, a)^2$ for simply-connected $\Omega$.
+Evaluates the Bergman kernel `4 * pi * S(z, a)^2`.
 
 ## `numerical_special.num_conformal_szego_evaluate_map` (Experimental)
 
@@ -34516,7 +34411,8 @@ Bergman kernel $K(z, a) = 4 \pi S(z, a)^2$ for simply-connected $\Omega$.
 
 Evaluates a Riemann map and Szegő kernel from prepared quadrature. The straight segment from the center to the query must stay interior.
 
-Evaluates the Riemann map $f(z)$ and Szegő kernel $S(z, a)$ at `z`.
+Evaluates the Riemann map and Szegő kernel along a straight interior path.
+An invalid path or unresolved quadrature returns nonfinite results.
 
 ## `numerical_callback.num_conformal_szego_map_checked` (Experimental)
 
@@ -34526,17 +34422,6 @@ Evaluates the Riemann map $f(z)$ and Szegő kernel $S(z, a)$ at `z`.
 
 Returns a Riemann map and the Szegő kernel for one interior query. Pass center, query, nodes, callback budget, boundary and derivative callbacks.
 
-Computes a Riemann map of a smooth Jordan domain.
-
-Computes the Szegő kernel `S(\cdot, a)` on the boundary of a smooth Jordan domain
-parameterized CCW by `gamma(t)` with derivative `dgamma(t)` for `t \in [0, 2\pi]`
-via the Kerzman–Stein integral equation `(I + A) S_a = \bar{H}_a`, and evaluates
-the Riemann map `f(z) = \frac{2\pi}{S(a,a)} \int_a^z S(\zeta, a)^2 d\zeta` at `z`.
-
-# Errors
-
-Returns an error if the boundary data or integral-equation solve is invalid.
-
 ## `numerical_callback.num_conformal_szego_prepare_checked` (Experimental)
 
 ```aevia
@@ -34545,11 +34430,12 @@ Returns an error if the boundary data or integral-equation solve is invalid.
 
 Prepares reusable Szegő quadrature from a counterclockwise boundary callback and its derivative on a normalized chart. Pass center, nodes, callback budget and callbacks.
 
-Solves $(I + A) `S_a` = \bar{H}_a$ once and caches the boundary Szegő kernel.
+Retains the Szegő quadrature for an interior point and smooth Jordan
+boundary sampled counterclockwise at equally spaced parameters.
 
 # Errors
-
-Returns an error for fewer than 16 quadrature nodes, a vanishing boundary tangent, or a failed linear solve.
+Rejects invalid sampling geometry, nonfinite samples, singular systems,
+and cancellation.
 
 ## `numerical_special.num_conformal_szego_prepare_sampled` (Experimental)
 
@@ -34559,11 +34445,12 @@ Returns an error for fewer than 16 quadrature nodes, a vanishing boundary tangen
 
 Prepares reusable Szegő quadrature from 16 to 192 equally spaced counterclockwise boundary samples and their complex parameter derivatives, in dimensionless normalized coordinates.
 
-Solves $(I + A) `S_a` = \bar{H}_a$ once and caches the boundary Szegő kernel.
+Retains the Szegő quadrature for an interior point and smooth Jordan
+boundary sampled counterclockwise at equally spaced parameters.
 
 # Errors
-
-Returns an error for fewer than 16 quadrature nodes, a vanishing boundary tangent, or a failed linear solve.
+Rejects invalid sampling geometry, nonfinite samples, singular systems,
+and cancellation.
 
 ## `numerical_special.num_continuation_borel_pade` (Experimental)
 
@@ -34572,10 +34459,6 @@ Returns an error for fewer than 16 quadrature nodes, a vanishing boundary tangen
 ```
 
 Borel–Padé resummation of an ascending dimensionless asymptotic series through order m+n. Poles on the positive Borel axis select the upper lateral integral.
-
-Borel-Padé resummation of a divergent asymptotic series `sum_{k>=0} c_k z^k`
-via Borel transform `B(t) = sum (c_k / k!) t^k`, Padé `[m/n]` approximant,
-and Laplace integral `int_0^oo e^(-t) B(z * t) dt`.
 
 ## `numerical_special.num_continuation_eval_pade` (Experimental)
 
@@ -34595,8 +34478,9 @@ Evaluates rational function `P(z) / Q(z)` via Horner's method.
 
 Continues the derivative state [y, y', ...] of a dimensionless polynomial-coefficient ODE along a complex polygonal path. Returns the endpoint state, or an error for a singular or unresolved step.
 
-Analytically continues `[y, y', ..., y^(r-1)]` of a [`HolonomicOde`] along
-the polygonal `path` using adaptive local Taylor series steps.
+Continues the derivative state `[y, y', ..., y^(r-1)]` along a polygonal path.
+Returns `None` for an invalid ODE, a singular path, cancellation or failed
+Taylor refinement.
 
 ## `numerical_special.num_continuation_holonomic_monodromy` (Experimental)
 
@@ -34606,8 +34490,8 @@ the polygonal `path` using adaptive local Taylor series steps.
 
 Continues the derivative-state identity basis around the closed complex loop; an omitted closing point is appended. Matrix columns correspond to the initial basis vectors.
 
-Computes the `r x r` monodromy matrix of a [`HolonomicOde`] around the
-closed loop `loop_pts` (closing back to `loop_pts[0]`).
+Computes the monodromy matrix by continuing the identity basis around the
+supplied loop, closing it at its first point.
 
 ## `numerical_special.num_continuation_holonomic_order` (Experimental)
 
@@ -34626,9 +34510,6 @@ Order `r` of the differential equation.
 ```
 
 Samples an analytic annulus along a measured circle and returns Laurent coefficients in the dimensionless coordinate (z-center)/radius. Coefficients share the callback amplitude units; first_power is the first exponent and evaluations counts actual callback calls.
-
-Extracts Laurent coefficients `c_k` for `k in -neg_order..=pos_order` around
-`center` on the circle `|z - center| = radius` using a single FFT.
 
 ## `numerical_special.num_continuation_pade` (Experimental)
 
@@ -34649,11 +34530,6 @@ coefficients `c_0, c_1, ..., c_{m+n}` (with `Q(0) = 1`).
 
 Re-centers ascending complex Taylor coefficients along the supplied chain of dimensionless centers. The first center corresponds to the input coefficients and the last to the output. Empty inputs and work above eight million coefficient pairs are rejected.
 
-Continues a Taylor series along a chain of overlapping disks.
-
-The series `sum c_k (z - a_0)^k` is re-centered at each successive point in `centers`,
-returning the coefficients at the last center.
-
 ## `numerical_special.num_continuation_wynn` (Experimental)
 
 ```aevia
@@ -34663,6 +34539,9 @@ returning the coefficients at the last center.
 Accelerates convergence of up to 4096 dimensionless complex partial sums with Wynn's epsilon algorithm. With no finite accelerated estimate, returns the last sum. An empty sequence returns zero.
 
 Wynn's epsilon algorithm for accelerating convergence of complex sequences.
+
+Returns the last finite even-column estimate, or the last input if no
+estimate is available. An empty sequence returns zero.
 
 ## `numerical_special.num_contour_bromwich` (Experimental)
 
@@ -34682,8 +34561,11 @@ Vertical Bromwich contour `c + i * y` for `y in [-y_max, y_max]`.
 
 Constructs an open contour from start to end with positive pole clearance and no branch-ray crossing. Endpoint, pole, ray origin, and clearance dimensions agree. Angles are bare radians. Up to 64 poles and rays are allowed in total. Returns an error when the bounded construction cannot verify a path.
 
-Deforms the straight path `[start, end]` around nearby `poles` and crossed
-`BranchRay`s by inserting circular detour arcs of radius `clearance`.
+Returns an oriented path avoiding the supplied branch rays and maintaining
+the given distance from poles.
+
+A direct path is reused when it is clear. An empty result means that
+the bounded construction could not verify a path.
 
 ## `numerical_special.num_contour_dogbone` (Experimental)
 
@@ -34746,8 +34628,10 @@ Estimates an oriented line-and-arc integral along a portable contour record. Pas
 
 Builds a verified deformation from measured endpoints, poles, ray origins, positive clearance and bare ray angles, then integrates without sampling unsafe geometry. Pass positive coordinate and callback-value scales, absolute tolerance, panel limit per component, total callback limit, then the callback. The result includes the value, heuristic absolute error, actual evaluations, and convergence status.
 
-Integrates `f(z)` from `start` to `end` along an automatically deformed path
-avoiding `poles` and `cuts` by at least `clearance`.
+Integrates an automatically deformed contour from `start` to `end`.
+
+Returns complex NaN if the geometry cannot be verified or quadrature does
+not converge. The numerical ABI also exposes checked error and work data.
 
 ## `numerical_callback.num_contour_integrate_segment` (Experimental)
 
@@ -34870,6 +34754,11 @@ Controllability matrix `[B, A B, ..., A^{n-1} B]` (`n x (n m)`).
 
 `num_control_discrete_is_stable(model)` checks whether every pole lies strictly inside the unit circle. A failed eigensolve is reported as an error.
 
+Checks asymptotic stability and reports failure to compute finite poles.
+
+# Errors
+Returns an error if any state lacks a finite pole from the eigensolver.
+
 ## `numerical_matrix.num_control_discrete_n_inputs` (Experimental)
 
 ```aevia
@@ -34918,6 +34807,11 @@ Observability matrix `[C; C A; ...; C A^{n-1}]` (`(n p) x n`).
 
 `num_control_discrete_poles(model)` returns the dimensionless eigenvalues of the discrete state matrix. A failed eigensolve or a pole outside binary64 range produces an error.
 
+Computes a finite eigenvalue for each state of the model.
+
+# Errors
+Returns an error if the eigensolver fails or a pole is not finite.
+
 ## `numerical_vector.num_control_era` (Experimental)
 
 ```aevia
@@ -34953,11 +34847,12 @@ Returns the fitted A, B and C matrices and realisation order from a live ERA han
 
 Computes the first-input impulse response in sample-by-output order from a fitted ERA model. The first row is zero and a zero-step result preserves the output column count.
 
-Impulse response of a realised model, `h[0] = 0` and
-`h[k] = C A^{k-1} B`.
+First-input impulse response of a realised model, `h[0] = 0` and
+`h[k] = C A^{k-1} B[:,0]`.
 
 # Errors
-Returns an error when the model has no inputs.
+Returns an error when the model has no inputs, the matrices disagree on
+shape, or the result exceeds the finite Float range.
 
 ## `numerical_vector.num_control_mpc_closed_loop` (Experimental)
 
@@ -34967,13 +34862,11 @@ Returns an error when the model has no inputs.
 
 Runs a normalized MPC from an initial state toward a fixed state reference, reusing the condensed QP for every step. The trajectory includes the initial state.
 
-Runs the MPC controller in closed loop for `steps` samples.
-
-Returns the state trajectory including the initial state, so the result has
-`steps + 1` entries.
+Runs the MPC controller in closed loop for `steps` samples. Condensation is
+shared by all steps. The result starts with the initial state.
 
 # Errors
-As [`mpc_step`].
+As [`mpc_step`], or when the trajectory exceeds the finite Float range.
 
 ## `numerical_vector.num_control_mpc_prepare` (Experimental)
 
@@ -35057,7 +34950,9 @@ Simulates a positional parallel PID over finite normalized error samples using a
 Simulates a positional PID over an error sequence with optional output
 limits and conditional-integration anti-windup.
 
-Returns the control signal at each sample.
+A configured derivative filter is applied to the finite difference.
+Returns an empty vector when
+the time step, configuration or numerical result is invalid.
 
 ## `numerical_vector.num_control_state_space_continuous` (Experimental)
 
@@ -35119,7 +35014,8 @@ Checks whether all continuous poles have negative real part or all discrete pole
 Whether the model is asymptotically stable.
 
 A continuous model is stable when every pole has negative real part; a
-discrete model when every pole lies inside the unit circle.
+discrete model when every pole lies inside the unit circle. The
+predicate is false when a complete finite spectrum is unavailable.
 
 ## `numerical_vector.num_control_state_space_new` (Experimental)
 
@@ -35226,7 +35122,7 @@ A zero numerator is always proper.
 
 Checks that all continuous-time poles have negative real parts. Returns an error if the poles cannot be computed.
 
-Whether every pole has negative real part.
+Whether all poles can be computed and have negative real part.
 
 ## `numerical_vector.num_control_transfer_is_strictly_proper` (Experimental)
 
@@ -35325,8 +35221,9 @@ The model is converted to state space and integrated with fourth-order
 Runge-Kutta on each interval `t[k+1] - t[k]`.
 
 # Errors
-Returns an error when the time grid is not strictly increasing or the
-conversion fails.
+Returns an error when the time grid or its increments are not finite, the
+grid is not strictly increasing, the conversion fails, or integration
+exceeds the finite range.
 
 ## `numerical_vector.num_control_transfer_zeros` (Experimental)
 
@@ -35389,9 +35286,9 @@ Wynn's epsilon algorithm (Shanks transformation) on `sequence`.
 
 Returns the accelerated estimates: the first entry is the last element of
 the sequence itself, and each further entry is the last element of the
-next even epsilon column, so later entries are higher-order estimates of
-the limit. Estimates that are not finite are dropped, and the process
-stops when two consecutive values coincide (exact convergence).
+next even epsilon column. Non-finite estimates are dropped. A repeated
+even-column value supplies a final estimate, and a repeated auxiliary
+value ends the recurrence without adding an estimate.
 
 ## `numerical_vector.num_convex_solve_lp` (Experimental)
 
@@ -35400,16 +35297,6 @@ stops when two consecutive values coincide (exact convergence).
 ```
 
 Bounded dense LP with physical reference scales, finite lower bounds, masked upper bounds and a total simplex pivot budget.
-
-Solves a bounded dense linear program.
-
-`max_iter` limits the total number of simplex pivots performed across
-Phase I and Phase II.
-
-# Errors
-Returns an error string when the dimensions disagree, when any input entry
-is not finite, when `max_iter` is zero, or when the simplex exceeds
-`max_iter` pivots.
 
 ## `numerical_stats.num_correlation` (Experimental)
 
@@ -38033,7 +37920,9 @@ Multiplies each byte of the slice by the coefficient in place.
 Validates an odd prime and a power-of-two transform length dividing p-1. Returns a portable plan description backed by the shared NTT cache.
 
 Looks up or constructs a cached [`NttPrimePlan`] for `(modulus, len)` in
-[`crate::kernels::reuse::global_pool`]'s named plan cache `"finite_field_ntt_plan"`.
+the shared [`crate::kernels::reuse::global_pool`].
+
+Larger plans use a separate cache to preserve the small-plan working set.
 
 Returns `None` if `modulus` is not an odd prime, `len` is not a power of two,
 or `len` does not divide `modulus - 1`.
@@ -39424,8 +39313,8 @@ Returns the dimensionless derivative of a named GLM link at an admissible mean. 
 
 Evaluates the derivative `g'(mu) = d eta / d mu`.
 
-The derivative is always positive on the interior of the mean space, so
-the working weights `1 / (V(mu) g'(mu)²)` stay positive.
+The reciprocal link has a negative derivative. IRLS uses the square of the
+derivative in its working weights `1 / (V(mu) g'(mu)²)`.
 
 ## `numerical_stats.num_glm_predict` (Experimental)
 
@@ -39443,7 +39332,8 @@ returned values are on the response scale, `g⁻¹(x'β)`.
 
 # Errors
 Returns a lowercase message when the model has no coefficients or a row
-does not have one entry per fitted slope.
+does not have one entry per fitted slope. A non-finite linear predictor
+or response is also an error.
 
 ## `numerical_stats.num_glm_variance` (Experimental)
 
@@ -49627,9 +49517,8 @@ Returns the canonical residue of a plus b, including for unreduced u64 inputs.
 Inverts a vector of up to 16,384 residues with one field inversion. Returns None when any entry is zero modulo the prime.
 
 Batch modular inversion of non-zero elements in `values` modulo `p`
-using Montgomery's trick: 1 extended GCD plus `3(k - 1)` modular
-multiplications, all division-free, leasing its prefix-product
-workspace from [`crate::kernels::reuse::global_pool`].
+using Montgomery's trick. The output buffer holds prefix products
+until the reverse pass replaces them with the corresponding inverses.
 
 Returns `None` if `p <= 1` or any element is divisible by `p`.
 
@@ -52271,6 +52160,12 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_acos(interval, precision)` encloses the inverse cosine on the real domain [-1, 1].
 
+A certified inverse cosine enclosure over a closed real interval.
+
+# Errors
+Fails if any part of the interval is outside [-1, 1] or a required exponent
+is out of range.
+
 ## `numerical_special.num_mp_ball_add` (Experimental)
 
 ```aevia
@@ -52292,6 +52187,12 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_asin(interval, precision)` encloses the inverse sine on the real domain [-1, 1].
 
+A certified inverse sine enclosure over a closed real interval.
+
+# Errors
+Fails if any part of the interval is outside [-1, 1] or a required exponent
+is out of range.
+
 ## `numerical_special.num_mp_ball_atan` (Experimental)
 
 ```aevia
@@ -52300,6 +52201,11 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_atan(interval, precision)` encloses the real inverse tangent of a closed interval.
 
+A certified inverse tangent enclosure over a closed dyadic interval.
+
+# Errors
+Fails when a required endpoint or result exponent is outside the range.
+
 ## `numerical_special.num_mp_ball_atan2` (Experimental)
 
 ```aevia
@@ -52307,6 +52213,14 @@ Fails when an exponent leaves the range.
 ```
 
 `num_mp_ball_atan2(y, x, precision)` encloses the principal angle of a closed rectangle away from the origin and wrapping cut.
+
+The principal-angle enclosure of a closed rectangle with coordinates
+`x` and `y`. A rectangle lying wholly on the negative real axis has
+angle +pi under the point convention.
+
+# Errors
+Fails if the rectangle contains the origin or intersects the negative
+real axis without lying wholly on it, or an exponent is out of range.
 
 ## `numerical_special.num_mp_ball_contains_zero` (Experimental)
 
@@ -52326,6 +52240,11 @@ Whether the interval contains zero.
 
 `num_mp_ball_cos(interval, precision)` encloses the real cos over a closed dyadic interval.
 
+A certified cosine enclosure over a closed interval.
+
+# Errors
+Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
+
 ## `numerical_special.num_mp_ball_cosh` (Experimental)
 
 ```aevia
@@ -52333,6 +52252,11 @@ Whether the interval contains zero.
 ```
 
 `num_mp_ball_cosh(interval, precision)` encloses the hyperbolic cosine over a closed dyadic interval.
+
+An outward hyperbolic cosine enclosure over a closed interval.
+
+# Errors
+Fails when an endpoint or result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_ball_div` (Experimental)
 
@@ -52368,6 +52292,11 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_exp(interval, precision)` encloses the exponential over a closed dyadic interval.
 
+An outward dyadic enclosure of the exponential of a closed interval.
+
+# Errors
+Fails when a required endpoint or result exponent is out of range.
+
 ## `numerical_special.num_mp_ball_exp2` (Experimental)
 
 ```aevia
@@ -52375,6 +52304,11 @@ Fails when an exponent leaves the range.
 ```
 
 `num_mp_ball_exp2(interval, precision)` encloses the base-two exponential over a closed dyadic interval.
+
+A certified binary exponential enclosure over a closed interval.
+
+# Errors
+Fails when a required endpoint or result exponent is out of range.
 
 ## `numerical_special.num_mp_ball_lipschitz` (Experimental)
 
@@ -52384,11 +52318,12 @@ Fails when an exponent leaves the range.
 
 Given the exact mapped midpoint and a caller-supplied nonnegative Lipschitz bound, widens the radius by input radius times the bound and includes rounding of the midpoint.
 
-Widens the radius by a Lipschitz bound of the function applied to the
-midpoint.
+Encloses a mapped interval given the exact image of its midpoint
+and a nonnegative Lipschitz bound on the input interval.
 
 # Errors
-Fails when an exponent leaves the range.
+Fails for a negative bound, an invalid input radius, or an
+unrepresentable exponent.
 
 ## `numerical_special.num_mp_ball_ln` (Experimental)
 
@@ -52398,6 +52333,11 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_ln(interval, precision)` encloses the natural logarithm over a closed dyadic interval.
 
+A certified natural logarithm enclosure over a positive closed interval.
+
+# Errors
+Fails when the interval includes zero or negatives, or on exponent overflow.
+
 ## `numerical_special.num_mp_ball_log10` (Experimental)
 
 ```aevia
@@ -52406,6 +52346,11 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_log10(interval, precision)` encloses the base-ten logarithm over a closed dyadic interval.
 
+A certified decimal logarithm enclosure over a positive closed interval.
+
+# Errors
+Fails when the interval includes zero or negatives, or on exponent overflow.
+
 ## `numerical_special.num_mp_ball_log2` (Experimental)
 
 ```aevia
@@ -52413,6 +52358,11 @@ Fails when an exponent leaves the range.
 ```
 
 `num_mp_ball_log2(interval, precision)` encloses the base-two logarithm over a closed dyadic interval.
+
+A certified binary logarithm enclosure over a positive closed interval.
+
+# Errors
+Fails when the interval includes zero or negatives, or on exponent overflow.
 
 ## `numerical_special.num_mp_ball_midpoint` (Experimental)
 
@@ -52478,6 +52428,12 @@ The degenerate ball holding exactly `mid`.
 
 `num_mp_ball_pow(base, exponent, precision)` encloses a real power over closed base and exponent intervals.
 
+A certified power over closed real base and exponent intervals.
+
+# Errors
+Non-integer or varying exponents require a strictly positive base interval.
+Integral point exponents use the domain of [`powi_ball`].
+
 ## `numerical_special.num_mp_ball_pow_ratio` (Experimental)
 
 ```aevia
@@ -52486,6 +52442,12 @@ The degenerate ball holding exactly `mid`.
 
 `num_mp_ball_pow_ratio(base, numerator, denominator, precision)` encloses a closed interval raised to an exact rational exponent.
 
+An outward rational power enclosure over a closed real interval.
+
+# Errors
+Fails for a zero denominator, negative input with an even reduced denominator,
+zero input with a negative exponent, or an exponent outside the range.
+
 ## `numerical_special.num_mp_ball_powi` (Experimental)
 
 ```aevia
@@ -52493,6 +52455,12 @@ The degenerate ball holding exactly `mid`.
 ```
 
 `num_mp_ball_powi(base, exponent, precision)` encloses a closed interval raised to a signed integer exponent.
+
+An outward signed integer power enclosure over a closed real interval.
+
+# Errors
+Fails when a negative exponent meets zero or an endpoint exponent is outside
+the representable range.
 
 ## `numerical_special.num_mp_ball_radius` (Experimental)
 
@@ -52512,6 +52480,11 @@ The radius.
 
 `num_mp_ball_sin(interval, precision)` encloses the real sin over a closed dyadic interval.
 
+A certified sine enclosure over a closed interval.
+
+# Errors
+Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
+
 ## `numerical_special.num_mp_ball_sinh` (Experimental)
 
 ```aevia
@@ -52520,6 +52493,11 @@ The radius.
 
 `num_mp_ball_sinh(interval, precision)` encloses the hyperbolic sine over a closed dyadic interval.
 
+An outward hyperbolic sine enclosure over a closed interval.
+
+# Errors
+Fails when an endpoint or result exponent is outside the representable range.
+
 ## `numerical_special.num_mp_ball_sqrt` (Experimental)
 
 ```aevia
@@ -52527,6 +52505,12 @@ The radius.
 ```
 
 `num_mp_ball_sqrt(interval, precision)` Encloses the square root of a nonnegative closed interval.
+
+An outward dyadic enclosure of the square roots in the interval.
+
+# Errors
+Fails if the interval includes negative values or an exponent leaves
+the representable range.
 
 ## `numerical_special.num_mp_ball_sub` (Experimental)
 
@@ -52549,6 +52533,12 @@ Fails when an exponent leaves the range.
 
 `num_mp_ball_tan(interval, precision)` encloses the real tan over a closed dyadic interval.
 
+A certified tangent enclosure over a closed interval.
+
+# Errors
+Fails if the cosine enclosure intersects zero, the midpoint magnitude
+exceeds 2^20, or a result exponent is unsupported.
+
 ## `numerical_special.num_mp_ball_tanh` (Experimental)
 
 ```aevia
@@ -52556,6 +52546,11 @@ Fails when an exponent leaves the range.
 ```
 
 `num_mp_ball_tanh(interval, precision)` encloses the hyperbolic tangent over a closed dyadic interval.
+
+An outward hyperbolic tangent enclosure over a closed interval.
+
+# Errors
+Fails when an endpoint or result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_ball_width` (Experimental)
 
@@ -52604,10 +52599,10 @@ Fails if an exponent leaves the range.
 
 `num_mp_complex_acos(value, precision)` encloses the principal inverse cosine of a closed dyadic rectangle.
 
-Principal inverse cosine `acos(z) = pi/2 - asin(z)`.
+Principal inverse cosine of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails on the same cuts and exponent limits as [Self::asin].
 
 ## `numerical_special.num_mp_complex_acosh` (Experimental)
 
@@ -52617,10 +52612,11 @@ Fails if the expression crosses a branch cut.
 
 `num_mp_complex_acosh(value, precision)` encloses the principal inverse hyperbolic cosine of a closed dyadic rectangle.
 
-Principal inverse hyperbolic cosine `acosh(z) = ln(z + sqrt(z - 1) * sqrt(z + 1))`.
+Principal inverse hyperbolic cosine of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails if the rectangle meets the real axis below one or a required
+exponent is out of range. One is included.
 
 ## `numerical_special.num_mp_complex_add` (Experimental)
 
@@ -52656,10 +52652,13 @@ Fails if the enclosure meets the non-positive real axis cut.
 
 `num_mp_complex_asin(value, precision)` encloses the principal inverse sine of a closed dyadic rectangle.
 
-Principal inverse sine `asin(z) = -i * ln(i*z + sqrt(1 - z^2))`.
+Principal inverse sine of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails when the rectangle touches the real cuts to the left of -1
+or right of 1, including their endpoints for non-real rectangles,
+or a required exponent is out of range. Real intervals in [-1, 1]
+include both endpoints.
 
 ## `numerical_special.num_mp_complex_asinh` (Experimental)
 
@@ -52669,10 +52668,12 @@ Fails if the expression crosses a branch cut.
 
 `num_mp_complex_asinh(value, precision)` encloses the principal inverse hyperbolic sine of a closed dyadic rectangle.
 
-Principal inverse hyperbolic sine `asinh(z) = ln(z + sqrt(z^2 + 1))`.
+Principal inverse hyperbolic sine of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails if the rectangle meets an imaginary branch cut or a required
+exponent is out of range. Imaginary intervals from -i to i include
+the endpoints.
 
 ## `numerical_special.num_mp_complex_atan` (Experimental)
 
@@ -52682,10 +52683,11 @@ Fails if the expression crosses a branch cut.
 
 `num_mp_complex_atan(value, precision)` encloses the principal inverse tangent of a closed dyadic rectangle.
 
-Principal inverse tangent `atan(z) = (i/2) * ln((1 - i*z) / (1 + i*z))`.
+Principal inverse tangent of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails if the rectangle touches the imaginary axis at or beyond
+either of ±i, or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_atanh` (Experimental)
 
@@ -52695,10 +52697,11 @@ Fails if the expression crosses a branch cut.
 
 `num_mp_complex_atanh(value, precision)` encloses the principal inverse hyperbolic tangent of a closed dyadic rectangle.
 
-Principal inverse hyperbolic tangent `atanh(z) = 0.5 * ln((1 + z) / (1 - z))`.
+Principal inverse hyperbolic tangent of a closed rectangle.
 
 # Errors
-Fails if the expression crosses a branch cut.
+Fails if the rectangle touches either real cut at or beyond ±1,
+or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_bessel_j` (Experimental)
 
@@ -52708,10 +52711,16 @@ Fails if the expression crosses a branch cut.
 
 Encloses principal Bessel J for dimensionless dyadic argument and order rectangles. Exact integer orders through magnitude 512 admit either side of the cut. General orders require Re(order) >= 0 and up to 512 bits. The argument rectangle must stay within |Re(z)| + |Im(z)| <= 256.
 
-Complex Bessel function `J_nu(z)` at `prec` bits for `nu >= 0`.
+Certified principal Bessel J for closed dyadic argument and order rectangles.
+
+Exact integer orders through magnitude 512 admit the whole argument
+plane with abs(Re(z)) + abs(Im(z)) <= 256. General orders require a
+nonnegative real part, use the principal argument branch, and support
+up to 512 requested bits.
 
 # Errors
-Fails if `z` meets `(-inf, 0]` for non-integer `nu` or series fails to converge.
+Fails when an operand meets an excluded branch or exceeds the work
+limits, or when an intermediate is outside the dyadic exponent range.
 
 ## `numerical_special.num_mp_complex_conj` (Experimental)
 
@@ -52734,7 +52743,8 @@ Complex conjugate `re - i * im`.
 Complex cosine `cos(x + i*y) = cos(x)cosh(y) - i*sin(x)sinh(y)`.
 
 # Errors
-Fails if an exponent leaves the range.
+Fails when the real midpoint exceeds the certified trigonometric
+range in magnitude or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_cosh` (Experimental)
 
@@ -52747,7 +52757,8 @@ Fails if an exponent leaves the range.
 Complex hyperbolic cosine `cosh(x + i*y) = cosh(x)cos(y) + i*sinh(x)sin(y)`.
 
 # Errors
-Fails if an exponent leaves the range.
+Fails when the imaginary midpoint exceeds the certified trigonometric
+range in magnitude or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_digamma` (Experimental)
 
@@ -52757,10 +52768,11 @@ Fails if an exponent leaves the range.
 
 Encloses the logarithmic derivative of gamma for a closed dyadic rectangle separated from the poles. Precision is at most 1024 bits and recurrence work is bounded.
 
-Complex digamma function `psi(z) = Gamma'(z) / Gamma(z)` at `prec` bits.
+Certified complex logarithmic derivative of gamma.
 
 # Errors
-Fails if `z` meets `(-inf, 0]` or exponents overflow.
+Fails for a rectangle meeting a non-positive integer pole, or when
+precision, recurrence shift or exponents exceed the limits.
 
 ## `numerical_special.num_mp_complex_div` (Experimental)
 
@@ -52773,7 +52785,7 @@ Fails if `z` meets `(-inf, 0]` or exponents overflow.
 Division `self / other`.
 
 # Errors
-Fails if `|other|^2` contains zero or an exponent leaves the range.
+Fails if the divisor contains the origin or an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_erf` (Experimental)
 
@@ -52783,10 +52795,11 @@ Fails if `|other|^2` contains zero or an exponent leaves the range.
 
 Encloses the complex error function over a closed dyadic rectangle with a certified series remainder.
 
-Complex error function `erf(z)` at `prec` bits.
+Certified complex error function `erf(z)` over a closed rectangle.
 
 # Errors
-Fails if series does not converge or exponents overflow.
+Fails when the series cannot certify the tail within its work limit
+or a required exponent is outside the dyadic range.
 
 ## `numerical_special.num_mp_complex_erfc` (Experimental)
 
@@ -52796,10 +52809,11 @@ Fails if series does not converge or exponents overflow.
 
 Encloses the complex complementary error function over a closed dyadic rectangle. A certified right-sector tail avoids cancellation in the far positive range.
 
-Complex complementary error function `erfc(z) = 1 - erf(z)` at `prec` bits.
+Certified complex complementary error function `erfc(z)`.
 
 # Errors
-Fails if `erf` fails.
+Fails when the series cannot certify the tail within its work limit
+or a required exponent is outside the dyadic range.
 
 ## `numerical_special.num_mp_complex_exp` (Experimental)
 
@@ -52812,7 +52826,8 @@ Fails if `erf` fails.
 Complex exponential `exp(x + i*y) = exp(x) * (cos(y) + i*sin(y))`.
 
 # Errors
-Fails if an exponent leaves the range.
+Fails when an exponent leaves the range or the imaginary midpoint
+lies outside the certified trigonometric range.
 
 ## `numerical_special.num_mp_complex_from_real` (Experimental)
 
@@ -52832,10 +52847,11 @@ Lifts a real [`Ball`] to `re + 0i`.
 
 Encloses gamma for a closed dyadic rectangle separated from the nonpositive integer poles. Precision is at most 1024 bits and recurrence work is bounded.
 
-Complex gamma function `Gamma(z) = exp(ln_gamma(z))` at `prec` bits.
+Certified complex gamma on a closed rectangle away from its poles.
 
 # Errors
-Fails if `z` meets `(-inf, 0]` or exponents overflow.
+Fails for a rectangle meeting a non-positive integer pole, or when
+precision, recurrence shift or exponents exceed the limits.
 
 ## `numerical_special.num_mp_complex_i` (Experimental)
 
@@ -52868,10 +52884,11 @@ Fails if the enclosure meets the branch cut `(-inf, 0]`.
 
 Encloses the analytic log-gamma branch real on positive reals. The closed dyadic rectangle must avoid the nonpositive real cut. Precision is at most 1024 bits and recurrence work is bounded.
 
-Principal complex log-gamma `ln(Gamma(z))` at `prec` bits (away from `(-inf, 0]`).
+Certified analytic log-gamma, real on the positive real axis.
 
 # Errors
-Fails if `z` meets `(-inf, 0]` or exponents overflow.
+Fails if the rectangle meets the non-positive real axis or the
+requested precision, recurrence shift or exponents exceed the limits.
 
 ## `numerical_special.num_mp_complex_mul` (Experimental)
 
@@ -52934,10 +52951,11 @@ Constructs an exact point [`MpComplex`] from two [`Real`] values.
 
 Encloses polylogarithm when the argument rectangle lies strictly within the unit disk and the order rectangle has Re(order) >= -256. Returns an error when a certified tail cannot be reached within the bounded series. Precision is at most 512 bits.
 
-Complex polylogarithm `Li_s(z) = sum_{k>=1} z^k / k^s` at `prec` bits for `|z| < 0.85`.
+Certified complex polylogarithm for arguments inside the open unit disk.
 
 # Errors
-Fails if `|z| >= 0.85` or series fails to converge.
+Fails if the rectangle meets the unit circle or exceeds the order,
+precision, exponent or series work limits.
 
 ## `numerical_special.num_mp_complex_pow` (Experimental)
 
@@ -52951,7 +52969,9 @@ Complex power `self^w`. Uses [`Self::powi`] when `w` is an exact integer point,
 otherwise computes `exp(w * ln(self))`.
 
 # Errors
-Fails if `self` meets the logarithm cut or an exponent overflows.
+Fails when an exact integer exponent does not fit a signed 64-bit
+integer, a non-integer power requires a logarithm on its branch cut,
+or a required exponent leaves the representable range.
 
 ## `numerical_special.num_mp_complex_powi` (Experimental)
 
@@ -52977,7 +52997,7 @@ Fails if `n < 0` and `self` cannot be separated from zero, or on exponent overfl
 Reciprocal `1 / self`.
 
 # Errors
-Fails if `|self|^2` contains zero or an exponent leaves the range.
+Fails if the rectangle contains the origin or an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_riemann_zeta` (Experimental)
 
@@ -52987,10 +53007,11 @@ Fails if `|self|^2` contains zero or an exponent leaves the range.
 
 Encloses the analytic continuation of Riemann zeta. General order rectangles must avoid one and satisfy Re(order) >= -32 and |order| <= 256. Exact negative even integer orders are trivial zeros and the supported exact odd orders extend down to -127. Precision is at most 512 bits.
 
-Complex Riemann zeta function `zeta(s)` at `prec` bits for `Re(s) > 1` or `s != 1`.
+Certified Riemann zeta enclosure for closed dyadic rectangles.
 
 # Errors
-Fails at `s = 1` or on exponent overflow.
+Fails at a rectangle containing the pole at one, out-of-budget
+orders or precision, or exponents outside the dyadic range.
 
 ## `numerical_special.num_mp_complex_sin` (Experimental)
 
@@ -53003,7 +53024,8 @@ Fails at `s = 1` or on exponent overflow.
 Complex sine `sin(x + i*y) = sin(x)cosh(y) + i*cos(x)sinh(y)`.
 
 # Errors
-Fails if an exponent leaves the range.
+Fails when the real midpoint exceeds the certified trigonometric
+range in magnitude or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_sinh` (Experimental)
 
@@ -53016,7 +53038,8 @@ Fails if an exponent leaves the range.
 Complex hyperbolic sine `sinh(x + i*y) = sinh(x)cos(y) + i*cosh(x)sin(y)`.
 
 # Errors
-Fails if an exponent leaves the range.
+Fails when the imaginary midpoint exceeds the certified trigonometric
+range in magnitude or a required exponent is out of range.
 
 ## `numerical_special.num_mp_complex_sqrt` (Experimental)
 
@@ -53028,8 +53051,11 @@ Fails if an exponent leaves the range.
 
 Principal complex square root `sqrt(z)`.
 
+The negative real axis has the positive imaginary root. A rectangle
+straddling the branch cut can return both signs of the imaginary part.
+
 # Errors
-Fails if the enclosure crosses the negative real axis `(-inf, 0)`.
+Fails when an intermediate or result exponent is out of range.
 
 ## `numerical_special.num_mp_complex_sub` (Experimental)
 
@@ -53055,7 +53081,9 @@ Fails if an exponent leaves the supported range.
 Complex tangent `tan(z) = sin(z) / cos(z)`.
 
 # Errors
-Fails if `cos(z)` contains zero or an exponent leaves the range.
+Fails when the cosine enclosure includes zero, the real midpoint
+exceeds the certified trigonometric range in magnitude, or an
+intermediate or result exponent is out of range.
 
 ## `numerical_special.num_mp_complex_tanh` (Experimental)
 
@@ -53068,7 +53096,9 @@ Fails if `cos(z)` contains zero or an exponent leaves the range.
 Complex hyperbolic tangent `tanh(z) = sinh(z) / cosh(z)`.
 
 # Errors
-Fails if `cosh(z)` contains zero or an exponent leaves the range.
+Fails when the hyperbolic cosine enclosure includes zero, the
+imaginary midpoint exceeds the certified trigonometric range in
+magnitude, or an intermediate or result exponent is out of range.
 
 ## `numerical_special.num_mp_complex_zero` (Experimental)
 
@@ -53087,6 +53117,11 @@ Fails if `cosh(z)` contains zero or an exponent leaves the range.
 ```
 
 `num_mp_decimal_enclose(text, precision)` Encloses an exact decimal in a dyadic ball at the requested midpoint precision.
+
+Encloses an exact decimal in a dyadic ball whose midpoint has `prec` bits.
+
+# Errors
+Fails on malformed text or when an input or result exceeds the limits.
 
 ## `numerical_special.num_mp_decimal_exponent` (Experimental)
 
@@ -53137,6 +53172,11 @@ representable range.
 
 `num_mp_decimal_from_text_in(text, precision, rounding)` Parses exact decimal text and rounds once in the requested direction.
 
+Rounds an exact decimal to binary precision in the requested mode.
+
+# Errors
+Fails on malformed text or when an input or result exceeds the limits.
+
 ## `numerical_special.num_mp_decimal_round_text` (Experimental)
 
 ```aevia
@@ -53158,8 +53198,8 @@ Fails on malformed text or when an exponent leaves the range.
 
 `num_mp_decimal_significant_digits(value)` Counts digits in the exact terminating decimal, capped at 10000.
 
-The number of significant decimal digits `x` needs to be exact, capped at
-[`MAX_DIGITS`].
+The number of significant digits of the terminating decimal for `x`,
+capped at [`MAX_DIGITS`]. Zero has one significant digit.
 
 ## `numerical_special.num_mp_decimal_to_text` (Experimental)
 
@@ -53172,7 +53212,7 @@ The number of significant decimal digits `x` needs to be exact, capped at
 `x` as decimal text with `digits` significant digits, correctly rounded.
 
 # Errors
-Fails for fewer than one digit or when an exponent leaves the range.
+Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_decimal_to_text_in` (Experimental)
 
@@ -53185,7 +53225,7 @@ Fails for fewer than one digit or when an exponent leaves the range.
 `x` as decimal text with `digits` significant digits, rounded in `mode`.
 
 # Errors
-Fails for fewer than one digit or when an exponent leaves the range.
+Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_decimal_working_bits` (Experimental)
 
@@ -53229,10 +53269,10 @@ The absolute value.
 
 `num_mp_real_acos(value, precision)` encloses the inverse cosine on the real domain [-1, 1].
 
-`acos(x)` as a ball, for `|x| <= 1`.
+A certified inverse cosine enclosure of an exact dyadic.
 
 # Errors
-Fails outside `[-1, 1]` or when an exponent leaves the range.
+Fails for inputs outside [-1, 1] or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_add` (Experimental)
 
@@ -53255,10 +53295,10 @@ Fails when the exponent would leave the representable range.
 
 `num_mp_real_asin(value, precision)` encloses the inverse sine on the real domain [-1, 1].
 
-`asin(x)` as a ball, for `|x| <= 1`.
+A certified inverse sine enclosure of an exact dyadic.
 
 # Errors
-Fails outside `[-1, 1]` or when an exponent leaves the range.
+Fails for inputs outside [-1, 1] or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_atan` (Experimental)
 
@@ -53268,10 +53308,10 @@ Fails outside `[-1, 1]` or when an exponent leaves the range.
 
 `num_mp_real_atan(value, precision)` encloses the real inverse tangent of a dyadic.
 
-`atan(x)` as a ball.
+A certified outward enclosure of the real inverse tangent.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_atan2` (Experimental)
 
@@ -53281,10 +53321,10 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_atan2(y, x, precision)` encloses the principal angle of the exact dyadic coordinates (x, y).
 
-`atan2(y, x)` as a ball, with the quadrant resolved.
+The certified principal angle of `(x, y)` in `(-pi, pi]`.
 
 # Errors
-Fails when both operands are zero or an exponent leaves the range.
+Fails at the origin or when a result exponent is outside the range.
 
 ## `numerical_special.num_mp_real_cbrt` (Experimental)
 
@@ -53294,7 +53334,7 @@ Fails when both operands are zero or an exponent leaves the range.
 
 `num_mp_real_cbrt(value, precision)` Encloses the real cube root of a dyadic, including negative inputs.
 
-The cube root as a ball.
+An outward dyadic enclosure of the real cube root.
 
 # Errors
 Fails when an exponent leaves the representable range.
@@ -53306,6 +53346,11 @@ Fails when an exponent leaves the representable range.
 ```
 
 `num_mp_real_cbrt_in(value, precision, rounding)` Rounds the real cube root of a dyadic in the requested direction.
+
+The cube root, rounded once to `prec` bits in the requested direction.
+
+# Errors
+Fails when the result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_compare` (Experimental)
 
@@ -53326,10 +53371,10 @@ Total order: `-1`, `0` or `1` as `self` is below, equal to or above
 
 `num_mp_real_const_e(precision)` returns Euler’s number e, correctly rounded to the requested bit precision.
 
-`e` at `prec` bits.
+Correctly rounded `e` at `prec` bits.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_enclose` (Experimental)
 
@@ -53338,6 +53383,12 @@ Fails when an exponent leaves the representable range.
 ```
 
 `num_mp_real_const_enclose(name, precision)` returns an outward dyadic enclosure of a named constant.
+
+A certified dyadic enclosure of the named constant.
+
+# Errors
+Fails for an unknown name or when the working precision limit cannot
+certify the midpoint.
 
 ## `numerical_special.num_mp_real_const_functions` (Experimental)
 
@@ -53357,10 +53408,10 @@ The names [`evaluate`] accepts as functions, for diagnostics and help.
 
 `num_mp_real_const_ln2(precision)` returns the natural logarithm of two, correctly rounded to the requested bit precision.
 
-`ln 2` at `prec` bits.
+Correctly rounded `ln 2` at `prec` bits.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_named` (Experimental)
 
@@ -53370,10 +53421,11 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_const_named(name, precision)` returns a named constant correctly rounded to the requested bit precision.
 
-The constant `name` at `prec` bits, if it is known.
+The correctly rounded constant `name` at `prec` bits.
 
 # Errors
-Fails for an unknown name or when an exponent leaves the range.
+Fails for an unknown name or when the working precision limit cannot
+certify rounding.
 
 ## `numerical_special.num_mp_real_const_names` (Experimental)
 
@@ -53383,7 +53435,7 @@ Fails for an unknown name or when an exponent leaves the range.
 
 `num_mp_real_const_names()` lists the exact names accepted by the dyadic constant functions.
 
-The names [`named`] accepts, for diagnostics and the operator's help text.
+The names accepted by [`named`] and [`named_ball`].
 
 ## `numerical_special.num_mp_real_const_phi` (Experimental)
 
@@ -53393,10 +53445,10 @@ The names [`named`] accepts, for diagnostics and the operator's help text.
 
 `num_mp_real_const_phi(precision)` returns the golden ratio, correctly rounded to the requested bit precision.
 
-The golden ratio `(1 + sqrt 5) / 2` at `prec` bits.
+Correctly rounded golden ratio `(1 + sqrt 5) / 2` at `prec` bits.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_pi` (Experimental)
 
@@ -53406,10 +53458,10 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_const_pi(precision)` returns the circle constant pi, correctly rounded to the requested bit precision.
 
-`pi` at `prec` bits.
+Correctly rounded `pi` at `prec` bits.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_pi_scaled` (Experimental)
 
@@ -53419,12 +53471,11 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_const_pi_scaled(bits)` returns the exact integer floor of pi times 2^bits. Accepts 0 to 32768 bits.
 
-A fixed-point approximation to `pi` as a [`BigInt`] numerator over `2^prec`.
-
-The constant is evaluated with guard bits before scaling and truncating.
+The exact integer floor of `pi * 2^bits`.
 
 # Errors
-Fails when an exponent leaves the range.
+Fails when `bits` exceeds [`MAX_BITS`] or the working precision limit
+cannot certify the result.
 
 ## `numerical_special.num_mp_real_const_sqrt2` (Experimental)
 
@@ -53434,10 +53485,10 @@ Fails when an exponent leaves the range.
 
 `num_mp_real_const_sqrt2(precision)` returns the square root of two, correctly rounded to the requested bit precision.
 
-`sqrt 2` at `prec` bits.
+Correctly rounded `sqrt 2` at `prec` bits.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_cos` (Experimental)
 
@@ -53447,11 +53498,10 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_cos(value, precision)` encloses the real cos of an exact dyadic.
 
-`cos(x)` as a ball.
+A certified outward enclosure of `cos(x)`.
 
 # Errors
-Fails for an argument beyond `2^20` in magnitude or when an exponent
-leaves the range.
+Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 ## `numerical_special.num_mp_real_cosh` (Experimental)
 
@@ -53461,10 +53511,10 @@ leaves the range.
 
 `num_mp_real_cosh(value, precision)` encloses the hyperbolic cosine of an exact dyadic.
 
-`cosh(x)` as a ball.
+An outward enclosure of the hyperbolic cosine of an exact dyadic.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_div` (Experimental)
 
@@ -53487,7 +53537,7 @@ Fails on division by zero or when the exponent leaves the range.
 
 `num_mp_real_exp(value, precision)` encloses the exponential of an exact dyadic.
 
-`exp(x)` as a ball.
+An outward dyadic enclosure of the exponential of an exact real input.
 
 # Errors
 Fails when an exponent leaves the representable range.
@@ -53500,10 +53550,10 @@ Fails when an exponent leaves the representable range.
 
 `num_mp_real_exp2(value, precision)` encloses the base-two exponential of an exact dyadic.
 
-`2^x`, a convenience over [`exp`].
+A certified outward enclosure of `2^x`.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_exponent` (Experimental)
 
@@ -53572,10 +53622,10 @@ Fails when the exponent would leave the representable range.
 
 `num_mp_real_hypot(left, right, precision)` Encloses the Euclidean norm of two exact dyadics.
 
-`sqrt(a^2 + b^2)` as a ball.
+An outward dyadic enclosure of `sqrt(a^2 + b^2)`.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when the result exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_is_integer` (Experimental)
 
@@ -53605,6 +53655,8 @@ Whether the value is zero.
 
 `num_mp_real_limits()` Reports the supported dyadic precision and exponent limits.
 
+Numeric limits of the dyadic format used by the multiprecision kernel.
+
 ## `numerical_special.num_mp_real_ln` (Experimental)
 
 ```aevia
@@ -53613,10 +53665,10 @@ Whether the value is zero.
 
 `num_mp_real_ln(value, precision)` encloses the natural logarithm of an exact dyadic.
 
-`ln(x)` as a ball, for `x > 0`.
+A certified outward enclosure of the natural logarithm of `x`.
 
 # Errors
-Fails for a non-positive operand or when an exponent leaves the range.
+Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_log10` (Experimental)
 
@@ -53626,10 +53678,10 @@ Fails for a non-positive operand or when an exponent leaves the range.
 
 `num_mp_real_log10(value, precision)` encloses the base-ten logarithm of an exact dyadic.
 
-`log10(x)` as a ball, for `x > 0`.
+A certified outward enclosure of the decimal logarithm of `x`.
 
 # Errors
-Fails for a non-positive operand or when an exponent leaves the range.
+Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_log2` (Experimental)
 
@@ -53639,10 +53691,10 @@ Fails for a non-positive operand or when an exponent leaves the range.
 
 `num_mp_real_log2(value, precision)` encloses the base-two logarithm of an exact dyadic.
 
-`log2(x)` as a ball, for `x > 0`.
+A certified outward enclosure of the binary logarithm of `x`.
 
 # Errors
-Fails for a non-positive operand or when an exponent leaves the range.
+Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_mantissa` (Experimental)
 
@@ -53695,11 +53747,11 @@ The value one at precision `prec`.
 
 `num_mp_real_pow(base, exponent, precision)` encloses the real power of two exact dyadics.
 
-`x^y` as a ball.
+A certified real power of exact dyadic operands.
 
 # Errors
-Fails for a negative base with a non-integer exponent, or when an exponent
-leaves the representable range.
+Fails for negative bases with non-integer exponents, zero with a negative
+exponent, integer exponents outside signed 64-bit range, or exponent overflow.
 
 ## `numerical_special.num_mp_real_pow_ratio` (Experimental)
 
@@ -53709,6 +53761,12 @@ leaves the representable range.
 
 `num_mp_real_pow_ratio(base, numerator, denominator, precision)` encloses an exact dyadic raised to the rational exponent numerator / denominator.
 
+An outward power enclosure for a reduced exact rational exponent.
+
+# Errors
+Fails for a zero denominator, zero base with a negative exponent, negative
+base with an even reduced denominator, or exponent overflow.
+
 ## `numerical_special.num_mp_real_powi` (Experimental)
 
 ```aevia
@@ -53716,6 +53774,12 @@ leaves the representable range.
 ```
 
 `num_mp_real_powi(base, exponent, precision)` encloses an exact dyadic raised to a signed integer exponent.
+
+An outward power enclosure for an exact signed integer exponent.
+
+# Errors
+Fails for zero with a negative exponent or when a result exponent is outside
+the representable range. Exponent zero returns one.
 
 ## `numerical_special.num_mp_real_precision` (Experimental)
 
@@ -53761,10 +53825,10 @@ Fails for an unknown name.
 
 `num_mp_real_scale_decimal(value, exponent, precision)` multiplies an exact dyadic by a power of ten and rounds once to nearest-even.
 
-`x * 10^n` for an integer `n`, exact up to the target precision.
+`x * 10^n` rounded once to the target precision with ties to even.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when an exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_scale_decimal_in` (Experimental)
 
@@ -53773,6 +53837,11 @@ Fails when an exponent leaves the representable range.
 ```
 
 `num_mp_real_scale_decimal_in(value, exponent, precision, rounding)` multiplies an exact dyadic by a power of ten and rounds once in the requested direction.
+
+`x * 10^n` rounded once in the requested direction.
+
+# Errors
+Fails when an exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_scale_pow2` (Experimental)
 
@@ -53805,12 +53874,10 @@ Fails when the exponent leaves the representable range.
 
 `num_mp_real_sin(value, precision)` encloses the real sin of an exact dyadic.
 
-`sin(x)` as a ball.
+A certified outward enclosure of `sin(x)`.
 
 # Errors
-Fails for an argument beyond `2^20` in magnitude, where the reduction
-would need more bits than the exponent range allows, or when an exponent
-leaves the range.
+Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 ## `numerical_special.num_mp_real_sin_cos` (Experimental)
 
@@ -53820,6 +53887,11 @@ leaves the range.
 
 `num_mp_real_sin_cos(value, precision)` encloses sine and cosine with one certified argument reduction.
 
+Computes both sine and cosine with one certified argument reduction.
+
+# Errors
+Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
+
 ## `numerical_special.num_mp_real_sinh` (Experimental)
 
 ```aevia
@@ -53828,10 +53900,10 @@ leaves the range.
 
 `num_mp_real_sinh(value, precision)` encloses the hyperbolic sine of an exact dyadic.
 
-`sinh(x)` as a ball.
+An outward enclosure of the hyperbolic sine of an exact dyadic.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_sqrt` (Experimental)
 
@@ -53867,11 +53939,11 @@ Fails when the exponent would leave the representable range.
 
 `num_mp_real_tan(value, precision)` encloses the real tan of an exact dyadic.
 
-`tan(x)` as a ball.
+A certified outward enclosure of `tan(x)`.
 
 # Errors
-Fails where the cosine interval contains zero, or for an argument beyond
-`2^20` in magnitude.
+Fails if the cosine enclosure intersects zero, the argument magnitude
+exceeds 2^20, or a result exponent is unsupported.
 
 ## `numerical_special.num_mp_real_tanh` (Experimental)
 
@@ -53881,10 +53953,10 @@ Fails where the cosine interval contains zero, or for an argument beyond
 
 `num_mp_real_tanh(value, precision)` encloses the hyperbolic tangent of an exact dyadic.
 
-`tanh(x)` as a ball.
+An outward enclosure of the hyperbolic tangent of an exact dyadic.
 
 # Errors
-Fails when an exponent leaves the representable range.
+Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_to_f64` (Experimental)
 
@@ -56081,8 +56153,11 @@ Opens `adapter`.
 
 Explicit native backend specialization. Feature-disabled JIT/GPU builds return Unsupported; machine representations are normalized and source, row, fold-work and allocation budgets are checked.
 
-Every usable wgpu adapter, as devices `gpu:wgpu:0`, `gpu:wgpu:1`, ...
-Software rasterisers (CPU adapters) are included and marked in the name.
+Usable wgpu adapters in device preference order.
+
+Device IDs keep the original wgpu enumeration ordinal. Adapters in the
+same class keep their enumeration order. Software adapters are marked in
+their names.
 
 ## `numerical_vector.num_native_device_info` (Experimental)
 
@@ -72703,6 +72778,16 @@ Returns an error if the vector is a zero vector.
 
 Decode hexadecimal NumPy float32 or float64 bytes into shape and row-major Float storage. Accepts either byte order and C/Fortran layouts, up to 262144 values.
 
+Decodes a `.npy` file (§8.11).
+
+Fortran-order input is converted to row-major storage. Large transpositions
+can share work across the active RSSN CPU pool.
+
+# Errors
+
+`E0903` for malformed/truncated data, `E0904` for an unsupported dtype. The message carries the code, because the language-level
+result is `Result<Tensor<…>, DataError>`.
+
 ## `numerical_matrix.num_npy_encode` (Stable)
 
 ```aevia
@@ -72710,6 +72795,11 @@ Decode hexadecimal NumPy float32 or float64 bytes into shape and row-major Float
 ```
 
 Encode shape and dimensionless row-major Float storage as little-endian NumPy float64 bytes represented in lowercase hexadecimal. Accepts scalars and empty arrays, up to 262144 values.
+
+Encode a dimensionless row-major Float array as NPY 1.0.
+
+# Errors
+Rejects inconsistent or unrepresentable shape and header sizes.
 
 ## `numerical_vector.num_ns_cell_index` (Experimental)
 
@@ -73848,16 +73938,6 @@ Whether the problem carries an analytic gradient.
 ```
 
 Runs a named solver against a prepared normalized objective with explicit iteration, evaluation and seed controls.
-
-Minimises `problem` with `kind`.
-
-`start` is the initial point; a scalar solver ([`SolverKind::Brent`],
-[`SolverKind::GoldenSection`]) requires exactly one variable.
-
-# Errors
-Returns an error when the problem has no gradient but the solver needs one,
-when the solver needs bounds and none were supplied, when a scalar solver
-receives more than one variable, or when the solver aborts.
 
 ## `numerical_vector.num_optimizer_needs_bounds` (Experimental)
 
@@ -75350,7 +75430,7 @@ Returns an error if the vectors have different lengths.
 
 Householder QR with q square and r matching the input.
 
-Householder QR: returns `(Q, R)` with `Q` of size `m x m`, `R` of size `m x n`.
+Householder QR: returns (Q, R) with Q of size m × m and R of size m × n.
 
 ## `numerical_matrix.num_qr_thin` (Experimental)
 
@@ -75360,13 +75440,14 @@ Householder QR: returns `(Q, R)` with `Q` of size `m x m`, `R` of size `m x n`.
 
 Economy Householder QR. For an m by n matrix, q is m by min(m,n) and dimensionless, and r is min(m,n) by n with the input units. Unrepresentable factors are errors.
 
-Economy (thin) Householder QR: returns `(Q, R)` with `Q` of size `m x k` and
-`R` of size `k x n`, where `k = min(m, n)`.
+Economy Householder QR returns Q of size m × k and R of size k × n,
+where k is the minimum of m and n.
 
-Avoids materialising an `m x m` orthogonal matrix when `m >> n`.
+Avoids materialising an m × m orthogonal matrix when m is much larger than n.
 
 # Errors
-Returns [`DenseError::Shape`] if `a` has inconsistent internal storage.
+Returns [`DenseError::Shape`] for inconsistent storage, or [`DenseError::NonFinite`]
+for nonfinite input or unrepresentable factors.
 
 ## `numerical_vector.num_quadrature_clenshaw_curtis_rule` (Experimental)
 
@@ -75445,7 +75526,8 @@ directly at `x` using the second (true) barycentric interpolation formula.
 
 # Errors
 Returns an error if `xs` and `ys` have different lengths, are empty,
-contain non-finite values, or contain duplicate `x` nodes.
+contain non-finite values or duplicate `x` nodes, or if the weights
+or result cannot be represented reliably in Float.
 
 ## `numerical_special.num_real_polynomial_gcd` (Experimental)
 
@@ -75494,8 +75576,8 @@ Returns an error if the vectors have different lengths.
 
 Evaluates the Cauchy transform off [-1, 1] using checked adaptive quadrature. The density, output, amplitude scale and absolute tolerance share one dimension. The result reports the estimated error, convergence and actual host callbacks.
 
-Evaluates the scalar Cauchy transform $C\[\phi\](z) = \frac{1}{2\pi i} \int_{-1}^1 \frac{\phi(t)}{t - z} \, dt$
-for $z \notin [-1, 1]$.
+Evaluates the scalar Cauchy transform on the normalized arc, at a point off `[-1, 1]`.
+Returns complex NaN when the estimate fails or does not meet `tol`.
 
 ## `numerical_callback.num_riemann_hilbert_factor_checked` (Experimental)
 
@@ -75505,8 +75587,10 @@ for $z \notin [-1, 1]$.
 
 Factors a nonzero dimensionless jump on (-1, 1). The supplied mesh must resolve its continuous phase from the principal phase at -1. Reports the estimates and errors before and after exponentiation, convergence against the absolute value tolerance and actual host callbacks.
 
-Solves the scalar Riemann–Hilbert problem $X^+(t) = G(t) X^-(t)$ on $(-1, 1)$
-with $X(\infty) = 1$ via continuous phase unwrapping of $\ln G(t)$.
+Factors a nonzero scalar jump on `(-1, 1)` with normalization at infinity.
+
+The phase starts at the principal value at `-1`. The phase mesh must resolve the jump.
+Returns complex NaN when the estimate fails or does not meet `tol`.
 
 ## `numerical_matrix.num_riemann_hilbert_matrix_add` (Experimental)
 
@@ -75534,7 +75618,8 @@ Identity 2x2 matrix.
 
 Returns the inverse in reciprocal units. None denotes a numerically singular matrix or an inverse outside binary64 range.
 
-Matrix inverse.
+Matrix inverse with row equilibration. Returns `None` for a numerically
+singular normalized matrix or when its inverse is outside binary64 range.
 
 ## `numerical_matrix.num_riemann_hilbert_matrix_mul` (Experimental)
 
@@ -75600,12 +75685,10 @@ Zero 2x2 matrix.
 
 Evaluates both Plemelj boundary limits inside (-1, 1), using singularity subtraction and a shared error estimate. The density, output, amplitude scale and absolute tolerance share one dimension. Reports convergence and actual host callbacks.
 
-Computes the Plemelj–Sokhotski boundary limits $(C_+\[\phi\](x), C_-\[\phi\](x))$
-on $x \in (-1, 1)$ via singularity subtraction: $C_+ - C_- = \phi(x)$.
+Computes the Plemelj boundary limits on the open arc. Their jump is `phi(x)`.
 
 # Errors
-
-Returns an error if the evaluation point lies outside the open interval `(-1, 1)`.
+Rejects invalid inputs, nonfinite results, or failure to meet the absolute tolerance.
 
 ## `numerical_matrix.num_riemann_hilbert_solution_eval` (Experimental)
 
@@ -75841,7 +75924,8 @@ The error is the last difference of diagonal entries.
 
 Finds a slope zero from a measured complex guess, coordinate reference, normalized slope tolerance, callback budget, phase and its first two derivatives. Phase is dimensionless.
 
-Locates a saddle point `phi'(z0) = 0` from `z_guess` via Newton's method.
+Locates a saddle point by Newton iteration, verifying the phase derivative.
+Returns `None` on invalid values, cancellation or failure to meet the tolerance.
 
 ## `numerical_callback.num_saddle_integrate` (Experimental)
 
@@ -75851,10 +75935,10 @@ Locates a saddle point `phi'(z0) = 0` from `z_guess` via Newton's method.
 
 Numeric finite path integral from the negative to positive branch of an oriented simple saddle. Takes saddle, coordinate reference, positive lambda, measured half length, absolute tolerance in the result units, callback budget, phase and amplitude.
 
-Integrates numerically along a curved steepest-descent path.
+Integrates along two traced constant-phase branches of a simple saddle.
 
-Traces `Im(phi(z)) = Im(phi(z0))` by predictor-corrector projection onto the constant-phase
-curve, with `Re(phi(z))` decreasing away from `z0`.
+The finite path extends approximately `half_len` in each direction.
+Returns NaN on invalid geometry, branch projection failure or nonconvergence.
 
 ## `numerical_callback.num_saddle_leading` (Experimental)
 
@@ -75864,9 +75948,7 @@ curve, with `Re(phi(z))` decreasing away from `z0`.
 
 Leading oriented Gaussian saddle term. Takes the saddle, coordinate reference, positive lambda, callback budget and analytic amplitude.
 
-Leading-order saddle-point approximation:
-`g(z0) * exp(lambda * phi(z0)) * sqrt(2*pi / (-lambda * phi''(z0)))`
-with branch oriented along `saddle.steepest_angle`.
+Leading oriented Gaussian term at a simple saddle. Invalid geometry gives NaN.
 
 ## `numerical_callback.num_saddle_order2` (Experimental)
 
@@ -75876,8 +75958,9 @@ with branch oriented along `saddle.steepest_angle`.
 
 Oriented Gaussian approximation with the first inverse-lambda correction. The phase and amplitude must be analytic on the sampling disk of radius one tenth of the coordinate reference.
 
-Second-order saddle-point approximation including the `O(1/lambda)` term,
-using Cauchy-FFT derivatives of `phi` (to order 4) and `g` (to order 2) at `z0`.
+Oriented Gaussian term and first inverse-`lambda` correction.
+Uses circular Cauchy samples for the third and fourth phase derivatives
+and first and second amplitude derivatives.
 
 ## `numerical_vector.num_scalar_mul` (Experimental)
 
@@ -77032,8 +77115,6 @@ Complex associated Legendre function `P_l^m(z)` for `0 <= m <= l`.
 
 Bernoulli polynomial B_n(z), with B_1(0) = -1/2. Degree 0 through 128.
 
-Complex Bernoulli polynomial `B_n(z)`.
-
 ## `numerical_special.num_special_complex_bessel_i_order` (Experimental)
 
 ```aevia
@@ -77042,7 +77123,7 @@ Complex Bernoulli polynomial `B_n(z)`.
 
 Modified Bessel I with complex order and argument on the principal branch.
 
-Complex-order modified Bessel function of the first kind `I_nu(z)` for `nu, z in C`.
+Complex-order modified Bessel function `I_nu(z)` on the principal branch.
 
 ## `numerical_special.num_special_complex_bessel_j_order` (Experimental)
 
@@ -77052,7 +77133,7 @@ Complex-order modified Bessel function of the first kind `I_nu(z)` for `nu, z in
 
 Bessel J with complex order and argument on the principal branch.
 
-Complex-order Bessel function of the first kind `J_nu(z)` for `nu, z in C`.
+Complex-order Bessel function of the first kind `J_nu(z)` on the principal branch.
 
 ## `numerical_special.num_special_complex_carlson_rc` (Experimental)
 
@@ -77122,8 +77203,6 @@ Complex Chebyshev polynomial of the first kind `T_n(z)`.
 
 Second-kind Chebyshev polynomial U_n(z) for a dimensionless complex point and integer degree 0 through 4096.
 
-Complex Chebyshev polynomial of the second kind `U_n(z)`.
-
 ## `numerical_special.num_special_complex_clausen` (Experimental)
 
 ```aevia
@@ -77151,8 +77230,6 @@ Complex Euler polynomial `E_n(z) = (2 / (n + 1)) * (B_{n+1}(z) - 2^(n+1) B_{n+1}
 ```
 
 Generalized exponential integral E_n for nonnegative integer orders up to 4096. At the negative real cut, the sign of the imaginary zero selects the boundary value.
-
-Generalized complex exponential integral `E_n(z)`.
 
 ## `numerical_special.num_special_complex_fresnel_auxiliary` (Experimental)
 
@@ -77193,8 +77270,6 @@ Complex physicists' Hermite polynomial `H_n(z)`.
 
 Jacobi P_n^(alpha,beta)(z) with dimensionless complex parameters and point. Degree 0 through 4096.
 
-Complex Jacobi polynomial `P_n^(alpha, beta)(z)`.
-
 ## `numerical_special.num_special_complex_kelvin` (Experimental)
 
 ```aevia
@@ -77202,8 +77277,6 @@ Complex Jacobi polynomial `P_n^(alpha, beta)(z)`.
 ```
 
 Kelvin ber, bei, ker and kei for real order and complex argument as named components.
-
-Complex Kelvin functions `(ber_nu(z), bei_nu(z), ker_nu(z), kei_nu(z))`.
 
 ## `numerical_special.num_special_complex_laguerre_l` (Experimental)
 
@@ -77233,9 +77306,6 @@ Complex Legendre polynomial `P_n(z)`.
 
 Principal Legendre Q of the second kind for nonnegative integer degrees up to 4096. The sign of the imaginary zero selects the side of the cut from -1 to 1.
 
-Complex Legendre function of the second kind `Q_n(z)` for integer `n >= 0`
-off `[-1, 1]`, via forward recurrence from `Q_0(z) = 0.5 * ln((z + 1)/(z - 1))`.
-
 ## `numerical_special.num_special_complex_log_barnes_g` (Experimental)
 
 ```aevia
@@ -77244,7 +77314,9 @@ off `[-1, 1]`, via forward recurrence from `Q_0(z) = 0.5 * ln((z + 1)/(z - 1))`.
 
 Analytic log Barnes G, real on the positive axis. The signed imaginary zero selects a side of the non-positive real cut. Zeros of G return a domain error.
 
-Complex log Barnes G-function `ln G(z)`.
+Analytic logarithm of the Barnes G-function, real on the positive axis.
+Signed imaginary zero selects the side of the non-positive real cut.
+Non-positive integers give negative infinity.
 
 ## `numerical_special.num_special_complex_spherical_harmonic` (Experimental)
 
@@ -77253,8 +77325,6 @@ Complex log Barnes G-function `ln G(z)`.
 ```
 
 Normalized spherical harmonic Y_l^m(theta, phi) with Condon–Shortley phase. Theta is colatitude, phi is azimuth, in radians. Degree 0 through 4096. Orders |m| > l return zero.
-
-Complex spherical harmonic `Y_l^m(theta, phi)`.
 
 ## `numerical_special.num_special_complex_weber_e` (Experimental)
 
@@ -78975,7 +79045,7 @@ The Vietoris-Rips filtration restricted to its 1-skeleton: for each of `steps + 
 
 Finite Borel polynomial with dimensionless argument and a shared coefficient dimension.
 
-Evaluates the truncated Borel transform `B[a](t) = \sum_{n=0}^{N-1} \frac{a_n}{n!} t^n`.
+Evaluates the truncated Borel transform `sum(a_n t^n / n!)`.
 
 ## `numerical_callback.num_transform_hankel_checked` (Experimental)
 
@@ -78985,8 +79055,7 @@ Evaluates the truncated Borel transform `B[a](t) = \sum_{n=0}^{N-1} \frac{a_n}{n
 
 Truncated Hankel transform of the given order and wavenumber, on [0, limit]. Coordinates and wavenumber are dimensionless.
 
-Numerical Hankel transform of order `nu`:
-`\mathcal{H}_\nu[f](k) = \int_0^{R_{\max}} f(r) J_\nu(k r) r \, dr`.
+Estimates the truncated Hankel transform on the finite interval `[0, r_max]`.
 
 ## `numerical_callback.num_transform_hilbert_checked` (Experimental)
 
@@ -78996,12 +79065,10 @@ Numerical Hankel transform of order `nu`:
 
 Finite Hilbert transform with a real density and singularity subtraction.
 
-Numerical Hilbert transform $\mathcal{H}\[f\](x) = \frac{1}{\pi} \text{PV} \int_{-L}^L \frac{f(t)}{x - t} \, dt$
-using singularity subtraction on $[-L, L]$.
+Estimates a finite Hilbert transform by subtracting the removable singularity.
 
 # Errors
-
-Returns an error if the evaluation point lies outside the open integration interval.
+Rejects invalid bounds or nonfinite estimates.
 
 ## `numerical_callback.num_transform_inverse_mellin_checked` (Experimental)
 
@@ -79011,8 +79078,7 @@ Returns an error if the evaluation point lies outside the open integration inter
 
 Truncated inverse Mellin transform on a caller-selected vertical line. The absolute error estimate excludes the omitted tail.
 
-Numerical inverse Mellin transform
-$f(x) = \frac{1}{2\pi i} \int_{c - i T}^{c + i T} x^{-s} F(s) \, ds$.
+Estimates inverse Mellin on the vertical line segment `c + i[-t_max, t_max]`.
 
 ## `numerical_callback.num_transform_laplace_parabola_checked` (Experimental)
 
@@ -79022,12 +79088,10 @@ $f(x) = \frac{1}{2\pi i} \int_{c - i T}^{c + i T} x^{-s} F(s) \, ds$.
 
 Unshifted parabolic Laplace inversion with an empirical error from a second grid.
 
-Numerical Bromwich Laplace inversion using Weideman's parabolic contour
-$s(u) = \mu (i u + 1)^2$ ($u \in \mathbb{R}$) for $t > 0$.
+Inverts Laplace on Weideman's unshifted parabolic contour.
 
 # Errors
-
-Returns an error if time is nonpositive or there are fewer than four quadrature points.
+Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_parabola_shifted_checked` (Experimental)
 
@@ -79037,12 +79101,10 @@ Returns an error if time is nonpositive or there are fewer than four quadrature 
 
 Shifted parabolic Laplace inversion. The caller selects a shift to the right of relevant singularities.
 
-Numerical Bromwich Laplace inversion using Weideman's parabolic contour
-shifted by abscissa `sigma`: $s(u) = \sigma + \mu (i u + 1)^2$.
+Inverts Laplace on Weideman's parabolic contour shifted by `sigma`.
 
 # Errors
-
-Returns an error if time is nonpositive, the shift is non-finite, or there are fewer than four quadrature points.
+Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_stehfest_checked` (Experimental)
 
@@ -79052,11 +79114,10 @@ Returns an error if time is nonpositive, the shift is non-finite, or there are f
 
 Real-axis Gaver–Stehfest inversion, comparing successive even orders to estimate error.
 
-Gaver–Stehfest real-axis inverse Laplace transform for $t > 0$ (`m_even` in `2..=14`).
+Gaver–Stehfest real-axis inverse Laplace transform with even order 2 through 14.
 
 # Errors
-
-Returns an error if time is nonpositive or the order is not even and in `2..=14`.
+Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_talbot_checked` (Experimental)
 
@@ -79066,12 +79127,10 @@ Returns an error if time is nonpositive or the order is not even and in `2..=14`
 
 Unshifted Talbot Laplace inversion with an empirical error from a second grid.
 
-Numerical Bromwich Laplace inversion using Weideman's optimal Talbot contour:
-$f(t) = \frac{1}{2\pi i} \int_{\Gamma} e^{s t} F(s) \, ds$ for $t > 0$.
+Inverts Laplace with the unshifted truncated Talbot contour.
 
 # Errors
-
-Returns an error if time is nonpositive or there are fewer than four quadrature points.
+Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_talbot_shifted_checked` (Experimental)
 
@@ -79081,12 +79140,10 @@ Returns an error if time is nonpositive or there are fewer than four quadrature 
 
 Shifted Talbot Laplace inversion. The caller selects a shift to the right of relevant singularities.
 
-Numerical Bromwich Laplace inversion using Weideman's optimal Talbot contour
-shifted by abscissa `sigma` (so singularities with `Re(s) < sigma` are enclosed).
+Inverts Laplace along the optimized truncated Talbot contour shifted by `sigma`.
 
 # Errors
-
-Returns an error if time is nonpositive, the shift is non-finite, or there are fewer than four quadrature points.
+Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_meijer_g_checked` (Experimental)
 
@@ -79096,6 +79153,11 @@ Returns an error if time is nonpositive, the shift is non-finite, or there are f
 
 Finite Meijer G quadrature with a caller-selected pole-separating line and explicit termination information.
 
+Estimates Meijer G using its finite, pole-separating Mellin–Barnes contour.
+
+# Errors
+Rejects invalid indices or contours, failed quadrature and cancellation.
+
 ## `numerical_callback.num_transform_mellin_barnes_checked` (Experimental)
 
 ```aevia
@@ -79104,11 +79166,7 @@ Finite Meijer G quadrature with a caller-selected pole-separating line and expli
 
 Finite Mellin–Barnes quadrature on a pole-free segment. The error estimate excludes contour tails.
 
-Evaluates a Mellin–Barnes integral.
-
-Evaluates a Mellin–Barnes integral
-`\frac{1}{2\pi i} \int_{c - iT}^{c + iT} \frac{\prod \Gamma(\alpha_j + s) \prod \Gamma(\beta_j - s)}{\prod \Gamma(\gamma_j + s) \prod \Gamma(\delta_j - s)} z^{-s} \, ds`
-along a slightly tilted/vertical contour `\text{Re}(s) = c`.
+Estimates a truncated Mellin–Barnes integral on a pole-free vertical segment.
 
 ## `numerical_callback.num_transform_mellin_checked` (Experimental)
 
@@ -79118,8 +79176,7 @@ along a slightly tilted/vertical contour `\text{Re}(s) = c`.
 
 Truncated Mellin transform between exp(-limit) and exp(limit). The absolute error estimate covers finite quadrature only.
 
-Numerical Mellin transform `\mathcal{M}[f](s) = \int_0^\infty x^{s-1} f(x) \, dx`
-via the substitution `x = e^u` (`u \in [-L, L]`).
+Estimates the Mellin transform on `[exp(-log_bound), exp(log_bound)]`.
 
 ## `numerical_callback.num_transform_stieltjes_checked` (Experimental)
 
@@ -79129,8 +79186,7 @@ via the substitution `x = e^u` (`u \in [-L, L]`).
 
 Finite Stieltjes transform on [0, limit], with the spectral argument off the negative real cut.
 
-Numerical Stieltjes transform `S[f](z) = int_0^{r_max} f(t) / (t + z) dt`
-for `z` off `(-inf, 0]`.
+Estimates the finite Stieltjes transform off the principal cut `(-∞, 0]`.
 
 ## `numerical_vector.num_transforms_irfft` (Experimental)
 
@@ -81243,11 +81299,6 @@ Constructs a 4x4 OpenGL-style perspective projection matrix from `(fovy, aspect,
 ```
 
 `pi`: Archimedes' constant, the ratio of a circle's circumference to its diameter.
-
-`pi` at `prec` bits.
-
-# Errors
-Fails when an exponent leaves the representable range.
 
 ## `numeric.pid_tune` (Stable)
 
@@ -84206,11 +84257,6 @@ Computes the sinc function sinc(x) = sin(πx) / (πx).
 
 `sinh(x)`: hyperbolic sine `(e^x - e^-x) / 2`.
 
-`sinh(x)` as a ball.
-
-# Errors
-Fails when an exponent leaves the representable range.
-
 ## `numeric.sinh_integral_complex` (Stable)
 
 ```aevia
@@ -85510,12 +85556,6 @@ Constructs the symmetric group `S_n` (`n <= 6`) of permutations in lexicographic
 
 `tan(x)`: tangent `sin(x) / cos(x)` of angle `x` in radians.
 
-`tan(x)` as a ball.
-
-# Errors
-Fails where the cosine interval contains zero, or for an argument beyond
-`2^20` in magnitude.
-
 ## `elementary.tanh` (Stable)
 
 ```aevia
@@ -85524,11 +85564,6 @@ Fails where the cosine interval contains zero, or for an argument beyond
 ```
 
 `tanh(x)`: hyperbolic tangent `sinh(x) / cosh(x)`.
-
-`tanh(x)` as a ball.
-
-# Errors
-Fails when an exponent leaves the representable range.
 
 ## `logic.tautology` (Stable)
 
@@ -85787,7 +85822,8 @@ Returns an error if `point` has the wrong number of components.
 
 `to_polar(z)`: polar coordinates `list(abs(z), arg(z))`.
 
-Polar coordinates `(r, theta)` with `r = |z|` and `theta = arg(z) in (-pi, pi]`.
+Polar coordinates `(r, theta)` with `r = |z|` and the signed principal angle.
+On the negative real axis, signed zero distinguishes the two lips at ±π.
 
 ## `complex.to_riemann_sphere` (Stable)
 

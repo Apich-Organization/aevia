@@ -458,6 +458,18 @@ async fn github_identity_rename_keeps_the_publisher_package_and_signing_key() {
     .await
     .unwrap();
 
+    repo::update_publisher_profile(
+        &app.pool,
+        user.id,
+        &aevia_registry_db::models::ProfileUpdate {
+            display_name: Some("Local profile"),
+            social_links: serde_json::json!([]),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+
     let renamed = repo::upsert_github_user(&app.pool, 101, "taken-namespace", Some("After"), None)
         .await
         .unwrap()
@@ -465,7 +477,8 @@ async fn github_identity_rename_keeps_the_publisher_package_and_signing_key() {
     assert_eq!(renamed.id, user.id);
     assert_eq!(renamed.handle, "catalogue-owner");
     assert_eq!(renamed.github_id, Some(101));
-    assert_eq!(renamed.display_name.as_deref(), Some("After"));
+    assert_eq!(renamed.github_login.as_deref(), Some("taken-namespace"));
+    assert_eq!(renamed.display_name.as_deref(), Some("Local profile"));
     assert_eq!(
         repo::package_by_handle(&app.pool, "catalogue-owner", "example")
             .await
@@ -1656,6 +1669,13 @@ async fn discovery_uses_the_public_origin_and_published_editions() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
+    assert!(
+        headers
+            .get_all(header::VARY)
+            .iter()
+            .flat_map(|value| value.to_str().unwrap().split(','))
+            .any(|name| name.trim().eq_ignore_ascii_case("accept-language"))
+    );
     let links: Vec<_> = headers
         .get_all(header::LINK)
         .iter()
@@ -1868,6 +1888,129 @@ async fn publish_enforces_required_metadata_and_accepts_license_file() {
 }
 
 #[tokio::test]
+async fn device_approval_preserves_ownership_and_outstanding_revocations() {
+    let Some(app) = start().await else { return };
+    let pool = &app.pool;
+    let original = repo::upsert_github_user(pool, 101, "first", None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    let other = repo::upsert_github_user(pool, 102, "second", None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    let expires = chrono::Utc::now() + chrono::Duration::minutes(15);
+    for code in ["initial", "outstanding"] {
+        repo::create_device(
+            pool,
+            code,
+            code,
+            "ssh",
+            "public fixture",
+            "fixture",
+            None,
+            expires,
+        )
+        .await
+        .unwrap();
+    }
+    assert!(
+        repo::approve_device(pool, "initial", original.id)
+            .await
+            .unwrap()
+    );
+    let conflict = repo::approve_device(pool, "outstanding", other.id)
+        .await
+        .unwrap_err();
+    assert_eq!(conflict.code, "E_CONFLICT");
+    let pending = repo::device_by_code(pool, "outstanding")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(pending.status, "pending");
+    assert!(pending.publisher_id.is_none());
+
+    let key = repo::recorded_signing_key(pool, "ssh", "fixture")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(key.publisher_id, original.id);
+    let mut publication = pool.begin().await.unwrap();
+    repo::lock_active_key(&mut publication, key.id)
+        .await
+        .unwrap();
+    let conflicting_lock =
+        sqlx::query("SELECT id FROM signing_keys WHERE id = $1 FOR UPDATE NOWAIT")
+            .bind(key.id)
+            .fetch_one(pool)
+            .await
+            .unwrap_err();
+    assert_eq!(
+        conflicting_lock
+            .as_database_error()
+            .unwrap()
+            .code()
+            .as_deref(),
+        Some("55P03")
+    );
+    publication.commit().await.unwrap();
+    assert!(
+        repo::revoke_signing_key(pool, original.id, key.id)
+            .await
+            .unwrap()
+    );
+    let mut publication = pool.begin().await.unwrap();
+    assert_eq!(
+        repo::lock_active_key(&mut publication, key.id)
+            .await
+            .unwrap_err()
+            .code,
+        "E_KEY"
+    );
+    publication.rollback().await.unwrap();
+    assert_eq!(
+        repo::approve_device(pool, "outstanding", original.id)
+            .await
+            .unwrap_err()
+            .code,
+        "E_CONFLICT"
+    );
+    assert!(
+        repo::signing_key_by_fingerprint(pool, "ssh", "fixture")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let entries = repo::log_entries(pool, 0, 10).await.unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[1].summary, "first revoked a ssh key");
+
+    repo::create_device(
+        pool,
+        "renew",
+        "renew",
+        "ssh",
+        "public fixture",
+        "fixture",
+        None,
+        expires,
+    )
+    .await
+    .unwrap();
+    assert!(
+        repo::approve_device(pool, "renew", original.id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        repo::signing_key_by_fingerprint(pool, "ssh", "fixture")
+            .await
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[tokio::test]
 async fn ssh_keys_register_publish_yank_and_emit_pgp_warnings() {
     let Some(app) = start_with_docs(true).await else {
         return;
@@ -1918,6 +2061,15 @@ async fn ssh_keys_register_publish_yank_and_emit_pgp_warnings() {
         .trim()
         .to_string();
 
+    let (status, _, body) = post_json(
+        &app.app,
+        "/api/v1/auth/device",
+        &serde_json::json!({"kind": "unknown", "public_key": pub_key}).to_string(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(error_code(&body), "E_KEY");
+
     // Registering an ssh-ed25519 key succeeds and warns to prefer OpenPGP / hardware keys.
     let (status, _, body) = post_json(
         &app.app,
@@ -1941,7 +2093,7 @@ async fn ssh_keys_register_publish_yank_and_emit_pgp_warnings() {
         "expected OpenPGP/hardware warning on SSH device start, got: {device}"
     );
 
-    // Seed the publisher and SSH signing key directly (mirroring browser approval).
+    // Approve the same device challenge the CLI would display.
     let parsed_key = SignerKey::detect(&pub_key).expect("ssh pubkey parses");
     assert_eq!(
         parsed_key.kind,
@@ -1956,16 +2108,20 @@ async fn ssh_keys_register_publish_yank_and_emit_pgp_warnings() {
     .fetch_one(&app.pool)
     .await
     .expect("seed publisher");
-    sqlx::query(
-        "INSERT INTO signing_keys (publisher_id, kind, fingerprint, public_key, label)
-         VALUES ($1, 'ssh', $2, $3, 'ed25519 laptop')",
-    )
-    .bind(publisher_id)
-    .bind(&fingerprint)
-    .bind(&pub_key)
-    .execute(&app.pool)
-    .await
-    .expect("seed ssh key");
+    let code = device["device_code"].as_str().expect("device code");
+    assert!(
+        repo::approve_device(&app.pool, code, publisher_id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        !repo::approve_device(&app.pool, code, publisher_id)
+            .await
+            .unwrap()
+    );
+    let head = repo::log_head(&app.pool).await.unwrap().unwrap();
+    assert_eq!(head.kind, "key");
+    assert_eq!(head.payload["fingerprint"], fingerprint);
 
     let sign_with_ssh = |statement: &str, name: &str| -> String {
         let msg_path = keydir.path().join(name);

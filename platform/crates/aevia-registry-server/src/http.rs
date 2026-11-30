@@ -207,11 +207,11 @@ pub(crate) async fn site_policy(
 ) -> Response {
     let uri = request.uri().clone();
     let path = uri.path();
-    let is_get = request.method() == Method::GET;
+    let is_read = matches!(*request.method(), Method::GET | Method::HEAD);
     let has_session = cookie(request.headers(), SESSION_COOKIE).is_some()
         || cookie(request.headers(), SECURE_SESSION_COOKIE).is_some();
     let is_account = path == "/account" || path.starts_with("/account/");
-    let is_public_doc = is_get
+    let is_public_doc = is_read
         && (path == "/playground"
             || ["/book", "/spec", "/stdlib", "/architecture"]
                 .into_iter()
@@ -291,7 +291,7 @@ pub(crate) async fn site_policy(
             HeaderValue::from_static(lang.code()),
         );
     }
-    if has_session || auth || is_account || !is_get || headers.contains_key(header::SET_COOKIE) {
+    if has_session || auth || is_account || !is_read || headers.contains_key(header::SET_COOKIE) {
         headers.insert(
             header::CACHE_CONTROL,
             HeaderValue::from_static("private, no-store"),
@@ -301,7 +301,10 @@ pub(crate) async fn site_policy(
             header::CACHE_CONTROL,
             HeaderValue::from_static("public, max-age=60, stale-while-revalidate=300"),
         );
-        headers.append(header::VARY, HeaderValue::from_static("Cookie"));
+        headers.append(
+            header::VARY,
+            HeaderValue::from_static("Cookie, Accept-Language"),
+        );
     } else if html {
         headers.insert(
             header::CACHE_CONTROL,

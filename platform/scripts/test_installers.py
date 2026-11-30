@@ -258,20 +258,20 @@ def release(tag, target, *, immutable=True, draft=False, checksum=True):
     }
 
 
-def create_assets(root, fixture, target, tags=(LATEST, BETA, NIGHTLY)):
+def create_assets(root, fixture, target, tags=(LATEST, BETA, NIGHTLY), *, real_cli=None):
     for tag in tags:
         name = archive_name(tag, target)
         bundle = name.removesuffix(".zip").removesuffix(".tar.gz")
         executable_suffix = ".exe" if WINDOWS else ""
-        filenames = [f"{program}{executable_suffix}" for program in ("aevia", "aevia-lsp", "aevia-pkg")]
+        programs = {"aevia": real_cli or fixture, "aevia-lsp": fixture, "aevia-pkg": fixture}
         if WINDOWS:
             with zipfile.ZipFile(root / name, "w") as archive:
-                for filename in filenames:
-                    archive.write(fixture, f"{bundle}/{filename}")
+                for program, source in programs.items():
+                    archive.write(source, f"{bundle}/{program}{executable_suffix}")
         else:
-            with tarfile.open(root / name, "w:gz") as archive:
-                for filename in filenames:
-                    archive.add(fixture, f"{bundle}/{filename}")
+            with tarfile.open(root / name, "w:gz", compresslevel=1) as archive:
+                for program, source in programs.items():
+                    archive.add(source, f"{bundle}/{program}")
 
 
 def prepare(root):
@@ -449,7 +449,8 @@ def run_case(root, env, target, name, selector=(), *, tag=None, channel=None,
 def verify_real_cli(root, env, target, executable):
     # Start with a digest- and attestation-verified fixture containing the
     # actual CLI. The initial update executes the CLI's embedded installer.
-    create_assets(root, executable, target, (LATEST,))
+    fixture = root / ("fixture.exe" if WINDOWS else "fixture")
+    create_assets(root, fixture, target, (LATEST,), real_cli=executable)
     home = root / "Managed home"
     env = env | {
         "AEVIA_HOME": str(home),

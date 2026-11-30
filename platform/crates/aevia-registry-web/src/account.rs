@@ -908,7 +908,7 @@ mod tests {
         let html = account(Lang::En, &account_page());
         assert!(html.contains("action=\"/account/profile\""));
         assert!(html.contains("Scientific computing publisher."));
-        assert!(html.contains("href=\"/auth/orcid/link\""));
+        assert!(html.contains("method=\"post\" action=\"/auth/orcid/link\""));
         assert!(html.contains("data-passkey-register-form"));
         assert!(html.contains("YubiKey"));
         assert!(html.contains("ES256"));

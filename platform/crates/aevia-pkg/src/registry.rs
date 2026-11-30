@@ -127,9 +127,9 @@ impl Cache {
     pub fn source_dir(
         &self,
         id: &PackageId,
-        version: &str,
+        version: &Version,
     ) -> PathBuf {
-        self.parts("src", id).join(version)
+        self.parts("src", id).join(version.to_string())
     }
 
     /// Stores the index text of a package, replacing any older copy.
@@ -336,7 +336,7 @@ pub async fn fetch_index(
     cache: &Cache,
     id: &PackageId,
 ) -> Result<Vec<SparseRecord>, CliError> {
-    if app.offline {
+    if app.client.offline {
         return Err(
             CliError::new(format!("cannot fetch the index of `{id}` (offline)"))
                 .with_next_step("run the command again without `--offline`"),
@@ -532,9 +532,32 @@ pub async fn vendor_version(
     expected: &str,
     force: bool,
 ) -> Result<bool, CliError> {
-    let dest = cache.source_dir(id, version);
+    let parsed_version = package::registry_version(version)?;
+    let cached_checksum = if app.client.offline && expected.is_empty() {
+        let package = id.to_path();
+        cache
+            .read_index(id)
+            .and_then(|text| aevia_resolve::sparse::parse_text(&text).ok())
+            .and_then(|records| {
+                records.into_iter().find(|record| {
+                    record.name.eq_ignore_ascii_case(&package) && record.version == parsed_version
+                })
+            })
+            .map(|record| record.checksum)
+    } else {
+        None
+    };
+    let expected = cached_checksum.as_deref().unwrap_or(expected);
+    let dest = cache.source_dir(id, &parsed_version);
     if !force && cached_source(&dest, expected) {
         return Ok(false);
+    }
+    if app.client.offline {
+        return Err(
+            CliError::new(format!("cannot fetch `{id}@{version}` (offline)")).with_next_step(
+                "vendor the locked dependencies while connected, then retry offline",
+            ),
+        );
     }
     let verified = fetch::verify(app, id, version).await?;
     if !expected.is_empty() && !verified.checksum.eq_ignore_ascii_case(expected) {
@@ -618,7 +641,8 @@ fn cached_source(
     dest: &Path,
     expected: &str,
 ) -> bool {
-    dest.join("aevia.toml").is_file()
+    !expected.is_empty()
+        && dest.join("aevia.toml").is_file()
         && std::fs::read_to_string(dest.join(MARKER)).is_ok_and(|marker| {
             marker
                 .lines()
@@ -740,7 +764,7 @@ pub async fn add(
     let key = id.key();
     let plan = Plan {
         cache,
-        offline: app.offline,
+        offline: app.client.offline,
         refresh: false,
         locked: BTreeMap::new(),
     };
@@ -831,7 +855,7 @@ pub async fn vendor(
             vendored = vendored.saturating_add(1);
         }
         // The index too, so the toolchain can resolve offline afterwards.
-        if cache.read_index(&id).is_none() && !app.offline {
+        if cache.read_index(&id).is_none() && !app.client.offline {
             fetch_index(app, cache, &id).await?;
         }
     }
@@ -933,7 +957,7 @@ pub async fn tree(
     let dependencies = manifest_dependencies(&manifest)?;
     let plan = Plan {
         cache,
-        offline: app.offline,
+        offline: app.client.offline,
         refresh: false,
         locked: locked_hints(&root.join("aevia.lock")),
     };
@@ -1026,7 +1050,7 @@ pub async fn lock(
     let lock_path = root.join("aevia.lock");
     let plan = Plan {
         cache,
-        offline: app.offline,
+        offline: app.client.offline,
         refresh: false,
         // Checking against the lock means resolving the way the toolchain
         // does when it has a lock: preferring what it names.
@@ -1111,16 +1135,15 @@ mod tests {
     const LOCK: &str = "version = 1\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\nimport = \"App\"\nsource = \"root\"\n\n[[package]]\nname = \"apich/plot\"\nversion = \"2.1.0\"\nimport = \"Plot\"\nsource = \"registry+aevia\"\nchecksum = \"sha256:aa\"\n\n[[package]]\nname = \"dep\"\nversion = \"0.2.0\"\nimport = \"Dep\"\nsource = \"path+../dep\"\nhash = \"fnv1a64:00\"\n\n[[package]]\nname = \"apich/units\"\nversion = \"1.2.0\"\nimport = \"Units\"\nsource = \"registry+aevia\"\nchecksum = \"sha256:bb\"\n";
 
     #[tokio::test]
-    async fn direct_index_commands_honor_offline_mode() {
+    async fn offline_commands_read_verified_cached_versions_and_refuse_missing_data() {
         let dir = tempfile::tempdir().unwrap();
         let cache = Cache::locate(Some(dir.path()), dir.path());
         let app = App {
-            client: crate::api::Client::new("http://127.0.0.1:1").unwrap(),
+            client: crate::api::Client::new("http://127.0.0.1:1", true).unwrap(),
             config: crate::config::Config::default(),
             home: dir.path().to_path_buf(),
             json: false,
             quiet: true,
-            offline: true,
             cache: None,
         };
         let targets = ["apich/plot".to_string()];
@@ -1128,6 +1151,41 @@ mod tests {
         let update_error = update(&app, &cache, &targets).await.unwrap_err();
         assert!(index_error.message.contains("offline"));
         assert_eq!(index_error, update_error);
+        let id = "apich/plot".parse().unwrap();
+        assert!(
+            vendor_version(&app, &cache, &id, "unversioned", "sha256:aa", false)
+                .await
+                .unwrap_err()
+                .message
+                .contains("E_VERSION")
+        );
+        assert!(
+            vendor_version(&app, &cache, &id, "1.0.0", "sha256:aa", false)
+                .await
+                .unwrap_err()
+                .message
+                .contains("offline")
+        );
+        assert!(
+            app.client
+                .download("apich", "plot", "1.0.0")
+                .await
+                .unwrap_err()
+                .message
+                .contains("offline")
+        );
+        cache
+            .write_index(&id, &line("apich/plot", "1.0.0", ""))
+            .unwrap();
+        let dest = cache.source_dir(&id, &Version::parse("1.0.0").unwrap());
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("aevia.toml"), "").unwrap();
+        std::fs::write(dest.join(MARKER), format!("sha256:{}", "0".repeat(64))).unwrap();
+        assert!(
+            !vendor_version(&app, &cache, &id, "1.0.0", "", false)
+                .await
+                .unwrap()
+        );
     }
 
     #[test]

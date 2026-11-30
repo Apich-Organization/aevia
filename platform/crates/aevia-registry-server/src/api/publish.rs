@@ -502,6 +502,7 @@ pub async fn publish(
             error,
         ))
     })?;
+    repo::lock_active_key(&mut transaction, authorised.key_id).await?;
     let package =
         repo::publication_package(&mut transaction, owner_id, statement.name.name()).await?;
     let package_name = PackageId::new(statement.name.owner(), &package.name)?;

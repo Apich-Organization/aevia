@@ -329,7 +329,11 @@ pub async fn add_signing_key(
     public_key: &str,
     label: Option<&str>,
 ) -> Result<SigningKey, Error> {
-    sqlx::query_as::<_, SigningKey>(
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| sql_error("cannot begin key registration", error))?;
+    let key = sqlx::query_as::<_, SigningKey>(
         "INSERT INTO signing_keys (publisher_id, kind, fingerprint, public_key, label)
          VALUES ($1, $2, $3, $4, $5)
          RETURNING *",
@@ -339,7 +343,7 @@ pub async fn add_signing_key(
     .bind(fingerprint)
     .bind(public_key)
     .bind(label)
-    .fetch_one(pool)
+    .fetch_one(&mut *transaction)
     .await
     .map_err(|error| {
         if let sqlx::Error::Database(ref database) = error
@@ -354,7 +358,37 @@ pub async fn add_signing_key(
             );
         }
         sql_error("cannot bind the key", error)
-    })
+    })?;
+    log_key_change(&mut transaction, publisher_id, kind, fingerprint, "added").await?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| sql_error("cannot commit key registration", error))?;
+    Ok(key)
+}
+
+/// Keeps a verified signing key active until the signed catalogue change commits.
+///
+/// # Errors
+///
+/// Returns `E_KEY` if the binding has been revoked and `E_DB` on a query failure.
+pub async fn lock_active_key(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    key_id: i64,
+) -> Result<(), Error> {
+    let row =
+        sqlx::query("SELECT id FROM signing_keys WHERE id = $1 AND revoked_at IS NULL FOR SHARE")
+            .bind(key_id)
+            .fetch_optional(&mut **transaction)
+            .await
+            .map_err(|error| sql_error("cannot lock the signing key", error))?;
+    if row.is_none() {
+        return Err(Error::new(
+            aevia_registry_core::error::E_KEY,
+            "the signing key is no longer active",
+        ));
+    }
+    Ok(())
 }
 
 /// The live key with this fingerprint, if any.
@@ -426,16 +460,62 @@ pub async fn revoke_signing_key(
     publisher_id: i64,
     id: i64,
 ) -> Result<bool, Error> {
-    let result = sqlx::query(
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| sql_error("cannot begin key revocation", error))?;
+    let revoked: Option<(String, String)> = sqlx::query_as(
         "UPDATE signing_keys SET revoked_at = now()
-         WHERE id = $1 AND publisher_id = $2 AND revoked_at IS NULL",
+         WHERE id = $1 AND publisher_id = $2 AND revoked_at IS NULL
+         RETURNING kind, fingerprint",
     )
     .bind(id)
     .bind(publisher_id)
-    .execute(pool)
+    .fetch_optional(&mut *transaction)
     .await
     .map_err(|error| sql_error("cannot revoke the key", error))?;
-    Ok(result.rows_affected() == 1)
+    let Some((kind, fingerprint)) = revoked else {
+        return Ok(false);
+    };
+    log_key_change(
+        &mut transaction,
+        publisher_id,
+        &kind,
+        &fingerprint,
+        "revoked",
+    )
+    .await?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| sql_error("cannot commit key revocation", error))?;
+    Ok(true)
+}
+
+async fn log_key_change(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    publisher_id: i64,
+    kind: &str,
+    fingerprint: &str,
+    action: &str,
+) -> Result<(), Error> {
+    let handle: String = sqlx::query_scalar("SELECT handle FROM publishers WHERE id = $1")
+        .bind(publisher_id)
+        .fetch_one(&mut **transaction)
+        .await
+        .map_err(|error| sql_error("cannot find the publisher of the signing key", error))?;
+    append_log_in(
+        transaction,
+        "key",
+        &format!("{handle} {action} a {kind} key"),
+        serde_json::json!({
+            "publisher": handle,
+            "fingerprint": fingerprint,
+            "kind": kind,
+        }),
+    )
+    .await?;
+    Ok(())
 }
 
 // ------------------------------------------------------------------ packages
@@ -1381,34 +1461,50 @@ pub async fn approve_device(
         .map_err(|error| sql_error("cannot start the approval transaction", error))?;
     // Claim the pending code and read its key fields atomically in one query
     // using PostgreSQL 18 `RETURNING NEW.*` rather than a separate pre-read.
-    let approved: Option<(String, String, String, Option<String>)> = sqlx::query_as(
+    let approved: Option<DeviceCode> = sqlx::query_as(
         "UPDATE device_codes SET status = 'approved', publisher_id = $2
          WHERE device_code = $1 AND status = 'pending' AND expires_at > now()
-         RETURNING NEW.key_kind, NEW.fingerprint, NEW.public_key, NEW.label",
+         RETURNING NEW.*",
     )
     .bind(device_code)
     .bind(publisher_id)
     .fetch_optional(&mut *transaction)
     .await
     .map_err(|error| sql_error("cannot approve the device code", error))?;
-    let Some((key_kind, fingerprint, public_key, label)) = approved else {
+    let Some(device) = approved else {
         return Ok(false);
     };
-    sqlx::query(
+    let bound = sqlx::query(
         "INSERT INTO signing_keys (publisher_id, kind, fingerprint, public_key, label)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (kind, fingerprint) DO UPDATE
             SET revoked_at = NULL, label = COALESCE(EXCLUDED.label, signing_keys.label)
-            WHERE signing_keys.publisher_id = EXCLUDED.publisher_id",
+            WHERE signing_keys.publisher_id = EXCLUDED.publisher_id
+              AND (signing_keys.revoked_at IS NULL OR signing_keys.revoked_at < $6)",
     )
     .bind(publisher_id)
-    .bind(&key_kind)
-    .bind(&fingerprint)
-    .bind(&public_key)
-    .bind(label.as_deref())
+    .bind(&device.key_kind)
+    .bind(&device.fingerprint)
+    .bind(&device.public_key)
+    .bind(device.label.as_deref())
+    .bind(device.created_at)
     .execute(&mut *transaction)
     .await
     .map_err(|error| sql_error("cannot bind the key", error))?;
+    if bound.rows_affected() != 1 {
+        return Err(Error::new(
+            crate::E_CONFLICT,
+            "the key belongs to another account or was revoked after this approval request",
+        ));
+    }
+    log_key_change(
+        &mut transaction,
+        publisher_id,
+        &device.key_kind,
+        &device.fingerprint,
+        "bound",
+    )
+    .await?;
     transaction
         .commit()
         .await

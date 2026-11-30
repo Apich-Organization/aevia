@@ -9222,11 +9222,11 @@ limitations under the License.
 
 **Used by:**
 
-- [aevia-dim 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-doc 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-fmt 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-resolve 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
-- [aevia-syntax 0.1.0-beta.1](https://github.com/Apich-Organization/aevia)
+- [aevia-dim 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-doc 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-fmt 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-resolve 0.1.0](https://github.com/Apich-Organization/aevia)
+- [aevia-syntax 0.1.0](https://github.com/Apich-Organization/aevia)
 - [aevia-pkg 0.1.0](https://github.com/Apich-Organization/aevia)
 - [aevia-registry-core 0.1.0](https://github.com/Apich-Organization/aevia)
 - [aevia-registry-db 0.1.0](https://github.com/Apich-Organization/aevia)

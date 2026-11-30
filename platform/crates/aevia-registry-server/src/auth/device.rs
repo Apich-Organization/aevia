@@ -111,11 +111,10 @@ pub async fn start(
     State(state): State<AppState>,
     Json(request): Json<DeviceRequest>,
 ) -> ApiResult<Json<DeviceResponse>> {
+    let kind = aevia_registry_core::signature::KeyKind::parse(&request.kind)
+        .ok_or_else(|| ApiError::bad_request("E_KEY", "the key kind must be openpgp or ssh"))?;
     let key = SignerKey::detect(&request.public_key).map_err(ApiError::from_core)?;
-    key.validate().map_err(ApiError::from_core)?;
-    if let Some(kind) = aevia_registry_core::signature::KeyKind::parse(&request.kind)
-        && kind != key.kind
-    {
+    if kind != key.kind {
         return Err(ApiError::bad_request(
             "E_KEY",
             format!(
@@ -125,6 +124,7 @@ pub async fn start(
             ),
         ));
     }
+    key.validate().map_err(ApiError::from_core)?;
     let fingerprint = key.fingerprint().map_err(ApiError::from_core)?;
     if let Some(existing) =
         repo::signing_key_by_fingerprint(&state.pool, key.kind.as_str(), &fingerprint).await?
@@ -240,9 +240,9 @@ pub async fn page(
              `aevia-pkg login` again to get a new one.",
         ));
     };
-    if device.expires_at < Utc::now() {
+    if device.status != "pending" || device.expires_at <= Utc::now() {
         return Err(PageError::not_found(
-            "That code has expired. Run `aevia-pkg login` again to get a new one.",
+            "That code has expired or was already used. Run `aevia-pkg login` again to get a new one.",
         ));
     }
     let viewer = state.viewer(&headers).await;
@@ -289,16 +289,5 @@ pub async fn submit(
             "That code has expired or was already used. Run `aevia-pkg login` again.",
         ));
     }
-    repo::append_log(
-        &state.pool,
-        "key",
-        &format!("{} bound a {} key", publisher.handle, device.key_kind),
-        serde_json::json!({
-            "publisher": publisher.handle,
-            "fingerprint": device.fingerprint,
-            "kind": device.key_kind,
-        }),
-    )
-    .await?;
     Ok(Redirect::to("/account?key=bound").into_response())
 }

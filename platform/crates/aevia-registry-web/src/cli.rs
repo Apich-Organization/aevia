@@ -23,8 +23,8 @@ const LEDE: Msg = Msg::new(
 const INSTALL: Msg = Msg::new("Install", "安装");
 /// Bootstrap prerequisites shared by the landing page and CLI guide.
 pub const INSTALL_PREREQUISITES: Msg = Msg::new(
-    "Install GitHub CLI and run gh auth login. The installer verifies the SHA-256 checksum and GitHub release attestation.",
-    "请先安装 GitHub CLI 并运行 gh auth login。安装程序会校验 SHA-256 校验和及 GitHub 发布证明。",
+    "The installer verifies the SHA-256 checksum. A GitHub CLI with gh release verify-asset also verifies the release attestation.",
+    "安装程序会校验 SHA-256 校验和。如果本机的 GitHub CLI 支持 gh release verify-asset，安装程序还会验证 GitHub 发布证明。",
 );
 const CHANNELS: Msg = Msg::new(
     "These commands install the latest stable version. To install a daily build, add -s -- --channel nightly after sh on Unix, or -Channel nightly on Windows. Use --version or -Version to pin a published tag, including a beta or a dated nightly.",

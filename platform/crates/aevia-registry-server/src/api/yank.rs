@@ -151,7 +151,7 @@ pub async fn yank(
             version: &statement.version,
             yanked: statement.yanked,
             publisher: &authorised.publisher.handle,
-            fingerprint: Some(&authorised.fingerprint),
+            signing_key: Some((authorised.key_id, &authorised.fingerprint)),
         },
     )
     .await?;
@@ -164,7 +164,7 @@ pub(crate) struct YankChange<'a> {
     pub version: &'a str,
     pub yanked: bool,
     pub publisher: &'a str,
-    pub fingerprint: Option<&'a str>,
+    pub signing_key: Option<(i64, &'a str)>,
 }
 
 pub(crate) async fn transition(
@@ -181,6 +181,9 @@ pub(crate) async fn transition(
             error,
         ))
     })?;
+    if let Some((id, _)) = change.signing_key {
+        repo::lock_active_key(&mut transaction, id).await?;
+    }
     repo::lock_package(&mut transaction, change.package_id).await?;
     let Some((row, changed)) = repo::set_yanked_with_changed(
         &mut *transaction,
@@ -208,7 +211,7 @@ pub(crate) async fn transition(
             ("yanked".into(), serde_json::json!(change.yanked)),
             ("publisher".into(), serde_json::json!(change.publisher)),
         ]);
-        if let Some(fingerprint) = change.fingerprint {
+        if let Some((_, fingerprint)) = change.signing_key {
             payload.insert("fingerprint".into(), serde_json::json!(fingerprint));
         } else {
             payload.insert("via".into(), serde_json::json!("browser"));

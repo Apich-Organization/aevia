@@ -973,17 +973,6 @@ pub async fn account_add_key(
         form.label.as_deref(),
     )
     .await?;
-    repo::append_log(
-        &state.pool,
-        "key",
-        &format!("{} added a {} key", publisher.handle, key.kind.as_str()),
-        serde_json::json!({
-            "publisher": publisher.handle,
-            "fingerprint": fingerprint,
-            "kind": key.kind.as_str(),
-        }),
-    )
-    .await?;
     Ok(Redirect::to("/account?key=added").into_response())
 }
 

@@ -149,12 +149,11 @@ pub async fn run(
     let owner = options.owner.unwrap_or(&publisher.handle);
     let id = PackageId::new(owner, &package.manifest.name).map_err(CliError::from)?;
     let version = package.manifest.version.clone();
-    if !package::valid_version(&version) {
-        return Err(CliError::new(format!(
-            "E_VERSION: `{version}` is not a `major.minor.patch` version"
-        ))
-        .with_next_step("fix `[package] version` in `aevia.toml`"));
-    }
+    package::registry_version(&version).map_err(|error| {
+        error.with_next_step(
+            "use a semantic version without build metadata in `[package] version` in `aevia.toml`",
+        )
+    })?;
 
     let metadata = PackageMetadata::discover(&package.root);
     let manifest = &package.manifest;

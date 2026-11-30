@@ -2043,11 +2043,12 @@ a.provider:hover {
   background: var(--code-bg);
   min-height: 460px;
   max-height: 72vh;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .pg-gutter {
-  padding: 14px 10px 14px 12px;
+  padding: 14px 10px calc(14px + 1.55em) 12px;
+  overflow: hidden;
   text-align: right;
   font-family: var(--mono);
   font-size: 0.8125rem;
@@ -2078,9 +2079,11 @@ a.provider:hover {
 }
 
 .pg-highlight {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  min-height: 100%;
-  overflow: visible;
+  overflow: scroll;
+  scrollbar-color: transparent transparent;
 }
 
 .pg-textarea {
@@ -2091,8 +2094,12 @@ a.provider:hover {
   resize: none;
   color: transparent;
   caret-color: var(--fg);
-  outline: none;
-  overflow: auto;
+  overflow: scroll;
+}
+
+.pg-textarea:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
 }
 
 .pg-textarea::selection {
@@ -2461,6 +2468,10 @@ pub const APP_JS: &str = r###"(function () {
     return new TextDecoder().decode(bytes);
   }
 
+  function playgroundLink(source) {
+    return "/playground?lang=" + (isZh ? "zh" : "en") + "#code=" + encodeCode(source);
+  }
+
   // Lightweight CSP-safe Aevia syntax highlighter using DOM nodes
   var KW_RE = /^(fn|let|type|class|instance|if|then|else|match|use|pub|mod|do|return|for|while|in|where|with|as|true|false)$/;
   var TY_RE = /^(Real|Int|Bool|String|Result|Option|Vec|Matrix|Ok|Err|Some|None)$/;
@@ -2521,7 +2532,7 @@ pub const APP_JS: &str = r###"(function () {
       var srcEl = targetSel ? document.querySelector(targetSel) : null;
       if (srcEl) {
         event.preventDefault();
-        window.location.href = "/playground#code=" + encodeCode(srcEl.textContent || "");
+        window.location.href = playgroundLink(srcEl.textContent || "");
       }
       return;
     }
@@ -2550,6 +2561,15 @@ pub const APP_JS: &str = r###"(function () {
     var pgStderr = document.getElementById("pg-stderr");
     var pgEnabled = pgRoot.dataset.enabled === "true";
 
+    var requestPending = false;
+
+    function syncScroll() {
+      pgHighlight.parentElement.scrollTop = pgEditor.scrollTop;
+      pgHighlight.parentElement.scrollLeft = pgEditor.scrollLeft;
+      pgGutter.scrollTop = pgEditor.scrollTop;
+    }
+    pgEditor.addEventListener("scroll", syncScroll);
+
     function syncEditor() {
       var val = pgEditor.value;
       var lines = val.split("\n").length;
@@ -2557,6 +2577,7 @@ pub const APP_JS: &str = r###"(function () {
       for (var i = 1; i <= lines; i += 1) { nums.push(String(i)); }
       pgGutter.textContent = nums.join("\n");
       highlightAevia(pgHighlight, val + (val.endsWith("\n") ? " " : ""));
+      syncScroll();
     }
 
     // Load #code=... if present
@@ -2595,8 +2616,9 @@ pub const APP_JS: &str = r###"(function () {
     var shareBtn = document.getElementById("pg-share");
     if (shareBtn) {
       shareBtn.addEventListener("click", function () {
-        var url = window.location.origin + "/playground#code=" + encodeCode(pgEditor.value);
-        window.history.replaceState(null, "", "#code=" + encodeCode(pgEditor.value));
+        var path = playgroundLink(pgEditor.value);
+        var url = window.location.origin + path;
+        window.history.replaceState(null, "", path);
         copyText(url, shareBtn, pgRoot.dataset.msgShared || i18n.shared);
       });
     }
@@ -2643,12 +2665,13 @@ pub const APP_JS: &str = r###"(function () {
     }
 
     async function runPlayground(mode) {
-      if (!pgEnabled) { return; }
+      if (!pgEnabled || requestPending) { return; }
       var source = pgEditor.value;
       if (!source.trim() || new TextEncoder().encode(source).length > 16384) {
         setOutput(pgRoot.dataset.statusError, "badge-yank", null, "", pgRoot.dataset.msgInput);
         return;
       }
+      requestPending = true;
       var modeBtns = pgRoot.querySelectorAll("[data-pg-mode]");
       modeBtns.forEach(function (b) { b.disabled = true; });
       pgStatus.textContent = pgRoot.dataset.statusRunning;
@@ -2669,7 +2692,12 @@ pub const APP_JS: &str = r###"(function () {
           return;
         }
         var res = await reply.json();
-        if (mode === "format" && res.formatted) {
+        if (mode === "format" && typeof res.formatted === "string") {
+          if (pgEditor.value !== source) {
+            setOutput(pgRoot.dataset.statusReady, "badge-quiet", res.duration_ms, "", "");
+            pgEmpty.textContent = pgRoot.dataset.msgEdited;
+            return;
+          }
           pgEditor.value = res.formatted;
           syncEditor();
         }
@@ -2682,6 +2710,7 @@ pub const APP_JS: &str = r###"(function () {
       } catch (_) {
         setOutput(pgRoot.dataset.statusError, "badge-yank", null, "", pgRoot.dataset.msgUnavailable);
       } finally {
+        requestPending = false;
         modeBtns.forEach(function (b) { b.disabled = false; });
       }
     }
@@ -2764,10 +2793,10 @@ pub const APP_JS: &str = r###"(function () {
       });
       var openLink = document.createElement("a");
       openLink.className = "btn btn-ghost small";
-      openLink.href = "/playground#code=" + encodeCode(editor.value);
+      openLink.href = playgroundLink(editor.value);
       openLink.textContent = i18n.openPg;
       editor.addEventListener("input", function () {
-        openLink.href = "/playground#code=" + encodeCode(editor.value);
+        openLink.href = playgroundLink(editor.value);
       });
       actions.append(button, copyBtn, dlBtn, openLink);
       var output = document.createElement("output");
@@ -2815,7 +2844,7 @@ pub const APP_JS: &str = r###"(function () {
 
     var openLink = document.createElement("a");
     openLink.className = "btn btn-ghost small";
-    openLink.href = "/playground#code=" + encodeCode(source);
+    openLink.href = playgroundLink(source);
     openLink.textContent = i18n.openPg;
 
     var canRun = proseRoot &&
