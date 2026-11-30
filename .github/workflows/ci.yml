@@ -143,7 +143,10 @@ jobs:
         include:
           - { os: ubuntu-latest, features: default }
           - { os: windows-latest, features: default }
+          - { os: macos-latest, features: default }
           - { os: ubuntu-latest, features: all }
+          - { os: windows-latest, features: all }
+          - { os: macos-latest, features: all }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
