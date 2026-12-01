@@ -90,7 +90,11 @@ def artifacts(build, workflow):
         if optimized:
             verify_kernel_features(build)
             features = ["--features", "aevia-rssn/all-kernel-features"]
-        build.cargo(["build", "-p", "aevia-cli", "-p", "aevia-lsp", *flags, *features], env=overrides)
+        if build.lto == "fat":
+            build.cargo(["build", "-p", "aevia-cli", *flags, *features], env=overrides)
+            build.cargo(["build", "-p", "aevia-lsp", *flags, *features], env=overrides)
+        else:
+            build.cargo(["build", "-p", "aevia-cli", "-p", "aevia-lsp", *flags, *features], env=overrides)
         names = ["aevia", "aevia-lsp"]
     else:
         if workflow == "registry_server":
