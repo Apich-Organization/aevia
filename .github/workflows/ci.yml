@@ -342,7 +342,7 @@ jobs:
     # PostgreSQL must not merge green.
     services:
       postgres:
-        image: postgres:18-trixie
+        image: postgres:19-trixie
         env:
           POSTGRES_USER: aevia
           POSTGRES_PASSWORD: aevia
