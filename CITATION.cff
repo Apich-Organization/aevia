@@ -1,0 +1,40 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: >-
+  Aevia: Empowering everyone to build reliable and efficient
+  computing software
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Xinyu
+    family-names: Yang
+    email: Pana.Yang@hotmail.com
+    orcid: 'https://orcid.org/0009-0007-2600-0948'
+identifiers:
+  - type: doi
+    value: 10.6084/m9.figshare.35156686
+repository-code: 'https://github.com/Apich-Organization/aevia'
+url: 'https://aevia.apich.org/'
+repository-artifact: 'https://github.com/Apich-Organization/aevia/releases'
+abstract: >-
+  Aevia is an open-source functional programming language
+  for scientific computing implemented in Rust that embeds
+  physical dimensions directly into its static type
+  system—enabling compile-time dimensional analysis
+  alongside native mathematical operations such as symbolic
+  and automatic differentiation—while delegating symbolic
+  rewriting, numeric approximation, and portable JIT/device
+  execution to the RSSN engine.
+keywords:
+  - Aevia
+  - Programming and programming languages
+  - Computational physics
+  - Computational science
+license: Apache-2.0
+commit: 05ea2df909044133a363ca2df81e9db4d9b49849
+version: v0.1.0
+date-released: '2026-12-01'
