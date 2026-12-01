@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         if: matrix.language == 'java-kotlin'
         with:
-          java-version: '21'
+          java-version: '25'
           distribution: temurin
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: matrix.language == 'java-kotlin'
