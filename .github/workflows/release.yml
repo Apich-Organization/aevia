@@ -265,7 +265,7 @@ jobs:
           bazel run "${bazel_flags[@]}" //:package_release_from_binaries -- \
             --distribution "$DISTRIBUTION" --rssn-commit "$RSSN_COMMIT" --source-commit "$GITHUB_SHA" \
             --toolchain-bin "$bin" --platform-bin "$bin" "${package_flags[@]}"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aevia-${{ matrix.target }}
           if-no-files-found: error
@@ -274,7 +274,7 @@ jobs:
             aevia/dist/*.zip
             aevia/dist/*.sha256
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: runner.os == 'Linux'
         with:
           name: aevia-registry-${{ matrix.target }}
@@ -333,7 +333,7 @@ jobs:
           targets: wasm32-wasip2,x86_64-unknown-linux-gnu
       - name: Build and verify the editor distributions
         run: bazel run --config=release-max //:editor_packages
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aevia-editor-extensions
           if-no-files-found: error
@@ -362,7 +362,7 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The reusable CI run also uploads the tested editor packages.
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
@@ -479,7 +479,7 @@ jobs:
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: aevia-registry-linux-*
           merge-multiple: true
