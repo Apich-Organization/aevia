@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 # Use the Bazel registry_image workflow to assemble this runtime with its registry executable.
 ARG RUNTIME_BASE=docker.io/library/debian:trixie-slim
 FROM ${RUNTIME_BASE} AS runtime-base
