@@ -229,7 +229,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: matrix.features == 'all'
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Run the Aevia suites, examples and documentation snippets
         if: matrix.features == 'all'
         run: |
@@ -466,7 +466,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Install editor test dependencies
         run: |
           sudo apt-get update
