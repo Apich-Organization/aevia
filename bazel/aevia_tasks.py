@@ -92,7 +92,7 @@ def artifacts(build, workflow):
             features = ["--features", "aevia-rssn/all-kernel-features"]
         if build.lto == "fat":
             build.cargo(["build", "-p", "aevia-cli", *flags, *features], env=overrides)
-            build.cargo(["build", "-p", "aevia-lsp", *flags, *features], env=overrides)
+            build.cargo(["build", "-p", "aevia-lsp", *flags], env=overrides)
         else:
             build.cargo(["build", "-p", "aevia-cli", "-p", "aevia-lsp", *flags, *features], env=overrides)
         names = ["aevia", "aevia-lsp"]
