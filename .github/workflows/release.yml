@@ -287,7 +287,7 @@ jobs:
     name: Editor extensions (when CI skipped)
     needs: verify
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_ci }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 75
     defaults:
       run:
