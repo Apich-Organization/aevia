@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 #
 # aevia-db — PostgreSQL 18 on Debian 13.
 #
