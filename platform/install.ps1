@@ -140,9 +140,15 @@ function Enable-ShellIntegration {
 }
 
 if (-not $HomeDirectory) {
-    $HomeDirectory = $env:AEVIA_HOME
-    if (-not $HomeDirectory) { $HomeDirectory = $env:AEVIA_INSTALL_DIR }
-    if (-not $HomeDirectory) { $HomeDirectory = Join-Path $env:LOCALAPPDATA 'aevia' }
+    # Only assign a non-empty value: [ValidateNotNullOrEmpty()] on the
+    # parameter rejects assigning an unset/empty env var outright.
+    if ($env:AEVIA_HOME) {
+        $HomeDirectory = $env:AEVIA_HOME
+    } elseif ($env:AEVIA_INSTALL_DIR) {
+        $HomeDirectory = $env:AEVIA_INSTALL_DIR
+    } else {
+        $HomeDirectory = Join-Path $env:LOCALAPPDATA 'aevia'
+    }
 }
 $provider = $null
 $drive = $null
@@ -243,5 +249,9 @@ try {
         Write-Host 'Restart other terminals to use the updated PATH.'
     }
 } finally {
-    Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+    try {
+        Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction Stop
+    } catch {
+        Write-Warning "Could not clean temporary directory $tmpDir : $($_.Exception.Message)"
+    }
 }
