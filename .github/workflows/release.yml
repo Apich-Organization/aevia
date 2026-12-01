@@ -321,7 +321,7 @@ jobs:
           distribution: temurin
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
         with:
-          gradle-version: '9.9.1'
+          gradle-version: '9.9.3'
       - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
         with:
           module-root: aevia
