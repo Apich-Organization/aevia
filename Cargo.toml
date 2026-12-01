@@ -42,7 +42,7 @@ serde = { version = "1", features = ["derive", "rc"] }
 # Native encoding and schema fingerprinting for the checked-module cache.
 bincode-next = "3.2"
 rayon = "1.12"
-windows-sys = "0.61"
+windows-sys = "0.101"
 
 aevia-dim = { path = "crates/aevia-dim" }
 aevia-syntax = { path = "crates/aevia-syntax" }
