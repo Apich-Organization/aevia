@@ -19,7 +19,7 @@
 #
 # Build from the Aevia repository root with bazel run //:postgres_image.
 
-ARG POSTGRES_IMAGE=docker.io/library/postgres:18-trixie
+ARG POSTGRES_IMAGE=docker.io/library/postgres:19-trixie
 FROM ${POSTGRES_IMAGE}
 
 # PostgreSQL 18 moved the official image's PGDATA to /var/lib/postgresql/18/docker
