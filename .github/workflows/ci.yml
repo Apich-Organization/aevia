@@ -226,7 +226,7 @@ jobs:
         run: python .github/scripts/verify-target.py "$RUST_TARGET"
       - name: Test, document and build the language workspace
         run: python .github/scripts/cargo-matrix.py "$RUST_TARGET" "${{ matrix.features }}" --compile-example matmul_bench
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         if: matrix.features == 'all'
         with:
           node-version: '22'
@@ -464,7 +464,7 @@ jobs:
           ref: ${{ needs.kernel-revision.outputs.commit }}
           path: rssn
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
       - name: Install editor test dependencies
