@@ -684,6 +684,23 @@ fn call_inner(
             num.display = Some(unit);
             Ok(Value::Num(num))
         },
+        | B::Lerp => {
+            let p = expect_num(args, 0, name, span)?;
+            let q = expect_num(args, 1, name, span)?;
+            let t = expect_float(args, 2, name, span)?;
+            let p_val = p.to_f64().unwrap_or(f64::NAN);
+            let q_val = q.to_f64().unwrap_or(f64::NAN);
+            let value = if t == 0.0 {
+                p_val
+            } else if t == 1.0 {
+                q_val
+            } else {
+                p_val + t * (q_val - p_val)
+            };
+            let mut num = NumVal::float(value, p.dim.clone());
+            num.display = p.display.or(q.display);
+            Ok(Value::Num(num))
+        },
 
         // ----- tensors ----------------------------------------------------
         | B::Zeros | B::Ones => {
@@ -11007,5 +11024,20 @@ mod dense_and_execution_upgrade_tests {
         assert!((aevia_std::special::erf(0.5) - 0.520_499_877_813_046_5).abs() < 1e-14);
         assert!((gamma_f64(5.0) - 24.0).abs() < 1e-10);
         assert!((gamma_f64(-1.5) - 2.363_271_801_207_355).abs() < 1e-10);
+    }
+
+    #[test]
+    fn lerp_interpolates_affine_points() {
+        let checked = aevia_types::CheckedModule::default();
+        let mut interp = Interp::new(&checked);
+        let span = Span::default();
+        let temp = Dim::base("Temperature");
+        let p = Value::Num(NumVal::float(298.15, temp.clone()));
+        let q = Value::Num(NumVal::float(303.15, temp));
+        let t = Value::Num(NumVal::float(0.5, Dim::one()));
+        let Value::Num(mid) = call(&mut interp, "lerp", vec![p, q, t], span).unwrap() else {
+            panic!("expected num");
+        };
+        assert!((mid.to_f64().unwrap() - 300.65).abs() < 1e-12);
     }
 }
