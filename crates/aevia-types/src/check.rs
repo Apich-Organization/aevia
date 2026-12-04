@@ -7398,7 +7398,7 @@ impl Checker {
                     Type::Error
                 }
             },
-            | (Type::Point(a), Type::Scalar(rep, b)) if op == BinOp::Add => {
+            | (Type::Point(a), Type::Scalar(rep, b)) if matches!(op, BinOp::Add | BinOp::Sub) => {
                 if let Err(error) = self.infer.unify_dim(a, b) {
                     self.report_dim_error(error, span, left_expr.span, right_expr.span);
                     return Type::Error;

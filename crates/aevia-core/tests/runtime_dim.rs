@@ -578,3 +578,23 @@ fn delta_to_displays_a_temperature_difference_without_the_offset() {
     assert!(shown.contains("10"), "{shown}");
     assert!(!shown.contains("263"), "{shown}");
 }
+
+#[test]
+fn point_minus_difference_cools_without_losing_display_unit() {
+    let cooled = match value(
+        "let cooled = show(25.0 °C - 10.0 K)\n",
+        "cooled",
+    ) {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert!(cooled.contains("15"), "{cooled}");
+    assert!(cooled.contains("°C"), "{cooled}");
+
+    let num = value("let r = 25.0 °C - 10.0 K\n", "r");
+    let Value::Num(num) = num else {
+        panic!("expected a number, found {}", num.type_name());
+    };
+    let k = num.to_f64().expect("float");
+    assert!((k - 288.15).abs() < 1e-9, "got {k}");
+}
