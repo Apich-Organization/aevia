@@ -460,11 +460,18 @@ fn call_inner(
         | B::Min | B::Max => {
             let a = expect_num(args, 0, name, span)?;
             let b = expect_num(args, 1, name, span)?;
-            let order = a.numeric_cmp(&b);
-            let take_a = if id == B::Min {
-                order.is_some_and(std::cmp::Ordering::is_le)
+            let is_nan = |n: &NumVal| matches!(n.kind, NumKind::Float(v) if v.is_nan());
+            let take_a = if is_nan(&b) {
+                true
+            } else if is_nan(&a) {
+                false
             } else {
-                order.is_some_and(std::cmp::Ordering::is_ge)
+                let order = a.numeric_cmp(&b);
+                if id == B::Min {
+                    order.is_some_and(std::cmp::Ordering::is_le)
+                } else {
+                    order.is_some_and(std::cmp::Ordering::is_ge)
+                }
             };
             Ok(Value::Num(if take_a { a } else { b }))
         },

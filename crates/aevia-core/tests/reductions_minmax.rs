@@ -147,12 +147,11 @@ fn exact_tensors_keep_exact_ordering() {
 
 #[test]
 fn nan_never_displaces_the_current_best() {
-    // §6.6.6/§3.8: Float comparisons with NaN are false, so the element-wise
-    // rule is "a NaN never wins; a leading NaN is sticky". The dense path must
-    // reproduce it exactly.
+    // NaN never beats a finite/ordered element regardless of element order;
+    // only an all-NaN tensor evaluates to NaN.
     let mut interp = interpreter();
     for (values, expected_min, expected_max) in [
-        (vec![f64::NAN, 1.0, 2.0], f64::NAN, f64::NAN),
+        (vec![f64::NAN, 1.0, 2.0], 1.0, 2.0),
         (vec![1.0, f64::NAN, 2.0], 1.0, 2.0),
         (vec![1.0, 2.0, f64::NAN], 1.0, 2.0),
         (vec![f64::NAN, f64::NAN], f64::NAN, f64::NAN),
@@ -366,3 +365,53 @@ fn extremum_indices_skip_nan_and_retain_the_first_tie() {
         .expect_err("no ordered element");
     assert_eq!(error.code, "E0802");
 }
+
+#[test]
+fn scalar_and_reduction_extrema_are_commutative_with_nan() {
+    let source = r"let z = 0.0 / 0.0
+let a = min(z, 1.0)
+let b = min(1.0, z)
+let c = max(z, 1.0)
+let d = max(1.0, z)
+let e = min_all([z, 1.0])
+let f = min_all([1.0, z])
+let g = max_all([z, 1.0])
+let h = max_all([1.0, z])
+let only_nan_min = min_all([z, z])
+let only_nan_max = max_all([z, z])
+";
+    assert_eq!(
+        evaluate_both(
+            source,
+            &[
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+                "f",
+                "g",
+                "h",
+                "only_nan_min",
+                "only_nan_max"
+            ]
+        ),
+        ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "nan", "nan"]
+    );
+
+    let mut interp = interpreter();
+    for values in [[f64::NAN, 1.0], [1.0, f64::NAN]] {
+        let boxed = Value::Tensor(std::rc::Rc::new(TensorData::new(
+            vec![values.len()],
+            Storage::Boxed(values.into_iter().map(Value::float).collect()),
+            aevia_dim::Dim::one(),
+            None,
+        )));
+        assert_eq!(
+            number(&call(&mut interp, "min_all", vec![boxed.clone()])),
+            1.0
+        );
+        assert_eq!(number(&call(&mut interp, "max_all", vec![boxed])), 1.0);
+    }
+}
+

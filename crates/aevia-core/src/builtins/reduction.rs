@@ -47,7 +47,7 @@ fn shape_error(span: Span) -> EvalError {
     EvalError::new("E0802", "tensor shape and storage disagree").at(span)
 }
 
-/// Whole-tensor extrema retain the first tie and propagate a leading NaN.
+/// Whole-tensor extrema retain the first tie and skip NaN unless all elements are NaN.
 #[expect(clippy::single_call_fn, reason = "shared by min_all and max_all")]
 pub(super) fn extremum(
     tensor: &TensorData,
@@ -62,13 +62,25 @@ pub(super) fn extremum(
     if let Some(values) = tensor.dense_flat() {
         let (&first, rest) = values.split_first().ok_or_else(empty)?;
         let value = if minimum {
-            rest.iter()
-                .copied()
-                .fold(first, |a, b| if b < a { b } else { a })
+            rest.iter().copied().fold(first, |a, b| {
+                if b.is_nan() {
+                    a
+                } else if a.is_nan() || b < a {
+                    b
+                } else {
+                    a
+                }
+            })
         } else {
-            rest.iter()
-                .copied()
-                .fold(first, |a, b| if b > a { b } else { a })
+            rest.iter().copied().fold(first, |a, b| {
+                if b.is_nan() {
+                    a
+                } else if a.is_nan() || b > a {
+                    b
+                } else {
+                    a
+                }
+            })
         };
         let mut num = NumVal::float(value, tensor.dim.clone());
         num.display.clone_from(&tensor.display);
@@ -86,11 +98,15 @@ pub(super) fn extremum(
         return tensor.get_flat(index).ok_or_else(|| shape_error(span));
     }
     let preferable = |candidate: &Value, best: &Value| {
-        candidate
-            .as_num()
-            .zip(best.as_num())
-            .and_then(|(a, b)| a.numeric_cmp(b))
-            == Some(winner)
+        candidate.as_num().zip(best.as_num()).is_some_and(|(a, b)| {
+            if matches!(a.kind, NumKind::Float(v) if v.is_nan()) {
+                false
+            } else if matches!(b.kind, NumKind::Float(v) if v.is_nan()) {
+                true
+            } else {
+                a.numeric_cmp(b) == Some(winner)
+            }
+        })
     };
     if let Storage::Boxed(items) = &tensor.storage {
         let (first, rest) = items.split_first().ok_or_else(empty)?;
