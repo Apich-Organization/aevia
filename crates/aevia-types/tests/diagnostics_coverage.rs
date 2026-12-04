@@ -639,3 +639,22 @@ fn non_frontend_entries_state_a_reason() {
         );
     }
 }
+
+#[test]
+fn duplicate_pattern_binding_reports_second_occurrence_without_shadow_warning() {
+    let source = "fn main(): Unit = do\n    let (a, a) = (1, 2)\n    ()\n";
+    let lexed = lex(0, source).expect("lexes");
+    let (module, parse_diagnostics) = parse_module(0, source, &lexed);
+    assert!(!parse_diagnostics.has_errors());
+    let result = check_module(0, &module);
+    let diags = &result.diagnostics;
+    let e0308: Vec<_> = diags.items.iter().filter(|d| d.code == "E0308").collect();
+    assert_eq!(e0308.len(), 1, "expected single E0308, got {diags:?}");
+    let second_a = u32::try_from(source.rfind("a)").expect("second a")).expect("u32 offset");
+    assert_eq!(e0308[0].span.start, second_a);
+    assert!(
+        !diags.items.iter().any(|d| d.code == "W0103"),
+        "unexpected W0103 in {diags:?}"
+    );
+}
+

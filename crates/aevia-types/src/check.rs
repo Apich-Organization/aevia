@@ -10772,63 +10772,79 @@ impl Checker {
         ty: &Type,
     ) {
         self.validate_pattern_names(std::iter::once(pattern));
-        self.bind_pattern_inner(pattern, ty);
+        let mut seen = HashSet::new();
+        self.bind_pattern_inner(pattern, ty, &mut seen);
     }
 
     fn validate_pattern_names<'a>(
         &mut self,
         patterns: impl IntoIterator<Item = &'a Pat>,
     ) {
-        let mut pending = patterns.into_iter().collect::<Vec<_>>();
         let mut names = HashSet::new();
-        while let Some(pattern) = pending.pop() {
-            let site = pattern.span;
-            let mut bind = |name: &str| {
-                if !names.insert(name.to_string()) {
-                    self.error(
-                        "E0308",
-                        format!("pattern binds `{name}` more than once"),
-                        pattern.span,
-                    );
+        for pattern in patterns {
+            self.visit_pattern_names(pattern, &mut names);
+        }
+    }
+
+    fn record_pattern_binder(
+        &mut self,
+        name: &str,
+        span: Span,
+        names: &mut HashSet<String>,
+    ) {
+        if !names.insert(name.to_string()) {
+            self.error(
+                "E0308",
+                format!("pattern binds `{name}` more than once"),
+                span,
+            );
+        }
+    }
+
+    fn visit_pattern_names(
+        &mut self,
+        pattern: &Pat,
+        names: &mut HashSet<String>,
+    ) {
+        let site = pattern.span;
+        match &pattern.kind {
+            | PatKind::Var(name) => self.record_pattern_binder(name, site, names),
+            | PatKind::Ctor { args, .. } | PatKind::Tuple(args) => {
+                for arg in args {
+                    self.visit_pattern_names(arg, names);
                 }
-            };
-            match &pattern.kind {
-                | PatKind::Var(name) => bind(name),
-                | PatKind::Ctor { args, .. } | PatKind::Tuple(args) => pending.extend(args),
-                | PatKind::Record(fields) => {
-                    let mut labels = HashSet::new();
-                    for (name, pattern) in fields {
-                        if !labels.insert(name) {
-                            self.error(
-                                "E0308",
-                                format!("record pattern repeats field `{name}`"),
-                                pattern.as_ref().map_or(site, |p| p.span),
-                            );
-                        }
-                        if let Some(pattern) = pattern {
-                            pending.push(pattern);
-                        } else if !names.insert(name.clone()) {
-                            self.error(
-                                "E0308",
-                                format!("pattern binds `{name}` more than once"),
-                                site,
-                            );
-                        }
+            },
+            | PatKind::Record(fields) => {
+                let mut labels = HashSet::new();
+                for (name, sub) in fields {
+                    if !labels.insert(name) {
+                        self.error(
+                            "E0308",
+                            format!("record pattern repeats field `{name}`"),
+                            sub.as_ref().map_or(site, |p| p.span),
+                        );
                     }
-                },
-                | PatKind::Tensor { items, rest } => {
-                    if let Some(name) = rest {
-                        bind(name);
+                    if let Some(sub) = sub {
+                        self.visit_pattern_names(sub, names);
+                    } else {
+                        self.record_pattern_binder(name, site, names);
                     }
-                    pending.extend(items);
-                },
-                | PatKind::As { pattern, name } => {
-                    bind(name);
-                    pending.push(pattern);
-                },
-                | PatKind::Annot { pattern, .. } => pending.push(pattern),
-                | _ => {},
-            }
+                }
+            },
+            | PatKind::Tensor { items, rest } => {
+                for item in items {
+                    self.visit_pattern_names(item, names);
+                }
+                if let Some(name) = rest {
+                    self.record_pattern_binder(name, site, names);
+                }
+            },
+            | PatKind::As { pattern, name } => {
+                self.visit_pattern_names(pattern, names);
+                self.record_pattern_binder(name, site, names);
+            },
+            | PatKind::Annot { pattern, .. } => self.visit_pattern_names(pattern, names),
+            | _ => {},
         }
     }
 
@@ -10864,6 +10880,7 @@ impl Checker {
         &mut self,
         pattern: &Pat,
         ty: &Type,
+        seen_in_pattern: &mut HashSet<String>,
     ) {
         match &pattern.kind {
             // A parser recovery node: the syntax error was already reported.
@@ -10881,7 +10898,9 @@ impl Checker {
                     self.globals.insert(name.clone(), Scheme::mono(ty.clone()));
                     return;
                 }
-                self.warn_if_shadowing(name, pattern.span);
+                if seen_in_pattern.insert(name.clone()) {
+                    self.warn_if_shadowing(name, pattern.span);
+                }
                 // §B.12 `W0101`: remembered until the module ends so an unread
                 // local can be reported once.
                 if !name.starts_with('_') {
@@ -10892,7 +10911,7 @@ impl Checker {
                 }
             },
             | PatKind::Ctor { name, args } => {
-                self.bind_constructor_pattern(name, args, ty, pattern.span);
+                self.bind_constructor_pattern(name, args, ty, pattern.span, seen_in_pattern);
             },
             | PatKind::Record(fields) => {
                 let resolved = self.infer.resolve(ty);
@@ -10914,8 +10933,11 @@ impl Checker {
                         continue;
                     };
                     match sub {
-                        | Some(sub) => self.bind_pattern_inner(sub, &field_ty),
+                        | Some(sub) => self.bind_pattern_inner(sub, &field_ty, seen_in_pattern),
                         | None => {
+                            if seen_in_pattern.insert(name.clone()) {
+                                self.warn_if_shadowing(name, pattern.span);
+                            }
                             if !name.starts_with('_') {
                                 self.local_binders.push((name.clone(), pattern.span));
                             }
@@ -10952,7 +10974,7 @@ impl Checker {
                         .field(&index.to_string())
                         .cloned()
                         .unwrap_or(Type::Error);
-                    self.bind_pattern_inner(item, &field_ty);
+                    self.bind_pattern_inner(item, &field_ty, seen_in_pattern);
                 }
             },
             | PatKind::Tensor { items, rest } => {
@@ -10984,25 +11006,26 @@ impl Checker {
                     return;
                 }
                 for item in items {
-                    self.bind_pattern_inner(item, &elem);
+                    self.bind_pattern_inner(item, &elem, seen_in_pattern);
                 }
-                if let Some(name) = rest
-                    && let Some(scope) = self.scopes.last_mut()
-                {
-                    scope.insert(
-                        name.clone(),
-                        Scheme::mono(Type::tensor(
-                            if matches_rank {
-                                shape
-                                    .extent(0)
-                                    .and_then(|n| n.checked_sub(items.len()))
-                                    .map_or(Shape::Rank(1), |n| Shape::refined(vec![Some(n)]))
-                            } else {
-                                Shape::Rank(1)
-                            },
-                            (*elem).clone(),
-                        )),
-                    );
+                if let Some(name) = rest {
+                    seen_in_pattern.insert(name.clone());
+                    if let Some(scope) = self.scopes.last_mut() {
+                        scope.insert(
+                            name.clone(),
+                            Scheme::mono(Type::tensor(
+                                if matches_rank {
+                                    shape
+                                        .extent(0)
+                                        .and_then(|n| n.checked_sub(items.len()))
+                                        .map_or(Shape::Rank(1), |n| Shape::refined(vec![Some(n)]))
+                                } else {
+                                    Shape::Rank(1)
+                                },
+                                (*elem).clone(),
+                            )),
+                        );
+                    }
                 }
             },
             | PatKind::Lit(lit) => {
@@ -11017,7 +11040,8 @@ impl Checker {
                 }
             },
             | PatKind::As { pattern: inner, name } => {
-                self.bind_pattern_inner(inner, ty);
+                self.bind_pattern_inner(inner, ty, seen_in_pattern);
+                seen_in_pattern.insert(name.clone());
                 if let Some(scope) = self.scopes.last_mut() {
                     scope.insert(name.clone(), Scheme::mono(ty.clone()));
                 }
@@ -11030,7 +11054,7 @@ impl Checker {
                 if let Err(error) = self.infer.unify(&annotated, ty) {
                     self.report_unify(error, pattern.span);
                 }
-                self.bind_pattern_inner(inner, &annotated);
+                self.bind_pattern_inner(inner, &annotated, seen_in_pattern);
             },
         }
     }
@@ -11045,6 +11069,7 @@ impl Checker {
         args: &[Pat],
         ty: &Type,
         span: Span,
+        seen_in_pattern: &mut HashSet<String>,
     ) {
         if matches!(self.infer.resolve(ty), Type::Var(_))
             && let Some((id, index)) = self.constructor_bindings.get(name).copied()
@@ -11114,7 +11139,7 @@ impl Checker {
         }
         for (sub, field) in args.iter().zip(ctor.fields.iter()) {
             let field_ty = instantiate_pattern_field(adt_id, field, &adt_args);
-            self.bind_pattern_inner(sub, &field_ty);
+            self.bind_pattern_inner(sub, &field_ty, seen_in_pattern);
         }
     }
 
