@@ -1173,7 +1173,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
         },
 
         // ----- unit conversion -------------------------------------------
-        | "to" | "delta_to" => {
+        | "to" => {
             vec![
                 scheme(
                     1,
@@ -1194,6 +1194,17 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                     ),
                 ),
             ]
+        },
+        | "delta_to" => {
+            vec![scheme(
+                1,
+                1,
+                0,
+                func(
+                    vec![Type::UnitOf(dim_var(0)), scalar(rep_var(0), dim_var(0))],
+                    scalar(rep_var(0), dim_var(0)),
+                ),
+            )]
         },
         | "value_in" => {
             vec![
