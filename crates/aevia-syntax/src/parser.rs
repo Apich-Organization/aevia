@@ -2662,7 +2662,21 @@ impl<'a> Parser<'a> {
         value: NumberLit,
         start: Span,
     ) -> Expr {
-        let unit = if self.starts_unit_atom() {
+        // `7 % 2`: a `%` followed directly by another operand is a C-style
+        // remainder, not the percent unit. Leave the `%` for `mul_expr`,
+        // which reports the dedicated "percent unit" diagnostic at the `%`.
+        let percent_is_remainder = self.at_punct(Punct::Percent)
+            && matches!(
+                self.kind_at(1),
+                TokenKind::Int(_)
+                    | TokenKind::Float(_)
+                    | TokenKind::Ident(_)
+                    | TokenKind::UpperIdent(_)
+            );
+
+        let unit = if percent_is_remainder {
+            None
+        } else if self.starts_unit_atom() {
             self.unit_expr()
         } else if self.at_punct(Punct::LParen) {
             // `3 (m/s)` is a unit literal; `3 (2)` is not, and the spec makes
