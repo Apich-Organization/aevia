@@ -1975,3 +1975,47 @@ fn doc_and_fmt_report_a_malformed_package_manifest() {
         assert!(message.contains("E0605"), "{message}");
     }
 }
+
+#[test]
+fn main_returning_err_prints_to_stderr_and_exits_nonzero() {
+    let scratch = Scratch::new("main-err-exit");
+    let explicit = scratch.write(
+        "explicit.aev",
+        r#"fn main(): IO (Result<Unit, String>) = do
+    println("before")
+    pure(Err("failed hard"))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &explicit.to_string_lossy()]);
+    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(stdout(&out), "before\n");
+    assert!(stderr(&out).contains("failed hard"), "stderr={}", stderr(&out));
+
+    let propagated = scratch.write(
+        "propagated.aev",
+        r#"fn read_it(p: String): Result<String, String> = Err("cannot read {p}")
+
+fn main(): IO (Result<Unit, String>) = do
+    let s = read_it("data.txt")?
+    println("got {s}")
+    pure(Ok(()))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &propagated.to_string_lossy()]);
+    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(stdout(&out), "");
+    assert!(
+        stderr(&out).contains("cannot read data.txt"),
+        "stderr={}",
+        stderr(&out)
+    );
+
+    let ok = scratch.write(
+        "ok.aev",
+        r#"fn main(): IO (Result<Unit, String>) = pure(Ok(()))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &ok.to_string_lossy()]);
+    assert_eq!(code(&out), 0, "stderr={}", stderr(&out));
+    assert_eq!(stderr(&out), "");
+}
