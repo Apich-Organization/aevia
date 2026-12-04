@@ -103,6 +103,7 @@ builtin_ids! {
     ValueIn => "value_in",
     Base => "base",
     Point => "point",
+    Lerp => "lerp",
     Zeros => "zeros",
     Ones => "ones",
     Fill => "fill",

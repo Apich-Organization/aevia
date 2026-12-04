@@ -1228,6 +1228,21 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
+        | "lerp" => {
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        Type::Point(dim_var(0)),
+                        Type::Point(dim_var(0)),
+                        Type::float(one()),
+                    ],
+                    Type::Point(dim_var(0)),
+                ),
+            )]
+        },
 
         // ----- tensors ----------------------------------------------------
         | "linspace" => {
