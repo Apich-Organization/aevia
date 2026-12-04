@@ -631,16 +631,35 @@ impl Package {
         } else {
             start
                 .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
                 .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
         };
+        if dir.as_os_str().is_empty() {
+            dir = PathBuf::from(".");
+        } else if dir
+            .components()
+            .any(|component| matches!(component, std::path::Component::ParentDir))
+        {
+            dir = normalise(&absolute(&dir));
+        }
         loop {
             let candidate = dir.join("aevia.toml");
             if candidate.is_file() {
                 let manifest = Manifest::load(&candidate)?;
                 return Ok(Some(Self { dir, manifest }));
             }
+            if dir == Path::new(".") {
+                dir = normalise(&absolute(Path::new(".")));
+                if !dir.pop() {
+                    return Ok(None);
+                }
+                continue;
+            }
             if !dir.pop() {
                 return Ok(None);
+            }
+            if dir.as_os_str().is_empty() {
+                dir = PathBuf::from(".");
             }
         }
     }
@@ -673,7 +692,11 @@ impl Package {
         let Some(package) = Self::find(file)? else {
             return Ok(None);
         };
-        let file = normalise(file);
+        let file = if package.dir.is_absolute() {
+            normalise(&absolute(file))
+        } else {
+            normalise(file)
+        };
         let owns = ["src", "tests", "examples"]
             .iter()
             .any(|tree| file.starts_with(normalise(&package.dir.join(tree))))
