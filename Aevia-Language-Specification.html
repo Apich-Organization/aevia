@@ -2763,7 +2763,7 @@ type  = Scalar&lt;rep(number), dim(unit_expr)&gt;</code></pre>
 <li>有显示单位时按该单位换算后打印（<code>3.2 km</code>、<code>25 °C</code>）。</li>
 <li>没有时选“最佳单位”：优先 SI 派生单位（<code>N</code>、<code>J</code>、<code>Pa</code>），否则基单位乘积 （<code>kg*m/s^2</code>）；分数指数正确打印（<code>T^(1/2)</code> → <code>s^(1/2)</code>）。</li>
 <li><code>show</code> 保证可读；<code>repr</code> 保证可解析回同一个值。</li>
-<li>打印精度由 <code>Float</code> 的最短往返表示决定；<code>Real</code> 精确值打印为分数或根式。</li>
+<li><code>Float</code> 使用最短往返表示。对于精确有理数 <code>Real</code>，<code>show</code> 在十进制可有限展开时打印小数 （<code>7/2</code> → <code>3.5</code>、<code>1/4</code> → <code>0.25</code>），其他非整数有理数打印为 <code>p/q</code>（<code>1/3</code>）；整数有理数打印为整数。 <code>repr</code> 对非整数有理数使用 <code>p/q</code>。根式和符号精确值使用其数学记法。</li>
 </ul>
 <h2 id="05-units--55-角度与无量纲单位">5.5 角度与无量纲单位</h2>
 <ul>
@@ -3302,7 +3302,7 @@ random   : () -&gt; IO Float[1]</code></pre>
 <p><code>to_pretty(x)</code> 提供二维终端数学排版（分数、根号、矩阵）；其他值使用人类可读文本。</p>
 <ul>
 <li><code>show(x)</code> 人类可读并带显示单位；<code>repr(x)</code> 可解析回同一值，符号带内部 id；<code>to_latex</code>、<code>to_typst</code> 做数学排版（单字母符号斜体，希腊字母名转字母，负幂积写 <code>\frac</code>，初等函数用直立算子名，<code>exp(u)</code> 写 <code>e^{u}</code>）。</li>
-<li>浮点用最短往返表示并<strong>总是保留相位</strong>：整数值的 <code>Float</code> 带小数点（<code>10.0</code>、<code>-0.0</code>），大/小量级用指数 （<code>1e20</code>、<code>1e-9</code>）；精确 <code>10</code> 与浮点 <code>10.0</code> 看起来不同。<code>Real</code> 精确值用分数/根式；<code>Complex</code> 用 <code>a + b*i</code>，两个分量按 <code>Float</code> 规则打印。</li>
+<li>浮点用最短往返表示并<strong>总是保留相位</strong>：整数值的 <code>Float</code> 带小数点（<code>10.0</code>、<code>-0.0</code>），大/小量级用指数 （<code>1e20</code>、<code>1e-9</code>）；精确 <code>10</code> 与浮点 <code>10.0</code> 看起来不同。精确有理数 <code>Real</code> 的 <code>show</code> 在可有限展开时 打印小数（<code>7/2</code> → <code>3.5</code>），否则打印 <code>p/q</code>（<code>1/3</code>）；<code>repr</code> 对非整数有理数使用 <code>p/q</code>，根式和符号 精确值使用数学记法。<code>Complex</code> 用 <code>a + b*i</code>，两个分量按 <code>Float</code> 规则打印。</li>
 <li>IEEE 无穷打印为 <code>inf</code>/<code>-inf</code>，NaN 为 <code>nan</code>；<code>oo</code>/<code>-oo</code> 只表示 <code>Real</code> 相位的精确无穷。<code>repr</code> 把浮点 无穷写成 <code>(1.0 / 0.0)</code>。</li>
 <li>字符串单独 <code>show</code> 是其文本；位于容器内时带引号：<code>show(Err("not found"))</code> 是 <code>Err("not found")</code>， <code>show(["a, b"])</code> 是 <code>["a, b"]</code>。</li>
 <li>带显示单位的 <code>Float</code> 换算时只舍入一次（先在精确有理数上做 <code>(x - offset) / scale</code>，再取最近的 <code>f64</code>）： <code>to(°C, point(300.0, K))</code> 显示为 <code>26.85 °C</code>；值本身不变。</li>
