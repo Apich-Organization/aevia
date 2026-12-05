@@ -1495,6 +1495,30 @@ let v = at([1.0, 2.0], 1)
 }
 
 #[test]
+fn flatten_handles_nested_tensors_as_well_as_matrices() {
+    let module = expect_ok(
+        r#"let rows = map(fn i => [to_real(i), to_real(i + 1)], range(0, 3))
+let flat_rows = flatten(rows)
+let flat_mat = flatten([[1, 2], [3, 4]])
+let flat_cube = flatten([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
+"#,
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_rows").ty,
+        Type::tensor(Shape::Rank(1), Type::real(aevia_dim::Dim::one()))
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_mat").ty,
+        Type::tensor(Shape::Rank(1), Type::int())
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_cube").ty,
+        Type::tensor(Shape::Rank(1), Type::int())
+    );
+    expect_error("let bad = flatten(42)\n", "E0302");
+}
+
+#[test]
 fn set_and_axis_sum_are_rank_polymorphic() {
     // §3.5.5/§8.4: `set : (Tensor<n,a>, Tensor<1,Int>, a) -> Tensor<n,a>` and
     // `sum(a, axis)` keeps the rank (keepdims).

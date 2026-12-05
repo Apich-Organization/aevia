@@ -8322,6 +8322,7 @@ impl Checker {
                 | "min_all"
                 | "max_all"
                 | "transpose"
+                | "flatten"
         );
         if !has_special_typing
             && let Some(scheme) = self.globals.get(name)
@@ -8377,6 +8378,9 @@ impl Checker {
         }
         if name == "transpose" {
             return self.transpose_call(args, span);
+        }
+        if name == "flatten" {
+            return self.flatten_call(args, span);
         }
         // §6.10: explicit parallelism needs `Parallel a` (§3.8.4).
         if name == "par_map" {
@@ -8800,6 +8804,61 @@ impl Checker {
                     format!("`transpose` expects a tensor of rank 2 or more, found {other}"),
                     argument.span,
                     "transpose a matrix (`Tensor<2, τ>`) or any higher-rank tensor, which reverses its axes; a vector is its own transpose",
+                );
+                Type::Error
+            },
+        }
+    }
+
+    #[allow(
+        clippy::single_call_fn,
+        reason = "supports both ravel and nested Tensor<n, Tensor<m, a>> flatten forms"
+    )]
+    fn flatten_call(
+        &mut self,
+        args: &[Expr],
+        span: Span,
+    ) -> Type {
+        let [argument] = args else {
+            self.error(
+                "E0315",
+                format!("`flatten` takes 1 argument, found {}", args.len()),
+                span,
+            );
+            for arg in args {
+                self.synth(arg);
+            }
+            return Type::Error;
+        };
+        let arg_ty = self.synth(argument);
+        match self.infer.resolve(&arg_ty) {
+            | Type::Tensor { elem, .. } => {
+                let elem_resolved = self.infer.resolve(&elem);
+                if let Type::Tensor {
+                    elem: inner_elem, ..
+                } = elem_resolved
+                {
+                    Type::tensor(Shape::Rank(1), self.infer.resolve(&inner_elem))
+                } else {
+                    Type::tensor(Shape::Rank(1), elem_resolved)
+                }
+            },
+            | arg @ Type::Var(_) => {
+                let elem = self.infer.fresh_type();
+                let tensor_ty = Type::tensor(Shape::Rank(2), elem.clone());
+                if let Err(error) = self.infer.unify(&arg, &tensor_ty) {
+                    self.report_unify(error, argument.span);
+                    return Type::Error;
+                }
+                Type::tensor(Shape::Rank(1), self.infer.resolve(&elem))
+            },
+            | Type::Error => Type::Error,
+            | other => {
+                self.error_help(
+                    "E0302",
+                    format!("`flatten` expects a tensor, found {other}"),
+                    argument.span,
+                    "pass a tensor such as `[[1, 2], [3, 4]]` or a tensor of tensors",
                 );
                 Type::Error
             },
