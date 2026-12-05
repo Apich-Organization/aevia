@@ -10516,7 +10516,7 @@ impl Checker {
     /// A pattern that matches every value of its type.
     fn pattern_catch_all(pattern: &Pat) -> bool {
         match &pattern.kind {
-            | PatKind::Wildcard | PatKind::Var(_) | PatKind::Error => true,
+            | PatKind::Wildcard | PatKind::Var(_) => true,
             | PatKind::As { pattern, .. } | PatKind::Annot { pattern, .. } => {
                 Self::pattern_catch_all(pattern)
             },
