@@ -174,3 +174,12 @@ fn a_block_that_loses_its_dedent_is_reported() {
     );
     assert_eq!(parsed.module.decls.len(), 1);
 }
+
+#[test]
+fn doc_comments_inside_function_body_do_not_attach_to_next_decl() {
+    let source = "fn f(): Int =\n    ## inner doc\n    let a = 1\n    a\n\nfn main(): IO Unit = do\n    println(\"{f()}\")\n";
+    let module = expect_clean(source);
+    assert_eq!(module.decls.len(), 2);
+    assert_eq!(module.decls[0].doc, None);
+    assert_eq!(module.decls[1].doc, None);
+}
