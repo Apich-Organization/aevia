@@ -598,3 +598,38 @@ fn point_minus_difference_cools_without_losing_display_unit() {
     let k = num.to_f64().expect("float");
     assert!((k - 288.15).abs() < 1e-9, "got {k}");
 }
+
+#[test]
+fn unit_exponentiation_supports_integer_negative_and_rational_powers() {
+    let source = concat!(
+        "let sq = show(m^2)\n",
+        "let inv = show(s^-1)\n",
+        "let root = show(m^(1/2))\n",
+        "let scaled = 5 * km^2\n",
+        "let area_str = show(scaled)\n",
+    );
+    let Value::Str(sq) = value(source, "sq") else {
+        panic!("expected string");
+    };
+    assert_eq!(sq.as_ref(), "m^2");
+
+    let Value::Str(inv) = value(source, "inv") else {
+        panic!("expected string");
+    };
+    assert_eq!(inv.as_ref(), "s^-1");
+
+    let Value::Str(root) = value(source, "root") else {
+        panic!("expected string");
+    };
+    assert_eq!(root.as_ref(), "m^(1/2)");
+
+    let Value::Num(scaled) = value(source, "scaled") else {
+        panic!("expected scaled quantity");
+    };
+    assert_eq!(scaled.to_f64().expect("float"), 5_000_000.0);
+    let Value::Str(area_str) = value(source, "area_str") else {
+        panic!("expected string");
+    };
+    assert!(area_str.contains("km^2"), "{area_str}");
+}
+

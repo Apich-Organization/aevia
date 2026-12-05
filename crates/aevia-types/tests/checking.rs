@@ -2709,3 +2709,10 @@ fn decimal_body_arithmetic_promotes_an_int_input_without_changing_literal_domain
     );
     expect_error("fn f(x) = x + 1.0\nlet impossible: Int = f(1)\n", "E0302");
 }
+
+#[test]
+fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
+    expect_ok("let a: Unit[L^2] = m^2\nlet b: Unit[1/T] = s^-1\nlet c: Unit[L^(1/2)] = m^(1/2)\n");
+    expect_error("fn f(n: Int) = m^n\n", "E0302");
+}
+
