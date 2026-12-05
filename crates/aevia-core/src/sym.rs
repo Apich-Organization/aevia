@@ -730,6 +730,63 @@ impl Term {
         })
     }
 
+    /// Substitutes `(symbol, replacement)` bindings simultaneously.
+    ///
+    /// # Errors
+    ///
+    /// Propagates any kernel bridge error if substitution crosses a foreign kernel term.
+    pub fn substitute_all(
+        &self,
+        bindings: &[(String, Self)],
+    ) -> Result<Self, EvalError> {
+        Ok(match self {
+            | Self::Sym(name) => {
+                bindings
+                    .iter()
+                    .rev()
+                    .find(|(symbol, _)| symbol == name)
+                    .map_or_else(|| self.clone(), |(_, value)| value.clone())
+            },
+            | Self::Num(_) => self.clone(),
+            | Self::Add(items) => {
+                items
+                    .iter()
+                    .map(|item| item.substitute_all(bindings))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .into_iter()
+                    .reduce(Self::add)
+                    .unwrap_or_else(zero)
+            },
+            | Self::Mul(items) => {
+                items
+                    .iter()
+                    .map(|item| item.substitute_all(bindings))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .into_iter()
+                    .reduce(Self::mul)
+                    .unwrap_or_else(one)
+            },
+            | Self::Pow(base, exponent) => {
+                Self::pow(base.substitute_all(bindings)?, exponent.clone())
+            },
+            | Self::Fun(function, args) => {
+                Self::fun(
+                    *function,
+                    args.iter()
+                        .map(|arg| arg.substitute_all(bindings))
+                        .collect::<Result<Vec<_>, _>>()?,
+                )
+            },
+            | Self::Foreign { .. } => {
+                let mut current = self.clone();
+                for (symbol, value) in bindings {
+                    current = current.substitute(symbol, value)?;
+                }
+                current
+            },
+        })
+    }
+
     /// Differentiates with respect to a symbol.
     ///
     /// # Errors
