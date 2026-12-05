@@ -290,12 +290,17 @@ fn affine_temperature_literals_are_points() {
 fn temperature_differences_are_scalars() {
     expect_ok(
         r#"fn warming(t: Point[Θ]): Point[Θ] = t + 10.0 K
+fn cooling(t: Point[Θ]): Point[Θ] = t - 10.0 K
 fn difference(a: Point[Θ], b: Point[Θ]): Float[Θ] = a - b
 "#,
     );
     expect_error(
         "fn bad(a: Point[Θ], b: Point[Θ]): Point[Θ] = a + b\n",
         "E0405",
+    );
+    expect_error(
+        "fn bad(a: Float[Θ], p: Point[Θ]): Point[Θ] = a - p\n",
+        "E0302",
     );
 }
 
