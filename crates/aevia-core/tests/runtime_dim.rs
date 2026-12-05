@@ -598,3 +598,30 @@ fn point_minus_difference_cools_without_losing_display_unit() {
     let k = num.to_f64().expect("float");
     assert!((k - 288.15).abs() < 1e-9, "got {k}");
 }
+
+#[test]
+fn parenthesised_numeric_quantity_literals_work() {
+    let source = concat!(
+        "let half: Real[L] = (1/2) m\n",
+        "let half_inferred = (1/2) m\n",
+        "let sum_len = (2 + 3) km\n",
+        "let dec_len: Float[L] = (1.5) km\n",
+    );
+    let Value::Num(half) = value(source, "half") else {
+        panic!("expected number");
+    };
+    assert_eq!(half.to_f64().expect("float"), 0.5);
+    let Value::Num(half_inferred) = value(source, "half_inferred") else {
+        panic!("expected number");
+    };
+    assert_eq!(half_inferred.to_f64().expect("float"), 0.5);
+    let Value::Num(sum_len) = value(source, "sum_len") else {
+        panic!("expected number");
+    };
+    assert_eq!(sum_len.to_f64().expect("float"), 5000.0);
+    let Value::Num(dec_len) = value(source, "dec_len") else {
+        panic!("expected number");
+    };
+    assert_eq!(dec_len.to_f64().expect("float"), 1500.0);
+}
+
