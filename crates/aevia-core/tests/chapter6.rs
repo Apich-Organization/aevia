@@ -864,10 +864,19 @@ fn norm_orders() {
 let two = norm(xs)
 let one = norm(xs, 1)
 let many = norm(xs, 2)
+let three = norm(xs, 3)
+let ten = norm(xs, 10)
+let big = norm([1e200, 1e200], 10)
 "#;
     assert!((float_of(&value(source, "two")) - 5.0).abs() < 1e-12);
     assert!((float_of(&value(source, "one")) - 7.0).abs() < 1e-12);
     assert!((float_of(&value(source, "many")) - 5.0).abs() < 1e-12);
+    assert!((float_of(&value(source, "three")) - (27.0_f64 + 64.0).cbrt()).abs() < 1e-12);
+    assert!((float_of(&value(source, "ten")) - (3.0_f64.powi(10) + 4.0_f64.powi(10)).powf(0.1)).abs() < 1e-12);
+    let big = float_of(&value(source, "big"));
+    assert!(big.is_finite() && (big - 1e200 * 2.0_f64.powf(0.1)).abs() < 1e188);
+    assert_eq!(load_error("let x = norm([3.0, 4.0], 0)\n").0, "E0806");
+    assert_eq!(load_error("let x = norm([3.0, 4.0], -2)\n").0, "E0806");
 }
 
 /// §6.6.6: `sum(a, axis)` keeps the rank (the axis becomes 1, keepdims) and

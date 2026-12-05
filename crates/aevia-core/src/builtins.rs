@@ -851,11 +851,37 @@ fn call_inner(
             } else {
                 2
             };
+            if order <= 0 {
+                return Err(EvalError::new(
+                    "E0806",
+                    format!("`norm` order must be positive, got {order}"),
+                )
+                .at(span));
+            }
             let values = tensor_entries(&tensor).map_err(|error| error.at(span))?;
             let norm = match order {
                 | 1 => aevia_rssn::simd::l1_norm_f64(&values),
+                | 2 => aevia_rssn::par_norm2_f64_in_mode(&values, interp.execution_mode()),
                 | i64::MAX => aevia_rssn::simd::linf_norm_f64(&values),
-                | _ => aevia_rssn::par_norm2_f64_in_mode(&values, interp.execution_mode()),
+                | p => {
+                    if values.iter().any(|v| v.is_nan()) {
+                        f64::NAN
+                    } else if values.iter().any(|v| v.is_infinite()) {
+                        f64::INFINITY
+                    } else {
+                        let max_abs = aevia_rssn::simd::linf_norm_f64(&values);
+                        if max_abs == 0.0 {
+                            0.0
+                        } else {
+                            let exponent = p as f64;
+                            let scaled_sum: f64 = values
+                                .iter()
+                                .map(|v| (v.abs() / max_abs).powf(exponent))
+                                .sum();
+                            max_abs * scaled_sum.powf(1.0 / exponent)
+                        }
+                    }
+                },
             };
             Ok(Value::Num(NumVal::float(norm, tensor.dim.clone())))
         },
