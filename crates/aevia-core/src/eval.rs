@@ -3465,11 +3465,18 @@ impl Interp {
         // Real (Exact or Sym) remains distinct: mixing it with Float takes
         // the exact Real path below. Literal-only `1.0 + 2` still reads both
         // literals as Real under its default source arithmetic rule.
+        // §3.4.2: `x ^ q` preserves the base's representation `ρ`, so
+        // raising a `Float` to a rational exponent `(1/2)` stays `Float`
+        // matching the decimal spelling `0.5`.
         let float_operation = matches!(
             (&left.kind, &right.kind),
             (NumKind::Float(_), NumKind::Float(_) | NumKind::Int(_))
                 | (NumKind::Int(_), NumKind::Float(_))
-        );
+        ) || (op == BinOp::Pow
+            && matches!(
+                (&left.kind, &right.kind),
+                (NumKind::Float(_), NumKind::Exact(_))
+            ));
         if float_operation {
             let a = left.to_f64().unwrap_or(f64::NAN);
             let b = right.to_f64().unwrap_or(f64::NAN);

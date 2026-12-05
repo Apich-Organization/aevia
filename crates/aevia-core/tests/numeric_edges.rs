@@ -103,6 +103,12 @@ fn rational_powers_fold_when_the_root_is_exact() {
     // The odd exact root of a negative number is real, so it folds exactly.
     assert_eq!(observe("let v = 8 ^ (1/3)\n", "v").unwrap(), "2");
     assert_eq!(observe("let v = (-8) ^ (1/3)\n", "v").unwrap(), "-2");
+    // §3.4.2: `Float ^ q` preserves the base's Float representation.
+    assert_eq!(observe("let v = 4.0 ^ (1/2)\n", "v").unwrap(), "2.0");
+    assert_eq!(
+        observe("let a: Float = 2.0 ^ (1/2)\n", "a").unwrap(),
+        observe("let b: Float = 2.0 ^ 0.5\n", "b").unwrap()
+    );
 }
 
 #[test]
