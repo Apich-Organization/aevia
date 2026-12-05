@@ -621,6 +621,26 @@ impl Diagnostics {
     ) {
         self.items.extend(other.items);
     }
+
+    /// Sorts diagnostics stably by primary source location, then code and message.
+    pub fn sort_by_span(&mut self) {
+        self.items.sort_by(|left, right| {
+            (
+                left.span.file,
+                left.span.start,
+                left.span.end,
+                &left.code,
+                &left.message,
+            )
+                .cmp(&(
+                    right.span.file,
+                    right.span.start,
+                    right.span.end,
+                    &right.code,
+                    &right.message,
+                ))
+        });
+    }
 }
 
 /// How a diagnostic is rendered.

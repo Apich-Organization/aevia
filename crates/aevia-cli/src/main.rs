@@ -870,8 +870,10 @@ fn report(
     if diagnostics.is_empty() {
         return false;
     }
-    eprint!("{}", diagnostics.render_with(sources, style));
-    diagnostics.has_errors()
+    let mut sorted = diagnostics.clone();
+    sorted.sort_by_span();
+    eprint!("{}", sorted.render_with(sources, style));
+    sorted.has_errors()
 }
 
 fn report_with_relax(
