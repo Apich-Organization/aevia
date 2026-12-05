@@ -1090,7 +1090,7 @@ impl<'a> Parser<'a> {
             if self.at_dedent() || self.at_eof() {
                 break;
             }
-            if self.eat_punct(Punct::Pipe) {
+            if self.eat_punct(Punct::Pipe) || matches!(self.kind(), TokenKind::UpperIdent(_)) {
                 variants.push(self.constructor());
                 self.expect_newline();
             } else {
