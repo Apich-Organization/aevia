@@ -383,6 +383,21 @@ impl<'a> Parser<'a> {
         self.expectation(format!("expected {expected}, found {found}"));
     }
 
+    fn unexpected_decl_name(
+        &mut self,
+        expected: &str,
+    ) {
+        if matches!(self.kind(), TokenKind::Keyword(_)) {
+            let found = self.describe();
+            self.error_here(
+                "E0206",
+                format!("{found} is a reserved word and cannot be a binding"),
+            );
+        } else {
+            self.unexpected(expected);
+        }
+    }
+
     /// Nested parsers often fail at the same unconsumed separator. The first
     /// expectation explains the missing operand; repeated closers/line-end
     /// expectations at that very cursor are consequences of that error.
@@ -1021,7 +1036,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a type name");
+                self.unexpected_decl_name("a type name");
                 return None;
             },
         };
@@ -1377,7 +1392,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a function name");
+                self.unexpected_decl_name("a function name");
                 return None;
             },
         };
