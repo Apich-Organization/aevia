@@ -32,11 +32,13 @@ use aevia_dim::Dim;
 use aevia_syntax::Diagnostic;
 use aevia_syntax::Span;
 use aevia_syntax::ast::DimAst;
+use aevia_syntax::ast::Kind;
 use aevia_syntax::ast::NatAst;
 use aevia_syntax::ast::ShapeAst;
 use aevia_syntax::ast::ShapeItem;
 use aevia_syntax::ast::Ty;
 use aevia_syntax::ast::TyKind;
+use aevia_syntax::ast::TypeParam;
 
 impl Checker {
     pub(super) fn convert_type(
@@ -148,8 +150,65 @@ impl Checker {
             },
             | TyKind::Named { path, args } => self.convert_named(path, args, prefix_len, ty.span),
             | TyKind::Var(name) => self.convert_type_variable(name, prefix_len, ty.span),
-            | TyKind::Forall(_, body) => self.convert_scoped_type(body, prefix_len),
+            | TyKind::Forall(params, body) => self.convert_forall(params, body),
         }
+    }
+
+    #[allow(
+        clippy::single_call_fn,
+        reason = "quantifies forall binders across type, dimension, nat, and row scopes without leaking outward"
+    )]
+    fn convert_forall(
+        &mut self,
+        params: &[TypeParam],
+        body: &Ty,
+    ) -> Type {
+        let saved_types = self.type_params.clone();
+        let saved_dims = self.dim_params.clone();
+        let saved_nats = self.nat_params.clone();
+        let saved_rows = self.row_params.clone();
+        for param in params {
+            match param.kind {
+                | Some(Kind::Dim) => {
+                    let dim = self.infer.fresh_dim();
+                    self.dim_params.push((param.name.clone(), dim));
+                },
+                | Some(Kind::Nat) => {
+                    let nat = self.infer.fresh_nat();
+                    self.infer.name_nat(&nat, &param.name, false);
+                    self.nat_params.push((param.name.clone(), nat));
+                },
+                | Some(Kind::Row) => {
+                    let row = self.infer.fresh_row();
+                    self.row_params.push((param.name.clone(), row));
+                },
+                | Some(Kind::Rep) => {
+                    let rep = self.infer.fresh_rep();
+                    self.type_params
+                        .push((param.name.clone(), Type::Scalar(rep, Dim::one())));
+                },
+                | Some(Kind::Type) | None => {
+                    let ty = self.infer.fresh_type();
+                    self.type_params.push((param.name.clone(), ty));
+                    if param.kind.is_none() {
+                        let dim = self.infer.fresh_dim();
+                        self.dim_params.push((param.name.clone(), dim));
+                        let nat = self.infer.fresh_nat();
+                        self.infer.name_nat(&nat, &param.name, false);
+                        self.nat_params.push((param.name.clone(), nat));
+                        let row = self.infer.fresh_row();
+                        self.row_params.push((param.name.clone(), row));
+                    }
+                },
+                | _ => {},
+            }
+        }
+        let converted = self.convert_scoped_type(body, self.type_params.len());
+        self.type_params = saved_types;
+        self.dim_params = saved_dims;
+        self.nat_params = saved_nats;
+        self.row_params = saved_rows;
+        converted
     }
 
     fn convert_tensor_type(
