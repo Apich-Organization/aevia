@@ -1104,7 +1104,14 @@ fn run_command(
         return ExitCode::from(1);
     }
     match interp.run_main() {
-        | Ok(Some(_)) => ExitCode::SUCCESS,
+        | Ok(Some(value)) => {
+            if let Some(error) = main_err_message(&value) {
+                eprintln!("error: `main` returned `Err({error})`");
+                ExitCode::from(1)
+            } else {
+                ExitCode::SUCCESS
+            }
+        },
         | Ok(None) => {
             eprintln!("aevia: this program has no `main`");
             ExitCode::from(1)
@@ -1116,6 +1123,19 @@ fn run_command(
             ExitCode::from(1)
         },
     }
+}
+
+pub(crate) fn main_err_message(value: &aevia_core::value::Value) -> Option<String> {
+    let aevia_core::value::Value::Variant(variant) = value else {
+        return None;
+    };
+    if variant.adt != aevia_types::adt::RESULT_ID || variant.name != "Err" {
+        return None;
+    }
+    Some(match variant.fields.as_slice() {
+        | [payload] => aevia_core::value::show(payload),
+        | _ => aevia_core::value::show(value),
+    })
 }
 
 /// The file `aevia run --example NAME` names.
@@ -2665,7 +2685,14 @@ fn repl_report(
 
 fn run_repl_main(session: &mut Session) -> bool {
     match session.interp.as_mut().map(Interp::run_main) {
-        | Some(Ok(Some(_))) => true,
+        | Some(Ok(Some(value))) => {
+            if let Some(error) = main_err_message(&value) {
+                eprintln!("error: `main` returned `Err({error})`");
+                false
+            } else {
+                true
+            }
+        },
         | Some(Err(error)) => {
             let compilation = session.compile(&session.declarations);
             eprintln!(
