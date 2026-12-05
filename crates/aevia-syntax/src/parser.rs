@@ -4259,7 +4259,7 @@ mod tests {
             ("3 m*x", "m*x"),
             ("9.81 m/s^2", "m/s^2"),
             ("1.5 kg*m^2/s^3", "kg*m^2/s^3"),
-            ("2 kg·m", "kg·m"),
+            ("2 kg·m", "kg*m"),
         ] {
             let expr = parse_expr_source(source);
             let ExprKind::Quantity { unit: parsed, .. } = &expr.kind else {
