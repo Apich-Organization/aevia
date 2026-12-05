@@ -5832,6 +5832,9 @@ impl Checker {
             self.warn("W0301", "unresolved dimension defaulted to 1", span);
         }
         if let PatKind::Var(name) = &pattern.kind {
+            if !name.starts_with('_') {
+                self.local_binders.push((name.clone(), pattern.span));
+            }
             if let Some(headers) = self.checked.generic_refs.get(&value_span).cloned() {
                 quantify_binders(&mut scheme, &headers, &self.infer);
                 self.local_headers
