@@ -841,3 +841,29 @@ fn checked_value_lists_preserve_nested_tensor_argument_boundaries() {
         }
     }
 }
+
+#[test]
+fn snake_case_and_lowercase_module_paths_resolve_from_src_and_dependencies() {
+    let scratch = Scratch::new("snake-case-modules");
+    scratch.write("pkg/aevia.toml", &manifest("pkg", "src/main.aev", ""));
+    scratch.write(
+        "pkg/src/thermo/ideal_gas.aev",
+        "module Thermo.IdealGas\n\nfn pressure(): Int = 42\n",
+    );
+    scratch.write(
+        "pkg/src/mathlib.aev",
+        "module MathLib\n\nfn tau(): Int = 6\n",
+    );
+    let entry = scratch.write(
+        "pkg/src/main.aev",
+        "module Main\n\nimport Thermo.IdealGas\nimport MathLib\n\nfn main(): IO Unit = println(\"{Thermo.IdealGas.pressure()} {MathLib.tau()}\")\n",
+    );
+    assert_eq!(run(&entry), "42 6\n");
+    let program = load(&entry);
+    assert!(
+        !program.diagnostics.has_errors(),
+        "{:?}",
+        program.diagnostics.items
+    );
+}
+

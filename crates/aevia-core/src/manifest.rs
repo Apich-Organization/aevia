@@ -1687,15 +1687,14 @@ impl Roots {
         );
         let mut out = Vec::new();
         for base in std::iter::once(source).chain(local.as_deref()) {
-            let mut file = base.to_path_buf();
-            for segment in path {
-                file.push(segment);
+            let mut files = Vec::new();
+            push_segment_variants(&mut files, base, path);
+            for file in files {
+                out.push(ResolvedModule {
+                    path: file,
+                    owner: importer.owner.clone(),
+                });
             }
-            file.set_extension("aev");
-            out.push(ResolvedModule {
-                path: file,
-                owner: importer.owner.clone(),
-            });
         }
         if let Some((first, rest)) = path.split_first()
             && let Some(base) = self.packages.get(first)
@@ -1708,17 +1707,23 @@ impl Roots {
                         owner: owner.clone(),
                     });
                 }
-                out.push(ResolvedModule {
-                    path: base.join(format!("{first}.aev")),
-                    owner,
-                });
-            } else {
-                let mut file = base.clone();
-                for segment in rest {
-                    file.push(segment);
+                let mut files = Vec::new();
+                push_segment_variants(&mut files, base, std::slice::from_ref(first));
+                for file in files {
+                    out.push(ResolvedModule {
+                        path: file,
+                        owner: owner.clone(),
+                    });
                 }
-                file.set_extension("aev");
-                out.push(ResolvedModule { path: file, owner });
+            } else {
+                let mut files = Vec::new();
+                push_segment_variants(&mut files, base, rest);
+                for file in files {
+                    out.push(ResolvedModule {
+                        path: file,
+                        owner: owner.clone(),
+                    });
+                }
             }
         }
         out
@@ -1788,11 +1793,11 @@ impl Roots {
             .components()
             .map(|part| part.as_os_str().to_string_lossy().into_owned())
             .collect();
-        declared == parts
-            || declared
-                == std::iter::once(scope.name.clone())
-                    .chain(parts)
-                    .collect::<Vec<_>>()
+        let prefixed: Vec<String> = std::iter::once(scope.name.clone())
+            .chain(parts.iter().cloned())
+            .collect();
+        module_name_matches_parts(declared, &parts)
+            || module_name_matches_parts(declared, &prefixed)
     }
 
     /// Also tries `dir` after the package's `src/`.
@@ -1923,11 +1928,11 @@ impl Roots {
             .components()
             .map(|part| part.as_os_str().to_string_lossy().into_owned())
             .collect();
-        declared == parts
-            || declared
-                == std::iter::once(scope.name.clone())
-                    .chain(parts)
-                    .collect::<Vec<_>>()
+        let prefixed: Vec<String> = std::iter::once(scope.name.clone())
+            .chain(parts.iter().cloned())
+            .collect();
+        module_name_matches_parts(declared, &parts)
+            || module_name_matches_parts(declared, &prefixed)
     }
 
     fn candidates_in(
@@ -1941,12 +1946,7 @@ impl Roots {
         }
         let mut out = Vec::new();
         for base in std::iter::once(source).chain(local) {
-            let mut candidate = base.to_path_buf();
-            for segment in path {
-                candidate.push(segment);
-            }
-            candidate.set_extension("aev");
-            out.push(candidate);
+            push_segment_variants(&mut out, base, path);
         }
         if let Some((first, rest)) = path.split_first()
             && let Some(base) = self.packages.get(first)
@@ -1958,14 +1958,9 @@ impl Roots {
                 if let Some(entry) = self.entries.get(first) {
                     out.push(entry.clone());
                 }
-                out.push(base.join(format!("{first}.aev")));
+                push_segment_variants(&mut out, base, std::slice::from_ref(first));
             } else {
-                let mut target = base.clone();
-                for segment in rest {
-                    target.push(segment);
-                }
-                target.set_extension("aev");
-                out.push(target);
+                push_segment_variants(&mut out, base, rest);
             }
         }
         out
@@ -2225,6 +2220,76 @@ pub fn import_root(name: &str) -> String {
     } else {
         out
     }
+}
+
+fn module_segment_to_snake_case(segment: &str) -> String {
+    let mut out = String::with_capacity(segment.len() + 4);
+    let chars: Vec<char> = segment.chars().collect();
+    for (i, &ch) in chars.iter().enumerate() {
+        if ch.is_uppercase() {
+            let prev = i.checked_sub(1).and_then(|idx| chars.get(idx)).copied();
+            let next = chars.get(i + 1).copied();
+            if let Some(prev) = prev
+                && prev != '_'
+                && !out.ends_with('_')
+                && (prev.is_lowercase()
+                    || prev.is_ascii_digit()
+                    || (prev.is_uppercase() && next.is_some_and(char::is_lowercase)))
+            {
+                out.push('_');
+            }
+            out.extend(ch.to_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn push_segment_variants(
+    out: &mut Vec<PathBuf>,
+    base: &Path,
+    segments: &[String],
+) {
+    let build = |mapped: &[String]| {
+        let mut candidate = base.to_path_buf();
+        for segment in mapped {
+            candidate.push(segment);
+        }
+        candidate.set_extension("aev");
+        candidate
+    };
+    let exact = build(segments);
+    let snake: Vec<String> = segments
+        .iter()
+        .map(|segment| module_segment_to_snake_case(segment))
+        .collect();
+    let snake_path = build(&snake);
+    let lower: Vec<String> = segments
+        .iter()
+        .map(|segment| segment.to_lowercase())
+        .collect();
+    let lower_path = build(&lower);
+    out.push(exact.clone());
+    if snake_path != exact {
+        out.push(snake_path.clone());
+    }
+    if lower_path != exact && lower_path != snake_path {
+        out.push(lower_path);
+    }
+}
+
+fn module_name_matches_parts(
+    declared: &[String],
+    parts: &[String],
+) -> bool {
+    declared == parts
+        || (declared.len() == parts.len()
+            && declared.iter().zip(parts).all(|(decl, file)| {
+                decl == file
+                    || module_segment_to_snake_case(decl) == *file
+                    || decl.to_lowercase() == *file
+            }))
 }
 
 #[cfg_attr(
