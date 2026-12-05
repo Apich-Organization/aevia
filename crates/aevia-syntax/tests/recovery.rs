@@ -181,3 +181,20 @@ fn missing_closer_recovery_keeps_declarations_after_every_line_ending() {
         assert!(matches!(&pattern.kind, PatKind::Var(name) if name == "good"));
     }
 }
+
+#[test]
+fn unclosed_brackets_report_e0104() {
+    for source in [
+        "let x = (1\n",
+        "let y = [1\n",
+        "let z = { a = 1\n",
+        "let x = (1\nlet y = 2\n",
+    ] {
+        let parsed = parse(source);
+        assert!(
+            codes(&parsed.diagnostics).contains(&"E0104".to_string()),
+            "{source:?}: {:?}",
+            codes(&parsed.diagnostics)
+        );
+    }
+}
