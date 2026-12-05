@@ -598,3 +598,17 @@ fn point_minus_difference_cools_without_losing_display_unit() {
     let k = num.to_f64().expect("float");
     assert!((k - 288.15).abs() < 1e-9, "got {k}");
 }
+
+#[test]
+fn normalized_unit_display_omits_zero_and_unit_exponents() {
+    let text = |src: &str, name: &str| match value(src, name) {
+        | Value::Str(s) => s.to_string(),
+        | other => panic!("expected string, got {}", other.type_name()),
+    };
+    assert_eq!(text("let s = show(1.0 m^0)\n", "s"), "1.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a + 1.0)\n", "s"), "2.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a * 2.0)\n", "s"), "2.0");
+    assert_eq!(text("let s = show(1.0 (m^(2/2)))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m^1.0))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m/m))\n", "s"), "1.0");
+}

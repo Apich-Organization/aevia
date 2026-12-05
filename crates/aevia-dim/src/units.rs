@@ -1152,8 +1152,22 @@ impl UnitTable {
                         left.scale.checked_div(&right.scale),
                     )
                 };
-                let name = format!("{}{symbol}{}", left.name, right.name);
-                let scale = scale.ok_or_else(|| UnitError::InvalidScale(name.clone()))?;
+                let scale = scale.ok_or_else(|| {
+                    UnitError::InvalidScale(format!("{}{}{}", left.name, symbol, right.name))
+                })?;
+                let name = if dim.is_one() && scale == Scale::one() {
+                    String::new()
+                } else if left.name.is_empty() {
+                    if matches!(expr, UnitExpr::Mul(_, _)) || right.name.is_empty() {
+                        right.name
+                    } else {
+                        format!("1/{}", right.name)
+                    }
+                } else if right.name.is_empty() {
+                    left.name
+                } else {
+                    format!("{}{symbol}{}", left.name, right.name)
+                };
                 Ok(ResolvedUnit {
                     name,
                     dim,
@@ -1169,9 +1183,17 @@ impl UnitTable {
                     .scale
                     .pow(exponent)
                     .ok_or_else(|| UnitError::InexactPower(base.name.clone()))?;
+                let dim = base.dim.pow(exponent);
+                let name = if exponent.is_zero() || (dim.is_one() && scale == Scale::one()) {
+                    String::new()
+                } else if *exponent == ratio(1, 1) {
+                    base.name
+                } else {
+                    format!("{}^{}", base.name, format_rational(exponent))
+                };
                 Ok(ResolvedUnit {
-                    name: format!("{}^{}", base.name, format_rational(exponent)),
-                    dim: base.dim.pow(exponent),
+                    name,
+                    dim,
                     scale,
                     offset: None,
                     affine: false,
@@ -1326,6 +1348,22 @@ mod tests {
         let resolved = table.resolve(&expr).unwrap();
         assert_eq!(resolved.dim, env().parse("M*L^2/T^2").unwrap());
         assert_eq!(resolved.scale.to_f64(), 1.0);
+
+        let zero_pow = UnitExpr::Pow(Box::new(UnitExpr::Name("m".to_string())), ratio(0, 1));
+        let resolved_zero = table.resolve(&zero_pow).unwrap();
+        assert!(resolved_zero.dim.is_one());
+        assert_eq!(resolved_zero.name, "");
+
+        let unit_pow = UnitExpr::Pow(Box::new(UnitExpr::Name("m".to_string())), ratio(1, 1));
+        assert_eq!(table.resolve(&unit_pow).unwrap().name, "m");
+
+        let cancelled = UnitExpr::Div(
+            Box::new(UnitExpr::Name("m".to_string())),
+            Box::new(UnitExpr::Name("m".to_string())),
+        );
+        let resolved_cancelled = table.resolve(&cancelled).unwrap();
+        assert!(resolved_cancelled.dim.is_one());
+        assert_eq!(resolved_cancelled.name, "");
     }
 
     #[test]
