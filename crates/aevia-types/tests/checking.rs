@@ -1495,6 +1495,33 @@ let v = at([1.0, 2.0], 1)
 }
 
 #[test]
+fn forall_quantifies_type_dim_nat_and_row_parameters() {
+    let module = expect_ok(
+        r#"type DimEndo = forall d. Real[d] -> Real[d]
+type PolyId = forall a. a -> a
+fn apply_dim(g: forall d. Real[d] -> Real[d]): Real[L] = g(1 m)
+let id: forall a. a -> a = fn x => x
+let n: Int = id(42)
+let s: String = id("ok")
+let r: Real[L] = apply_dim(fn x => x)
+let tup: (forall a. a -> a, Int) = (fn x => x, 7)
+let boxed_fn: { apply: forall d: Dim. Float[d] -> Float[d] } = { apply = fn x => x }
+let sized_id: forall n: Nat. Tensor<[n], Float> -> Tensor<[n], Float> = fn t => t
+let row_x: forall r: Row. { x: Int, ...r } -> Int = fn p => p.x
+"#,
+    );
+    assert_eq!(scheme_of(&module, "n").ty, Type::int());
+    assert_eq!(scheme_of(&module, "s").ty, Type::string());
+    assert_eq!(
+        scheme_of(&module, "r").ty,
+        Type::real(aevia_dim::UnitTable::si().lookup("m").expect("m unit").dim)
+    );
+    assert_eq!(scheme_of(&module, "sized_id").ty, scheme_of(&module, "sized_id").ty);
+    expect_error("let x: forall q. Real[q] = 1 m\nlet y = q\n", "E0301");
+    expect_error("let x: forall q. Real[q] = 1 m\nlet z: Real[q] = 1 m\n", "E0407");
+}
+
+#[test]
 fn set_and_axis_sum_are_rank_polymorphic() {
     // §3.5.5/§8.4: `set : (Tensor<n,a>, Tensor<1,Int>, a) -> Tensor<n,a>` and
     // `sum(a, axis)` keeps the rank (keepdims).
