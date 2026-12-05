@@ -279,8 +279,10 @@ A display unit is **metadata**: it takes no part in equality, typing or serialis
   otherwise a product of base units (`kg*m/s^2`). Fractional exponents print correctly
   (`T^(1/2)` → `s^(1/2)`).
 - `show` is guaranteed readable; `repr` is guaranteed to parse back to the same value.
-- `Float` printing uses the shortest round-trip representation; an exact `Real` prints as a
-  fraction or radical.
+- `Float` printing uses the shortest round-trip representation. For an exact rational `Real`,
+  `show` prints a terminating expansion as a decimal (`7/2` → `3.5`, `1/4` → `0.25`) and another
+  non-integral rational as `p/q` (`1/3`); integral rationals print as integers. `repr` uses `p/q`
+  for non-integral rationals. Radical and symbolic exact values use their mathematical notation.
 
 ## 5.5 Angles and dimensionless units
 
