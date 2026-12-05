@@ -350,6 +350,12 @@ impl Checker {
         if let Some(ty) = self.lexical_type_parameter(name, prefix_len) {
             return ty;
         }
+        if self.declaring_alias.as_deref() == Some(name)
+            || self.aliases.contains_key(name)
+            || self.adts.contains_key(name)
+        {
+            return self.convert_named(&[name.to_string()], &[], prefix_len, span);
+        }
         if self.implicit_params {
             // Reuse an implicit variable introduced earlier in this head.
             if let Some((_, ty)) = self

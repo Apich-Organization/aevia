@@ -509,3 +509,42 @@ fn fixes_skip_stale_or_invalid_edits_and_apply_each_group_in_full() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn non_camel_case_type_class_and_ctor_trigger_w0702() {
+    let source = r#"
+type badType = Int
+type MySum = | badCtor(badType)
+class lowerClass a where
+    method: a -> Int
+let BadVar: badType = 1
+"#;
+    let config = LintConfig {
+        run_extra_lints: true,
+        ..LintConfig::default()
+    };
+    let (_, report) = lint_source(source, config);
+    let errors: Vec<_> = report
+        .diagnostics
+        .items
+        .iter()
+        .filter(|d| d.severity == aevia_syntax::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "unexpected errors: {errors:?}");
+    let warnings: Vec<_> = report
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(
+        warnings.iter().filter(|c| **c == "W0702").count(),
+        3,
+        "expected W0702 for type, ctor, and class in {warnings:?}"
+    );
+    assert!(
+        warnings.contains(&"W0701"),
+        "expected W0701 for BadVar in {warnings:?}"
+    );
+}
+

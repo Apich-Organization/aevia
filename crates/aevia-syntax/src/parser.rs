@@ -1016,7 +1016,7 @@ impl<'a> Parser<'a> {
     fn type_decl(&mut self) -> Option<DeclKind> {
         self.bump();
         let name = match self.kind().clone() {
-            | TokenKind::UpperIdent(name) => {
+            | TokenKind::UpperIdent(name) | TokenKind::Ident(name) => {
                 self.bump();
                 name
             },
@@ -1128,7 +1128,7 @@ impl<'a> Parser<'a> {
         let start = self.span();
         let private = self.eat_kw(Keyword::Private);
         let name = match self.kind().clone() {
-            | TokenKind::UpperIdent(name) => {
+            | TokenKind::UpperIdent(name) | TokenKind::Ident(name) => {
                 self.bump();
                 name
             },
@@ -1202,7 +1202,7 @@ impl<'a> Parser<'a> {
     fn class_decl(&mut self) -> Option<DeclKind> {
         self.bump();
         let name = match self.kind().clone() {
-            | TokenKind::UpperIdent(name) => {
+            | TokenKind::UpperIdent(name) | TokenKind::Ident(name) => {
                 self.bump();
                 name
             },
@@ -1280,7 +1280,7 @@ impl<'a> Parser<'a> {
     fn instance_decl(&mut self) -> Option<DeclKind> {
         self.bump();
         let class = match self.kind().clone() {
-            | TokenKind::UpperIdent(name) => {
+            | TokenKind::UpperIdent(name) | TokenKind::Ident(name) => {
                 self.bump();
                 name
             },
