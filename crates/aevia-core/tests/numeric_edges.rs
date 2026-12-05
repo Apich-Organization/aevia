@@ -205,3 +205,21 @@ fn decide_bridges_prop_to_option_bool() {
         observe("let v = oo * 0\n", "v")
     );
 }
+
+#[test]
+fn factorial_rejects_negative_inputs_with_e0806() {
+    assert_eq!(observe("let v = factorial(0)\n", "v"), Ok("1".into()));
+    assert_eq!(observe("let v = factorial(5)\n", "v"), Ok("120".into()));
+    for expr in [
+        "factorial(-1)",
+        "factorial(-5)",
+        "factorial(-100)",
+        "double_factorial(-1)",
+        "double_factorial(-3)",
+    ] {
+        let source = format!("let v = {expr}\n");
+        let err = observe(&source, "v").expect_err(expr);
+        assert!(err.starts_with("E0806:"), "{expr}: got {err}");
+    }
+}
+

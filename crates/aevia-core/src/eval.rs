@@ -6279,8 +6279,20 @@ pub(crate) fn factorial(
     double: bool,
     span: Span,
 ) -> Result<BigInt, EvalError> {
+    if n < 0 {
+        let op = if double {
+            "double_factorial"
+        } else {
+            "factorial"
+        };
+        return Err(EvalError::new(
+            "E0806",
+            format!("{op} requires a non-negative integer, got {n}"),
+        )
+        .at(span));
+    }
     let mut result = BigInt::one();
-    if n <= 0 {
+    if n == 0 {
         return Ok(result);
     }
     let step = if double { 2 } else { 1 };
