@@ -8397,11 +8397,23 @@ impl Checker {
                         || self.infer.unify_dim(&resolved, &Dim::one()).is_err())
                 {
                     let formatted = self.dims.format(&resolved);
+                    let unit_hint = resolved.to_display_si_string();
+                    let help = if resolved.is_concrete()
+                        && !unit_hint.is_empty()
+                        && !unit_hint.contains(['*', '/', '^'])
+                        && self.units.lookup_si(&unit_hint).is_some()
+                    {
+                        format!(
+                            "divide by a unit of `{formatted}` first, for example `x / 1 {unit_hint}`"
+                        )
+                    } else {
+                        format!("divide by a unit of `{formatted}` first")
+                    };
                     self.error_help(
                         "E0403",
                         format!("`{name}` requires a dimensionless argument, found {formatted}"),
                         arg.span,
-                        "divide by a unit first, for example `x / 1 m`",
+                        &help,
                     );
                     return Type::Error;
                 }

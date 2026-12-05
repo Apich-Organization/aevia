@@ -167,6 +167,32 @@ fn adding_a_bare_number_to_a_length_is_a_dimension_error() {
 fn transcendentals_require_dimensionless_arguments() {
     expect_error("let bad = sin(3 m)\n", "E0403");
     expect_ok("let good = sin(30 deg)\n");
+
+    let check_diag = |src: &str| {
+        let lexed = lex(0, src).expect("lexes");
+        let (module, _) = parse_module(0, src, &lexed);
+        check_module(0, &module).diagnostics
+    };
+
+    let time_diag = check_diag("let t = 2.0 s\nlet bad = exp(t)\n");
+    let e_time = time_diag
+        .items
+        .iter()
+        .find(|d| d.code == "E0403")
+        .expect("E0403 for time");
+    let help_time = e_time.helps.join("\n");
+    assert!(help_time.contains("1 s"), "{help_time}");
+    assert!(!help_time.contains("1 m"), "{help_time}");
+
+    let mass_diag = check_diag("let m = 2.0 kg\nlet bad = exp(m)\n");
+    let e_mass = mass_diag
+        .items
+        .iter()
+        .find(|d| d.code == "E0403")
+        .expect("E0403 for mass");
+    let help_mass = e_mass.helps.join("\n");
+    assert!(help_mass.contains("1 kg"), "{help_mass}");
+    assert!(!help_mass.contains("1 m"), "{help_mass}");
 }
 
 #[test]
