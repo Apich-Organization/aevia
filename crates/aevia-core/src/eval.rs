@@ -2773,23 +2773,24 @@ impl Interp {
             .units
             .resolve(unit)
             .map_err(|error| EvalError::new("E0501", error.to_string()).at(span))?;
-        let display = UnitDef {
-            name: resolved.name.clone(),
-            aliases: Vec::new(),
-            dim: resolved.dim.clone(),
-            scale: resolved.scale.clone(),
-            offset: resolved.offset.clone(),
-            prefixable: false,
-            affine: resolved.affine,
-            display: resolved.name.clone(),
-            category: "literal".to_string(),
-        };
-        let display = Rc::new(display);
+        let display = (!resolved.name.is_empty()).then(|| {
+            Rc::new(UnitDef {
+                name: resolved.name.clone(),
+                aliases: Vec::new(),
+                dim: resolved.dim.clone(),
+                scale: resolved.scale.clone(),
+                offset: resolved.offset.clone(),
+                prefixable: false,
+                affine: resolved.affine,
+                display: resolved.name.clone(),
+                category: "literal".to_string(),
+            })
+        });
         if resolved.affine {
             let coefficient = value.as_f64();
             let coherent = resolved.to_coherent(coefficient);
             let mut num = NumVal::float(coherent, resolved.dim);
-            num.display = Some(display);
+            num.display = display;
             return Ok(Value::Num(num));
         }
         if representation == Some(Rep::Complex) {
@@ -2797,7 +2798,7 @@ impl Interp {
             return Ok(Value::Num(NumVal {
                 kind: NumKind::Complex(coherent, 0.0),
                 dim: resolved.dim,
-                display: Some(display),
+                display,
             }));
         }
         // §3.10.1: the literal's context chose `Float`, so its value is an f64
@@ -2805,7 +2806,7 @@ impl Interp {
         if as_float {
             let coherent = rounded_coherent(value, &resolved.scale);
             let mut num = NumVal::float(coherent, resolved.dim);
-            num.display = Some(display);
+            num.display = display;
             return Ok(Value::Num(num));
         }
         let power = resolved.scale.pi;
@@ -2833,7 +2834,10 @@ impl Interp {
             );
             NumVal::symbolic(term, resolved.dim)
         };
-        Ok(Value::Num(num.with_display(display)))
+        Ok(Value::Num(match display {
+            | Some(display) => num.with_display(display),
+            | None => num,
+        }))
     }
 
     pub(crate) fn unary(
