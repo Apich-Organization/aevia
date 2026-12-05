@@ -2115,6 +2115,11 @@ pub const GUIDES: &[Guide] = &[
         example: "let x = symbol(\"x\")\nsubst(x^2 + 1, x, 3)",
     },
     Guide {
+        name: "subst_all",
+        description: "subst_all([(var, value), ...], expr) performs simultaneous substitution of multiple symbol bindings in expr.",
+        example: "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nsubst_all([(x, 2), (y, 3)], x^2 + y)",
+    },
+    Guide {
         name: "sum",
         description: "Sum tensor elements, or use the function-and-bounds overload for a finite summation. Empty tensor reductions return a phase-appropriate zero.",
         example: "sum([1, 2, 3])",

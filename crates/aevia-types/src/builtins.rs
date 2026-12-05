@@ -2430,6 +2430,21 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
+        | "subst_all" => {
+            let pair = Type::Record(Row::closed([
+                ("0".to_string(), Type::real(dim_var(0))),
+                ("1".to_string(), Type::real(dim_var(1))),
+            ]));
+            vec![scheme(
+                1,
+                3,
+                0,
+                func(
+                    vec![list(pair), Type::real(dim_var(2))],
+                    Type::real(dim_var(2)),
+                ),
+            )]
+        },
         | "to_value" => {
             vec![scheme(
                 1,
@@ -4250,6 +4265,7 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "degree",
     "approx",
     "subst",
+    "subst_all",
     "to_value",
     "from_value",
     "to_callback",

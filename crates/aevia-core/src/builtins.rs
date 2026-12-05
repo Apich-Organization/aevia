@@ -1991,6 +1991,44 @@ fn call_inner(
             }
             Ok(Value::Num(NumVal::symbolic(substituted, dim)))
         },
+        | B::SubstAll => {
+            let pairs = expect_tensor(args, 0, name, span)?;
+            let target = args.get(1).ok_or_else(|| arity(name, 2, 1, span))?;
+            let dim = crate::value::value_dim(target);
+            let mut bindings = Vec::new();
+            for pair in sequence::sequence_items(&pairs, span)? {
+                let Value::Record(record) = pair else {
+                    return Err(EvalError::new(
+                        "E0302",
+                        "`subst_all` expects `(symbol, value)` pairs",
+                    )
+                    .at(span));
+                };
+                let (Some(sym_val), Some(rep_val)) =
+                    (record.fields.get("0"), record.fields.get("1"))
+                else {
+                    return Err(EvalError::new(
+                        "E0302",
+                        "`subst_all` expects `(symbol, value)` pairs",
+                    )
+                    .at(span));
+                };
+                let Value::Num(num) = sym_val else {
+                    return Err(EvalError::new("E0302", "`subst_all` expects a symbol").at(span));
+                };
+                let Some(sym_name) = symbol_name(num) else {
+                    return Err(EvalError::new("E0302", "`subst_all` expects a symbol").at(span));
+                };
+                let replacement = value_to_term(rep_val)?;
+                bindings.push((sym_name, replacement));
+            }
+            let target = value_to_term(target)?;
+            let substituted = target.substitute_all(&bindings)?;
+            if let Some(folded) = bridge::fold(&substituted, dim.clone()) {
+                return Ok(folded);
+            }
+            Ok(Value::Num(NumVal::symbolic(substituted, dim)))
+        },
         | B::ToValue => {
             let value = args.first().ok_or_else(|| arity(name, 1, 0, span))?;
             let payload = bridge::to_val(value)?;
