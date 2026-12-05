@@ -1864,43 +1864,29 @@ impl<'a> Parser<'a> {
                 break;
             }
             let stmt_start = self.span();
-            if self.at_kw(Keyword::Let) {
-                self.bump();
-                let pattern = self.binding_pattern();
-                let ty = if self.eat_punct(Punct::Colon) {
-                    Some(self.ty())
-                } else {
-                    None
-                };
-                if self.at_punct(Punct::LArrow) {
-                    // `let x <- action` mixes the two statement forms. Say
-                    // which one was meant and recover as the bind it reads as.
-                    let span = self.span();
-                    self.diagnostics.push(
-                        Diagnostic::error("E0202", "`<-` does not follow `let`", span).with_help(
-                            "run an action and bind its result with `x <- action`; \
-                             `let x = e` binds a pure value",
-                        ),
-                    );
-                    self.bump();
-                    let value = self.expr();
-                    self.expect_newline();
-                    stmts.push(DoStmt::Bind {
-                        pattern,
-                        value,
-                        span: stmt_start.join(self.previous_span()),
+            if self.is_fn_decl_start() {
+                let decl = self.fn_decl();
+                let decl_span = stmt_start.join(self.previous_span());
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        "E0202",
+                        "cannot declare `fn` inside a `do` block",
+                        stmt_start,
+                    )
+                    .with_help("move it above the `do` block or into a pure `let` block"),
+                );
+                if let Some(DeclKind::Fn { name, .. }) = decl {
+                    stmts.push(DoStmt::Let {
+                        pattern: Pat::new(PatKind::Var(name), stmt_start),
+                        ty: None,
+                        value: Expr::new(ExprKind::Error, decl_span),
+                        span: decl_span,
                     });
-                    continue;
                 }
-                self.expect_punct(Punct::Equals);
-                let value = self.expr();
-                self.expect_newline();
-                stmts.push(DoStmt::Let {
-                    pattern,
-                    ty,
-                    value,
-                    span: stmt_start.join(self.previous_span()),
-                });
+                continue;
+            }
+            if self.at_kw(Keyword::Let) {
+                stmts.push(self.do_let_statement(stmt_start));
                 continue;
             }
             if let Some(bind) = self.try_bind_statement() {
@@ -1924,6 +1910,72 @@ impl<'a> Parser<'a> {
         }
         self.expect_dedent();
         Expr::new(ExprKind::Do { stmts }, start.join(self.previous_span()))
+    }
+
+    #[allow(
+        clippy::single_call_fn,
+        reason = "keeps do_expr readable and within clippy line limits"
+    )]
+    fn do_let_statement(
+        &mut self,
+        stmt_start: Span,
+    ) -> DoStmt {
+        self.bump();
+        let rec_span = self.eat_kw(Keyword::Rec).then(|| self.previous_span());
+        let pattern = self.binding_pattern();
+        let ty = if self.eat_punct(Punct::Colon) {
+            Some(self.ty())
+        } else {
+            None
+        };
+        if let Some(rec_span) = rec_span {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    "E0202",
+                    "cannot declare `let rec` inside a `do` block",
+                    rec_span,
+                )
+                .with_help("move it above the `do` block or into a pure `let` block"),
+            );
+            self.expect_punct(Punct::Equals);
+            let _ = self.expr();
+            self.expect_newline();
+            let span = stmt_start.join(self.previous_span());
+            return DoStmt::Let {
+                pattern,
+                ty: None,
+                value: Expr::new(ExprKind::Error, span),
+                span,
+            };
+        }
+        if self.at_punct(Punct::LArrow) {
+            // `let x <- action` mixes the two statement forms. Say
+            // which one was meant and recover as the bind it reads as.
+            let span = self.span();
+            self.diagnostics.push(
+                Diagnostic::error("E0202", "`<-` does not follow `let`", span).with_help(
+                    "run an action and bind its result with `x <- action`; \
+                     `let x = e` binds a pure value",
+                ),
+            );
+            self.bump();
+            let value = self.expr();
+            self.expect_newline();
+            return DoStmt::Bind {
+                pattern,
+                value,
+                span: stmt_start.join(self.previous_span()),
+            };
+        }
+        self.expect_punct(Punct::Equals);
+        let value = self.expr();
+        self.expect_newline();
+        DoStmt::Let {
+            pattern,
+            ty,
+            value,
+            span: stmt_start.join(self.previous_span()),
+        }
     }
 
     fn try_bind_statement(&mut self) -> Option<DoStmt> {

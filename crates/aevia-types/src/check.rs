@@ -10373,13 +10373,18 @@ impl Checker {
                 | DoStmt::Let {
                     pattern, ty, value, ..
                 } => {
-                    let value_ty = match ty {
-                        | Some(ty) => {
-                            let ty = self.convert_type(ty);
-                            self.check(value, &ty);
-                            ty
-                        },
-                        | None => self.synth(value),
+                    let recovered_error = matches!(value.kind, ExprKind::Error);
+                    let value_ty = if recovered_error {
+                        Type::Error
+                    } else {
+                        match ty {
+                            | Some(ty) => {
+                                let ty = self.convert_type(ty);
+                                self.check(value, &ty);
+                                ty
+                            },
+                            | None => self.synth(value),
+                        }
                     };
                     if self.relax_result
                         && matches!(pattern.kind, PatKind::Wildcard)
@@ -10390,7 +10395,11 @@ impl Checker {
                     {
                         self.warn("W0204", "discarded `Result` value", value.span);
                     }
+                    let before_binders = self.local_binders.len();
                     self.bind_pattern(pattern, &value_ty);
+                    if recovered_error {
+                        self.local_binders.truncate(before_binders);
+                    }
                     last_ty = Type::Unit;
                 },
                 | DoStmt::Bind { pattern, value, .. } => {
