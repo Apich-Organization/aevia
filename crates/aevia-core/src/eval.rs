@@ -2380,7 +2380,7 @@ impl Interp {
         span: Span,
     ) -> Result<Value, EvalError> {
         match env.lookup_at(name, span) {
-            | Ok(Some(value)) => return Ok(value),
+            | Ok(Some(value)) => return Ok(self.unit_value_if_expected(name, value, span)),
             | Err(value::SourceLookupFailure::Uninitialized) => {
                 return Err(EvalError::new(
                     "E0301",
@@ -2391,6 +2391,29 @@ impl Interp {
             | Ok(None) | Err(value::SourceLookupFailure::Prelude) => {},
         }
         self.lookup_global(name, Some(env), span)
+    }
+
+    fn unit_value_if_expected(
+        &self,
+        name: &str,
+        value: Value,
+        span: Span,
+    ) -> Value {
+        if !matches!(value, Value::UnitOf(_))
+            && matches!(
+                self.resolved_expr_type(span),
+                Some(aevia_types::Type::UnitOf(_))
+            )
+            && let Some(unit) = self
+                .context
+                .evidence
+                .units
+                .lookup(name)
+                .or_else(|| self.units.lookup(name))
+        {
+            return Value::UnitOf(Rc::new(unit));
+        }
+        value
     }
 
     /// Binds (or rebinds) a top-level name, invalidating cached lookups.
@@ -2481,6 +2504,16 @@ impl Interp {
     /// the order the AST path uses. The IR passes the module scope explicitly
     /// because its lexical chain is a slot vector rather than a `Scope`.
     pub(crate) fn lookup_global(
+        &mut self,
+        name: &str,
+        scope: Option<&Rc<Scope>>,
+        span: Span,
+    ) -> Result<Value, EvalError> {
+        let value = self.lookup_global_raw(name, scope, span)?;
+        Ok(self.unit_value_if_expected(name, value, span))
+    }
+
+    fn lookup_global_raw(
         &mut self,
         name: &str,
         scope: Option<&Rc<Scope>>,
