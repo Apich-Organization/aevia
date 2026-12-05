@@ -145,9 +145,22 @@ fn a_number_followed_by_a_non_unit_is_e0108() {
 
 #[test]
 fn a_partial_operator_section_is_e0205() {
-    // §1.8.5: only the bare operator (`(+)`) or a lambda is a function.
     let parsed = parse("let f = (== 1)\n");
     assert_eq!(codes(&parsed.diagnostics), vec!["E0205".to_string()]);
+    assert!(
+        !parsed.diagnostics.items[0].message.contains("`(+)`"),
+        "{}",
+        parsed.diagnostics.items[0].message
+    );
+    assert!(
+        parsed.diagnostics.items[0].message.contains("lambda"),
+        "{}",
+        parsed.diagnostics.items[0].message
+    );
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
     expect_clean("let f = (+)\nlet g = (-)\n");
 }
 

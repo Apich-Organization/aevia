@@ -2737,7 +2737,8 @@ impl<'a> Parser<'a> {
             self.bump();
             return Expr::new(ExprKind::UnitLit, start.join(self.previous_span()));
         }
-        // Operator section `(+)`.
+        // Partial sections like `(== 1)` or `(* 2)` are not valid (§2.3.7).
+        let mut section_error = false;
         if let TokenKind::Punct(punct) = self.kind().clone() {
             if self.punct_at(1, Punct::RParen)
                 && let Some(name) = operator_name(punct)
@@ -2749,20 +2750,19 @@ impl<'a> Parser<'a> {
                     start.join(self.previous_span()),
                 );
             }
-            // A *partial* section such as `(== 1)` or `(* 2)` is not in the
-            // grammar (§1.8.5): only the bare operator or a lambda is a
-            // function. Report it and keep parsing the operand so one mistake
-            // does not cascade.
             if !self.punct_at(1, Punct::RParen)
-                && operator_name(punct).is_some()
+                && let Some(op_name) = operator_name(punct)
                 && !matches!(punct, Punct::Plus | Punct::Minus)
             {
                 self.error(
                     "E0205",
-                    "invalid operator section: write `(+)` or a lambda",
+                    format!(
+                        "invalid operator section: write a lambda instead (for example `fn y => y {op_name} ...`)"
+                    ),
                     self.span(),
                 );
                 self.bump();
+                section_error = true;
             }
         }
         let before = self.diagnostics.items.len();
@@ -2796,8 +2796,12 @@ impl<'a> Parser<'a> {
             }
             return Expr::new(ExprKind::Tuple(items), span);
         }
-        self.close_item(Punct::RParen, failed);
-        first
+        self.close_item(Punct::RParen, failed || section_error);
+        if section_error {
+            Expr::new(ExprKind::Error, start.join(self.previous_span()))
+        } else {
+            first
+        }
     }
 
     fn record_expr(&mut self) -> Expr {
