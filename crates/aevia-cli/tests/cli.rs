@@ -1977,6 +1977,28 @@ fn doc_and_fmt_report_a_malformed_package_manifest() {
 }
 
 #[test]
+fn cli_commands_accept_relative_one_level_package_entry_path() {
+    let scratch = Scratch::new("relative-one-level-entry");
+    assert_eq!(code(&aevia(scratch.path(), &["init", "demo"])), 0);
+    let demo = scratch.path().join("demo");
+    for args in [
+        &["check", "--no-cache", "src/main.aev"][..],
+        &["lint", "src/main.aev"][..],
+    ] {
+        let output = aevia(&demo, args);
+        assert_eq!(
+            code(&output),
+            0,
+            "`aevia {}` failed: {}",
+            args.join(" "),
+            stderr(&output)
+        );
+    }
+    let nested = aevia(&demo.join("src"), &["check", "--no-cache", "main.aev"]);
+    assert_eq!(code(&nested), 0, "{}", stderr(&nested));
+}
+
+#[test]
 fn main_returning_err_prints_to_stderr_and_exits_nonzero() {
     let scratch = Scratch::new("main-err-exit");
     let explicit = scratch.write(
