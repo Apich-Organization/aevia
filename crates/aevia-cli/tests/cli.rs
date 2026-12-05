@@ -1997,3 +1997,47 @@ fn cli_commands_accept_relative_one_level_package_entry_path() {
     let nested = aevia(&demo.join("src"), &["check", "--no-cache", "main.aev"]);
     assert_eq!(code(&nested), 0, "{}", stderr(&nested));
 }
+
+#[test]
+fn main_returning_err_prints_to_stderr_and_exits_nonzero() {
+    let scratch = Scratch::new("main-err-exit");
+    let explicit = scratch.write(
+        "explicit.aev",
+        r#"fn main(): IO (Result<Unit, String>) = do
+    println("before")
+    pure(Err("failed hard"))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &explicit.to_string_lossy()]);
+    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(stdout(&out), "before\n");
+    assert!(stderr(&out).contains("failed hard"), "stderr={}", stderr(&out));
+
+    let propagated = scratch.write(
+        "propagated.aev",
+        r#"fn read_it(p: String): Result<String, String> = Err("cannot read {p}")
+
+fn main(): IO (Result<Unit, String>) = do
+    let s = read_it("data.txt")?
+    println("got {s}")
+    pure(Ok(()))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &propagated.to_string_lossy()]);
+    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(stdout(&out), "");
+    assert!(
+        stderr(&out).contains("cannot read data.txt"),
+        "stderr={}",
+        stderr(&out)
+    );
+
+    let ok = scratch.write(
+        "ok.aev",
+        r#"fn main(): IO (Result<Unit, String>) = pure(Ok(()))
+"#,
+    );
+    let out = aevia(scratch.path(), &["run", &ok.to_string_lossy()]);
+    assert_eq!(code(&out), 0, "stderr={}", stderr(&out));
+    assert_eq!(stderr(&out), "");
+}

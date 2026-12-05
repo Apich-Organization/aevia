@@ -1069,7 +1069,18 @@ fn run_program(
         return 1;
     }
     match interp.run_main() {
-        | Ok(Some(_)) => 0,
+        | Ok(Some(value)) => {
+            if let Some(error) = crate::main_err_message(&value) {
+                output(
+                    out,
+                    "stderr",
+                    &format!("error: `main` returned `Err({error})`\n"),
+                );
+                1
+            } else {
+                0
+            }
+        },
         | Ok(None) => {
             output(out, "stderr", "The program has no `main`.\n");
             1

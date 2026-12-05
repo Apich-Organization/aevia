@@ -290,12 +290,17 @@ fn affine_temperature_literals_are_points() {
 fn temperature_differences_are_scalars() {
     expect_ok(
         r#"fn warming(t: Point[Θ]): Point[Θ] = t + 10.0 K
+fn cooling(t: Point[Θ]): Point[Θ] = t - 10.0 K
 fn difference(a: Point[Θ], b: Point[Θ]): Float[Θ] = a - b
 "#,
     );
     expect_error(
         "fn bad(a: Point[Θ], b: Point[Θ]): Point[Θ] = a + b\n",
         "E0405",
+    );
+    expect_error(
+        "fn bad(a: Float[Θ], p: Point[Θ]): Point[Θ] = a - p\n",
+        "E0302",
     );
 }
 
@@ -609,6 +614,14 @@ fn a_temperature_difference_cannot_use_an_affine_unit() {
     // §2.15 / §5.4.1.
     expect_error("let t: Float[Θ] = 10 K\nlet c = value_in(°C, t)\n", "E0510");
     expect_ok("let p: Point[Θ] = 25.0 °C\nlet c = value_in(°C, p)\n");
+    // §5.4.1 / §5.6.2: `delta_to` displays differences, never `Point`s.
+    expect_error(
+        "let p = point(298.15, K)\nlet c = delta_to(°C, p)\n",
+        "E0510",
+    );
+    expect_error("let c = delta_to(°C, 18.0 °F)\n", "E0510");
+    expect_error("let p = point(298.15, K)\nlet f = delta_to\nlet c = f(°C, p)\n", "E0302");
+    expect_ok("let d: Float[Θ] = delta_to(°C, 10.0 K)\n");
 }
 
 #[test]

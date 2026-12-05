@@ -4970,6 +4970,17 @@ impl Checker {
                     );
                     return Some(Type::Error);
                 }
+                if name == "delta_to" {
+                    self.error_help(
+                        "E0510",
+                        format!(
+                            "`delta_to` displays a difference, not an affine `Point` in `{unit_name}`"
+                        ),
+                        value.span,
+                        "use `to` for an absolute temperature `Point`, or pass a temperature difference",
+                    );
+                    return Some(Type::Error);
+                }
                 Some(if name == "to" {
                     Type::Point(dim)
                 } else {
@@ -4977,7 +4988,7 @@ impl Checker {
                 })
             },
             | Type::Scalar(rep, dim) => {
-                if unit.affine {
+                if unit.affine && name != "delta_to" {
                     self.error_help(
                         "E0510",
                         format!("`{unit_name}` is an affine unit, but this is a temperature difference"),
@@ -4995,7 +5006,7 @@ impl Checker {
                     );
                     return Some(Type::Error);
                 }
-                Some(if name == "to" {
+                Some(if matches!(name, "to" | "delta_to") {
                     Type::Scalar(rep, dim)
                 } else {
                     Type::Scalar(rep, Dim::one())
@@ -7398,7 +7409,7 @@ impl Checker {
                     Type::Error
                 }
             },
-            | (Type::Point(a), Type::Scalar(rep, b)) if op == BinOp::Add => {
+            | (Type::Point(a), Type::Scalar(rep, b)) if matches!(op, BinOp::Add | BinOp::Sub) => {
                 if let Err(error) = self.infer.unify_dim(a, b) {
                     self.report_dim_error(error, span, left_expr.span, right_expr.span);
                     return Type::Error;
@@ -8402,7 +8413,7 @@ impl Checker {
         }
         // §5.4.1: an affine unit displays a `Point`, never a temperature
         // difference — `value_in(°C, 10 K)` is `E0510`, not a conversion.
-        if matches!(name, "value_in" | "to")
+        if matches!(name, "value_in" | "to" | "delta_to")
             && let Some(ty) = self.unit_display_call(name, args, span)
         {
             return ty;
