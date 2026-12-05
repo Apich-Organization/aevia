@@ -1326,7 +1326,7 @@ impl Loader {
         path: &Path,
     ) -> Option<ModuleKey> {
         self.watch(path);
-        self.load_file(&self.entry_context(path), &[])
+        self.load_file(&self.entry_context(path), &[], None)
     }
 
     #[expect(
@@ -1337,6 +1337,7 @@ impl Loader {
         &mut self,
         context: &ResolvedModule,
         expected: &[String],
+        import_span: Option<Span>,
     ) -> Option<ModuleKey> {
         let canonical = if self.stdlib.contains_key(&context.path)
             || self.kernel_modules.contains_key(&context.path)
@@ -1358,27 +1359,41 @@ impl Loader {
                     !roots.resolved_name_matches(context, &parsed.path, expected)
                 })
             {
-                self.diagnostics.push(Diagnostic::error(
-                    "E0601",
-                    format!(
-                        "module `{}` declares name `{}` but is imported as `{}`",
-                        canonical.display(),
-                        parsed.path.join("."),
-                        expected.join(".")
-                    ),
-                    Span::default(),
-                ));
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        "E0601",
+                        format!(
+                            "module `{}` declares name `{}` but is imported as `{}`",
+                            canonical.display(),
+                            parsed.path.join("."),
+                            expected.join(".")
+                        ),
+                        import_span.unwrap_or_default(),
+                    )
+                    .with_note("the declared `module` name and the import path must agree"),
+                );
             }
             return Some(canonical);
         }
         if self.stack.contains(&canonical) {
-            let mut cycle: Vec<String> = self.stack.iter().map(ModuleKey::label).collect();
+            let start = self
+                .stack
+                .iter()
+                .position(|member| member == &canonical)
+                .unwrap_or(0);
+            let mut cycle: Vec<String> = self
+                .stack
+                .get(start..)
+                .unwrap_or(&[])
+                .iter()
+                .map(ModuleKey::label)
+                .collect();
             cycle.push(canonical.label());
             self.diagnostics.push(
                 Diagnostic::error(
                     "E0602",
                     format!("import cycle: {}", cycle.join(" -> ")),
-                    Span::default(),
+                    import_span.unwrap_or_default(),
                 )
                 .with_note("a module cannot depend on itself, directly or through another"),
             );
@@ -1525,7 +1540,7 @@ impl Loader {
                         path.join("."),
                         expected.join(".")
                     ),
-                    Span::default(),
+                    import_span.unwrap_or_default(),
                 )
                 .with_note("the declared `module` name and the import path must agree"),
             );
@@ -1662,7 +1677,9 @@ impl Loader {
             self.context_roots
                 .entry(target_key.clone())
                 .or_insert(import_roots);
-            let resolved = self.load_file(&target, import_path).or_else(|| {
+            let resolved = self
+                .load_file(&target, import_path, Some(decl.span))
+                .or_else(|| {
                 // Keep a failed lexical dependency edge so only its importers
                 // are stage-blocked; independent modules remain checkable.
                 (self.skip_malformed_checks
