@@ -104,6 +104,25 @@ fn bessel_airy_lambert_elliptic_and_inverse_erf_identities() {
             + special::bessel_i1(x) * special::bessel_k0(x);
         assert!(rel(wronskian, 1.0 / x) < 1e-11, "x={x}");
     }
+    // Large-argument Bessel J0/J1/Y0/Y1 keep phase precision (Payne-Hanek reduction).
+    for (x, expected_j0) in [
+        (1e10, 2.175_591_750_246_891_7e-6),
+        (1e12, 1.016_712_505_004_068_2e-7),
+        (1e14, -6.698_265_203_680_452_2e-8),
+        (1e15, 6.156_638_646_885_021_7e-9),
+        (1e16, 8.661_427_680_921_677_0e-10),
+    ] {
+        let got = special::bessel_j0(x);
+        assert!(rel(got, expected_j0) < 1e-12, "j0({x})={got} != {expected_j0}");
+        let wronskian = special::bessel_j1(x) * special::bessel_y0(x)
+            - got * special::bessel_y1(x);
+        let expected_w = std::f64::consts::FRAC_2_PI / x;
+        assert!(rel(wronskian, expected_w) < 1e-12, "Wronskian at {x}");
+    }
+    // Sign symmetries and boundary continuity across x = 64.0.
+    assert!((special::bessel_j0(-1e16) - special::bessel_j0(1e16)).abs() < 1e-24);
+    assert!((special::bessel_j1(-1e16) + special::bessel_j1(1e16)).abs() < 1e-24);
+    assert!(rel(special::bessel_j0(63.99), special::bessel_j0(64.01)) < 5e-2);
 
     // Airy at 0: Ai(0) = 1 / (3^(2/3) * Gamma(2/3)), Bi(0) = sqrt(3) * Ai(0)
     let gamma_2_3 = special::gamma(2.0 / 3.0);
