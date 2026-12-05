@@ -381,3 +381,24 @@ fn square_decompositions_validate_both_matrix_extents() {
         "Err(ShapeMismatch)"
     );
 }
+
+#[test]
+fn a_singular_3x3_float_matrix_reports_singular() {
+    let a = Value::Tensor(std::rc::Rc::new(TensorData::new(
+        vec![3, 3],
+        Storage::Dense(std::rc::Rc::new(vec![
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0,
+        ])),
+        aevia_dim::Dim::one(),
+        None,
+    )));
+    let b = Value::Tensor(std::rc::Rc::new(TensorData::new(
+        vec![3],
+        Storage::Dense(std::rc::Rc::new(vec![1.0, 0.0, 0.0])),
+        aevia_dim::Dim::one(),
+        None,
+    )));
+    assert_eq!(repr(&call("inv", vec![a.clone()])), "Err(Singular)");
+    assert_eq!(repr(&call("linsolve", vec![a, b])), "Err(Singular)");
+}
+
