@@ -5373,6 +5373,16 @@ fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
     let crate::value::Comparison { op, left, right } = comparison;
     if let (Value::Num(a), Value::Num(b)) = (left, right) {
         if a.is_symbolic() || b.is_symbolic() {
+            if let (NumKind::Sym(ta), NumKind::Sym(tb)) = (&a.kind, &b.kind)
+                && a.dim == b.dim
+                && ta == tb
+            {
+                return match op {
+                    | BinOp::Eq | BinOp::Le | BinOp::Ge => Some(true),
+                    | BinOp::Ne | BinOp::Lt | BinOp::Gt => Some(false),
+                    | _ => None,
+                };
+            }
             return None;
         }
         if let (Some(a), Some(b)) = (a.to_rational(), b.to_rational()) {
