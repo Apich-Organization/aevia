@@ -2709,3 +2709,23 @@ fn decimal_body_arithmetic_promotes_an_int_input_without_changing_literal_domain
     );
     expect_error("fn f(x) = x + 1.0\nlet impossible: Int = f(1)\n", "E0302");
 }
+
+#[test]
+fn fn_and_let_rec_in_do_block_report_one_diagnostic() {
+    for source in [
+        "fn main(): IO Unit = do\n    fn helper(x: Int): Int = x + 1\n    println(\"{helper(1)}\")\n",
+        "fn main(): IO Unit = do\n    fn helper(x: Int): Int = x + 1\n    println(\"done\")\n",
+        "fn main(): IO Unit = do\n    let rec fact = fn (n: Int) => if n == 0 then 1 else n * fact(n - 1)\n    println(\"{fact(5)}\")\n",
+    ] {
+        let lexed = lex(0, source).expect("the source lexes");
+        let (module, parse_diags) = parse_module(0, source, &lexed);
+        let checked = check_module(0, &module);
+        let all: Vec<_> = parse_diags
+            .items
+            .iter()
+            .chain(checked.diagnostics.items.iter())
+            .map(|d| d.code.as_str())
+            .collect();
+        assert_eq!(all, vec!["E0202"], "unexpected diagnostics for:\n{source}");
+    }
+}
