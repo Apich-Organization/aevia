@@ -2709,7 +2709,10 @@ impl<'a> Parser<'a> {
                         );
                     },
                 }
-                None
+                self.bump();
+                self.recover_group();
+                self.eat_punct(Punct::RParen);
+                return Expr::new(ExprKind::Error, start.join(self.previous_span()));
             }
         } else {
             None
