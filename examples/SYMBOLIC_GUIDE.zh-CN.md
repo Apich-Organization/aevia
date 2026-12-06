@@ -6,18 +6,24 @@
 
 ```aevia
 let x = symbol("x")
-let refined = assuming(x > 0, fn () => simplify(sqrt(x^2)))
+let refined = assuming x > 0 { simplify(sqrt(x^2)) }
 ```
 
-`assuming` 在求值闭包时将 `Prop` 交给检查器。符号结果离开作用域时保留适用的守卫和原表达式。这里受检分支可以使用 `x`，而 `x = -2` 时仍由原表达式求值。若一个符号条件对应两个显式结果，使用 `by_cases`。[作用域与前提来源示例](../crates/aevia-core/tests/assumptions.rs)
+`assuming <prop> { ... }` 在求值作用域块时将类型化 `Prop` 交给检查器。符号结果离开作用域时保留适用的守卫和原表达式。这里受检分支可化简为 `x`，而 `x = -2` 时仍由原表达式求值。函数签名可使用 `where` 约束，若一个符号条件对应两个显式结果，使用 `by_cases`。[作用域与前提来源示例](../crates/aevia-core/tests/assumptions.rs)
 
 ## 查询类型化证明
 
 ```aevia
-let report = prove_report("forall(fn (x: Real) => implies(0 <= x, 1 <= x + 1))")
+@theorem
+@budget(nodes = 4096, time_ms = 500)
+fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+let x = symbol("x")
+let y = symbol("y")
+let sos_report = prove_report(x^4 + 2 * y^2 + 1 > 0)
 ```
 
-结构正确的请求返回 `Proven`、`Budget` 或 `Unresolved`。证明通过时报告独立检查器实际使用的前提和定理名。在上下文引文中声明带类型的自由参数，通过映射连接到外围符号标识。搜索支持函数变量、函数抽象和交替量词。闭定理及字面量 `@rule(..., verified = true)` 模式在使用前经过检查。[证明语法与结果](../spec/08-stdlib.md) · [源码回归](../crates/aevia-core/tests/proof_source.rs)
+结构正确的 `Prop` 请求中，`prove` 返回 `Result<Option<ProofSources>, String>`，`prove_report` 返回 `Proven`、`Budget` 或 `Unresolved` 及结构化诊断（已尝试策略、最小缺失前提或有理数反例）。`prove_report` 优先查询 `DeductionContext`，对非线性多项式不等式自动回退至 `PolySign`（SOS/CAD）。`@theorem`、`@predicate`、`@budget` 及字面量 `@rule(..., verified = true)` 模式在使用前经过检查。[证明语法与结果](../spec/08-stdlib.md) · [源码回归](../crates/aevia-core/tests/proof_source.rs) · [极限形式化测试](../crates/aevia-core/tests/extreme_formal.rs)
 
 ## 检查微积分变换
 

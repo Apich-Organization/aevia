@@ -497,4 +497,10 @@ let b = approx(a)      # Ok(9.0)
 `Prop` and the error is `E0302`. For a symbolic piecewise function use `by_cases`, which
 builds an `exact_ite` term. A numeric derivative can be used at concrete points.
 
+## 6.14 Native `Prop` proving and nonlinear polynomial signs
+
+- `prove(p)` and `prove_report(p)` accept first-class `Prop` values directly.
+- Evaluation queries the active `assuming`/`where` `DeductionContext` first and falls back to `rssn::deduction::prove_sparse_poly_sign` (diagonal SOS and CAD) for polynomial comparisons.
+- Proven goals report their verified premises and theorem attribution (`DeductionContext` or `PolySign(SOS/CAD)`); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.
+
 The next chapter defines modules, packages and visibility.

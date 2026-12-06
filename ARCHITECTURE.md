@@ -96,9 +96,9 @@ flowchart LR
     Src["UTF-8 Source + Package Context"] --> Lex["aevia-syntax: lex + parse_module"]
     Lex --> Resolve["aevia-resolve + driver.rs: post-order module graph"]
     Resolve --> Check["aevia-types + aevia-dim: type, row, shape, DimUnifier"]
-    Check --> Cache["aevia-core/disk_cache.rs: .aevi cache (AEVI v4, FNV-1a)"]
+    Check --> Cache["aevia-core/disk_cache.rs: .aevi cache (AEVI v5, FNV-1a)"]
     Check --> Lower["aevia-ir/lower.rs: ANF + closure conversion + tail marks"]
-    Lower --> Opt["aevia-ir/optimize.rs: BooleanFacts dead-branch pass"]
+    Lower --> Opt["aevia-ir/facts.rs + verify.rs + optimize.rs: BooleanFacts & Domain/Contract pass"]
     Opt --> EvalIR["aevia-core/eval_ir.rs: slot-frame IR evaluator + trampoline"]
     Check --> EvalAST["aevia-core/eval.rs: typed AST evaluator"]
     EvalIR --> JIT["aevia-core/jit.rs: LIR -> Cranelift (@jit scalar)"]
@@ -106,7 +106,7 @@ flowchart LR
     EvalIR --> Par["aevia-core/parallel.rs: Rayon worker replicas"]
 ```
 
-- **`.aevi` Disk Cache (`crates/aevia-core/src/disk_cache.rs`)**: Persists `CheckedModule` and `ModuleInterface` via `aevia-types/src/persist.rs` (`bincode-next` 3.2). Its 40-byte header holds magic `"AEVI"`, `FORMAT_VERSION = 4`, a 128-bit dependency-closure key, body length, and an FNV-1a 64-bit checksum; nominal `AdtId` values re-intern on load.
+- **`.aevi` Disk Cache (`crates/aevia-core/src/disk_cache.rs`)**: Persists `CheckedModule` and `ModuleInterface` via `aevia-types/src/persist.rs` (`bincode-next` 3.2). Its 40-byte header holds magic `"AEVI"`, `FORMAT_VERSION = 5`, a 128-bit dependency-closure key, body length, and an FNV-1a 64-bit checksum; nominal `AdtId` values re-intern on load.
 - **Core IR (`crates/aevia-ir`)**: Lowers typed ASTs to Administrative Normal Form (`Atom`, `Stmt`, `Tail`, `Block`), performs explicit closure conversion (`Capture`), marks tail calls for trampolined execution, and runs conservative `BooleanFacts` dead-branch elimination without reassociating floating-point math.
 - **Native & Parallel Execution (`crates/aevia-core/src/{jit,parallel}.rs`)**: Eligible pure `Float`/`Int`/`Bool` functions lower to RSSN LIR and compile via Cranelift (`@jit` or hot-call threshold); `map_floats` can emit a `Builder` tape for `wgpu` offload. Parallel tasks run interpreter replicas on Rayon with portable closures, avoiding shared thread-local `Rc` graphs.
 
@@ -134,7 +134,7 @@ flowchart TD
 
 The AST and Core IR evaluators share the assumption scope in `aevia-core/src/assumptions.rs`. A `Prop` carries comparisons, analytic declarations and logical connectives as structured values. Function contracts address the actual symbolic-function identity, which remains stable across aliases. `assuming` and the arms of `by_cases` translate supported propositions into RSSN proof contexts. Scoped scalar requests use the same bridge for simplification and calculus. A symbolic calculus callback can retain an unresolved inner request for the outer operator. A refinement that leaves the scope carries its premise and the original expression, which numeric evaluation uses when it cannot establish the premise. Interpreter work with local symbolic identities uses the sequential path for non-portable closures. Hosts can also ask RSSN which premises are needed to interchange operators.
 
-`prove_report` maps explicitly bound source symbols into typed proof goals. The RSSN e-graph can propose exact equalities, and the proof checker replays them before the report exposes their premises. `explain_interchange` uses the same checked queries as differentiation under the integral, termwise integration, Fubini, and Tonelli. The finite-joint source route preserves the checked integrand and joint law when reversing the conditional order. [Source guide](examples/SYMBOLIC_GUIDE.md)
+`prove_report` maps explicitly bound source symbols into typed `Prop` proof goals. `proof_source.rs` queries `DeductionContext` first and falls back to `rssn::deduction::prove_sparse_poly_sign` (SOS/CAD), returning structured abductive `ProofDiagnostic`s with minimal missing premises or rational counterexamples on failure. The RSSN e-graph (`CERG`) automatically infers `O(n)` polynomial SOS facts, collapses `exact_ite` branches, and dispatches `DifferentiateIntegral` (fixed-interval & `ImproperLeibniz`), `SchwarzSymmetry`, and `LimitIntegralInterchange` kernels during normal `compute`. [Source guide](examples/SYMBOLIC_GUIDE.md)
 
 A checked dependency slice lets an escaping symbolic refinement carry the premises used by the chosen rewrite and the finite inputs it requires. A conjunct can become its own guard when the checker proves that it suffices. The exact runtime selector evaluates this guard before using the candidate or falling back to the original expression.
 

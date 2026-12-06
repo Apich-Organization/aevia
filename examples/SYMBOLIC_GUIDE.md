@@ -6,18 +6,24 @@
 
 ```aevia
 let x = symbol("x")
-let refined = assuming(x > 0, fn () => simplify(sqrt(x^2)))
+let refined = assuming x > 0 { simplify(sqrt(x^2)) }
 ```
 
-`assuming` exposes a `Prop` to the checker during evaluation of the closure. A symbolic result that leaves the scope carries the applicable guard and the original expression. Here the refined branch can use `x`, and the ordinary expression still provides the value at `x = -2`. Use `by_cases` when a symbolic condition should select between two explicit results. [Scope and provenance examples](../crates/aevia-core/tests/assumptions.rs)
+`assuming <prop> { ... }` exposes a typed `Prop` to the checker during evaluation of the scoped block. A symbolic result that leaves the scope carries the applicable guard and the original expression. Here the refined branch simplifies to `x`, while the ordinary expression still provides the value at `x = -2`. Use `where` on function signatures or `by_cases` when a symbolic condition should select between two explicit results. [Scope and provenance examples](../crates/aevia-core/tests/assumptions.rs)
 
 ## Ask for a typed proof
 
 ```aevia
-let report = prove_report("forall(fn (x: Real) => implies(0 <= x, 1 <= x + 1))")
+@theorem
+@budget(nodes = 4096, time_ms = 500)
+fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+let x = symbol("x")
+let y = symbol("y")
+let sos_report = prove_report(x^4 + 2 * y^2 + 1 > 0)
 ```
 
-For well-formed requests `prove_report` gives `Proven`, `Budget`, or `Unresolved`. A proven report includes the premise and theorem names used by the independent checker. In a context quotation, declare free typed parameters and use a mapping to connect them to surrounding symbolic identities. The search supports function variables, lambda terms and alternating quantifiers. Closed theorem declarations and literal `@rule(..., verified = true)` schemas are checked before use. [Proof syntax and results](../spec/en/08-stdlib.md) · [Source regressions](../crates/aevia-core/tests/proof_source.rs)
+For well-formed `Prop` requests `prove` returns `Result<Option<ProofSources>, String>` and `prove_report` gives `Proven`, `Budget`, or `Unresolved` with structured abductive diagnostics (attempted strategies, minimal missing premises, or rational counterexamples). `prove_report` queries `DeductionContext` and automatically falls back to `PolySign` (SOS/CAD) for nonlinear polynomial inequalities. `@theorem`, `@predicate`, `@budget`, and literal `@rule(..., verified = true)` schemas are checked before use. [Proof syntax and results](../spec/en/08-stdlib.md) · [Source regressions](../crates/aevia-core/tests/proof_source.rs) · [Extreme formal tests](../crates/aevia-core/tests/extreme_formal.rs)
 
 ## Inspect a calculus transformation
 

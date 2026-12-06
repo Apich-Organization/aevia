@@ -52,6 +52,29 @@ fn main(): IO Unit = do
 使用 `aevia rssn --audit` 查看链接内核的覆盖情况，或运行
 `aevia rssn --emit --out generated --namespaces` 导出其模块。
 
+## 作用域假设与原生 `Prop` 证明示例
+
+使用 `assuming <Prop> { ... }` 在局部作用域内提供定义域前提，用 `where` 约束形式化定理参数，并用 `prove` / `prove_report` 核查线性或非线性多项式（`PolySign` SOS/CAD）命题：
+
+```aevia
+@theorem
+@budget(nodes = 4096, time_ms = 500)
+fn positive_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+@contract(requires = x > 0)
+fn inv_pos(x: Real): Real = 1 / x
+
+fn demo(): _ = do
+    let x = symbol("x")
+    let y = symbol("y")
+    let simplified = assuming x > 0 { simplify(sqrt(x^2)) }
+    let sos_ok = prove_report(x^4 + 2 * y^2 + 1 > 0)
+    let refuted = prove_report(x^2 - 1 > 0)
+    (simplified, sos_ok, refuted)
+```
+
+其中 `sos_ok` 通过 `PolySign(SOS/CAD)` 返回 `Proven`，而 `refuted` 返回 `Unresolved` 并附带精确有理数反例与结构化诊断。
+
 ## 改变实验
 
 用表示恒定加加速度的三次项替换恒定加速度项，选取单位使位置仍为长度。先预测导数的量纲和零时刻的值，再运行修改后的程序。
@@ -64,3 +87,4 @@ fn main(): IO Unit = do
 
 - **符号表达式中的 `Real` 与 `Float`**：为符号参数标注 `Real[...]`，使十进制字面量保持精确有理数，避免在 RSSN 化简前被舍入为二进制 `Float`。
 - **显式调用 `approx`**：精确根与积分会保留符号形式（如 `sqrt(2)`、`pi`）；仅在需要浮点数值的边界显式调用 `approx`。完整工作流见[符号与数值工作流](24-symbolic-and-numeric-workflows.md)。
+- **作用域假设与原生 `Prop` 证明**：使用 `assuming x > 0 { ... }` 或 `where` 约束提供局部定义域前提，并通过 `prove(Prop)` / `prove_report(Prop)` 验证线性或非线性多项式（`PolySign` SOS/CAD）命题并获取结构化诊断。

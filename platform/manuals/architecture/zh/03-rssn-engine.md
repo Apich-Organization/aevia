@@ -73,3 +73,9 @@ flowchart TD
 | `src/backend/tape`、`lir.rs`、`lir_jit.rs`、`device` | 标量及批量带、寄存器代码、机器码入口和启动缓冲区 |
 
 自适应积分器拥有自己的状态缓冲区和终止规则，可由图算子经类型化适配器调用。编译的标量代码使用寄存器和缓冲区，支持的精度与执行资源由具体后端决定。复现实验时应同时记录后端功能和权限。 [调用与所有权契约](04-abi-and-persistence.md)
+
+## CERG–TPK 与 Risch–Trager–Bronstein 统一融合架构
+
+- **按修订号缓存的 SOS 符号推断**：`Graph::derive_facts` 对实数叶子的有界多项式节点执行 `O(n)` 对角平方和（`infer_polynomial_facts`），在常规 `Session::compute` 中自动解锁 `abs`、`sqrt`、`atan`、`ln` 等条件重写。
+- **`CertifiedKernelBridge` 与算符换序**：`Installer::certified_kernel` 将 `CertifiedKernel`（`SchwarzSymmetry`、`LimitIntegralInterchange`）自动桥接为 `Tier::Reduce` 等价图内核，自动执行 `Judgment::verify` 并记录证明轨迹，与 `DifferentiateIntegral`（含广义积分 `ImproperLeibniz`）协同工作。
+- **统一混合积分管线**：`rules::calculus::risch` 与 `trager` 共用 `TowerCache`、小矩阵 `rref_small` 与 `modular_linear` Dixon 提升、`SpecialResidualRegistry` 以及 `Session::diagnose_integral`。
