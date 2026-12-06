@@ -130,17 +130,18 @@ fn a_number_followed_by_a_non_unit_is_e0108() {
     // `3 (2)`: the parenthesised part cannot be a unit at all. A malformed
     // unit expression (well-formed brackets, no unit inside) stays E0209.
     let parsed = parse("let x = 3 (2)\n");
-    assert!(
-        codes(&parsed.diagnostics).contains(&"E0108".to_string()),
-        "got {:?}",
-        codes(&parsed.diagnostics)
-    );
+    assert_eq!(codes(&parsed.diagnostics), vec!["E0108".to_string()]);
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
+
     let parsed = parse("let x = 3 ()\n");
-    assert!(
-        codes(&parsed.diagnostics).contains(&"E0209".to_string()),
-        "got {:?}",
-        codes(&parsed.diagnostics)
-    );
+    assert_eq!(codes(&parsed.diagnostics), vec!["E0209".to_string()]);
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
 }
 
 #[test]

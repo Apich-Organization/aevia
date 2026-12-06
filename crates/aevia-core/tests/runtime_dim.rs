@@ -633,3 +633,39 @@ fn unit_exponentiation_supports_integer_negative_and_rational_powers() {
     assert!(area_str.contains("km^2"), "{area_str}");
 }
 
+#[test]
+fn min_unit_value_works_with_to_value_in_and_unit_params() {
+    let program = r#"fn convert(u: Unit[T], t: Float[T]): Float = value_in(u, t)
+let u: Unit[T] = min
+let shown = show(to(min, 90.0 s))
+let direct = value_in(min, 90.0 s)
+let indirect = convert(min, 90.0 s)
+let bound = value_in(u, 120.0 s)
+let smaller = min(3, 5)
+"#;
+    let shown = match value(program, "shown") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_eq!(shown, "1.5 min");
+
+    let Value::Num(direct) = value(program, "direct") else {
+        panic!("expected a number");
+    };
+    assert!((direct.to_f64().expect("float") - 1.5).abs() < 1e-9);
+
+    let Value::Num(indirect) = value(program, "indirect") else {
+        panic!("expected a number");
+    };
+    assert!((indirect.to_f64().expect("float") - 1.5).abs() < 1e-9);
+
+    let Value::Num(bound) = value(program, "bound") else {
+        panic!("expected a number");
+    };
+    assert!((bound.to_f64().expect("float") - 2.0).abs() < 1e-9);
+
+    let Value::Num(smaller) = value(program, "smaller") else {
+        panic!("expected a number");
+    };
+    assert_eq!(smaller.to_f64().expect("float"), 3.0);
+}
