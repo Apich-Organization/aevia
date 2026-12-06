@@ -2043,6 +2043,31 @@ fn main(): IO (Result<Unit, String>) = do
 }
 
 #[test]
+fn run_reports_diagnostics_sorted_by_source_span() {
+    let scratch = Scratch::new("run-sorted-diagnostics");
+    let entry = scratch.write(
+        "main.aev",
+        "fn helper(unused: Int): Int = 1 m + 1\nfn main(): IO Unit = println(\"{helper(1)}\")\n",
+    );
+    let check_out = aevia(
+        scratch.path(),
+        &["--color", "never", "check", "--no-cache", &entry.to_string_lossy()],
+    );
+    let run_out = aevia(
+        scratch.path(),
+        &["--color", "never", "run", &entry.to_string_lossy()],
+    );
+    assert_eq!(code(&check_out), 1);
+    assert_eq!(code(&run_out), 1);
+    let run_err = stderr(&run_out);
+    let check_err = stderr(&check_out);
+    let w_pos = run_err.find("W0101").expect("unused param warning");
+    let e_pos = run_err.find("E0401").expect("dimension error");
+    assert!(w_pos < e_pos, "expected W0101 before E0401:\n{run_err}");
+    assert_eq!(run_err, check_err);
+}
+
+#[test]
 fn non_io_main_is_rejected_by_check_and_run_without_e0702() {
     let scratch = Scratch::new("non-io-main");
     let int_main = scratch.write("int_main.aev", "fn main(): Int = 1\n");
