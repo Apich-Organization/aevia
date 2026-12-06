@@ -635,6 +635,25 @@ fn point_minus_difference_cools_without_losing_display_unit() {
 }
 
 #[test]
+fn percent_unit_value_converts_and_combines_with_units() {
+    let text = |src: &str, name: &str| match value(src, name) {
+        | Value::Str(s) => s.to_string(),
+        | other => panic!("expected string, got {}", other.type_name()),
+    };
+    assert_eq!(text("let s = show(to(%, 0.5))\n", "s"), "50.0 %");
+    assert_eq!(text("let s = show(to(%, 1 / 2))\n", "s"), "50 %");
+    assert_eq!(text("let s = show(value_in(%, 0.5))\n", "s"), "50.0");
+    assert_eq!(text("let s = show(to(m * %, 0.5 m))\n", "s"), "50.0 m*%");
+    let rate = value("let r = 2.0 (%/s)\n", "r");
+    let Value::Num(num) = rate else {
+        panic!("expected num, got {}", rate.type_name());
+    };
+    assert!((num.to_f64().expect("float") - 0.02).abs() < 1e-12);
+    let out = text("let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n", "out");
+    assert_eq!(out, "2.0 %/s");
+}
+
+#[test]
 fn unit_exponentiation_supports_integer_negative_and_rational_powers() {
     let source = concat!(
         "let sq = show(m^2)\n",

@@ -2598,6 +2598,22 @@ impl Interp {
                 }),
             }));
         }
+        if name == "%" {
+            return Ok(Value::UnitOf(Rc::new(UnitDef {
+                name: "%".to_string(),
+                aliases: Vec::new(),
+                dim: Dim::one(),
+                scale: aevia_dim::Scale::rational(BigRational::new(
+                    BigInt::from(1),
+                    BigInt::from(100),
+                )),
+                offset: None,
+                prefixable: false,
+                affine: false,
+                display: "%".to_string(),
+                category: "dimensionless".to_string(),
+            })));
+        }
         let source_units = &self.context.evidence.units;
         if let Some(unit) = source_units.lookup(name) {
             return Ok(Value::UnitOf(Rc::new(unit)));

@@ -2962,6 +2962,8 @@ impl Checker {
                 self.globals.insert(alias.clone(), Scheme::mono(ty.clone()));
             }
         }
+        self.globals
+            .insert("%".to_string(), Scheme::mono(Type::UnitOf(Dim::one())));
         // `None`, `Ok`, ... are in the prelude, so every module can see them
         // without an import. They are *not* part of any module's interface:
         // exporting them would make two `open`s look like a name clash.

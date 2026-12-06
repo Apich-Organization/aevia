@@ -2606,6 +2606,10 @@ impl<'a> Parser<'a> {
                 }
             },
             | TokenKind::Punct(Punct::LParen) => self.paren_expr(),
+            | TokenKind::Punct(Punct::Percent) => {
+                self.bump();
+                Expr::new(ExprKind::Var("%".to_string()), start)
+            },
             | TokenKind::Punct(Punct::LBrace) => self.record_expr(),
             | TokenKind::Punct(Punct::LBracket) => {
                 self.bump();
