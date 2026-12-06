@@ -523,6 +523,10 @@ impl Collector<'_> {
         self.expr(body, None);
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "declaration visitor covers all top-level AST variants uniformly"
+    )]
     fn decl(
         &mut self,
         decl: &Decl,

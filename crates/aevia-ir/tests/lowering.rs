@@ -5,7 +5,10 @@
 //! vector, a span on every node, a call in tail position — are what the
 //! interpreter and a future JIT rely on.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_ir::Atom;
 use aevia_ir::CallKind;

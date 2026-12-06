@@ -2566,7 +2566,7 @@ impl Kernel {
             .session
             .compute_with_support(term, &opts.config().with_deduction(context.clone()))
             .map_err(|error| from_compute_error(&error).at_operator("compute"))?;
-        let computed = self.pack_answer(scoped.answer)?;
+        let computed = self.pack_answer(&scoped.answer)?;
         Ok((computed, scoped.support))
     }
 
@@ -2817,12 +2817,12 @@ impl Kernel {
             .session
             .compute(term, config)
             .map_err(|error| from_compute_error(&error).at_operator("compute"))?;
-        self.pack_answer(answer)
+        self.pack_answer(&answer)
     }
 
     fn pack_answer(
         &self,
-        answer: rssn::api::Answer<'_>,
+        answer: &rssn::api::Answer<'_>,
     ) -> Result<Computed, KernelError> {
         let value = self
             .session

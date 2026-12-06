@@ -53,7 +53,7 @@ impl IntRange {
 }
 
 /// Static knowledge attached to an IR slot.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SlotFact {
     /// Guaranteed IEEE-754 float classes.
     pub float_classes: FloatClasses,
@@ -142,7 +142,7 @@ impl FactEnv {
         &self,
         slot: Slot,
     ) -> SlotFact {
-        self.slots.get(&slot).cloned().unwrap_or_default()
+        self.slots.get(&slot).copied().unwrap_or_default()
     }
 
     /// Records a refined fact for `slot`.
@@ -201,7 +201,7 @@ impl FactEnv {
             };
             if let Some(map) = edges {
                 for (&target, fact) in map {
-                    next.refine_slot(target, fact.clone());
+                    next.refine_slot(target, *fact);
                 }
             }
         }
@@ -239,7 +239,7 @@ impl FactEnv {
                 use num_traits::ToPrimitive;
                 use num_traits::Zero;
                 let nonzero = !n.is_zero();
-                let int_range = n.to_i128().map(IntRange::exact).unwrap_or_default();
+                let int_range = n.to_i128().map_or_default(IntRange::exact);
                 self.insert(
                     slot,
                     SlotFact {
@@ -258,8 +258,10 @@ impl FactEnv {
                 op: UnOp::Not,
                 operand: Atom::Local(src),
             } => {
-                let mut fact = SlotFact::default();
-                fact.bool_value = self.get(*src).bool_value.map(|b| !b);
+                let fact = SlotFact {
+                    bool_value: self.get(*src).bool_value.map(|b| !b),
+                    ..SlotFact::default()
+                };
                 self.insert(slot, fact);
                 if let Some(t) = self.when_true.get(src).cloned() {
                     self.when_false.insert(slot, t);
@@ -281,27 +283,27 @@ impl FactEnv {
                     },
                     | _ => None,
                 };
-                if let Some(v) = rhs_val {
-                    if v == 0.0 {
-                        let (t_nonzero, f_nonzero) = match rhs {
-                            | Rhs::Binary {
-                                op: BinOp::Gt | BinOp::Lt | BinOp::Ne,
-                                ..
-                            } => (true, false),
-                            | Rhs::Binary { op: BinOp::Eq, .. } => (false, true),
-                            | _ => (false, false),
-                        };
-                        let t_fact = SlotFact {
-                            nonzero: t_nonzero,
-                            finite: true,
-                            ..SlotFact::default()
-                        };
-                        let f_fact = SlotFact {
-                            nonzero: f_nonzero,
-                            ..SlotFact::default()
-                        };
-                        self.record_branch_edge(slot, *lhs, t_fact, f_fact);
-                    }
+                if let Some(v) = rhs_val
+                    && v == 0.0
+                {
+                    let (t_nonzero, f_nonzero) = match rhs {
+                        | Rhs::Binary {
+                            op: BinOp::Gt | BinOp::Lt | BinOp::Ne,
+                            ..
+                        } => (true, false),
+                        | Rhs::Binary { op: BinOp::Eq, .. } => (false, true),
+                        | _ => (false, false),
+                    };
+                    let t_fact = SlotFact {
+                        nonzero: t_nonzero,
+                        finite: true,
+                        ..SlotFact::default()
+                    };
+                    let f_fact = SlotFact {
+                        nonzero: f_nonzero,
+                        ..SlotFact::default()
+                    };
+                    self.record_branch_edge(slot, *lhs, t_fact, f_fact);
                 }
                 self.insert(slot, SlotFact::default());
             },
@@ -320,7 +322,7 @@ impl FactEnv {
         let mut slots = BTreeMap::new();
         for (&slot, left) in &self.slots {
             if let Some(right) = other.slots.get(&slot) {
-                slots.insert(slot, left.clone().join(right.clone()));
+                slots.insert(slot, (*left).join(*right));
             }
         }
         Self {

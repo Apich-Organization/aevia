@@ -9,7 +9,10 @@
 //!
 //! The tests are grouped by clause so a failure names the clause that broke.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;
@@ -88,7 +91,10 @@ fn compile_errors(source: &str) -> Vec<String> {
 /// program can run on the CLI's stack (see [`run_error`]).
 struct Failure {
     code: &'static str,
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "retained for diagnostics, tests, or future host call sites"
+    )]
     message: String,
     /// `(function name, call-site byte offset)`, outermost first.
     stack: Vec<(String, u32)>,

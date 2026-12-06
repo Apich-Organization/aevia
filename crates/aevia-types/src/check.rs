@@ -1771,10 +1771,6 @@ pub fn check_module_with_identity(
 /// Each key in `reexport_origins` is the span of the complete import declaration.
 /// Entries omitted by the loader contribute no re-exports.
 #[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "loader-provided re-export origins supplement the existing checker inputs"
-)]
 pub fn check_module_with_resolved_imports(
     file: FileId,
     module: &Module,
@@ -3758,6 +3754,10 @@ impl Checker {
     #[allow(
         clippy::single_call_fn,
         reason = "bodies consume the reservations in source order and preserve preceding lexical bindings"
+    )]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "module body checking coordinates bindings, theorem bodies, and diagnostics"
     )]
     fn check_module_bodies(
         &mut self,
@@ -5754,6 +5754,10 @@ impl Checker {
         (Type::func(arg_types, ret_ty), generics)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "function body checking coordinates parameters, where-constraints, and return checks"
+    )]
     fn check_fn_body(
         &mut self,
         name: &str,
@@ -7368,7 +7372,6 @@ impl Checker {
         ])
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn measurement_binary(
         &mut self,
         op: BinOp,
@@ -7514,7 +7517,6 @@ impl Checker {
         self.infer.resolve(&scalar)
     }
 
-    #[allow(clippy::too_many_arguments)]
     #[allow(
         clippy::too_many_lines,
         reason = "each operator selects its representation and dimension laws before class dispatch"
@@ -9542,7 +9544,10 @@ impl Checker {
                 .all(|id| allowed.naturals.contains_key(id))
     }
 
-    #[allow(clippy::wrong_self_convention)] // lowers a call; not a conversion of `self`
+    #[allow(
+        clippy::wrong_self_convention,
+        reason = "method name follows domain convention"
+    )] // lowers a call; not a conversion of `self`
     fn to_callback_call(
         &mut self,
         args: &[Expr],
@@ -9641,7 +9646,10 @@ impl Checker {
         )))
     }
 
-    #[allow(clippy::wrong_self_convention)] // checks a call; not a constructor
+    #[allow(
+        clippy::wrong_self_convention,
+        reason = "method name follows domain convention"
+    )] // checks a call; not a constructor
     fn from_value_call(
         &mut self,
         specialization: Option<Type>,
@@ -11770,7 +11778,7 @@ impl Checker {
                     "E0302",
                     format!("expected Prop or Bool, found {other}"),
                     span,
-                )
+                );
             },
         }
     }

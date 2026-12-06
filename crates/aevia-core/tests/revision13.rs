@@ -8,7 +8,10 @@
 //! * the trust boundary of §9.2.3 does not change results (checked calls and
 //!   constructors in both evaluators, a forged host value is still rejected).
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

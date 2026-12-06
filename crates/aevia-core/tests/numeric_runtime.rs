@@ -6,7 +6,10 @@
 //! not yet carry the option, and assert values/codes — never text, except the
 //! capability name a named gap must carry.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

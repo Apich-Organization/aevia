@@ -90,10 +90,11 @@ fn verify_block(
     verify_tail(&block.tail, env, summaries, elided, diagnostics, strict)
 }
 
+#[allow(clippy::single_call_fn, reason = "factored RHS verification helper")]
 fn verify_rhs(
     rhs: &Rhs,
     span: Span,
-    env: &mut FactEnv,
+    env: &FactEnv,
     summaries: &BTreeMap<String, FunctionSummary>,
     elided: &mut BTreeSet<Span>,
     diagnostics: &mut Vec<VerifyDiagnostic>,
@@ -151,21 +152,21 @@ fn verify_rhs(
             );
         },
         | Rhs::Call(call) => {
-            if let Atom::Global(name) = &call.callee {
-                if let Some(summary) = summaries.get(name) {
-                    if summary.returns_finite {
-                        elided.insert(span);
-                    }
-                }
+            if let Atom::Global(name) = &call.callee
+                && let Some(summary) = summaries.get(name)
+                && summary.returns_finite
+            {
+                elided.insert(span);
             }
         },
         | _ => {},
     }
 }
 
+#[allow(clippy::single_call_fn, reason = "factored tail verification helper")]
 fn verify_tail(
     tail: &Tail,
-    env: &mut FactEnv,
+    env: &FactEnv,
     summaries: &BTreeMap<String, FunctionSummary>,
     elided: &mut BTreeSet<Span>,
     diagnostics: &mut Vec<VerifyDiagnostic>,
@@ -248,10 +249,10 @@ fn verify_tail(
             }
         },
         | Tail::Call(call) => {
-            if let Atom::Global(name) = &call.callee {
-                if let Some(summary) = summaries.get(name) {
-                    return summary.clone();
-                }
+            if let Atom::Global(name) = &call.callee
+                && let Some(summary) = summaries.get(name)
+            {
+                return summary.clone();
             }
             FunctionSummary::default()
         },

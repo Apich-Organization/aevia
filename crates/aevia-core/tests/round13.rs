@@ -5,7 +5,10 @@
 //! `Distribution<d>` (§8.7.1), the inline `match` form, quoted strings inside
 //! containers, and the `with_cap` capability sandbox (§9.14).
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

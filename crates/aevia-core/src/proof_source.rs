@@ -26,6 +26,10 @@ use crate::value::RecordValue;
 use crate::value::Value;
 use crate::value::make_variant;
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "native proof entry point dispatched from builtins"
+)]
 pub(crate) fn call(
     interp: &Interp,
     name: &str,
@@ -39,17 +43,12 @@ pub(crate) fn call(
         )
         .at(span));
     };
-    Ok(match run(interp, prop) {
-        | Ok(result) => {
-            make_variant(
-                adt::RESULT_ID,
-                0,
-                "Ok",
-                vec![result.into_value(name == "prove_report")],
-            )
-        },
-        | Err(error) => make_variant(adt::RESULT_ID, 1, "Err", vec![Value::string(error)]),
-    })
+    Ok(make_variant(
+        adt::RESULT_ID,
+        0,
+        "Ok",
+        vec![run(interp, prop).into_value(name == "prove_report")],
+    ))
 }
 
 enum Outcome {
@@ -108,10 +107,14 @@ impl Outcome {
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "top-level proof runner kept separate from builtin Value marshaling"
+)]
 fn run(
     interp: &Interp,
     prop: &PropValue,
-) -> Result<Outcome, String> {
+) -> Outcome {
     // 1. Check active deduction context and exact-real / PolySign theories.
     let verdict = interp
         .assumptions
@@ -125,10 +128,10 @@ fn run(
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join("\n");
-        return Ok(Outcome::Proven {
+        return Outcome::Proven {
             premises,
             theorems: "DeductionContext".to_owned(),
-        });
+        };
     }
 
     // 2. Fallback to nonlinear PolySign (SOS / CAD) for polynomial comparisons.
@@ -138,7 +141,7 @@ fn run(
         && let Some(outcome_or_diag) = try_poly_sign(interp, cmp)
     {
         match outcome_or_diag {
-            | Ok(outcome) => return Ok(outcome),
+            | Ok(outcome) => return outcome,
             | Err(diag) => poly_diag = Some(diag),
         }
     }
@@ -153,21 +156,25 @@ fn run(
         ])
     });
     if verdict == Some(false) {
-        return Ok(Outcome::Unknown {
+        return Outcome::Unknown {
             reason: UnknownReason::Unresolved,
             diagnostic: diag.with_counterexample("Proposition is refuted in current scope"),
-        });
+        };
     }
     let _ = interp;
-    Ok(Outcome::Unknown {
+    Outcome::Unknown {
         reason: UnknownReason::Unresolved,
         diagnostic: diag,
-    })
+    }
 }
 
 #[derive(Clone, Default)]
 struct SparsePoly(BTreeMap<Vec<(u32, u32)>, Rational>);
 
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact BigRational and bounded polynomial degrees cannot overflow"
+)]
 impl SparsePoly {
     fn constant(c: Rational) -> Self {
         let mut map = BTreeMap::new();
@@ -177,6 +184,10 @@ impl SparsePoly {
         Self(map)
     }
 
+    #[allow(
+        clippy::single_call_fn,
+        reason = "variable constructor mirrors constant constructor on SparsePoly"
+    )]
     fn variable(idx: u32) -> Self {
         let mut map = BTreeMap::new();
         map.insert(vec![(idx, 1)], Rational::one());
@@ -257,6 +268,10 @@ impl SparsePoly {
     }
 }
 
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "bounded monomial degree exponents"
+)]
 fn mul_mono(
     a: &[(u32, u32)],
     b: &[(u32, u32)],
@@ -325,6 +340,10 @@ fn lower_term_to_poly(
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "PolySign fallback factored out of main proof runner"
+)]
 fn try_poly_sign(
     interp: &Interp,
     cmp: &crate::value::Comparison,

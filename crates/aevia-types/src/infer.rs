@@ -3908,7 +3908,6 @@ impl Infer {
         scheme
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn collect_generalizable(
         &self,
         ty: &Type,
@@ -4014,7 +4013,6 @@ impl Infer {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn collect_row(
         &self,
         row: &Row,

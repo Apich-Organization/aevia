@@ -13,7 +13,10 @@
 //! runs on a blocked kernel, which reassociates the inner sum, so there it is
 //! agreement to rounding (see `matmul_agrees_with_the_boxed_path`).
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;

@@ -2,7 +2,10 @@
 //! collection, exact trigonometric values at rational multiples of `pi`,
 //! square-factor extraction and exact display of rational coefficients.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;

@@ -279,7 +279,10 @@ impl Nat {
 
     /// `self + other`.
     #[must_use]
-    #[allow(clippy::should_implement_trait)] // exponent arithmetic on `Copy` values, not `std::ops::Add`
+    #[allow(
+        clippy::should_implement_trait,
+        reason = "helper signature differs from standard trait semantics"
+    )] // exponent arithmetic on `Copy` values, not `std::ops::Add`
     pub fn add(
         self,
         other: Self,
@@ -289,7 +292,10 @@ impl Nat {
 
     /// `self * other`.
     #[must_use]
-    #[allow(clippy::should_implement_trait)] // exponent arithmetic on `Copy` values, not `std::ops::Mul`
+    #[allow(
+        clippy::should_implement_trait,
+        reason = "helper signature differs from standard trait semantics"
+    )] // exponent arithmetic on `Copy` values, not `std::ops::Mul`
     pub fn mul(
         self,
         other: Self,

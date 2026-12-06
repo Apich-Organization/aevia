@@ -1,6 +1,9 @@
 //! Dense matrix operations across exact and RSSN floating-point execution.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::builtins::call_simple;

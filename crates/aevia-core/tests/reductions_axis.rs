@@ -5,7 +5,10 @@
 //! all agree with the element-wise path, including the final rounding of the
 //! exact binary64 sum.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

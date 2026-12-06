@@ -1,7 +1,10 @@
 //! Round 12: binding-position capitals, the stack budget, and call-proof
 //! reuse. Assertions are on values and error codes, not renderings.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;

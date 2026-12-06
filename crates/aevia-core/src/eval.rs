@@ -566,6 +566,10 @@ pub(crate) struct GlobalCacheEntry {
 }
 
 /// The interpreter state for one program.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "interpreter configuration and trace flags are independent booleans"
+)]
 pub struct Interp {
     /// Inline cache of global references, by IR site; see
     /// [`Interp::lookup_global_at`].

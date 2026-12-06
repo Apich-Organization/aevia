@@ -89,6 +89,10 @@ pub fn actions(
     actions
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "assumption quick-fix builder extracted for clarity"
+)]
 fn assumption_actions(
     document: &Document,
     diagnostics: &Diagnostics,

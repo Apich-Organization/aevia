@@ -392,7 +392,10 @@ where
 /// # Errors
 ///
 /// Returns [`NumericError::Domain`] if the mesh, coefficients, or BCs are invalid.
-#[allow(clippy::too_many_arguments)] // Preserve the kernel adapter's explicit geometry and controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve the kernel adapter's explicit geometry and controls.
 pub fn solve_fem_2d<F>(
     bounds: (f64, f64, f64, f64),
     nx: usize,
@@ -418,7 +421,10 @@ where
 /// # Errors
 ///
 /// Returns [`NumericError::Domain`] if the mesh, coefficients, or BCs are invalid.
-#[allow(clippy::too_many_arguments)] // Preserve the kernel adapter's explicit geometry and controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve the kernel adapter's explicit geometry and controls.
 pub fn solve_fem_3d<F>(
     lo: [f64; 3],
     hi: [f64; 3],
@@ -441,7 +447,10 @@ where
 /// # Errors
 ///
 /// Returns [`NumericError::Domain`] if the mesh or parameters are invalid.
-#[allow(clippy::too_many_arguments)] // Preserve the kernel adapter's explicit geometry and controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve the kernel adapter's explicit geometry and controls.
 pub fn solve_fem_adaptive_2d<F, G>(
     bounds: (f64, f64, f64, f64),
     nx: usize,
@@ -483,7 +492,10 @@ where
 /// # Errors
 ///
 /// Returns [`NumericError::Domain`] for invalid grid, time step, or non-finite fluxes.
-#[allow(clippy::too_many_arguments)] // Preserve the kernel adapter's explicit geometry and controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve the kernel adapter's explicit geometry and controls.
 pub fn solve_fvm_conservation_1d<IC, FL, DFL>(
     num_cells: usize,
     domain_size: f64,
@@ -634,7 +646,10 @@ pub fn solve_spectral_helmholtz(
 ///
 /// [`NumericError::Domain`] for invalid grid extents or time span,
 /// [`NumericError::ShapeMismatch`] if `initial.len()` does not match the grid size.
-#[allow(clippy::too_many_arguments)] // Preserve the kernel adapter's explicit geometry and controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve the kernel adapter's explicit geometry and controls.
 pub fn solve_spectral_etdrk4<NL>(
     extents: &[usize],
     lengths: &[f64],

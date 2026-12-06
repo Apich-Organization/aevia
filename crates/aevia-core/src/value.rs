@@ -1424,11 +1424,12 @@ pub struct NativeFn(
 pub struct SymbolicFunction2(Arc<str>);
 
 impl SymbolicFunction2 {
+    #[allow(clippy::single_call_fn, reason = "constructor for SymbolicFunction2")]
     pub(crate) fn new(identity: String) -> Self {
         Self(identity.into())
     }
 
-    pub(crate) fn identity(&self) -> &Arc<str> {
+    pub(crate) const fn identity(&self) -> &Arc<str> {
         &self.0
     }
 }

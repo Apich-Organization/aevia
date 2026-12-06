@@ -5,7 +5,10 @@
 //! so the tests compile real programs rather than inspecting strings where
 //! they can avoid it.
 
-#![allow(dead_code)]
+#![allow(
+    dead_code,
+    reason = "retained for diagnostics, tests, or future host call sites"
+)]
 
 use aevia_std::stdlib;
 use std::path::Path;

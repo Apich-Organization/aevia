@@ -32,21 +32,24 @@
         clippy::nursery,
         clippy::panic,
         clippy::pedantic,
-        clippy::single_call_fn,
         clippy::unwrap_used
     )
 )]
-// Preserve written evaluation order across FMA and non-FMA targets. Numeric
-// kernels deliberately convert host counts and indices to their scalar type.
-#![allow(clippy::suboptimal_flops, clippy::cast_precision_loss)]
+#![allow(
+    clippy::suboptimal_flops,
+    clippy::cast_precision_loss,
+    reason = "preserve written evaluation order across FMA/non-FMA targets and host index conversions"
+)]
 #![allow(
     clippy::needless_range_loop,
     clippy::should_implement_trait,
     clippy::type_complexity,
     clippy::result_large_err,
-    // Runtime and evidence enums are unboxed plain data; the builtin dispatcher threads explicit context.
     clippy::large_enum_variant,
-    clippy::too_many_arguments
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    clippy::redundant_pub_crate,
+    reason = "runtime and evidence enums are unboxed plain data, builtins thread explicit context, and private modules use pub(crate) to document internal visibility"
 )]
 
 mod assumptions;

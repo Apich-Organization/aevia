@@ -816,6 +816,10 @@ where
         }
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "recursive binding lowering threads span, contract flag, and builder"
+    )]
     fn recursive(
         &mut self,
         name: &str,
@@ -1393,6 +1397,10 @@ where
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "call lowering handles placeholder lambdas, intrinsics, and regular calls"
+    )]
     fn call_rhs(
         &mut self,
         expr: &Expr,

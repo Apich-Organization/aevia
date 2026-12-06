@@ -6,7 +6,10 @@
 //! build. What they assert is the contract the type promises — the payload,
 //! the dimension, and the error code when a dimension does not match.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::EvalError;
 use aevia_core::builtins::call_simple;

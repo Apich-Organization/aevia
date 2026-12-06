@@ -3,7 +3,10 @@
 //! Every test asserts on the diagnostic *code* and on the *span*, never on the
 //! message text, so the wording stays free to change.
 
-#![allow(dead_code)]
+#![allow(
+    dead_code,
+    reason = "retained for diagnostics, tests, or future host call sites"
+)]
 
 use aevia_syntax::Diagnostic;
 use aevia_syntax::Diagnostics;

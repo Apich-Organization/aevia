@@ -706,7 +706,7 @@ fn call_inner(
             let q_val = q.to_f64().unwrap_or(f64::NAN);
             let value = if t == 0.0 {
                 p_val
-            } else if t == 1.0 {
+            } else if (t - 1.0).abs() <= f64::EPSILON {
                 q_val
             } else {
                 p_val + t * (q_val - p_val)
@@ -2414,7 +2414,10 @@ fn call_inner(
                 (a.to_rational(), b.to_rational(), tolerance.to_rational())
             {
                 // BigRational subtraction cannot overflow.
-                #[allow(clippy::arithmetic_side_effects)]
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "indices and counts are bounded by validated dimensions"
+                )]
                 let difference = (left - right).abs();
                 return Ok(Value::Bool(difference <= limit));
             }
@@ -3650,7 +3653,10 @@ fn call_inner(
                 return symbolic_range("product", interp, args, &lower, &upper, span);
             };
             // BigRational subtraction cannot overflow.
-            #[allow(clippy::arithmetic_side_effects)]
+            #[allow(
+                clippy::arithmetic_side_effects,
+                reason = "indices and counts are bounded by validated dimensions"
+            )]
             let width = &end - &index;
             if width > BigRational::from_integer(BigInt::from(10_000)) {
                 return symbolic_range("product", interp, args, &lower, &upper, span);
@@ -3661,7 +3667,10 @@ fn call_inner(
                 let term = interp.apply(function.clone(), vec![argument], span)?;
                 total = interp.apply_binary("*", total, term, span)?;
                 // BigRational addition cannot overflow.
-                #[allow(clippy::arithmetic_side_effects)]
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "indices and counts are bounded by validated dimensions"
+                )]
                 {
                     index += BigRational::one();
                 }
@@ -5080,7 +5089,7 @@ fn call_inner(
                 .cloned()
                 .ok_or_else(|| arity(name, 2, args.len(), span))?;
             let tensor = expect_tensor(args, 1, name, span)?;
-            let flat = tensor.elements().to_vec();
+            let flat = tensor.elements();
             let mut out = Vec::with_capacity(flat.len());
             for elem in flat {
                 out.push(interp.apply(function.clone(), vec![elem], span)?);
@@ -5154,6 +5163,10 @@ enum CallbackForm {
 /// eventually supply. Dimensions are host-side (§10.3.6), so a body like
 /// `fn t => t^2` only reports `L^2` if `t` is given `L`; passing a
 /// dimensionless variable would make every calculus result dimensionless.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "CallbackForm is a small dispatch enum"
+)]
 fn apply_to_fresh(
     interp: &mut Interp,
     name: &str,
@@ -5818,6 +5831,10 @@ fn decide_comparison(comparison: &crate::value::Comparison) -> Option<bool> {
 }
 
 /// Evaluates `assuming <prop> { <body> }` under a scoped assumption.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Value is passed by value from AST/IR evaluator calls"
+)]
 pub(crate) fn eval_assuming(
     interp: &mut Interp,
     proposition: Value,

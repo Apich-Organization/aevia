@@ -26,7 +26,10 @@
 //! ```
 
 #![forbid(unsafe_code)]
-#![allow(clippy::module_name_repetitions)]
+#![allow(
+    clippy::module_name_repetitions,
+    reason = "bridge modules intentionally mirror public RSSN subsystem names"
+)]
 #![cfg_attr(
     not(test),
     deny(

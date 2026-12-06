@@ -16,7 +16,10 @@
 //! `E1001` does not name a capability: a missing *implementation* is a bug,
 //! not a gap.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::builtins;
 use aevia_core::value::Value;

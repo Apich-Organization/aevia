@@ -1,7 +1,10 @@
 //! Sparse follow-ups (§8.4.1): preconditioned `cg_with`, the Cholesky-first
 //! `spsolve`, and slicing of sparse tensors.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

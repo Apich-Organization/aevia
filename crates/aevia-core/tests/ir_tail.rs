@@ -12,7 +12,10 @@
 //! (`E0805`), which is the semantic reference, and the second test shows the two
 //! paths differ exactly where they should.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

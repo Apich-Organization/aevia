@@ -338,7 +338,7 @@ impl Term {
     /// Retain the source operation until a symbolic calculus request has
     /// reached the kernel. In particular, substitution must not interpret
     /// this node through the local algebraic smart constructors.
-    pub(crate) fn held_application(
+    pub(crate) const fn held_application(
         operator: &'static str,
         args: Vec<Self>,
     ) -> Self {

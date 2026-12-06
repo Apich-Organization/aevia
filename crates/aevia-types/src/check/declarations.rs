@@ -787,7 +787,6 @@ impl Checker {
 
     #[allow(
         clippy::single_call_fn,
-        clippy::too_many_arguments,
         reason = "finalizes a nominal sum and publishes its constructors using source visibility and location"
     )]
     fn declare_variants(

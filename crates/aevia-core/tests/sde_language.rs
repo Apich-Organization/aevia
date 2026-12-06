@@ -7,7 +7,10 @@
 //! the documented `Result<SdePath, SdeError>`. They go through the real loader,
 //! the real checker and the real evaluator, so a break in any layer shows here.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::driver;
 use std::path::Path;

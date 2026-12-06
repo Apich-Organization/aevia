@@ -14,7 +14,10 @@
 //!
 //! Assertions are on values, shapes, storage classes and error codes.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;

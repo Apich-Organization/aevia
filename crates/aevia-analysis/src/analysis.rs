@@ -88,7 +88,10 @@ use std::rc::Rc;
 use unicode_ident::is_xid_continue;
 
 /// Where the answers come from.
-#[allow(clippy::large_enum_variant)] // two long-lived values; boxing would only add indirection
+#[allow(
+    clippy::large_enum_variant,
+    reason = "unboxed diagnostics and AST variants avoid heap indirection"
+)] // two long-lived values; boxing would only add indirection
 enum Source {
     /// The document's text alone — the unsaved-buffer fallback.
     Single(aevia_core::Compilation),
@@ -1481,19 +1484,23 @@ impl<'a> Analysis<'a> {
                         text.push('`');
                     }
                     if let Some(budget) = checked.budgets.get(name) {
-                        text.push_str(&format!(
+                        use std::fmt::Write as _;
+                        let _ = write!(
+                            text,
                             "\n\n**@budget** nodes={:?}, time_ms={:?}",
                             budget.nodes, budget.time_ms
-                        ));
+                        );
                     }
                     if let Some(proj) = checked.callable_exports.get(name)
                         && let Some(contract) = &proj.semantic_contract
                     {
-                        text.push_str(&format!(
+                        use std::fmt::Write as _;
+                        let _ = write!(
+                            text,
                             "\n\n**@contract** requires={}, ensures={}",
                             contract.requires.len(),
                             contract.ensures.len()
-                        ));
+                        );
                     }
                     return Some(text);
                 }
@@ -1537,19 +1544,23 @@ impl<'a> Analysis<'a> {
                         text.push('`');
                     }
                     if let Some(budget) = checked.budgets.get(name) {
-                        text.push_str(&format!(
+                        use std::fmt::Write as _;
+                        let _ = write!(
+                            text,
                             "\n\n**@budget** nodes={:?}, time_ms={:?}",
                             budget.nodes, budget.time_ms
-                        ));
+                        );
                     }
                     if let Some(proj) = checked.callable_exports.get(name)
                         && let Some(contract) = &proj.semantic_contract
                     {
-                        text.push_str(&format!(
+                        use std::fmt::Write as _;
+                        let _ = write!(
+                            text,
                             "\n\n**@contract** requires={}, ensures={}",
                             contract.requires.len(),
                             contract.ensures.len()
-                        ));
+                        );
                     }
                     return Some(text);
                 }
@@ -2921,7 +2932,10 @@ struct FieldLabel {
 /// A field label the user asked to rename.
 struct FieldTarget {
     name: String,
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "retained for diagnostics, tests, or future host call sites"
+    )]
     owner: String,
     span: Span,
 }

@@ -6,7 +6,10 @@
 //! renderings"). `show` is only asserted where the rendering *is* the
 //! observable: a display unit, or a `println` in a `do` block.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::EvalError;
 use aevia_core::Interp;

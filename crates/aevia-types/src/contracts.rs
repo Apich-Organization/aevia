@@ -95,7 +95,7 @@ pub fn compile(
                 return Err(issue(arg.value.span, "duplicate contract clause"));
             }
         }
-        if requires.is_none() && ensures.is_none() || when.is_some() && ensures.is_none() {
+        if ensures.is_none() && (requires.is_none() || when.is_some()) {
             return Err(issue(attribute.span, "when must qualify an ensures clause"));
         }
         if let Some(expr) = requires {
@@ -315,7 +315,7 @@ impl Compiler<'_> {
                 };
                 let argument = self.term(argument, depth)?;
                 match name.as_str() {
-                    | "is_real" => Ok(P::Domain(ScalarDomain::Real, argument)),
+                    | "is_real" | "finite" => Ok(P::Domain(ScalarDomain::Real, argument)),
                     | "is_integer" => Ok(P::Domain(ScalarDomain::Integer, argument)),
                     | "is_nonzero" => Ok(P::Domain(ScalarDomain::NonZero, argument)),
                     | "continuous" => Ok(P::Function(FunctionContract::Continuous, argument)),
@@ -327,7 +327,6 @@ impl Compiler<'_> {
                     },
                     | "measurable" => Ok(P::Function(FunctionContract::BorelMeasurable, argument)),
                     | "nonnegative" => Ok(P::Function(FunctionContract::Nonnegative, argument)),
-                    | "finite" => Ok(P::Domain(ScalarDomain::Real, argument)),
                     | other => {
                         // User-defined @predicate or tensor property call.
                         let _ = other;

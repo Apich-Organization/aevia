@@ -1565,7 +1565,10 @@ struct Native {
     /// refers to site `k` of the entry form's list.
     sites: Vec<(Span, Span)>,
     /// Whether the function has a tail self call (a native loop).
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "loop flag read by JIT unit tests")
+    )]
     loops: bool,
     result: Kind,
     /// Builtins the code calls.
@@ -1715,7 +1718,10 @@ fn lower_scalar(
 ///
 /// No builtin calls this yet: registering `Device.map` needs entries in the
 /// type and builtin tables, which the stdlib generator owns (see the spec).
-#[allow(dead_code)]
+#[allow(
+    dead_code,
+    reason = "retained for diagnostics, tests, or future host call sites"
+)]
 pub fn map_floats(
     function: &Function,
     literals: &[(Span, u64)],

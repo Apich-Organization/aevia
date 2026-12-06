@@ -330,12 +330,16 @@ fn reverse_joint_source(
     };
     // Only unconditional results take this path. Scoped results still go
     // through the ordinary guarded result path below.
-    let checked = kernel.check_disintegrated_integral(reversed, &Default::default(), proof)?;
+    let checked = kernel.check_disintegrated_integral(
+        reversed,
+        &aevia_rssn::deduction::Context::default(),
+        proof,
+    )?;
     Ok(checked.then_some(Val::Term(reversed)))
 }
 
 fn swap(
-    interp: &mut Interp,
+    interp: &Interp,
     value: &Value,
     span: Span,
 ) -> Result<Value, EvalError> {

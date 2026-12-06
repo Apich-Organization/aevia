@@ -1866,10 +1866,8 @@ fn damped_oscillator_exports_the_samples_checked_against_the_analytic_solution()
     let (shape, array) = aevia_std::npy::decode(&bytes).unwrap();
     assert_eq!(shape, [8, 4]);
     assert_eq!(values, array);
-    for (i, row) in values.chunks_exact(4).enumerate() {
-        let [time, observed, predicted, residual] = row else {
-            unreachable!()
-        };
+    for (i, row) in values.as_chunks::<4>().0.iter().enumerate() {
+        let [time, observed, predicted, residual] = row;
         assert_eq!(*time, 0.5 * i as f64);
         assert!((predicted - (1.0 + time) * (-time).exp()).abs() < 1e-6);
         assert_eq!(*residual, observed - predicted);
