@@ -849,13 +849,28 @@ impl<'a> Lexer<'a> {
                     cleaned.push(sign);
                     self.bump();
                 }
+                let mut last_underscore = false;
                 while let Some(c) = self.peek() {
                     if c.is_ascii_digit() {
                         cleaned.push(c);
+                        last_underscore = false;
+                        self.bump();
+                    } else if c == '_' {
+                        if last_underscore {
+                            let at = self.mark();
+                            self.bump();
+                            self.error("E0106", "misplaced `_` in numeric literal", at, self.mark());
+                            continue;
+                        }
+                        last_underscore = true;
                         self.bump();
                     } else {
                         break;
                     }
+                }
+                if last_underscore {
+                    let at = self.mark();
+                    self.error("E0106", "numeric literal ends with `_`", at, at);
                 }
             }
         }
@@ -1830,6 +1845,28 @@ mod regression_tests {
             matches!(kinds[kinds.len() - 2], TokenKind::Newline),
             "{kinds:?}"
         );
+    }
+
+    #[test]
+    fn float_exponents_accept_digit_underscores_and_reject_double_or_trailing() {
+        let output = lex(0, "1e1_0 2.5e-1_0").expect("lexes");
+        let floats: Vec<f64> = output
+            .tokens
+            .iter()
+            .filter_map(|token| match token.kind {
+                | TokenKind::Float(v) => Some(v),
+                | _ => None,
+            })
+            .collect();
+        assert_eq!(floats, vec![1e10, 2.5e-10]);
+
+        for bad in ["1e1__0", "1e10_"] {
+            let mut lexer = Lexer::new(0, bad, 0);
+            lexer.scan();
+            lexer.finish();
+            assert!(lexer.diagnostics.has_errors(), "expected error for {bad}");
+            assert_eq!(lexer.diagnostics.items[0].code(), "E0106");
+        }
     }
 
     #[test]
