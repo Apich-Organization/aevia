@@ -4956,7 +4956,11 @@ impl Checker {
             return None;
         };
         let unit_name = unit_name_of(unit_expr)?;
+        if self.is_locally_defined(&unit_name) {
+            return None;
+        }
         let unit = self.units.lookup(&unit_name)?;
+        self.note_type(unit_expr.span, &Type::UnitOf(unit.dim.clone()));
         let synth_value = self.synth(value);
         let value_ty = self.infer.resolve(&synth_value);
         match value_ty {
@@ -6732,6 +6736,21 @@ impl Checker {
         if matches!(&expr.kind, ExprKind::Tensor(items) if items.is_empty())
             && matches!(resolved_expected, Type::Tensor { .. })
         {
+            return;
+        }
+        if matches!(resolved_expected, Type::UnitOf(_))
+            && let Some(name) = unit_name_of(expr)
+            && !self.is_locally_defined(&name)
+            && !matches!(
+                self.globals.get(&name).map(|scheme| &scheme.ty),
+                Some(Type::UnitOf(_))
+            )
+            && let Some(unit) = self.units.lookup(&name)
+        {
+            let actual = Type::UnitOf(unit.dim);
+            if let Err(error) = self.infer.unify(&actual, expected) {
+                self.report_unify(error, expr.span);
+            }
             return;
         }
         match (&expr.kind, &resolved_expected) {
