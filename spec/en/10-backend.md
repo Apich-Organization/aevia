@@ -80,7 +80,7 @@ let term = session.sym(&name);
 
 - Display and internal names are separate: the internal name of `symbol("x")` is `x#1` and it displays as `x`; the same symbol reuses the same `TermId` across `compute` calls.
 - The static path's term graph is dimensionless and **no** dimension is passed for symbols; dimensions are the type checker's job. Full names are passed to `Config::dimension` only for FFI/export.
-- Symbol assumptions (`positive`, `real`, `integer`) go in through `Config::assume`; `assuming` turns unary predicates (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`) into `Facts`. **General equations and inequalities have no language entry point** (`Rssn` has no `assume` member and there is no `core.assume.general` capability row).
+- `assuming` passes supported propositions to RSSN through `Config::with_deduction`. `eval` and `simplify` compute in that request context. The bridge preserves the local premise and the original expression in a conditional term. RSSN's `Config::assume` continues to accept single-symbol `Facts`.
 
 ## 10.3 Operator mapping: a generated façade, not hand-written bindings
 
@@ -268,6 +268,23 @@ eligible checked Core IR scalar functions to RSSN's LIR and compiles it with
 Cranelift after warm-up, or on request with `@jit`. Native execution requires a
 verified concrete activation with supported scalar representations. Effects,
 unsupported programs and failed compilation keep the interpreter path.
+
+For `Float`, the JIT uses evidence from comparisons and reachable control-flow
+paths to remove proven redundant domain checks. The analysis accounts for both
+signed zeros, both infinities and NaN. For example, `x > 0.0 && x < 8.0` establishes
+that `ln(x)` in the true branch receives a positive finite input.
+
+The `Bool` overloads of `assuming` and `by_cases` can lower scalar closures
+without arguments to native branches, including their captured scalar values.
+RSSN checks each requirement for removing a runtime check against the emitted
+control flow. A false `assuming` condition returns control to the interpreter,
+which reports `E0804`.
+
+A checked `Float` postcondition can justify specialization of a later native
+caller after aliasing and generic forwarding. The receiving function validates
+the corresponding binary64 guard. The independent LIR check verifies that the
+guard dominates instructions that rely on it. If the guard fails, evaluation
+continues on the ordinary path.
 
 The native toolchain enables Cranelift, wgpu and RSSN's NumPy I/O feature by
 default. An explicit `@jit` in a build with no native JIT support reports

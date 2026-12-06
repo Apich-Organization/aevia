@@ -206,6 +206,12 @@ let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>, 
   parametric solutions, and equations with no closed form, give `Err` (carrying the kernel's
   rendering); the implementation does not guess. For numeric ODEs use `odeint` (§8.9).
 
+`symfun2("f")` creates a separate binary symbolic function identity for declarations such as
+`c1(f)` and `continuous(f)` (§8.1.2). When a calculus operator expands a callback at a
+fresh symbolic coordinate, an inner symbolic sum may remain a formal term for the outer
+operator to analyze. A direct `sum` request that has neither finite enumeration nor a
+closed form reports `E0808`.
+
 ## 6.5 Pattern matching
 
 - Arms are tried in order; the first match wins. Constructor patterns match by tag, record
@@ -486,7 +492,7 @@ let b = approx(a)      # Ok(9.0)
 `diff(f)` creates `ξ`, applies `f` to get `ξ^3 - 3ξ + 1`, rssn simplifies the derivative to
 `3ξ^2 - 3` and a closure is returned; `df(2)` substitutes `ξ=2` and computes `9` exactly;
 `approx(9)` gives `Ok(9.0)`. If `f` were `fn t => if t > 0 then t^2 else -t^2`, `t > 0` is a
-`Prop` and the error is `E0302`; for a symbolic piecewise function use `by_cases`, which
-builds an `ite` term, or use a numeric derivative at concrete points.
+`Prop` and the error is `E0302`. For a symbolic piecewise function use `by_cases`, which
+builds an `exact_ite` term. A numeric derivative can be used at concrete points.
 
 The next chapter defines modules, packages and visibility.

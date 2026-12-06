@@ -20,6 +20,10 @@ test "restoring force at three metres" =
     approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
+## Reason about a formula in scope
+
+Use `assuming` to refine a symbolic expression, `prove_report` to see which premises establish a typed goal, and `explain_interchange` to check the conditions for a calculus transformation. Callable contracts carry verified conditions across aliases and generic calls. [Symbolic reasoning examples](examples/SYMBOLIC_GUIDE.md)
+
 ## Recover a matrix jump from 18 samples
 
 The [Riemann–Hilbert example](examples/riemann_hilbert_jump.aev) specifies a triangular matrix jump on the segment [−1, 1]. RSSN samples it at 16 Gauss–Legendre nodes and both endpoints. The program reuses the resulting solution at four complex points and compares its upper-right entry with an independently evaluated Cauchy integral.

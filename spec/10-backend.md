@@ -102,9 +102,8 @@ let term = session.sym(&name);
 - 显示名与内部名分开：`symbol("x")` 的内部名是 `x#1`，显示 `x`；同一符号在多次 `compute` 中复用同一 `TermId`。
 - 静态路径的项图无量纲，**不**给符号传量纲，量纲由 Aevia 类型检查器负责；只有 FFI/导出才用全名传给
   `Config::dimension`。
-- 符号假设（`positive`、`real`、`integer`）经 `Config::assume` 传入；`assuming` 把单元谓词（`x > 0`、
-  `x >= 0`、`x != 0`、`x ∈ ℤ`）转成 `Facts`。**一般等式/不等式没有语言入口**（`Rssn` 没有 `assume` 成员，
-  也没有 `core.assume.general` 能力行）。
+- `assuming` 把受支持的 `Prop` 送到 RSSN 的 `Config::with_deduction`。`eval` 与 `simplify`
+  在该请求上下文中计算。桥接层用条件项保留局部前提及原表达式。RSSN 的 `Config::assume` 继续接收单符号 `Facts`。
 
 ## 10.3 算子映射：生成的 façade，不是手写绑定
 
@@ -346,6 +345,12 @@ RSSN 的 `Term::compile` 将闭式 `Float` 表达式编译成函数。`TieredBac
 可在后台编译。Aevia 将满足条件的 Core IR 标量函数降级到 RSSN LIR，经预热后使用
 Cranelift 编译，也可用 `@jit` 主动请求。进入本机代码前，调用必须经过验证且具有受支持的
 具体标量表示。含副作用的函数、不支持的程序和编译失败的情况继续由解释器执行。
+
+对 `Float`，JIT 使用比较和可达控制流路径上的证据去掉已证冗余的定义域检查。分析考虑两个带符号的零、两个无穷大和 NaN。例如，`x > 0.0 && x < 8.0` 能证明真分支中 `ln(x)` 的参数是正的有限值。
+
+`assuming` 和 `by_cases` 的 `Bool` 重载可以把无参标量闭包降为本机分支，保留其捕获的标量。RSSN 从生成的控制流检查省去运行时检查所需的条件。`assuming` 为假时回到解释器，由解释器报告 `E0804`。
+
+已核查的 `Float` 后置条件可随别名和泛型转发，为后续本机调用提供专用化依据。接收方函数验证对应的 binary64 守卫。独立 LIR 检查器证实该守卫支配依赖它的指令。守卫不成立时沿普通路径求值。
 
 本机工具链默认启用 Cranelift、wgpu 和 RSSN 的 NumPy IO 功能。不支持本机 JIT 的构建中，
 显式使用 `@jit` 会报告 `E1001("core.jit")`。

@@ -132,6 +132,18 @@ flowchart TD
 - **41 Standard Library Modules (`crates/aevia-std`)**: Implements §8.1–§8.20 (`calc`, `complex`, `dist`, `fft`, `geom`, `interp`, `linalg`, `npy`, `number`, `ode`, `pde`, `sde`, `sim`, `sparse`, `special`, `stats`, `table`, and embedded `.aev` sources in `stdlib.rs`) without coupling to `aevia-core::Value`.
 - **Host Callbacks & `HostWitness` (`crates/aevia-core/src/{callback,host_witness}.rs`)**: `@op` and `@rule` callbacks cross the kernel boundary via capability-scoped callback banks. `host_witness.rs` ensures nominal constructor identity and tensor schemas are minted only by checked constructors and tensor creation, never inferred from raw kernel tags.
 
+The AST and Core IR evaluators share the assumption scope in `aevia-core/src/assumptions.rs`. A `Prop` carries comparisons, analytic declarations and logical connectives as structured values. Function contracts address the actual symbolic-function identity, which remains stable across aliases. `assuming` and the arms of `by_cases` translate supported propositions into RSSN proof contexts. Scoped scalar requests use the same bridge for simplification and calculus. A symbolic calculus callback can retain an unresolved inner request for the outer operator. A refinement that leaves the scope carries its premise and the original expression, which numeric evaluation uses when it cannot establish the premise. Interpreter work with local symbolic identities uses the sequential path for non-portable closures. Hosts can also ask RSSN which premises are needed to interchange operators.
+
+`prove_report` maps explicitly bound source symbols into typed proof goals. The RSSN e-graph can propose exact equalities, and the proof checker replays them before the report exposes their premises. `explain_interchange` uses the same checked queries as differentiation under the integral, termwise integration, Fubini, and Tonelli. The finite-joint source route preserves the checked integrand and joint law when reversing the conditional order. [Source guide](examples/SYMBOLIC_GUIDE.md)
+
+A checked dependency slice lets an escaping symbolic refinement carry the premises used by the chosen rewrite and the finite inputs it requires. A conjunct can become its own guard when the checker proves that it suffices. The exact runtime selector evaluates this guard before using the candidate or falling back to the original expression.
+
+The numeric JIT tracks binary64 classes along comparisons and classification predicates such as `is_finite`, then joins the classes allowed by incoming paths. Negation, short-circuit conditions and match guards preserve that evidence. For instance, `is_finite(x) && x > 0.0` establishes the complete `ln(x)` domain on that branch. Bounds at ±1 distinguish the closed domain of `asin` and `acos` from the open interval used for `atanh` specialization.
+
+For each skipped runtime check, lowering records the required class set at the generated instruction. RSSN verifies it from the executable LIR. If verification cannot establish a requirement, Aevia lowers again with the runtime checks and can still use native code.
+
+`@contract` obligations follow the checked declaration through aliases, generic calls and interface serialization. A verified binary64 return can establish a concrete entry guard for a later native caller. The machine verifier checks guard dominance and can replay return facts across linked scalar functions.
+
 ---
 
 ## 4. Tooling & IDE Layer

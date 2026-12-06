@@ -20,6 +20,10 @@ test "位移三米时的回复力" =
     approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
+## 在作用域内推理符号公式
+
+用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提足以证明类型化目标，用 `explain_interchange` 核查微积分变换的条件。可调用契约能经别名和泛型调用传播受检条件。[符号推理示例](examples/SYMBOLIC_GUIDE.zh-CN.md)
+
 ## 用 18 次采样恢复矩阵跳跃
 
 [矩阵 Riemann–Hilbert 示例](examples/riemann_hilbert_jump.aev)在线段 [−1, 1] 上给出一个上三角矩阵跳跃条件。RSSN 在 16 个 Gauss–Legendre 配点和两个端点采样。程序复用所得的解，在四个复数点计算矩阵右上角元素，并与独立求得的柯西积分解析值比较。

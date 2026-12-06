@@ -575,11 +575,13 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 
 - Comparisons of `Int`, `Float`, `String`, records and variants return `Bool`; comparisons of
   `Real` return `Prop`, so no boolean is "guessed" at run time. `Prop` supports `&&`, `||` and
-  `!`, and the result is still a `Prop`.
-- `decide(p)` returns `Some(true/false)` when it can prove or refute `p`, and `None` otherwise.
-- `assuming(p, thunk)` adds `p` as an assumption to the symbolic computation inside `thunk`;
-  it is `E0804` if `p` is decidably `false`. Only unary predicates are supported so far
-  (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`).
+  `!`, and the result is still a `Prop`. A left operand whose verdict is determined
+  unconditionally can short-circuit `&&` or `||`.
+- `decide(p)` returns `Some(true/false)` when it can prove or refute `p` unconditionally, and `None` otherwise.
+- `assuming(p, thunk)` adds supported exact-real propositions, such as `x > y && y > 1`, to the
+  symbolic context of `thunk`. A refuted premise or a contradiction with the current scope produces
+  `E0804`. A refinement that depends on a local premise carries its condition and uses the original
+  term whenever numeric evaluation cannot establish the condition.
 - `by_cases(p, yes, no)` picks a branch when `p` is decidable and otherwise builds a symbolic
   `ite` term (symbolic derivation of piecewise functions).
 - A `Prop` in an `if` is `E0302` (symbolic proposition is not a `Bool`); `decide` first, or

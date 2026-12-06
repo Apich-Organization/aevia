@@ -1686,10 +1686,10 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 ```
 
 - `Int`、`Float`、`String`、记录、变体的比较返回 `Bool`；`Real` 的比较返回 `Prop`，不在
-  运行时“猜”布尔值。`Prop` 支持 `&&`、`||`、`!`，结果仍是 `Prop`。
-- `decide(p)` 能证明或否证时返回 `Some(true/false)`，否则 `None`。
-- `assuming(p, thunk)` 把 `p` 作为假设加入 `thunk` 内的符号计算；`p` 可判定为 `false` 时
-  `E0804`。目前只支持单元谓词（`x > 0`、`x >= 0`、`x != 0`、`x ∈ ℤ`）。
+  运行时“猜”布尔值。`Prop` 支持 `&&`、`||`、`!`，结果仍是 `Prop`。左操作数的真值可以无条件确定时，`&&` 和 `||` 可以短路。
+- `decide(p)` 能无条件证明或否证时返回 `Some(true/false)`，否则返回 `None`。
+- `assuming(p, thunk)` 把受支持的精确实数命题加入 `thunk` 内的符号计算，例如 `x > y && y > 1`。
+  前提已证为假或与当前作用域矛盾时产生 `E0804`。依赖局部前提的化简结果保留条件，数值求值无法确认条件成立时使用原项。
 - `by_cases(p, yes, no)` 在 `p` 可判定时选分支，否则构造符号 `ite` 项（分段函数的符号
   推导）。
 - 在 `if` 中使用 `Prop` 是 `E0302`（symbolic proposition is not a `Bool`）；先 `decide`，或改写为
@@ -2932,6 +2932,10 @@ let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>�
 - 答案为显式 `y(t) = F(t)` 时返回函数 `s ↦ F(s)`；隐式、参数式或无闭式解时返回 `Err`（携带 kernel
   的渲染），不猜测。数值 ODE 用 `odeint`（§8.9）。
 
+`symfun2("f")` 创建独立的二元符号函数标识，可用于 `c1(f)` 和 `continuous(f)` 等声明（§8.1.2）。
+微积分算子在新鲜符号坐标上展开回调时，内层求和可以作为形式项留给外层算子分析。
+直接调用 `sum` 时，无法有限枚举且无闭式解的请求会报告 `E0808`。
+
 ## 6.5 模式匹配
 
 - 按分支顺序尝试，第一个匹配者胜出。构造器按标签、记录按字段（开放）、元组按位置匹配。
@@ -3152,7 +3156,7 @@ let b = approx(a)      # Ok(9.0)
 
 `diff(f)` 创建 `ξ`，应用 `f` 得 `ξ^3 - 3ξ + 1`，rssn 化简导数为 `3ξ^2 - 3`，返回闭包；`df(2)` 代入
 `ξ=2` 精确得 `9`；`approx(9)` 得 `Ok(9.0)`。若 `f` 写成 `fn t => if t > 0 then t^2 else -t^2`，
-`t > 0` 是 `Prop`，报 `E0302`；符号分段函数用 `by_cases` 构造 `ite` 项，或对具体点用数值导数。
+`t > 0` 是 `Prop`，报 `E0302`。符号分段函数用 `by_cases` 构造 `exact_ite` 项，也可以在具体点使用数值导数。
 
 下一章定义模块、包和可见性。
 
@@ -3534,12 +3538,50 @@ sym_ne   : (Real[d], Real[d]) -> Prop
 sym_lt   : (Real[d], Real[d]) -> Prop
 decide   : Prop -> Option<Bool>
 assuming : (Prop, () -> a) -> a
+assuming : (Bool, () -> a) -> a
 by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
+by_cases : (Bool, () -> a, () -> a) -> a
+symfun2  : String -> ((Real, Real) -> Real)
+c1       : ((Real, Real) -> Real) -> Prop
+continuous : ((Real, Real) -> Real) -> Prop
+measurable : ((Real, Real) -> Real) -> Prop
+nonnegative : ((Real, Real) -> Real) -> Prop
+absolutely_integrable : ((Real, Real) -> Real) -> Prop
+geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop
+explain_interchange : Real[d] -> Option<String>
+explain_convergence : Real[d] -> Option<String>
+explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
+explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` 在 `p` 可判定时选分支；不可判定时构造符号
-`ite` 项（用于分段函数的符号推导）。`assuming` 只支持单元谓词
-（`x > 0`、`x >= 0`、`x != 0`、`x ∈ ℤ`）。
+`by_cases(p, yes, no)` 在 `p` 可判定时选分支，其余情况构造符号分段项 `exact_ite`。数值求值按精确命题选分支。当前绑定仍不足以判定命题时，分段项未定。各分支可以使用对应的前提。`assuming` 支持精确实数的仿射比较、受支持的平方项，以及通过 `&&`、`||`、`!` 构造的复合命题。
+例如 `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` 可在守卫成立时选用 `x`。
+
+条件为 `Bool` 时，`assuming` 在条件为真时执行闭包，为假时报 `E0804`。`by_cases` 只执行该布尔值选中的闭包。适合本机编译的标量闭包可以在选定分支中使用已验证的浮点条件。
+
+证明查询 `prove(formula, context?, mapping?)` 接受有类型的公式引号，支持函数项、全称和存在量词。它在搜索预算内构造证书并独立重放。结果 `Ok(Some({premises, theorems}))` 给出证明实际采用的来源，`Ok(None)` 表示未定，`Err` 报告公式、声明或映射的问题。可选的上下文引号声明 `parameter()`、`constant()`、`premise(...)` 和闭定理。外层词法前提只经显式的符号身份映射导入。
+
+`prove_report(formula, context?, mapping?)` 接受相同的参数。它返回记录 `{status, sources}`，其中 `status` 为 `"Proven"`、`"Budget"` 或 `"Unresolved"`。只有独立重放成功时，`sources` 才包含前提及定理来源。开放目标可组合全称消去、蕴含消去、合取投影和等式代换。
+
+映射可将证明参数关联到符号图中的精确和、积或平方。表达式里的每个自由标量都要有一条单独的符号映射。例如，若 `context` 声明了四个 `Real` 参数，下面的查询会使用当前词法前提来检查符号等式。
+
+```aevia
+assuming(a == b, fn () =>
+    prove_report("selected == endpoint", context,
+        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+```
+
+报告列出已核验的符号等式和实际用到的前提。显示名称相同的符号仍拥有独立身份。
+
+`is_real(x)` 检查有限实数域，`is_integer(x)` 检查无量纲标量的整数域。对符号 `Real`，它们可作为 `assuming` 和 `by_cases` 的域命题，与其他前提按同一套词法规则组合。对具体 `Int` 或 `Float`，它们返回布尔值，并直接检查数值表示。
+
+`symfun2` 创建一个新的无量纲二元符号函数。`c1(f)` 与 `continuous(f)` 声明该函数在整个实平面上联合连续可微与联合连续的性质。`geometric_majorant(f, first, lower, upper, coefficient, ratio)` 声明对每个整数 `k >= first` 和闭区间 `[lower, upper]` 上的每个实数 `t`，`abs(f(k, t))` 由 `coefficient * ratio^(k - first)` 控制。系数非负，端点有序，且 `0 <= ratio < 1`。这些命题可用于 `assuming`、`by_cases` 及逻辑组合。`c1(f)` 蕴含 `continuous(f)`。
+
+`measurable(f)` 声明该函数在实平面上联合 Borel 可测，`nonnegative(f)` 声明处处非负，`absolutely_integrable(f)` 声明 Borel 可测且 `abs(f)` 的全平面 Lebesgue 积分有限。这些命题沿用 `symfun2` 创建的函数身份和同一套词法作用域。连续性和绝对可积声明均蕴含可测性。
+
+`explain_interchange` 在当前假设下检查形式微积分项。对于识别出的换序，它会报告用到的定理或缺少的前提。其他情形返回 `None`。
+
+收敛诊断区分已证绝对收敛、条件收敛、仅证普通收敛、绝对发散、普通发散与未定。回调形式在求闭式之前检查原表达式。检查器比较受支持的有理、指数和几何尾项，对部分有限端点奇异进行换元，并用 Dirichlet 或 Abel 判据处理部分单变量振荡。对受支持的孤立内部奇点，反常积分分别检查左右极限。证明保留代数约去因子前的定义域条件。
 
 `Real` 没有 `Eq`/`Ord` 实例；它的比较是 `Prop`。`Int`/`Float`/`String`
 返回 `Bool`。`TotalOrd` 用于 `Set`/`sort`，`Float` 需要 `TotalFloat` 包装。
@@ -4050,6 +4092,8 @@ diff_at       : ((Real[d] -> Real[e]), Real[d]) -> Real[e/d]
 numeric_deriv : (Float[d] -> Float[e]) -> (Float[d] -> Float[e/d])   # 数值/AD
 antiderivative: (Real[d] -> Real[e]) -> (Real[d] -> Real[e*d])
 defint        : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>
 quadrature    : (Float[d] -> Float[e], Float[d], Float[d]) -> Result<Float[e*d], MathError>
 limit         : (Real[d] -> Real[e], Real[d]) -> Result<Real[e], MathError>
 series        : (Real[d] -> Real[e], Real[d], Int) -> Real[e]
@@ -4076,6 +4120,18 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 `diff`/`antiderivative`/`defint`/`limit`/`series`/`grad` 走符号相位，参数是
 `Real`。数值数据用 `numeric_deriv`/`quadrature`/`grad_f`/`sum_f`，走 `Float` 内核
 （有限差分/自动微分/求积），不把 `Float` 数据转成 `Real`。
+
+`lebesgue_integral` 使用闭区间上的 Lebesgue 测度，`counting_integral` 对闭区间中的整数使用计数测度。两者允许用 `-oo`、`oo` 指定无界端点，反序区间为空。可测非负被积函数的积分可为 `oo`。Lebesgue 积分值不受零测集上的函数值改变影响，Fubini 中的截面依此按几乎处处意义解释。
+
+对联合可测且非负的被积函数，Tonelli 允许交换多个独立测度积分的次序。对带符号的函数，Fubini 可用已验证的绝对收敛界、有限乘积上的有界性，或两项 Lebesgue 测度下已声明的二元函数绝对可积性。检查器随符号结果保留所需前提。
+
+对可按坐标分离的被积函数，绝对收敛证书也可核验 Lebesgue 轴上由孤立代数点产生的零测切片。计数轴上的每个区间内整数仍须满足定义域条件。
+
+`measure_integral(f, measure, lower, upper)` 提供无量纲的通用测度积分，允许嵌套内层端点引用外层坐标。使用 `measure_lebesgue()`、`measure_counting()`、`measure_atomic(point, weight)` 或 `measure_named(symbol)` 构造测度。用 `restrict_measure(measure, predicate)` 声明可测限制，再用 `swap_measure_integrals(request)` 请求检查并换序。换序保留原依赖域，而联合奇点的处理由零测与可积证书决定。`measure_sigma_finite(symbol)`、`measure_mass_at_most(symbol, bound)` 和 `measure_lebesgue_dominated(symbol, density)` 可在 `assuming` 中声明具名测度的前提。
+
+`weight_measure(measure, fn coordinate => density)` 用非负可测密度对底层测度加权。密度可以引用原来的外层坐标。检查器验证所需前提，成功换序时保留密度、限制域及自由符号的绑定。
+
+`joint_measure_integral(f, fibers, lower, upper)` 接收有限的 `(标签, 测度构造器)` 向量。二参被积函数依次接收标签和观测坐标，重复标签的纤维相加。精确有限模型支持有理边界、Lebesgue 测度、整数计数测度、有理原子、非负常数权重和仿射布尔限制。经 `swap_measure_integrals` 核查后，换序使用观测边缘测度和标签后验核。同一坐标处的正原子质量与连续密度分别处理。
 
 `sum` 的索引是无量纲的 `Real`，所以 `k` 可以是符号；`product` 只支持
 无量纲，带量纲用 `product_dyn` 返回 `Dyn<Real>`。
@@ -5948,9 +6004,8 @@ let term = session.sym(&name);
 - 显示名与内部名分开：`symbol("x")` 的内部名是 `x#1`，显示 `x`；同一符号在多次 `compute` 中复用同一 `TermId`。
 - 静态路径的项图无量纲，**不**给符号传量纲，量纲由 Aevia 类型检查器负责；只有 FFI/导出才用全名传给
   `Config::dimension`。
-- 符号假设（`positive`、`real`、`integer`）经 `Config::assume` 传入；`assuming` 把单元谓词（`x > 0`、
-  `x >= 0`、`x != 0`、`x ∈ ℤ`）转成 `Facts`。**一般等式/不等式没有语言入口**（`Rssn` 没有 `assume` 成员，
-  也没有 `core.assume.general` 能力行）。
+- `assuming` 把受支持的 `Prop` 送到 RSSN 的 `Config::with_deduction`。`eval` 与 `simplify`
+  在该请求上下文中计算。桥接层用条件项保留局部前提及原表达式。RSSN 的 `Config::assume` 继续接收单符号 `Facts`。
 
 ## 10.3 算子映射：生成的 façade，不是手写绑定
 
@@ -6192,6 +6247,12 @@ RSSN 的 `Term::compile` 将闭式 `Float` 表达式编译成函数。`TieredBac
 可在后台编译。Aevia 将满足条件的 Core IR 标量函数降级到 RSSN LIR，经预热后使用
 Cranelift 编译，也可用 `@jit` 主动请求。进入本机代码前，调用必须经过验证且具有受支持的
 具体标量表示。含副作用的函数、不支持的程序和编译失败的情况继续由解释器执行。
+
+对 `Float`，JIT 使用比较和可达控制流路径上的证据去掉已证冗余的定义域检查。分析考虑两个带符号的零、两个无穷大和 NaN。例如，`x > 0.0 && x < 8.0` 能证明真分支中 `ln(x)` 的参数是正的有限值。
+
+`assuming` 和 `by_cases` 的 `Bool` 重载可以把无参标量闭包降为本机分支，保留其捕获的标量。RSSN 从生成的控制流检查省去运行时检查所需的条件。`assuming` 为假时回到解释器，由解释器报告 `E0804`。
+
+已核查的 `Float` 后置条件可随别名和泛型转发，为后续本机调用提供专用化依据。接收方函数验证对应的 binary64 守卫。独立 LIR 检查器证实该守卫支配依赖它的指令。守卫不成立时沿普通路径求值。
 
 本机工具链默认启用 Cranelift、wgpu 和 RSSN 的 NumPy IO 功能。不支持本机 JIT 的构建中，
 显式使用 `@jit` 会报告 `E1001("core.jit")`。
@@ -7173,6 +7234,37 @@ fn sinh_exp(x: Real[1]) = (sinh(x), (exp(x) - exp(-x)) / 2)
 - **动态加载**：`load_plugin(path) : String -> IO (Result<Int, String>)` 在运行期加载、检查、求值一个源码文件（含其导入），发布其中的 `@op`/`@rule`，返回发布数量；需要 `fs` 能力。
 
 `@op("mydomain/softplus")` 里的 `mydomain/` 是**算子名的一部分**（插件命名空间），不是 `rule_set/name` 限定符；kernel 的定义头允许 `/` 分隔的标识符段，`call_value` 按完整字符串查找。
+
+#### 函数和算子的语义契约
+
+`@contract` 中的 `requires` 描述调用前提，`ensures` 描述返回后的结论，`when` 可限定一条结论的适用条件。表达式在函数参数的词法作用域中解析，`result` 指代结论中的返回值。检查器将条件编译为结构化命题，并在函数别名和泛型实例化中保留原声明的身份。
+
+```aevia
+@contract(requires = x >= 0, ensures = is_real(result))
+fn nonnegative_root(x: Real): Real = sqrt(x)
+```
+
+调用检查前提和已激活的结论。条件可由实际数值判定，也可由当前词法假设证明并重放。已反证的条件报 `E0804`，未定时继续原有求值路径。机器专用化需要独立的 binary64 证据。带 `@op` 的定义将同一契约发布给 RSSN，既有重载键保持原来的编码。
+
+无量纲标量条件可以使用加、减、乘、除。对有限 `Float`，契约以其精确数值解释这些运算；函数体仍遵循原有 `Float` 语义。分母为零或符号求证超出支持范围时，相应条件未定。已验证的符号结论可供当前作用域后续求证使用，重放保留原始前提。
+
+同一个 binary64 值经别名或泛型回调进入另一次原生调用时，已检查的标量后置条件可提供入口守卫。机器验证器先检查生成的守卫，再允许数学内建函数省去对应检查。守卫未通过时，使用普通求值器。
+
+
+#### 带绑定变量的可校验规则
+
+`@rule("name", verified = true)` 发布待校验的定理。其零参函数体必须是字符串字面元组 `(pattern, template)` 或 `(pattern, template, condition)`，字符串使用 RSSN 项语法。模式中的 `meta(f, j, i)` 捕获对该位置可见且彼此不同的绑定变量 `j`、`i` 做抽象后的表达式。用 `meta(a)` 表示没有绑定参数的捕获。模板可将捕获应用于任意项。
+
+```aevia
+@rule("demo/equal-points", verified = true)
+fn equal_points() = (
+  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
+  "meta(f,meta(a),meta(a))",
+  "eq(meta(a),meta(b))"
+)
+```
+
+模块检查阶段读取这些字面式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。例中的两个求值点相等才足以推出较小形式。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
 
 ### 13.5.3 安全
 

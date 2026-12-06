@@ -60,6 +60,8 @@ Run a complete program with `aevia run examples/FILE.aev`. Use `aevia test examp
 
 ## Symbolic mathematics and special functions
 
+[Scoped symbolic reasoning](SYMBOLIC_GUIDE.md) walks through assumptions, typed proof reports, measure interchange and callable contracts.
+
 | Example | What it demonstrates |
 |---|---|
 | [Matrix Riemann–Hilbert jump](riemann_hilbert_jump.aev) | Fit a triangular jump, evaluate the solution on both sides of a segment and check its Cauchy integral against a closed form. |

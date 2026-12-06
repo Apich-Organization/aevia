@@ -1866,11 +1866,13 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 
 - Comparisons of `Int`, `Float`, `String`, records and variants return `Bool`; comparisons of
   `Real` return `Prop`, so no boolean is "guessed" at run time. `Prop` supports `&&`, `||` and
-  `!`, and the result is still a `Prop`.
-- `decide(p)` returns `Some(true/false)` when it can prove or refute `p`, and `None` otherwise.
-- `assuming(p, thunk)` adds `p` as an assumption to the symbolic computation inside `thunk`;
-  it is `E0804` if `p` is decidably `false`. Only unary predicates are supported so far
-  (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`).
+  `!`, and the result is still a `Prop`. A left operand whose verdict is determined
+  unconditionally can short-circuit `&&` or `||`.
+- `decide(p)` returns `Some(true/false)` when it can prove or refute `p` unconditionally, and `None` otherwise.
+- `assuming(p, thunk)` adds supported exact-real propositions, such as `x > y && y > 1`, to the
+  symbolic context of `thunk`. A refuted premise or a contradiction with the current scope produces
+  `E0804`. A refinement that depends on a local premise carries its condition and uses the original
+  term whenever numeric evaluation cannot establish the condition.
 - `by_cases(p, yes, no)` picks a branch when `p` is decidable and otherwise builds a symbolic
   `ite` term (symbolic derivation of piecewise functions).
 - A `Prop` in an `if` is `E0302` (symbolic proposition is not a `Bool`); `decide` first, or
@@ -3286,6 +3288,12 @@ let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>, 
   parametric solutions, and equations with no closed form, give `Err` (carrying the kernel's
   rendering); the implementation does not guess. For numeric ODEs use `odeint` (§8.9).
 
+`symfun2("f")` creates a separate binary symbolic function identity for declarations such as
+`c1(f)` and `continuous(f)` (§8.1.2). When a calculus operator expands a callback at a
+fresh symbolic coordinate, an inner symbolic sum may remain a formal term for the outer
+operator to analyze. A direct `sum` request that has neither finite enumeration nor a
+closed form reports `E0808`.
+
 ## 6.5 Pattern matching
 
 - Arms are tried in order; the first match wins. Constructor patterns match by tag, record
@@ -3566,8 +3574,8 @@ let b = approx(a)      # Ok(9.0)
 `diff(f)` creates `ξ`, applies `f` to get `ξ^3 - 3ξ + 1`, rssn simplifies the derivative to
 `3ξ^2 - 3` and a closure is returned; `df(2)` substitutes `ξ=2` and computes `9` exactly;
 `approx(9)` gives `Ok(9.0)`. If `f` were `fn t => if t > 0 then t^2 else -t^2`, `t > 0` is a
-`Prop` and the error is `E0302`; for a symbolic piecewise function use `by_cases`, which
-builds an `ite` term, or use a numeric derivative at concrete points.
+`Prop` and the error is `E0302`. For a symbolic piecewise function use `by_cases`, which
+builds an `exact_ite` term. A numeric derivative can be used at concrete points.
 
 The next chapter defines modules, packages and visibility.
 
@@ -4023,10 +4031,49 @@ sym_ne   : (Real[d], Real[d]) -> Prop
 sym_lt   : (Real[d], Real[d]) -> Prop
 decide   : Prop -> Option<Bool>
 assuming : (Prop, () -> a) -> a
+assuming : (Bool, () -> a) -> a
 by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
+by_cases : (Bool, () -> a, () -> a) -> a
+symfun2  : String -> ((Real, Real) -> Real)
+c1       : ((Real, Real) -> Real) -> Prop
+continuous : ((Real, Real) -> Real) -> Prop
+measurable : ((Real, Real) -> Real) -> Prop
+nonnegative : ((Real, Real) -> Real) -> Prop
+absolutely_integrable : ((Real, Real) -> Real) -> Prop
+geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop
+explain_interchange : Real[d] -> Option<String>
+explain_convergence : Real[d] -> Option<String>
+explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
+explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` selects a branch when `p` is decidable; otherwise it builds a symbolic `ite` term (for symbolic work on piecewise functions). `assuming` supports unary predicates only (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`).
+`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` can select `x` under its guard.
+
+With a `Bool` condition, `assuming` runs its closure when the condition is true and raises `E0804` when it is false. `by_cases` runs the closure selected by the Boolean. Scalar closures eligible for native execution can use checked floating-point conditions within the selected branch.
+
+`prove(formula, context?, mapping?)` takes a quotation of a typed formula with function terms and universal or existential quantifiers. It searches within a budget and independently replays the resulting certificate. `Ok(Some({premises, theorems}))` reports the sources used, `Ok(None)` reports an unresolved goal, and `Err` describes a malformed formula, declaration, or mapping. An optional context quotation declares `parameter()`, `constant()`, `premise(...)`, and closed theorems. Explicit mappings attach surrounding lexical premises by symbol identity.
+
+`prove_report(formula, context?, mapping?)` takes the same arguments. It returns a record `{status, sources}` with status `"Proven"`, `"Budget"`, or `"Unresolved"`. The optional sources record contains the premises and theorems used after independent replay. Open goals can combine universal elimination, implication elimination, conjunction projection, and equality substitution.
+
+A symbol mapping can relate a proof parameter to an exact sum, product, or square in the symbolic graph. Each free scalar in the expression needs its own bare mapping entry. For example, with four `Real` parameters declared in `context`, the following query checks a symbolic equality using the active lexical premise.
+
+```aevia
+assuming(a == b, fn () =>
+    prove_report("selected == endpoint", context,
+        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+```
+
+The report records the checked symbolic equality and the premises it used. A symbol with the same display name has its own identity.
+
+`is_real(x)` tests membership in the finite real domain. `is_integer(x)` tests integer membership for a dimensionless scalar. For symbolic `Real` values they form domain propositions for `assuming` and `by_cases` under the same lexical rules as other premises. For concrete `Int` or `Float` values they return a Boolean based on the numeric representation.
+
+`symfun2` creates a fresh dimensionless binary symbolic function. `c1(f)` and `continuous(f)` state joint regularity on the real plane for that function's identity. `geometric_majorant(f, first, lower, upper, coefficient, ratio)` states that `abs(f(k, t))` is bounded by `coefficient * ratio^(k - first)` for every integer `k >= first` and every real `t` between `lower` and `upper`, inclusive. The coefficient is nonnegative, the interval is ordered, and `0 <= ratio < 1`. These propositions can participate in `assuming`, `by_cases` and logical combinations. `c1(f)` entails `continuous(f)`.
+
+`measurable(f)` declares joint Borel measurability on the real plane. `nonnegative(f)` declares pointwise nonnegativity there. `absolutely_integrable(f)` declares Borel measurability and finite Lebesgue integral of `abs(f)` on the plane. These premises refer to the identity created by `symfun2` and follow the same lexical scoping rules as `c1`. Both continuity and absolute integrability declarations entail measurability.
+
+`explain_interchange` examines a formal calculus term under the current assumptions. It reports the verified theorem or the missing prerequisites for recognized interchanges and returns `None` for other forms.
+
+The convergence diagnostics distinguish verified absolute convergence, conditional convergence, ordinary convergence with unknown absolute status, absolute divergence, ordinary divergence, and unresolved comparisons. The callback forms examine the original expression before closed-form evaluation. The checker compares supported rational, exponential and geometric tails, changes variables at some singular finite endpoints, and applies Dirichlet or Abel criteria to supported one-variable oscillation. Improper integration checks the two one-sided limits independently at supported isolated interior singularities. The proof preserves domain requirements before algebra cancels factors.
 
 `Real` has no `Eq`/`Ord` instances; its comparisons yield `Prop`. `Int`, `Float` and `String` comparisons yield `Bool`. `TotalOrd` is used by `Set` and `sort`; `Float` needs the `TotalFloat` wrapper.
 
@@ -4459,6 +4506,8 @@ diff_at       : ((Real[d] -> Real[e]), Real[d]) -> Real[e/d]
 numeric_deriv : (Float[d] -> Float[e]) -> (Float[d] -> Float[e/d])   # numeric / AD
 antiderivative: (Real[d] -> Real[e]) -> (Real[d] -> Real[e*d])
 defint        : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>
 quadrature    : (Float[d] -> Float[e], Float[d], Float[d]) -> Result<Float[e*d], MathError>
 limit         : (Real[d] -> Real[e], Real[d]) -> Result<Real[e], MathError>
 series        : (Real[d] -> Real[e], Real[d], Int) -> Real[e]
@@ -4483,6 +4532,18 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 ```
 
 `diff`/`antiderivative`/`defint`/`limit`/`series`/`grad` run in the symbolic phase and take `Real` arguments. Numeric data uses `numeric_deriv`/`quadrature`/`grad_f`/`sum_f`, which run on `Float` kernels (finite differences, automatic differentiation, quadrature) and never convert `Float` data to `Real`.
+
+`lebesgue_integral` uses Lebesgue measure on the closed interval. `counting_integral` uses counting measure on the integers in the interval. These operators allow unbounded ends via `-oo` and `oo`, and an interval with reversed endpoints is empty. The integral of a measurable nonnegative integrand may be `oo`. Lebesgue integral values are insensitive to changes on a null set. In a Fubini interchange, section functions are understood in this almost-everywhere sense.
+
+A nested product of these measure integrals can be reordered under joint measurability and nonnegativity by Tonelli. For signed integrands Fubini can use a checked absolute-convergence bound, boundedness on a finite product, or an absolutely integrable binary function under two Lebesgue factors. The checker retains the required premises with the symbolic result.
+
+For separable integrands, an absolute-convergence certificate can also verify null slices from isolated algebraic points on a Lebesgue axis. Integrands must still be defined at every included integer on a counting axis.
+
+`measure_integral(f, measure, lower, upper)` integrates over a dimensionless measure and allows inner endpoints to depend on enclosing coordinates. Construct a measure with `measure_lebesgue()`, `measure_counting()`, `measure_atomic(point, weight)`, or `measure_named(symbol)`. Use `restrict_measure(measure, predicate)` for a measurable restriction and `swap_measure_integrals(request)` to check and change integration order. Changing order preserves the original dependent region and uses certificates for integrability near joint singularities. The `measure_sigma_finite(symbol)`, `measure_mass_at_most(symbol, bound)`, and `measure_lebesgue_dominated(symbol, density)` propositions state named-measure premises under `assuming`.
+
+`weight_measure(measure, fn coordinate => density)` weights the base measure by a nonnegative measurable density, which may refer to enclosing coordinates. The checker verifies the required premises. A successful interchange preserves the density, restriction, and free-symbol bindings.
+
+`joint_measure_integral(f, fibers, lower, upper)` uses a finite vector of pairs `(label, measure_builder)`. The two-argument integrand receives the label and the real observation. Repeated labels contribute the sum of their fibers. The exact finite model admits rational bounds, Lebesgue and integer counting fibers, and rational atoms, with constant nonnegative weights and affine Boolean restrictions. A checked `swap_measure_integrals` uses the observation marginal and the posterior label kernel. Positive atom mass and continuous density at the same coordinate are handled separately.
 
 The index of `sum` is a dimensionless `Real`, so `k` may be symbolic; `product` supports dimensionless values only — use `product_dyn` (returning `Dyn<Real>`) for dimensioned ones.
 
@@ -6388,7 +6449,7 @@ let term = session.sym(&name);
 
 - Display and internal names are separate: the internal name of `symbol("x")` is `x#1` and it displays as `x`; the same symbol reuses the same `TermId` across `compute` calls.
 - The static path's term graph is dimensionless and **no** dimension is passed for symbols; dimensions are the type checker's job. Full names are passed to `Config::dimension` only for FFI/export.
-- Symbol assumptions (`positive`, `real`, `integer`) go in through `Config::assume`; `assuming` turns unary predicates (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`) into `Facts`. **General equations and inequalities have no language entry point** (`Rssn` has no `assume` member and there is no `core.assume.general` capability row).
+- `assuming` passes supported propositions to RSSN through `Config::with_deduction`. `eval` and `simplify` compute in that request context. The bridge preserves the local premise and the original expression in a conditional term. RSSN's `Config::assume` continues to accept single-symbol `Facts`.
 
 ## 10.3 Operator mapping: a generated façade, not hand-written bindings
 
@@ -6576,6 +6637,23 @@ eligible checked Core IR scalar functions to RSSN's LIR and compiles it with
 Cranelift after warm-up, or on request with `@jit`. Native execution requires a
 verified concrete activation with supported scalar representations. Effects,
 unsupported programs and failed compilation keep the interpreter path.
+
+For `Float`, the JIT uses evidence from comparisons and reachable control-flow
+paths to remove proven redundant domain checks. The analysis accounts for both
+signed zeros, both infinities and NaN. For example, `x > 0.0 && x < 8.0` establishes
+that `ln(x)` in the true branch receives a positive finite input.
+
+The `Bool` overloads of `assuming` and `by_cases` can lower scalar closures
+without arguments to native branches, including their captured scalar values.
+RSSN checks each requirement for removing a runtime check against the emitted
+control flow. A false `assuming` condition returns control to the interpreter,
+which reports `E0804`.
+
+A checked `Float` postcondition can justify specialization of a later native
+caller after aliasing and generic forwarding. The receiving function validates
+the corresponding binary64 guard. The independent LIR check verifies that the
+guard dominates instructions that rely on it. If the guard fails, evaluation
+continues on the ordinary path.
 
 The native toolchain enables Cranelift, wgpu and RSSN's NumPy I/O feature by
 default. An explicit `@jit` in a build with no native JIT support reports
@@ -7514,6 +7592,37 @@ fn sinh_exp(x: Real[1]) = (sinh(x), (exp(x) - exp(-x)) / 2)
 - **Dynamic loading**: `load_plugin(path) : String -> IO (Result<Int, String>)` loads, checks and evaluates a source file (including its imports) at run time, publishes its `@op`/`@rule`s and returns the number published; it needs the `fs` capability.
 
 The `mydomain/` in `@op("mydomain/softplus")` is **part of the operator name** (the plugin namespace), not a `rule_set/name` qualifier; the kernel's definition head allows `/`-separated identifier segments, and `call_value` looks up the full string.
+
+
+#### Callable contracts
+
+`@contract` uses `requires` for preconditions and `ensures` for postconditions. A `when` clause can qualify one postcondition. The function's parameters are in scope in these formulas, and `result` refers to its return value in a postcondition. The checker retains the contract of the original declaration through aliases and generic instantiation.
+
+```aevia
+@contract(requires = x >= 0, ensures = is_real(result))
+fn nonnegative_root(x: Real): Real = sqrt(x)
+```
+
+A call checks its preconditions and active postconditions using the actual values or replayed proofs from the current lexical assumptions. A refuted condition raises `E0804`. A call whose conditions remain unknown keeps its ordinary evaluation path. Machine specialization requires independent binary64 evidence. An `@op` definition publishes the same contract to RSSN under its existing overload key.
+
+Dimensionless scalar conditions can use addition, subtraction, multiplication, and division. Contracts interpret finite `Float` inputs as their exact values for these operations. The function body follows the usual `Float` semantics. A zero denominator or an unsupported symbolic judgment leaves the condition unresolved. Verified symbolic conclusions can support later proofs in the same scope, with their original premises retained by replay.
+
+A checked scalar postcondition can also supply an input guard when the same binary64 value reaches another native call through an alias or generic callback. The machine verifier checks the emitted guard before an intrinsic may omit its own check. If the guard fails, evaluation continues through the ordinary evaluator.
+
+#### Verified rules with binders
+
+`@rule("name", verified = true)` publishes a checked theorem candidate. Its nullary function body is a literal tuple of strings `(pattern, template)` or `(pattern, template, condition)`. The strings use RSSN term syntax. A `meta(f, j, i)` in a pattern captures an expression abstracted over the distinct variables `j` and `i` bound at that position. Use `meta(a)` for a capture without bound parameters. A template can apply a capture to arbitrary terms.
+
+```aevia
+@rule("demo/equal-points", verified = true)
+fn equal_points() = (
+  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
+  "meta(f,meta(a),meta(a))",
+  "eq(meta(a),meta(b))"
+)
+```
+
+The checker reads these quotations when it checks the module. Publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and the optional condition independently. The example uses equality of the two evaluation points to justify a smaller result. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
 
 ### 13.5.3 Security
 
