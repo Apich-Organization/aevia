@@ -964,6 +964,24 @@ fn call_inner(
                 return Ok(crate::host_witness::preserve_tensor_schema(result, &tensor));
             }
             let elements = tensor.elements();
+            if let Some(Value::Tensor(first_inner)) = elements.first() {
+                let template = Rc::clone(first_inner);
+                let mut flat = Vec::new();
+                for item in elements {
+                    match item {
+                        | Value::Tensor(inner) => flat.extend(inner.elements()),
+                        | other => flat.push(other),
+                    }
+                }
+                let len = flat.len();
+                let mut result = build_tensor(flat, vec![len], template.dim.clone());
+                if let Value::Tensor(ref mut out) = result {
+                    Rc::make_mut(out).display = template.display.clone();
+                }
+                return Ok(crate::host_witness::preserve_tensor_schema(
+                    result, &template,
+                ));
+            }
             let len = elements.len();
             let result = build_tensor(elements, vec![len], tensor.dim.clone());
             Ok(crate::host_witness::preserve_tensor_schema(result, &tensor))
@@ -2126,9 +2144,9 @@ fn call_inner(
         // purity the standard asks for ("rng(seed) 是纯的、确定的").
         | B::Rng => {
             let seed = expect_int(args, 0, name, span)?;
-            let state = Rc::new(std::cell::RefCell::new(u64::from_ne_bytes(
+            let state = Rc::new(std::cell::RefCell::new(splitmix64(u64::from_ne_bytes(
                 seed.to_ne_bytes(),
-            )));
+            ))));
             Ok(Value::Native(Rc::new(NativeFn(Box::new(
                 move |_interp: &mut Interp, _args: Vec<Value>, _span: Span| {
                     let value = crate::eval::next_unit(&mut state.borrow_mut());
@@ -10522,7 +10540,7 @@ fn sample_seed(
             };
             match &seed.kind {
                 | NumKind::Int(value) => {
-                    value.to_u64().map(Some).ok_or_else(|| {
+                    value.to_u64().map(|raw| Some(splitmix64(raw))).ok_or_else(|| {
                         EvalError::new("E0302", "the seed of `sample_n` is out of range").at(span)
                     })
                 },
@@ -10535,6 +10553,13 @@ fn sample_seed(
             Err(EvalError::new("E0302", "`sample_n` expects `Option<Int>` as its seed").at(span))
         },
     }
+}
+
+const fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
 }
 
 /// The exact argument of a classical polynomial, when it has one.

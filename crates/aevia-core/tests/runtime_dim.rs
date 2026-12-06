@@ -389,6 +389,41 @@ let other = other_seed()
     assert!((0.0..1.0).contains(&first));
 }
 
+/// `rng(0)` must not emit `0.0` then replay `rng(1)` shifted by one step, and
+/// adjacent seeds `0..5` must not form a constant step progression mod 1.
+#[test]
+fn rng_decorrelates_zero_and_adjacent_seeds() {
+    let source = r#"let a = rng(0)
+let b = rng(1)
+let a0 = a()
+let a1 = a()
+let a2 = a()
+let b0 = b()
+let b1 = b()
+let s0 = rng(0)()
+let s1 = rng(1)()
+let s2 = rng(2)()
+let s3 = rng(3)()
+"#;
+    let a0 = float_of(&value(source, "a0"));
+    let a1 = float_of(&value(source, "a1"));
+    let a2 = float_of(&value(source, "a2"));
+    let b0 = float_of(&value(source, "b0"));
+    let b1 = float_of(&value(source, "b1"));
+    assert_ne!(a0, 0.0, "rng(0) first draw must not stick at 0.0");
+    assert_ne!(a1, b0, "rng(0) stream must not replay rng(1) shifted by 1");
+    assert_ne!(a2, b1, "rng(0) stream must remain distinct from rng(1)");
+
+    let s0 = float_of(&value(source, "s0"));
+    let s1 = float_of(&value(source, "s1"));
+    let s2 = float_of(&value(source, "s2"));
+    let s3 = float_of(&value(source, "s3"));
+    let d01 = (s1 - s0).rem_euclid(1.0);
+    let d12 = (s2 - s1).rem_euclid(1.0);
+    let d23 = (s3 - s2).rem_euclid(1.0);
+    assert!((d01 - d12).abs() > 1e-6 || (d12 - d23).abs() > 1e-6);
+}
+
 /// `par_map(f, xs)` applies `f` to every element and preserves the input order
 /// (§6.10); the result has the input's length and the mapped element values.
 #[test]
@@ -597,4 +632,135 @@ fn point_minus_difference_cools_without_losing_display_unit() {
     };
     let k = num.to_f64().expect("float");
     assert!((k - 288.15).abs() < 1e-9, "got {k}");
+}
+
+#[test]
+fn normalized_unit_display_omits_zero_and_unit_exponents() {
+    let text = |src: &str, name: &str| match value(src, name) {
+        | Value::Str(s) => s.to_string(),
+        | other => panic!("expected string, got {}", other.type_name()),
+    };
+
+    assert_eq!(text("let s = show(1.0 m^0)\n", "s"), "1.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a + 1.0)\n", "s"), "2.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a * 2.0)\n", "s"), "2.0");
+    assert_eq!(text("let s = show(1.0 (m^(2/2)))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m^1.0))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m/m))\n", "s"), "1.0");
+}
+
+fn parenthesised_numeric_quantity_literals_work() {
+    let source = concat!(
+        "let half: Real[L] = (1/2) m\n",
+        "let half_inferred = (1/2) m\n",
+        "let sum_len = (2 + 3) km\n",
+        "let dec_len: Float[L] = (1.5) km\n",
+    );
+    let Value::Num(half) = value(source, "half") else {
+        panic!("expected number");
+    };
+    assert_eq!(half.to_f64().expect("float"), 0.5);
+    let Value::Num(half_inferred) = value(source, "half_inferred") else {
+        panic!("expected number");
+    };
+    assert_eq!(half_inferred.to_f64().expect("float"), 0.5);
+    let Value::Num(sum_len) = value(source, "sum_len") else {
+        panic!("expected number");
+    };
+    assert_eq!(sum_len.to_f64().expect("float"), 5000.0);
+    let Value::Num(dec_len) = value(source, "dec_len") else {
+        panic!("expected number");
+    };
+    assert_eq!(dec_len.to_f64().expect("float"), 1500.0);
+}
+
+#[test]
+fn percent_unit_value_converts_and_combines_with_units() {
+    let text = |src: &str, name: &str| match value(src, name) {
+        | Value::Str(s) => s.to_string(),
+        | other => panic!("expected string, got {}", other.type_name()),
+    };
+
+    assert_eq!(text("let s = show(to(%, 0.5))\n", "s"), "50.0 %");
+    assert_eq!(text("let s = show(to(%, 1 / 2))\n", "s"), "50 %");
+    assert_eq!(text("let s = show(value_in(%, 0.5))\n", "s"), "50.0");
+    assert_eq!(text("let s = show(to(m * %, 0.5 m))\n", "s"), "50.0 m*%");
+    let rate = value("let r = 2.0 (%/s)\n", "r");
+    let Value::Num(num) = rate else {
+        panic!("expected num, got {}", rate.type_name());
+    };
+    assert!((num.to_f64().expect("float") - 0.02).abs() < 1e-12);
+    let out = text("let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n", "out");
+    assert_eq!(out, "2.0 %/s");
+}
+
+#[test]
+fn unit_exponentiation_supports_integer_negative_and_rational_powers() {
+    let source = concat!(
+        "let sq = show(m^2)\n",
+        "let inv = show(s^-1)\n",
+        "let root = show(m^(1/2))\n",
+        "let scaled = 5 * km^2\n",
+        "let area_str = show(scaled)\n",
+    );
+    let Value::Str(sq) = value(source, "sq") else {
+        panic!("expected string");
+    };
+    assert_eq!(sq.as_ref(), "m^2");
+
+    let Value::Str(inv) = value(source, "inv") else {
+        panic!("expected string");
+    };
+    assert_eq!(inv.as_ref(), "s^-1");
+
+    let Value::Str(root) = value(source, "root") else {
+        panic!("expected string");
+    };
+    assert_eq!(root.as_ref(), "m^(1/2)");
+
+    let Value::Num(scaled) = value(source, "scaled") else {
+        panic!("expected scaled quantity");
+    };
+    assert_eq!(scaled.to_f64().expect("float"), 5_000_000.0);
+    let Value::Str(area_str) = value(source, "area_str") else {
+        panic!("expected string");
+    };
+    assert!(area_str.contains("km^2"), "{area_str}");
+}
+
+#[test]
+fn min_unit_value_works_with_to_value_in_and_unit_params() {
+    let program = r#"fn convert(u: Unit[T], t: Float[T]): Float = value_in(u, t)
+let u: Unit[T] = min
+let shown = show(to(min, 90.0 s))
+let direct = value_in(min, 90.0 s)
+let indirect = convert(min, 90.0 s)
+let bound = value_in(u, 120.0 s)
+let smaller = min(3, 5)
+"#;
+    let shown = match value(program, "shown") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_eq!(shown, "1.5 min");
+
+    let Value::Num(direct) = value(program, "direct") else {
+        panic!("expected a number");
+    };
+    assert!((direct.to_f64().expect("float") - 1.5).abs() < 1e-9);
+
+    let Value::Num(indirect) = value(program, "indirect") else {
+        panic!("expected a number");
+    };
+    assert!((indirect.to_f64().expect("float") - 1.5).abs() < 1e-9);
+
+    let Value::Num(bound) = value(program, "bound") else {
+        panic!("expected a number");
+    };
+    assert!((bound.to_f64().expect("float") - 2.0).abs() < 1e-9);
+
+    let Value::Num(smaller) = value(program, "smaller") else {
+        panic!("expected a number");
+    };
+    assert_eq!(smaller.to_f64().expect("float"), 3.0);
 }

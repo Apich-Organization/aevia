@@ -130,24 +130,38 @@ fn a_number_followed_by_a_non_unit_is_e0108() {
     // `3 (2)`: the parenthesised part cannot be a unit at all. A malformed
     // unit expression (well-formed brackets, no unit inside) stays E0209.
     let parsed = parse("let x = 3 (2)\n");
-    assert!(
-        codes(&parsed.diagnostics).contains(&"E0108".to_string()),
-        "got {:?}",
-        codes(&parsed.diagnostics)
-    );
+    assert_eq!(codes(&parsed.diagnostics), vec!["E0108".to_string()]);
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
+
     let parsed = parse("let x = 3 ()\n");
-    assert!(
-        codes(&parsed.diagnostics).contains(&"E0209".to_string()),
-        "got {:?}",
-        codes(&parsed.diagnostics)
-    );
+    assert_eq!(codes(&parsed.diagnostics), vec!["E0209".to_string()]);
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
 }
 
 #[test]
 fn a_partial_operator_section_is_e0205() {
-    // §1.8.5: only the bare operator (`(+)`) or a lambda is a function.
     let parsed = parse("let f = (== 1)\n");
     assert_eq!(codes(&parsed.diagnostics), vec!["E0205".to_string()]);
+    assert!(
+        !parsed.diagnostics.items[0].message.contains("`(+)`"),
+        "{}",
+        parsed.diagnostics.items[0].message
+    );
+    assert!(
+        parsed.diagnostics.items[0].message.contains("lambda"),
+        "{}",
+        parsed.diagnostics.items[0].message
+    );
+    let aevia_syntax::ast::DeclKind::Let { value, .. } = &parsed.module.decls[0].kind else {
+        panic!("expected let");
+    };
+    assert!(matches!(value.kind, aevia_syntax::ast::ExprKind::Error));
     expect_clean("let f = (+)\nlet g = (-)\n");
 }
 
@@ -179,5 +193,22 @@ fn missing_closer_recovery_keeps_declarations_after_every_line_ending() {
             panic!("expected a let");
         };
         assert!(matches!(&pattern.kind, PatKind::Var(name) if name == "good"));
+    }
+}
+
+#[test]
+fn unclosed_brackets_report_e0104() {
+    for source in [
+        "let x = (1\n",
+        "let y = [1\n",
+        "let z = { a = 1\n",
+        "let x = (1\nlet y = 2\n",
+    ] {
+        let parsed = parse(source);
+        assert!(
+            codes(&parsed.diagnostics).contains(&"E0104".to_string()),
+            "{source:?}: {:?}",
+            codes(&parsed.diagnostics)
+        );
     }
 }

@@ -155,3 +155,23 @@ fn deep_matrix_work_is_bounded_and_wildcard_recovers_coverage() {
     rejected(&source, "E0309");
     accepted(&(source + "| _ -> 0\n"));
 }
+
+#[test]
+fn invalid_pattern_does_not_trigger_redundant_arm_warning() {
+    let source = "fn f(v: Float): Int =\n    match v with\n    | 1.5 -> 1\n    | _ -> 0\n";
+    let mut sources = SourceMap::new();
+    let file = sources.add("patterns.aev", source);
+    let tokens = lex(file, source).expect("valid tokens");
+    let (module, parsed) = parse_module(file, source, &tokens);
+    assert!(
+        parsed.items.iter().any(|item| item.code == "E0204"),
+        "{:?}",
+        parsed.items
+    );
+    let checked = check_module(file, &module).diagnostics;
+    assert!(
+        !checked.items.iter().any(|item| item.code == "W0201"),
+        "spurious W0201 after PatKind::Error: {:?}",
+        checked.items
+    );
+}
