@@ -7978,6 +7978,15 @@ impl Checker {
                     );
                     Type::Error
                 },
+                | Type::UnitOf(_) => {
+                    self.error_help(
+                        "E0302",
+                        "a unit exponent must be a literal integer or rational",
+                        span,
+                        "write a literal exponent such as `m^2`, `s^-1`, or `m^(1/2)`",
+                    );
+                    Type::Error
+                },
                 | other => other.clone(),
             };
         };
@@ -7998,6 +8007,7 @@ impl Checker {
                     elem: Box::new(self.pow_type(elem, exponent, span)),
                 }
             },
+            | Type::UnitOf(dim) => Type::UnitOf(dim.pow(&exponent_value)),
             | other => {
                 self.error("E0302", format!("`^` is not defined for {other}"), span);
                 Type::Error

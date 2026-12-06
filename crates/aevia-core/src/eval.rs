@@ -3316,6 +3316,7 @@ impl Interp {
                         result.display = None;
                         Ok(Value::Num(result))
                     },
+                    | BinOp::Pow => pow_unit(unit, num, span).map(|u| Value::UnitOf(Rc::new(u))),
                     | _ => Err(EvalError::new("E0302", "invalid unit arithmetic").at(span)),
                 }
             },
@@ -6288,6 +6289,51 @@ fn combine_units(
         format!("{}*{}", left.display, right.display)
     } else {
         format!("{}/{}", left.display, right.display)
+    };
+    Ok(UnitDef {
+        name: name.clone(),
+        aliases: Vec::new(),
+        dim,
+        scale,
+        offset: None,
+        prefixable: false,
+        affine: false,
+        display: name,
+        category: "composed".to_string(),
+    })
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates unit value power calculation"
+)]
+fn pow_unit(
+    unit: &UnitDef,
+    exponent: &NumVal,
+    span: Span,
+) -> Result<UnitDef, EvalError> {
+    if unit.affine {
+        return Err(EvalError::new("E0508", "an affine unit cannot be composed").at(span));
+    }
+    if !exponent.dim.is_one() {
+        return Err(EvalError::new("E0404", "unit exponent must be dimensionless").at(span));
+    }
+    let exp = exponent.to_rational().ok_or_else(|| {
+        EvalError::new("E0302", "a unit exponent must be a rational number").at(span)
+    })?;
+    let scale = unit.scale.pow(&exp).ok_or_else(|| {
+        EvalError::new("E0506", "the powered unit scale cannot be represented").at(span)
+    })?;
+    let dim = unit.dim.pow(&exp);
+    let base = if unit.display.contains(['*', '/', '^']) {
+        format!("({})", unit.display)
+    } else {
+        unit.display.clone()
+    };
+    let name = if exp.denom().is_one() {
+        format!("{base}^{}", exp.numer())
+    } else {
+        format!("{base}^({}/{})", exp.numer(), exp.denom())
     };
     Ok(UnitDef {
         name: name.clone(),
