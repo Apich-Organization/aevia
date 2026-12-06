@@ -635,6 +635,20 @@ fn point_minus_difference_cools_without_losing_display_unit() {
 }
 
 #[test]
+fn normalized_unit_display_omits_zero_and_unit_exponents() {
+    let text = |src: &str, name: &str| match value(src, name) {
+        | Value::Str(s) => s.to_string(),
+        | other => panic!("expected string, got {}", other.type_name()),
+    };
+
+    assert_eq!(text("let s = show(1.0 m^0)\n", "s"), "1.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a + 1.0)\n", "s"), "2.0");
+    assert_eq!(text("let a = 1.0 m^0\nlet s = show(a * 2.0)\n", "s"), "2.0");
+    assert_eq!(text("let s = show(1.0 (m^(2/2)))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m^1.0))\n", "s"), "1.0 m");
+    assert_eq!(text("let s = show(1.0 (m/m))\n", "s"), "1.0");
+}
+
 fn parenthesised_numeric_quantity_literals_work() {
     let source = concat!(
         "let half: Real[L] = (1/2) m\n",
@@ -666,6 +680,7 @@ fn percent_unit_value_converts_and_combines_with_units() {
         | Value::Str(s) => s.to_string(),
         | other => panic!("expected string, got {}", other.type_name()),
     };
+
     assert_eq!(text("let s = show(to(%, 0.5))\n", "s"), "50.0 %");
     assert_eq!(text("let s = show(to(%, 1 / 2))\n", "s"), "50 %");
     assert_eq!(text("let s = show(value_in(%, 0.5))\n", "s"), "50.0");
