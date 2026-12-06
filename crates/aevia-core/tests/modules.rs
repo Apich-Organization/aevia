@@ -352,3 +352,39 @@ fn main(): IO Unit = println(\"x\")
         );
     }
 }
+
+#[test]
+fn e0601_and_e0602_point_at_the_triggering_import_declaration() {
+    let scratch = Scratch::new("span-mismatch");
+    scratch.write("A.aev", "module Dup\n\nfn a(): Int = 1\n");
+    let main_src = "## Comment line.\nmodule Main\n\nimport A\n\nfn main(): IO Unit = println(\"{A.a()}\")\n";
+    let entry = scratch.write("main.aev", main_src);
+    let program = driver::load(&entry);
+    let e0601 = program
+        .diagnostics
+        .items
+        .iter()
+        .find(|d| d.code == "E0601")
+        .expect("E0601 diagnostic");
+    let expected_start = main_src.find("import A").expect("import A") as u32;
+    assert_eq!(e0601.span.start, expected_start, "E0601 span: {:?}", e0601.span);
+
+    let scratch_cycle = Scratch::new("span-cycle");
+    scratch_cycle.write("A.aev", "module A\n\nimport B\n\nlet a = 1\n");
+    let b_src = "module B\n\nimport A\n\nlet b = 2\n";
+    scratch_cycle.write("B.aev", b_src);
+    let main_cycle = "## Entry comment.\nmodule Main\n\nimport A\n\nfn main(): IO Unit = ()\n";
+    let entry_cycle = scratch_cycle.write("main.aev", main_cycle);
+    let cyclic = driver::load(&entry_cycle);
+    let e0602 = cyclic
+        .diagnostics
+        .items
+        .iter()
+        .find(|d| d.code == "E0602")
+        .expect("E0602 diagnostic");
+    let b_import_start = b_src.find("import A").expect("import A") as u32;
+    assert_eq!(e0602.span.start, b_import_start, "E0602 span: {:?}", e0602.span);
+    assert!(e0602.span.file != 0, "E0602 should point into B.aev, got file 0");
+    assert!(!e0602.message.contains("Main ->"), "cycle should start at A, got: {}", e0602.message);
+}
+

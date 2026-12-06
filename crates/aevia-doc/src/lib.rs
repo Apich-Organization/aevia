@@ -32,6 +32,7 @@ use aevia_syntax::ast::DeclKind;
 use aevia_syntax::ast::Pat;
 use aevia_syntax::ast::PatKind;
 use aevia_syntax::ast::Ty;
+use aevia_syntax::ast::TypeBody;
 use aevia_syntax::ast::TypeParam;
 use aevia_syntax::lex;
 use aevia_syntax::parse_module;
@@ -260,8 +261,37 @@ fn signature(decl: &Decl) -> (String, String, String) {
         | DeclKind::Unit { name, dim, .. } => {
             (name.clone(), format!("unit {name} : {}", dim.to_source()))
         },
-        | DeclKind::Type { name, params, .. } => {
-            (name.clone(), format!("type {name}{}", type_params(params)))
+        | DeclKind::Type { name, params, body } => {
+            let mut text = format!("type {name}{}", type_params(params));
+            match body {
+                | TypeBody::Alias(ty) => {
+                    let _ = write!(text, " = {}", type_text(ty));
+                },
+                | TypeBody::Variants(constructors) => {
+                    let parts: Vec<String> = constructors
+                        .iter()
+                        .filter(|ctor| !ctor.private)
+                        .map(|ctor| {
+                            if ctor.args.is_empty() {
+                                format!("| {}", ctor.name)
+                            } else {
+                                let args = ctor
+                                    .args
+                                    .iter()
+                                    .map(type_text)
+                                    .collect::<Vec<_>>()
+                                    .join(", ");
+                                format!("| {}({args})", ctor.name)
+                            }
+                        })
+                        .collect();
+                    if !parts.is_empty() {
+                        let _ = write!(text, " = {}", parts.join(" "));
+                    }
+                },
+                | TypeBody::Abstract => {},
+            }
+            (name.clone(), text)
         },
         | DeclKind::Class {
             name,

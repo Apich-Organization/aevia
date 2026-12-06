@@ -103,6 +103,12 @@ fn rational_powers_fold_when_the_root_is_exact() {
     // The odd exact root of a negative number is real, so it folds exactly.
     assert_eq!(observe("let v = 8 ^ (1/3)\n", "v").unwrap(), "2");
     assert_eq!(observe("let v = (-8) ^ (1/3)\n", "v").unwrap(), "-2");
+    // §3.4.2: `Float ^ q` preserves the base's Float representation.
+    assert_eq!(observe("let v = 4.0 ^ (1/2)\n", "v").unwrap(), "2.0");
+    assert_eq!(
+        observe("let a: Float = 2.0 ^ (1/2)\n", "a").unwrap(),
+        observe("let b: Float = 2.0 ^ 0.5\n", "b").unwrap()
+    );
 }
 
 #[test]
@@ -204,4 +210,42 @@ fn decide_bridges_prop_to_option_bool() {
         observe("let v = oo - oo\n", "v"),
         observe("let v = oo * 0\n", "v")
     );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) == sqrt(2))\n", "v").unwrap(),
+        "Some(true)"
+    );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) != sqrt(2))\n", "v").unwrap(),
+        "Some(false)"
+    );
+    assert_eq!(
+        observe("let v = decide(pi <= pi)\n", "v").unwrap(),
+        "Some(true)"
+    );
+    assert_eq!(
+        observe("let v = decide(pi < pi)\n", "v").unwrap(),
+        "Some(false)"
+    );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) == sqrt(3))\n", "v").unwrap(),
+        "None"
+    );
 }
+
+#[test]
+fn factorial_rejects_negative_inputs_with_e0806() {
+    assert_eq!(observe("let v = factorial(0)\n", "v"), Ok("1".into()));
+    assert_eq!(observe("let v = factorial(5)\n", "v"), Ok("120".into()));
+    for expr in [
+        "factorial(-1)",
+        "factorial(-5)",
+        "factorial(-100)",
+        "double_factorial(-1)",
+        "double_factorial(-3)",
+    ] {
+        let source = format!("let v = {expr}\n");
+        let err = observe(&source, "v").expect_err(expr);
+        assert!(err.starts_with("E0806:"), "{expr}: got {err}");
+    }
+}
+

@@ -1049,7 +1049,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
-        | "hypot" | "min" | "max" | "mod" | "rem" => {
+        | "hypot" | "mod" | "rem" => {
             vec![scheme(
                 1,
                 1,
@@ -1063,7 +1063,32 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
-        | "abs" | "base" => {
+        | "min" | "max" => {
+            vec![
+                scheme(
+                    1,
+                    1,
+                    0,
+                    func(
+                        vec![
+                            scalar(rep_var(0), dim_var(0)),
+                            scalar(rep_var(0), dim_var(0)),
+                        ],
+                        scalar(rep_var(0), dim_var(0)),
+                    ),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(
+                        vec![Type::Point(dim_var(0)), Type::Point(dim_var(0))],
+                        Type::Point(dim_var(0)),
+                    ),
+                ),
+            ]
+        },
+        | "abs" => {
             vec![scheme(
                 1,
                 1,
@@ -1073,6 +1098,25 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                     scalar(rep_var(0), dim_var(0)),
                 ),
             )]
+        },
+        | "base" => {
+            vec![
+                scheme(
+                    1,
+                    1,
+                    0,
+                    func(
+                        vec![scalar(rep_var(0), dim_var(0))],
+                        scalar(rep_var(0), dim_var(0)),
+                    ),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::Point(dim_var(0))], Type::float(dim_var(0))),
+                ),
+            ]
         },
         | "sign" => {
             vec![scheme(

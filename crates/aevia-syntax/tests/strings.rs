@@ -328,6 +328,14 @@ fn malformed_multiline_interpolation_reports_its_own_braces() {
             aevia_syntax::lex(0, source).expect_err("unterminated or empty interpolation");
         assert_eq!(support::codes(&diagnostics), ["E0104"]);
         assert_eq!(span_text(source, &diagnostics.items[0]), expected);
+        if expected == "{ }" {
+            let help = diagnostics.items[0].helps.join("\n");
+            assert!(!help.contains('\n'), "help leaked newline: {help:?}");
+            assert!(
+                help.contains("for a literal brace, or a raw string"),
+                "unexpected help text: {help:?}"
+            );
+        }
     }
 }
 

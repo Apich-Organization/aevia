@@ -168,3 +168,33 @@ let x = 1
     let err = extract(unclosed, "bad.aev").expect_err("unclosed fence");
     assert!(err.contains("line 1"), "{err}");
 }
+
+#[test]
+fn type_declarations_render_variants_records_aliases_and_abstract_types() {
+    let source = r#"module Shapes
+
+## A shape.
+type Shape =
+    | Circle(Float[L])
+    | Rect(Float[L], Float[L])
+    | Point
+
+## A point with fields.
+type Point2 = { x: Float[L], y: Float[L] }
+
+## Alias.
+type Length = Float[L]
+"#;
+    let doc = module_doc(source, "src/Shapes.aev", "Shapes").expect("parses");
+    let rendered = render_module(&doc);
+    assert!(
+        rendered.contains("type Shape = | Circle(Float[L]) | Rect(Float[L], Float[L]) | Point"),
+        "{rendered}"
+    );
+    assert!(
+        rendered.contains("type Point2 = { x: Float[L], y: Float[L] }"),
+        "{rendered}"
+    );
+    assert!(rendered.contains("type Length = Float[L]"), "{rendered}");
+}
+
