@@ -3623,9 +3623,34 @@ fn compile_repl_expression(
     label: &str,
     expression: &str,
 ) -> Result<repl_source::Compilation, String> {
-    let prefix = format!("let __repl_{label} = ");
-    let candidate = format!("{}{prefix}{expression}\n", session.declarations);
-    let input = session.expression_input(expression);
+    let split = aevia_syntax::lex(0, expression).ok().and_then(|lexed| {
+        lexed.tokens.iter().find_map(|token| {
+            (!matches!(
+                token.kind,
+                aevia_syntax::TokenKind::Newline
+                    | aevia_syntax::TokenKind::Indent
+                    | aevia_syntax::TokenKind::Dedent
+                    | aevia_syntax::TokenKind::Eof
+            ))
+            .then_some(token.span.start as usize)
+        })
+    });
+    let (leading, body) = split
+        .and_then(|offset| {
+            let line_start = expression
+                .get(..offset)?
+                .rfind('\n')
+                .map_or(0, |n| n.saturating_add(1));
+            if line_start == 0 {
+                Some(("", expression))
+            } else {
+                Some((expression.get(..line_start)?, expression.get(offset..)?))
+            }
+        })
+        .unwrap_or(("", expression));
+    let prefix = format!("{leading}let __repl_{label} = ");
+    let candidate = format!("{}{prefix}{body}\n", session.declarations);
+    let input = session.expression_input(body);
     let region = repl_source::Region::expression(
         session.declarations.len(),
         prefix.len(),
@@ -4124,6 +4149,15 @@ mod tests {
             assert_eq!(evaluate(&mut session, "b / 1 km"), "1");
             assert_eq!(evaluate(&mut session, "c / 1 km"), "2");
         }
+    }
+
+    #[test]
+    fn repl_accepts_leading_blank_lines_and_comments() {
+        let mut session = Session::new(Options::default());
+        assert!(submit_repl(&mut session, "let x = 1\n", false));
+        assert!(submit_repl(&mut session, "\n2 + 2\n", false));
+        assert!(submit_repl(&mut session, "# note\nx + 1\n", false));
+        assert!(submit_repl(&mut session, "\n# comment\nx + 1\n", false));
     }
 
     #[test]
