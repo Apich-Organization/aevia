@@ -635,8 +635,9 @@ impl<'a> Lexer<'a> {
         let unicode = if tail.as_bytes().first().is_some_and(|byte| !byte.is_ascii()) {
             tail.char_indices()
                 .find_map(|(offset, ch)| {
-                    (!is_xid_continue(ch) && ch != '\'' && !('₀'..='₉').contains(&ch))
-                        .then_some(offset)
+                    (ch == '·'
+                        || (!is_xid_continue(ch) && ch != '\'' && !('₀'..='₉').contains(&ch)))
+                    .then_some(offset)
                 })
                 .unwrap_or(tail.len())
         } else {
@@ -1866,5 +1867,27 @@ mod regression_tests {
             assert!(lexer.diagnostics.has_errors(), "expected error for {bad}");
             assert_eq!(lexer.diagnostics.items[0].code(), "E0106");
         }
+    }
+
+    #[test]
+    fn middle_dot_splits_adjacent_identifiers_and_units() {
+        let output = lex(0, "x·y kg·m").expect("lexes");
+        let kinds: Vec<TokenKind> = output
+            .tokens
+            .into_iter()
+            .map(|token| token.kind)
+            .filter(|kind| !matches!(kind, TokenKind::Newline | TokenKind::Eof))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                TokenKind::Ident("x".to_string()),
+                TokenKind::Punct(Punct::Star),
+                TokenKind::Ident("y".to_string()),
+                TokenKind::Ident("kg".to_string()),
+                TokenKind::Punct(Punct::Star),
+                TokenKind::Ident("m".to_string()),
+            ]
+        );
     }
 }

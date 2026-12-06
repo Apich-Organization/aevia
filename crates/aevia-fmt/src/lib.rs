@@ -232,23 +232,56 @@ fn parse(source: &str) -> Result<ParsedSource<'_>, FormatError> {
         ));
     }
     let mut comments = comments::scan_lexed(source, &lexed.tokens);
-    // The parser consumes docs only before top-level declarations. Preserve
-    // unattached docs as trivia, including a file that consists only of docs.
-    let last_decl_start = module.decls.last().map(|decl| decl.span.start);
-    let attached = lexed
-        .docs
-        .partition_point(|doc| last_decl_start.is_some_and(|start| doc.span.end <= start));
+    // The parser attaches docs only immediately before top-level declarations.
+    // Any remaining `##` docs (such as inside function bodies or at EOF) must
+    // survive in place as trivia comments rather than being dropped or moved.
     let ordinary_count = comments.len();
-    comments.extend(lexed.docs.iter().skip(attached).filter_map(|doc| {
-        let start = usize::try_from(doc.span.start).ok()?;
-        let end = usize::try_from(doc.span.end).ok()?;
-        Some(comments::Comment {
-            start,
-            end,
-            text: source.get(start..end)?.trim_end().to_string(),
-            block: false,
-        })
-    }));
+    let mut doc_cursor = 0;
+    for decl in &module.decls {
+        let end_idx = lexed
+            .tokens
+            .partition_point(|tok| tok.span.end <= decl.span.end);
+        let decl_end = lexed
+            .tokens
+            .get(..end_idx)
+            .and_then(|slice| {
+                slice.iter().rev().find(|tok| {
+                    !matches!(
+                        tok.kind,
+                        aevia_syntax::TokenKind::Newline
+                            | aevia_syntax::TokenKind::Indent
+                            | aevia_syntax::TokenKind::Dedent
+                            | aevia_syntax::TokenKind::Eof
+                    )
+                })
+            })
+            .map_or(decl.span.end, |tok| tok.span.end);
+        while let Some(doc) = lexed.docs.get(doc_cursor) {
+            if doc.span.end > decl.span.start {
+                break;
+            }
+            if decl.doc.is_none()
+                && let Some(comment) = doc_as_comment(source, doc.span)
+            {
+                comments.push(comment);
+            }
+            doc_cursor = doc_cursor.saturating_add(1);
+        }
+        while let Some(doc) = lexed.docs.get(doc_cursor) {
+            if doc.span.end > decl_end {
+                break;
+            }
+            if let Some(comment) = doc_as_comment(source, doc.span) {
+                comments.push(comment);
+            }
+            doc_cursor = doc_cursor.saturating_add(1);
+        }
+    }
+    for doc in lexed.docs.iter().skip(doc_cursor) {
+        if let Some(comment) = doc_as_comment(source, doc.span) {
+            comments.push(comment);
+        }
+    }
     if comments.len() > ordinary_count {
         comments.sort_unstable_by_key(|comment| comment.start);
     }
@@ -257,6 +290,20 @@ fn parse(source: &str) -> Result<ParsedSource<'_>, FormatError> {
         module,
         comments,
         preserved_strings: comments::protected_strings(source, &lexed.tokens),
+    })
+}
+
+fn doc_as_comment(
+    source: &str,
+    span: aevia_syntax::Span,
+) -> Option<comments::Comment> {
+    let start = usize::try_from(span.start).ok()?;
+    let end = usize::try_from(span.end).ok()?;
+    Some(comments::Comment {
+        start,
+        end,
+        text: source.get(start..end)?.trim_end().to_string(),
+        block: false,
     })
 }
 
@@ -427,5 +474,30 @@ mod tests {
         let formatted = format_source(source).expect("formats");
         assert_eq!(formatted, "let x = 1\r\n");
         assert_eq!(format_source(&formatted).expect("again"), formatted);
+    }
+
+    #[test]
+    fn inner_doc_comments_stay_inside_their_function_body() {
+        let source = "fn f(): Int =\n    ## inner doc\n    let a = 1\n    a\n\nfn main(): IO Unit = do\n    println(\"{f()}\")\n";
+        let formatted = format_source(source).expect("formats");
+        assert_eq!(formatted, source);
+        let lexed = lex(0, &formatted).expect("lexes");
+        let (module, _) = parse_module(0, &formatted, &lexed);
+        assert_eq!(module.decls[1].doc, None);
+
+        let branched = "fn g(x: Int): Int =\n    # plain comment stays?\n    if x > 0 then\n        ## deep doc\n        x\n    else\n        0\n";
+        let formatted_branch = format_source(branched).expect("formats branched");
+        assert!(
+            formatted_branch.contains("    # plain comment stays?\n"),
+            "{formatted_branch}"
+        );
+        assert!(
+            formatted_branch.contains("        ## deep doc\n        x\n"),
+            "{formatted_branch}"
+        );
+        assert_eq!(
+            format_source(&formatted_branch).expect("idempotent"),
+            formatted_branch
+        );
     }
 }
