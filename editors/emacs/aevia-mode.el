@@ -120,7 +120,7 @@ The opening and closing `#' become generic comment fences."
 ;;;; Font lock
 
 (defconst aevia-keywords
-  '("as" "class" "derive" "dimension" "do" "else" "fn" "for" "if" "import" "in"
+  '("as" "assuming" "class" "derive" "dimension" "do" "else" "fn" "for" "if" "import" "in"
     "instance" "let" "match" "module" "open" "private" "rec" "test" "then"
     "type" "unit" "where" "with")
   "Reserved words (spec 1.5.2).")

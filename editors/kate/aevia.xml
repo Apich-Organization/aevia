@@ -12,7 +12,7 @@
           author="The Aevia authors" license="Apache-2.0" indenter="normal">
   <highlighting>
     <list name="keywords">
-      <item>as</item><item>class</item><item>derive</item><item>dimension</item>
+      <item>as</item><item>assuming</item><item>class</item><item>derive</item><item>dimension</item>
       <item>do</item><item>else</item><item>fn</item><item>for</item><item>if</item>
       <item>import</item><item>in</item><item>instance</item><item>let</item>
       <item>match</item><item>module</item><item>open</item><item>private</item>
@@ -44,7 +44,7 @@
         <RegExpr String="@&ident;" attribute="Attribute"/>
 
         <!-- quantity: number followed by a unit expression (spec 1.8.1) -->
-        <RegExpr String="(?&lt;![\p{L}\p{N}_.])&number;(?=[ \t]*(?!(?:then|else|do|with|in|as|for|where)\b)[\p{L}°µμΩÅ%])" attribute="Number" context="UnitAfterNumber"/>
+        <RegExpr String="(?&lt;![\p{L}\p{N}_.])&number;(?=[ \t]*(?!(?:then|else|do|with|in|as|for|where|assuming)\b)[\p{L}°µμΩÅ%])" attribute="Number" context="UnitAfterNumber"/>
         <RegExpr String="(?&lt;![\p{L}\p{N}_])&number;" attribute="Number"/>
 
         <keyword String="keywords" attribute="Keyword"/>

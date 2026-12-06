@@ -4,7 +4,7 @@ if exists('b:current_syntax') | finish | endif
 
 syn case match
 
-syn keyword aeviaKeyword as class derive dimension do else fn for if import in instance
+syn keyword aeviaKeyword as assuming class derive dimension do else fn for if import in instance
 syn keyword aeviaKeyword let match module open private rec test then type unit where with
 syn keyword aeviaBoolean true false oo nan
 

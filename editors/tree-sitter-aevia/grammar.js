@@ -7,7 +7,7 @@
  * editors. The language server provides the semantic tokens.
  */
 const KEYWORDS = [
-  'as', 'class', 'derive', 'dimension', 'do', 'else', 'fn', 'for', 'if',
+  'as', 'assuming', 'class', 'derive', 'dimension', 'do', 'else', 'fn', 'for', 'if',
   'import', 'in', 'instance', 'let', 'match', 'module', 'open', 'private',
   'rec', 'test', 'then', 'type', 'unit', 'where', 'with',
 ];
