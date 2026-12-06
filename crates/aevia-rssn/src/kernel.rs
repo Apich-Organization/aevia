@@ -2699,10 +2699,15 @@ impl Kernel {
     /// # Errors
     /// Reports stale handles, inconsistent premises, or kernel failures.
     pub fn explain_disintegrated_integral(
-        &self, request: Sym, context: &rssn::deduction::Context,
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
     ) -> Result<rssn::deduction::DisintegratedIntegralDecision, KernelError> {
         self.session
-            .explain_disintegrated_integral(self.term(request)?, &Config::new().with_deduction(context.clone()))
+            .explain_disintegrated_integral(
+                self.term(request)?,
+                &Config::new().with_deduction(context.clone()),
+            )
             .map_err(|error| from_compute_error(&error).at_operator("joint_measure_integral"))
     }
 
@@ -2711,11 +2716,17 @@ impl Kernel {
     /// # Errors
     /// Reports stale handles, inconsistent premises, or kernel failures.
     pub fn check_disintegrated_integral(
-        &self, request: Sym, context: &rssn::deduction::Context,
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
         proof: &rssn::deduction::DisintegratedIntegralCertificate,
     ) -> Result<bool, KernelError> {
         self.session
-            .check_disintegrated_integral(self.term(request)?, &Config::new().with_deduction(context.clone()), proof)
+            .check_disintegrated_integral(
+                self.term(request)?,
+                &Config::new().with_deduction(context.clone()),
+                proof,
+            )
             .map_err(|error| from_compute_error(&error).at_operator("joint_measure_integral"))
     }
 

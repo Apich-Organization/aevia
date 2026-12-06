@@ -396,7 +396,9 @@ let only_nan_max = max_all([z, z])
                 "only_nan_max"
             ]
         ),
-        ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "nan", "nan"]
+        [
+            "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "nan", "nan"
+        ]
     );
 
     let mut interp = interpreter();
@@ -414,4 +416,3 @@ let only_nan_max = max_all([z, z])
         assert_eq!(number(&call(&mut interp, "max_all", vec![boxed])), 1.0);
     }
 }
-

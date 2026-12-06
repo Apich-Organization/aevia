@@ -47,12 +47,14 @@ pub(crate) fn call(
         },
     };
     Ok(match run(interp, formula, context, mapping) {
-        | Ok(result) => make_variant(
-            adt::RESULT_ID,
-            0,
-            "Ok",
-            vec![result.into_value(name == "prove_report")],
-        ),
+        | Ok(result) => {
+            make_variant(
+                adt::RESULT_ID,
+                0,
+                "Ok",
+                vec![result.into_value(name == "prove_report")],
+            )
+        },
         | Err(error) => make_variant(adt::RESULT_ID, 1, "Err", vec![Value::string(error)]),
     })
 }
@@ -68,10 +70,12 @@ impl Outcome {
         report: bool,
     ) -> Value {
         let (status, sources) = match self {
-            | Self::Proven(sources) => (
-                "Proven",
-                make_variant(adt::OPTION_ID, 1, "Some", vec![sources]),
-            ),
+            | Self::Proven(sources) => {
+                (
+                    "Proven",
+                    make_variant(adt::OPTION_ID, 1, "Some", vec![sources]),
+                )
+            },
             | Self::Unknown(reason) => {
                 let status = match reason {
                     | UnknownReason::Budget => "Budget",

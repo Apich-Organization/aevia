@@ -620,7 +620,10 @@ fn a_temperature_difference_cannot_use_an_affine_unit() {
         "E0510",
     );
     expect_error("let c = delta_to(°C, 18.0 °F)\n", "E0510");
-    expect_error("let p = point(298.15, K)\nlet f = delta_to\nlet c = f(°C, p)\n", "E0302");
+    expect_error(
+        "let p = point(298.15, K)\nlet f = delta_to\nlet c = f(°C, p)\n",
+        "E0302",
+    );
     expect_ok("let d: Float[Θ] = delta_to(°C, 10.0 K)\n");
 }
 

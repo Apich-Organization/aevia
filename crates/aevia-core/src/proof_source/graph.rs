@@ -1,20 +1,32 @@
 //! Verify equality between explicitly mapped values in an isolated symbolic graph.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use aevia_rssn::deduction::higher_order::Term;
-use rssn::deduction::higher_order::{Limits, Sort, Theory, UnknownReason};
-use rssn::deduction::{PremiseOrigin, Rational};
+use rssn::deduction::PremiseOrigin;
+use rssn::deduction::Rational;
+use rssn::deduction::higher_order::Limits;
+use rssn::deduction::higher_order::Sort;
+use rssn::deduction::higher_order::Theory;
+use rssn::deduction::higher_order::UnknownReason;
+use rssn::graph::Budget;
+use rssn::graph::Engine;
+use rssn::graph::Env;
+use rssn::graph::Graph;
+use rssn::graph::NodeId;
+use rssn::graph::Number;
+use rssn::graph::Saturate;
+use rssn::graph::TypedGraphQuery;
+use rssn::graph::TypedGraphResult;
 use rssn::graph::op::core;
-use rssn::graph::{
-    Budget, Engine, Env, Graph, NodeId, Number, Saturate, TypedGraphQuery, TypedGraphResult,
-    prove_typed_graph_candidate,
-};
+use rssn::graph::prove_typed_graph_candidate;
 
 use super::external::Identities;
 use super::quotation::Quotation;
 use crate::assumptions::Scope;
-use crate::sym::{Fun, Term as Symbolic};
+use crate::sym::Fun;
+use crate::sym::Term as Symbolic;
 
 const MAX_CANDIDATES: usize = 24;
 

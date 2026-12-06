@@ -1031,7 +1031,9 @@ impl Term {
                     | Some(true) => when_true.eval(bindings),
                     | Some(false) => when_false.eval(bindings),
                     | None if *function == Fun::Guarded => when_false.eval(bindings),
-                    | None if *function == Fun::ExactIte => Err("an undecided exact condition".to_string()),
+                    | None if *function == Fun::ExactIte => {
+                        Err("an undecided exact condition".to_string())
+                    },
                     | None => Ok(f64::NAN),
                 }
             },

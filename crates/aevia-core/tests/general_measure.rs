@@ -1,8 +1,12 @@
 //! Generalized measure requests through the Aevia surface and evaluator IR.
 
-use aevia_core::sym::{Fun, Term};
-use aevia_core::value::{NumKind, Value};
-use aevia_core::{Interp, Mode, compile};
+use aevia_core::Interp;
+use aevia_core::Mode;
+use aevia_core::compile;
+use aevia_core::sym::Fun;
+use aevia_core::sym::Term;
+use aevia_core::value::NumKind;
+use aevia_core::value::Value;
 
 fn report(value: Value) -> String {
     let Value::Variant(option) = value else {
@@ -146,7 +150,11 @@ let divergent_swap = swap_measure_integrals(divergent)
         );
         let mut interpreter = Interp::new(&program.checked).with_mode(mode);
         let diagnostics = interpreter.load(program.module.as_ref().expect("module"));
-        assert!(!diagnostics.has_errors(), "{mode:?}: {:?}", diagnostics.items);
+        assert!(
+            !diagnostics.has_errors(),
+            "{mode:?}: {:?}",
+            diagnostics.items
+        );
         let accepted = report(interpreter.eval_toplevel("crossing_report").unwrap());
         assert!(accepted.contains("Fubini"), "{mode:?}: {accepted}");
         let reversed = result_term(interpreter.eval_toplevel("crossing_swap").unwrap());
@@ -155,17 +163,25 @@ let divergent_swap = swap_measure_integrals(divergent)
         };
         let kernel = aevia_rssn::kernel();
         assert_eq!(kernel.structure(handle).unwrap().0, "measure_integral");
-        let decision = kernel.explain_measure_integral(handle, &Default::default()).unwrap();
+        let decision = kernel
+            .explain_measure_integral(handle, &Default::default())
+            .unwrap();
         let aevia_rssn::deduction::MeasureIntegralDecision::Proven(proof) = decision else {
             panic!("the reversed weighted product must still be checkable: {decision:?}");
         };
         assert_eq!(
-            proof.convergence_certificate().unwrap().joint_transverse_rank(),
+            proof
+                .convergence_certificate()
+                .unwrap()
+                .joint_transverse_rank(),
             Some(2)
         );
 
         let rejected = report(interpreter.eval_toplevel("divergent_report").unwrap());
-        assert!(rejected.contains("absolute integrability"), "{mode:?}: {rejected}");
+        assert!(
+            rejected.contains("absolute integrability"),
+            "{mode:?}: {rejected}"
+        );
         let Value::Variant(error) = interpreter.eval_toplevel("divergent_swap").unwrap() else {
             panic!("expected a failure result");
         };

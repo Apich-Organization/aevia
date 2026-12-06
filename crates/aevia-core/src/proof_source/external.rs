@@ -129,16 +129,20 @@ fn real(
     match source {
         | Symbolic::Num(value) => Some(Term::Real(value.clone())),
         | Symbolic::Sym(name) => Some(Term::Parameter(identities.get(name)?.1)),
-        | Symbolic::Add(values) => values
-            .iter()
-            .try_fold(Term::Real(Rational::default()), |a, b| {
-                Some(a.add_real(real(b, identities, fuel)?))
-            }),
-        | Symbolic::Mul(values) => values
-            .iter()
-            .try_fold(Term::Real(Rational::from_integer(1.into())), |a, b| {
-                Some(a.multiply_real(real(b, identities, fuel)?))
-            }),
+        | Symbolic::Add(values) => {
+            values
+                .iter()
+                .try_fold(Term::Real(Rational::default()), |a, b| {
+                    Some(a.add_real(real(b, identities, fuel)?))
+                })
+        },
+        | Symbolic::Mul(values) => {
+            values
+                .iter()
+                .try_fold(Term::Real(Rational::from_integer(1.into())), |a, b| {
+                    Some(a.multiply_real(real(b, identities, fuel)?))
+                })
+        },
         | Symbolic::Pow(value, exponent) if *exponent == Rational::from_integer(2.into()) => {
             let base = real(value, identities, fuel)?;
             Some(base.clone().multiply_real(base))

@@ -2389,51 +2389,103 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
         },
         | "measure_lebesgue" | "measure_counting" => {
             let real = Type::real(one());
-            vec![Scheme::mono(func(Vec::new(), func(vec![real.clone()], real)))]
+            vec![Scheme::mono(func(
+                Vec::new(),
+                func(vec![real.clone()], real),
+            ))]
         },
         | "measure_named" | "measure_atomic" => {
             let real = Type::real(one());
-            let arity = if name == "measure_atomic" { 2 } else { 1 };
-            vec![Scheme::mono(func(vec![real.clone(); arity], func(vec![real.clone()], real)))]
+            let arity = if name == "measure_atomic" {
+                2
+            } else {
+                1
+            };
+            vec![Scheme::mono(func(
+                vec![real.clone(); arity],
+                func(vec![real.clone()], real),
+            ))]
         },
         | "restrict_measure" => {
             let real = Type::real(one());
             let measure = func(vec![real.clone()], real.clone());
-            [Type::Prop, Type::Bool].into_iter().map(|predicate| Scheme::mono(func(
-                vec![measure.clone(), func(vec![real.clone()], predicate)], measure.clone(),
-            ))).collect()
+            [Type::Prop, Type::Bool]
+                .into_iter()
+                .map(|predicate| {
+                    Scheme::mono(func(
+                        vec![measure.clone(), func(vec![real.clone()], predicate)],
+                        measure.clone(),
+                    ))
+                })
+                .collect()
         },
         | "weight_measure" => {
             let real = Type::real(one());
             let measure = func(vec![real.clone()], real);
-            vec![Scheme::mono(func(vec![measure.clone(), measure.clone()], measure))]
+            vec![Scheme::mono(func(
+                vec![measure.clone(), measure.clone()],
+                measure,
+            ))]
         },
         | "measure_integral" => {
             let real = Type::real(one());
             let result = Type::real(dim_var(0));
-            vec![scheme(0, 1, 0, func(vec![
-                func(vec![real.clone()], result.clone()),
-                func(vec![real.clone()], real.clone()),
-                real.clone(), real,
-            ], Type::result(result, error_type("MathError"))))]
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![real.clone()], result.clone()),
+                        func(vec![real.clone()], real.clone()),
+                        real.clone(),
+                        real,
+                    ],
+                    Type::result(result, error_type("MathError")),
+                ),
+            )]
         },
         | "joint_measure_integral" => {
             let coordinate = Type::real(one());
             let measure = func(vec![coordinate.clone()], coordinate.clone());
             let scalar = Type::real(dim_var(0));
-            vec![scheme(0, 1, 0, func(vec![
-                func(vec![coordinate.clone(), coordinate.clone()], scalar.clone()),
-                list(tuple(vec![coordinate.clone(), measure])),
-                coordinate.clone(), coordinate,
-            ], Type::result(scalar, error_type("MathError"))))]
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![coordinate.clone(), coordinate.clone()], scalar.clone()),
+                        list(tuple(vec![coordinate.clone(), measure])),
+                        coordinate.clone(),
+                        coordinate,
+                    ],
+                    Type::result(scalar, error_type("MathError")),
+                ),
+            )]
         },
         | "swap_measure_integrals" => {
             let value = Type::real(dim_var(0));
-            vec![scheme(0, 1, 0, func(vec![value.clone()], Type::result(value, error_type("MathError"))))]
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![value.clone()],
+                    Type::result(value, error_type("MathError")),
+                ),
+            )]
         },
         | "measure_sigma_finite" | "measure_mass_at_most" | "measure_lebesgue_dominated" => {
-            let arity = if name == "measure_sigma_finite" { 1 } else { 2 };
-            vec![Scheme::mono(func(vec![Type::real(one()); arity], Type::Prop))]
+            let arity = if name == "measure_sigma_finite" {
+                1
+            } else {
+                2
+            };
+            vec![Scheme::mono(func(
+                vec![Type::real(one()); arity],
+                Type::Prop,
+            ))]
         },
         | "limit" => {
             vec![scheme(

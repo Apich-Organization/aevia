@@ -2009,9 +2009,19 @@ fn main_returning_err_prints_to_stderr_and_exits_nonzero() {
 "#,
     );
     let out = aevia(scratch.path(), &["run", &explicit.to_string_lossy()]);
-    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(
+        code(&out),
+        1,
+        "stdout={} stderr={}",
+        stdout(&out),
+        stderr(&out)
+    );
     assert_eq!(stdout(&out), "before\n");
-    assert!(stderr(&out).contains("failed hard"), "stderr={}", stderr(&out));
+    assert!(
+        stderr(&out).contains("failed hard"),
+        "stderr={}",
+        stderr(&out)
+    );
 
     let propagated = scratch.write(
         "propagated.aev",
@@ -2024,7 +2034,13 @@ fn main(): IO (Result<Unit, String>) = do
 "#,
     );
     let out = aevia(scratch.path(), &["run", &propagated.to_string_lossy()]);
-    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(
+        code(&out),
+        1,
+        "stdout={} stderr={}",
+        stdout(&out),
+        stderr(&out)
+    );
     assert_eq!(stdout(&out), "");
     assert!(
         stderr(&out).contains("cannot read data.txt"),

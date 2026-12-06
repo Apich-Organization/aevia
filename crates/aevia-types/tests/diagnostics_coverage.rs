@@ -657,4 +657,3 @@ fn duplicate_pattern_binding_reports_second_occurrence_without_shadow_warning() 
         "unexpected W0103 in {diags:?}"
     );
 }
-

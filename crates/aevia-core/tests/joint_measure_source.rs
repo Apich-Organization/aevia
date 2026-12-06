@@ -1,8 +1,13 @@
 //! The typed finite joint measure builder in the AST and IR evaluators.
 
-use aevia_core::value::{NumKind, Value};
-use aevia_core::{Interp, Mode, compile};
-use aevia_rssn::deduction::{DisintegratedIntegralDecision, KernelVersion, Rational};
+use aevia_core::Interp;
+use aevia_core::Mode;
+use aevia_core::compile;
+use aevia_core::value::NumKind;
+use aevia_core::value::Value;
+use aevia_rssn::deduction::DisintegratedIntegralDecision;
+use aevia_rssn::deduction::KernelVersion;
+use aevia_rssn::deduction::Rational;
 
 const SOURCE: &str = r#"
 let lebesgue = measure_lebesgue()
