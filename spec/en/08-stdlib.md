@@ -44,10 +44,49 @@ sym_ne   : (Real[d], Real[d]) -> Prop
 sym_lt   : (Real[d], Real[d]) -> Prop
 decide   : Prop -> Option<Bool>
 assuming : (Prop, () -> a) -> a
+assuming : (Bool, () -> a) -> a
 by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
+by_cases : (Bool, () -> a, () -> a) -> a
+symfun2  : String -> ((Real, Real) -> Real)
+c1       : ((Real, Real) -> Real) -> Prop
+continuous : ((Real, Real) -> Real) -> Prop
+measurable : ((Real, Real) -> Real) -> Prop
+nonnegative : ((Real, Real) -> Real) -> Prop
+absolutely_integrable : ((Real, Real) -> Real) -> Prop
+geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop
+explain_interchange : Real[d] -> Option<String>
+explain_convergence : Real[d] -> Option<String>
+explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
+explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` selects a branch when `p` is decidable; otherwise it builds a symbolic `ite` term (for symbolic work on piecewise functions). `assuming` supports unary predicates only (`x > 0`, `x >= 0`, `x != 0`, `x ∈ ℤ`).
+`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` can select `x` under its guard.
+
+With a `Bool` condition, `assuming` runs its closure when the condition is true and raises `E0804` when it is false. `by_cases` runs the closure selected by the Boolean. Scalar closures eligible for native execution can use checked floating-point conditions within the selected branch.
+
+`prove(formula, context?, mapping?)` takes a quotation of a typed formula with function terms and universal or existential quantifiers. It searches within a budget and independently replays the resulting certificate. `Ok(Some({premises, theorems}))` reports the sources used, `Ok(None)` reports an unresolved goal, and `Err` describes a malformed formula, declaration, or mapping. An optional context quotation declares `parameter()`, `constant()`, `premise(...)`, and closed theorems. Explicit mappings attach surrounding lexical premises by symbol identity.
+
+`prove_report(formula, context?, mapping?)` takes the same arguments. It returns a record `{status, sources}` with status `"Proven"`, `"Budget"`, or `"Unresolved"`. The optional sources record contains the premises and theorems used after independent replay. Open goals can combine universal elimination, implication elimination, conjunction projection, and equality substitution.
+
+Inside an `assuming` scope, `prove_report` directly uses the active lexical premises to check a typed equality.
+
+```aevia
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
+```
+
+The report records the checked symbolic equality and the premises it used. A symbol with the same display name has its own identity.
+
+`is_real(x)` tests membership in the finite real domain. `is_integer(x)` tests integer membership for a dimensionless scalar. For symbolic `Real` values they form domain propositions for `assuming` and `by_cases` under the same lexical rules as other premises. For concrete `Int` or `Float` values they return a Boolean based on the numeric representation.
+
+`symfun2` creates a fresh dimensionless binary symbolic function. `c1(f)` and `continuous(f)` state joint regularity on the real plane for that function's identity. `geometric_majorant(f, first, lower, upper, coefficient, ratio)` states that `abs(f(k, t))` is bounded by `coefficient * ratio^(k - first)` for every integer `k >= first` and every real `t` between `lower` and `upper`, inclusive. The coefficient is nonnegative, the interval is ordered, and `0 <= ratio < 1`. These propositions can participate in `assuming`, `by_cases` and logical combinations. `c1(f)` entails `continuous(f)`.
+
+`measurable(f)` declares joint Borel measurability on the real plane. `nonnegative(f)` declares pointwise nonnegativity there. `absolutely_integrable(f)` declares Borel measurability and finite Lebesgue integral of `abs(f)` on the plane. These premises refer to the identity created by `symfun2` and follow the same lexical scoping rules as `c1`. Both continuity and absolute integrability declarations entail measurability.
+
+`explain_interchange` examines a formal calculus term under the current assumptions. It reports the verified theorem or the missing prerequisites for recognized interchanges and returns `None` for other forms.
+
+The convergence diagnostics distinguish verified absolute convergence, conditional convergence, ordinary convergence with unknown absolute status, absolute divergence, ordinary divergence, and unresolved comparisons. The callback forms examine the original expression before closed-form evaluation. The checker compares supported rational, exponential and geometric tails, changes variables at some singular finite endpoints, and applies Dirichlet or Abel criteria to supported one-variable oscillation. Improper integration checks the two one-sided limits independently at supported isolated interior singularities. The proof preserves domain requirements before algebra cancels factors.
 
 `Real` has no `Eq`/`Ord` instances; its comparisons yield `Prop`. `Int`, `Float` and `String` comparisons yield `Bool`. `TotalOrd` is used by `Set` and `sort`; `Float` needs the `TotalFloat` wrapper.
 
@@ -480,6 +519,8 @@ diff_at       : ((Real[d] -> Real[e]), Real[d]) -> Real[e/d]
 numeric_deriv : (Float[d] -> Float[e]) -> (Float[d] -> Float[e/d])   # numeric / AD
 antiderivative: (Real[d] -> Real[e]) -> (Real[d] -> Real[e*d])
 defint        : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>
 quadrature    : (Float[d] -> Float[e], Float[d], Float[d]) -> Result<Float[e*d], MathError>
 limit         : (Real[d] -> Real[e], Real[d]) -> Result<Real[e], MathError>
 series        : (Real[d] -> Real[e], Real[d], Int) -> Real[e]
@@ -504,6 +545,18 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 ```
 
 `diff`/`antiderivative`/`defint`/`limit`/`series`/`grad` run in the symbolic phase and take `Real` arguments. Numeric data uses `numeric_deriv`/`quadrature`/`grad_f`/`sum_f`, which run on `Float` kernels (finite differences, automatic differentiation, quadrature) and never convert `Float` data to `Real`.
+
+`lebesgue_integral` uses Lebesgue measure on the closed interval. `counting_integral` uses counting measure on the integers in the interval. These operators allow unbounded ends via `-oo` and `oo`, and an interval with reversed endpoints is empty. The integral of a measurable nonnegative integrand may be `oo`. Lebesgue integral values are insensitive to changes on a null set. In a Fubini interchange, section functions are understood in this almost-everywhere sense.
+
+A nested product of these measure integrals can be reordered under joint measurability and nonnegativity by Tonelli. For signed integrands Fubini can use a checked absolute-convergence bound, boundedness on a finite product, or an absolutely integrable binary function under two Lebesgue factors. The checker retains the required premises with the symbolic result.
+
+For separable integrands, an absolute-convergence certificate can also verify null slices from isolated algebraic points on a Lebesgue axis. Integrands must still be defined at every included integer on a counting axis.
+
+`measure_integral(f, measure, lower, upper)` integrates over a dimensionless measure and allows inner endpoints to depend on enclosing coordinates. Construct a measure with `measure_lebesgue()`, `measure_counting()`, `measure_atomic(point, weight)`, or `measure_named(symbol)`. Use `restrict_measure(measure, predicate)` for a measurable restriction and `swap_measure_integrals(request)` to check and change integration order. Changing order preserves the original dependent region and uses certificates for integrability near joint singularities. The `measure_sigma_finite(symbol)`, `measure_mass_at_most(symbol, bound)`, and `measure_lebesgue_dominated(symbol, density)` propositions state named-measure premises under `assuming`.
+
+`weight_measure(measure, fn coordinate => density)` weights the base measure by a nonnegative measurable density, which may refer to enclosing coordinates. The checker verifies the required premises. A successful interchange preserves the density, restriction, and free-symbol bindings.
+
+`joint_measure_integral(f, fibers, lower, upper)` uses a finite vector of pairs `(label, measure_builder)`. The two-argument integrand receives the label and the real observation. Repeated labels contribute the sum of their fibers. The exact finite model admits rational bounds, Lebesgue and integer counting fibers, and rational atoms, with constant nonnegative weights and affine Boolean restrictions. A checked `swap_measure_integrals` uses the observation marginal and the posterior label kernel. Positive atom mass and continuous density at the same coordinate are handled separately.
 
 The index of `sum` is a dimensionless `Real`, so `k` may be symbolic; `product` supports dimensionless values only — use `product_dyn` (returning `Dyn<Real>`) for dimensioned ones.
 

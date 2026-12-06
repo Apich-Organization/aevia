@@ -20,7 +20,10 @@
 //! has its own process. A program that does not compile or produces different
 //! results on repeated runs of either evaluator is skipped.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Compilation;
 use aevia_core::Interp;

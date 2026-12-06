@@ -7,13 +7,19 @@
 //!
 //! One test function only: the counter is process-global, so the measurements
 //! must not run concurrently with each other.
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 // test helpers return the interpreter's own error type
 
 // The package lint denies `unsafe`; a `#[global_allocator]` is necessarily an
 // unsafe impl. This file is the single exception, and every method forwards to
 // `System` unchanged except for the counter.
-#![allow(unsafe_code)]
+#![allow(
+    unsafe_code,
+    reason = "allocation gate test installs a #[global_allocator] counter"
+)]
 
 use aevia_core::Interp;
 use aevia_core::JitPolicy;

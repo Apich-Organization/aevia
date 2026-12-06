@@ -982,6 +982,10 @@ impl Debugger for Observer {
     clippy::single_call_fn,
     reason = "runs the debuggee within the debugger thread's panic boundary"
 )]
+#[allow(
+    clippy::too_many_lines,
+    reason = "debugger program launch coordinates session setup, breakpoints, and exit reporting"
+)]
 fn run_program(
     options: super::Options,
     launch: Launch,
@@ -1070,16 +1074,14 @@ fn run_program(
     }
     match interp.run_main() {
         | Ok(Some(value)) => {
-            if let Some(error) = crate::main_err_message(&value) {
+            crate::main_err_message(&value).map_or(0, |error| {
                 output(
                     out,
                     "stderr",
                     &format!("error: `main` returned `Err({error})`\n"),
                 );
                 1
-            } else {
-                0
-            }
+            })
         },
         | Ok(None) => {
             output(out, "stderr", "The program has no `main`.\n");

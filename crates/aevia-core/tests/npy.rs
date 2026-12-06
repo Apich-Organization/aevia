@@ -3,7 +3,10 @@
 //! The codec is hand-written (magic, version-1.0 header dict, little-endian
 //! payload) because no binary IO existed: `IoAction` carried UTF-8 text only.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::builtins::npy_decode;

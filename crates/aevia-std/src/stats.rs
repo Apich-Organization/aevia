@@ -709,7 +709,10 @@ pub fn ridge(
 ///
 /// # Errors
 /// Rejects invalid shapes, values, or solver parameters.
-#[allow(clippy::too_many_arguments)] // Preserve matrix shape, data, and convergence controls.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)] // Preserve matrix shape, data, and convergence controls.
 pub fn lasso(
     rows: usize,
     cols: usize,

@@ -2223,12 +2223,12 @@ pub fn import_root(name: &str) -> String {
 }
 
 fn module_segment_to_snake_case(segment: &str) -> String {
-    let mut out = String::with_capacity(segment.len() + 4);
+    let mut out = String::with_capacity(segment.len().saturating_add(4));
     let chars: Vec<char> = segment.chars().collect();
     for (i, &ch) in chars.iter().enumerate() {
         if ch.is_uppercase() {
             let prev = i.checked_sub(1).and_then(|idx| chars.get(idx)).copied();
-            let next = chars.get(i + 1).copied();
+            let next = chars.get(i.saturating_add(1)).copied();
             if let Some(prev) = prev
                 && prev != '_'
                 && !out.ends_with('_')

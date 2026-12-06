@@ -259,6 +259,33 @@ fn sinh_exp(x: Real[1]) = (sinh(x), (exp(x) - exp(-x)) / 2)
 
 The `mydomain/` in `@op("mydomain/softplus")` is **part of the operator name** (the plugin namespace), not a `rule_set/name` qualifier; the kernel's definition head allows `/`-separated identifier segments, and `call_value` looks up the full string.
 
+
+#### Callable contracts
+
+`@contract` uses `requires` for preconditions and `ensures` for postconditions. A `when` clause can qualify one postcondition. The function's parameters are in scope in these formulas, and `result` refers to its return value in a postcondition. The checker retains the contract of the original declaration through aliases and generic instantiation.
+
+```aevia
+@contract(requires = x >= 0, ensures = is_real(result))
+fn nonnegative_root(x: Real): Real = sqrt(x)
+```
+
+A call checks its preconditions and active postconditions using the actual values or replayed proofs from the current lexical assumptions. A refuted condition raises `E0804`. A call whose conditions remain unknown keeps its ordinary evaluation path. Machine specialization requires independent binary64 evidence. An `@op` definition publishes the same contract to RSSN under its existing overload key.
+
+Dimensionless scalar conditions can use addition, subtraction, multiplication, and division. Contracts interpret finite `Float` inputs as their exact values for these operations. The function body follows the usual `Float` semantics. A zero denominator or an unsupported symbolic judgment leaves the condition unresolved. Verified symbolic conclusions can support later proofs in the same scope, with their original premises retained by replay.
+
+A checked scalar postcondition can also supply an input guard when the same binary64 value reaches another native call through an alias or generic callback. The machine verifier checks the emitted guard before an intrinsic may omit its own check. If the guard fails, evaluation continues through the ordinary evaluator.
+
+#### Verified rewrite rules
+
+`@rule("name", verified = true)` publishes a checked rewrite theorem. Its function body must be a typed equality `lhs == rhs`, optionally guarded by `where` preconditions.
+
+```aevia
+@rule("demo/equal-points", verified = true)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
+```
+
+The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
+
 ### 13.5.3 Security
 
 The package registry verifies a publisher's signature when a package is published (§13.7). `load_plugin` takes a local source path and trusts the named file and its imports. The caller needs `fs` to open the file, and the interpreter that evaluates the module inherits the caller's capability mask. Load only trusted local source. Source plugins and native RSSN plugins execute in the host process. Use process isolation and operating-system resource limits for untrusted code (§9.14).

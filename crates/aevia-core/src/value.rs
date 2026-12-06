@@ -50,6 +50,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fmt::Write as _;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The representation of a numeric value.
 #[derive(Clone, Debug)]
@@ -1418,6 +1419,21 @@ pub struct NativeFn(
     >,
 );
 
+/// A binary symbolic function with an authenticated lexical identity.
+#[derive(Debug)]
+pub struct SymbolicFunction2(Arc<str>);
+
+impl SymbolicFunction2 {
+    #[allow(clippy::single_call_fn, reason = "constructor for SymbolicFunction2")]
+    pub(crate) fn new(identity: String) -> Self {
+        Self(identity.into())
+    }
+
+    pub(crate) const fn identity(&self) -> &Arc<str> {
+        &self.0
+    }
+}
+
 /// An evaluator-local callback with an authenticated, immutable function schema.
 #[derive(Debug)]
 pub struct CallbackValue {
@@ -1606,16 +1622,43 @@ pub mod caps {
     }
 }
 
-/// A symbolic proposition, produced by comparing `Real` values.
+/// A proposition with a source-facing rendering and a structured meaning.
 #[derive(Clone, Debug)]
 pub struct PropValue {
     /// The proposition text, e.g. `x > 0`.
     pub text: String,
-    /// The structured form, when the proposition compares two values.
-    ///
-    /// `decide` needs the operands, not a rendering of them: parsing the text
-    /// back would lose exactness and would not survive a change of printing.
-    pub comparison: Option<Comparison>,
+    /// The original operands and connectives used by proof queries.
+    pub proposition: Proposition,
+}
+
+impl PropValue {
+    /// Returns an atomic comparison for consumers that require one relation.
+    #[must_use]
+    pub const fn comparison(&self) -> Option<&Comparison> {
+        match &self.proposition {
+            | Proposition::Comparison(comparison) => Some(comparison),
+            | _ => None,
+        }
+    }
+}
+
+/// The checkable structure available for a runtime proposition.
+#[derive(Clone, Debug)]
+pub enum Proposition {
+    /// A relation between two retained operands.
+    Comparison(Comparison),
+    /// Membership of a retained exact symbolic value.
+    Domain(aevia_rssn::deduction::ScalarDomain, Rc<Term>),
+    /// An analytic premise about an authenticated symbolic function.
+    Analytic(aevia_rssn::deduction::AnalyticPredicate),
+    /// The negation of another proposition.
+    Not(Rc<PropValue>),
+    /// A conjunction of two propositions.
+    And(Rc<PropValue>, Rc<PropValue>),
+    /// A disjunction of two propositions.
+    Or(Rc<PropValue>, Rc<PropValue>),
+    /// A proposition for which only a display representation is available.
+    Opaque,
 }
 
 /// A comparison a proposition was built from.
@@ -1728,6 +1771,8 @@ pub enum Value {
     Closure(Rc<Closure>),
     /// A Rust-implemented function.
     Native(Rc<NativeFn>),
+    /// A binary symbolic function created by `symfun2`.
+    SymFun2(Rc<SymbolicFunction2>),
     /// A constructor, possibly partially applied.
     ///
     /// Shared: builtins are constructor values too (`arity == usize::MAX`),
@@ -1807,7 +1852,7 @@ impl Value {
             | Self::Sparse(_) => "Sparse",
             | Self::Record(_) => "record",
             | Self::Variant(_) => "variant",
-            | Self::Closure(_) | Self::Native(_) => "function",
+            | Self::Closure(_) | Self::Native(_) | Self::SymFun2(_) => "function",
             | Self::Ctor { .. } => "constructor",
             | Self::UnitOf(_) => "Unit",
             | Self::Io(_) => "IO",
@@ -2166,7 +2211,7 @@ fn render_at(
                 ")",
             )
         },
-        | Value::Closure(_) | Value::Native(_) => "<fn>".to_string(),
+        | Value::Closure(_) | Value::Native(_) | Value::SymFun2(_) => "<fn>".to_string(),
         | Value::Ctor(ctor) => {
             let CtorValue { name, args, .. } = &**ctor;
             if args.is_empty() {
@@ -2372,7 +2417,7 @@ fn math_at(
             })
         },
         | Value::Variant(_) => Err("variant payloads have no mathematical form".to_string()),
-        | Value::Closure(_) | Value::Native(_) => {
+        | Value::Closure(_) | Value::Native(_) | Value::SymFun2(_) => {
             Err("a function has no mathematical form".to_string())
         },
         | Value::Ctor { .. } => Err("a constructor has no mathematical form".to_string()),
@@ -2455,7 +2500,7 @@ fn math_relation(
     depth: usize,
 ) -> Result<String, String> {
     let latex = syntax == MathSyntax::Latex;
-    if let Some(comparison) = &prop.comparison {
+    if let Some(comparison) = prop.comparison() {
         let relation = match (syntax, comparison.op) {
             | (_, BinOp::Eq) => "=",
             | (MathSyntax::Latex, BinOp::Ne) => "\\ne",
@@ -2712,20 +2757,73 @@ pub fn equal(
             Ok(true)
         },
         | (Value::UnitOf(a), Value::UnitOf(b)) => Ok(a.name == b.name),
-        | (Value::Prop(a), Value::Prop(b)) => Ok(a.text == b.text),
+        | (Value::Prop(a), Value::Prop(b)) => equal_propositions(a, b),
         // §4.9.4: two `Dyn`s are equal when they carry the same dimension and
         // the same payload.
         | (Value::Dyn(a), Value::Dyn(b)) => {
             Ok(a.dim == b.dim && equal(&Value::Num(a.payload()), &Value::Num(b.payload()))?)
         },
         | (Value::Error, _) | (_, Value::Error) => Err(NotEqual::Poisoned),
-        | (Value::Closure(_) | Value::Native(_), _) | (_, Value::Closure(_) | Value::Native(_)) => {
+        | (Value::Closure(_) | Value::Native(_) | Value::SymFun2(_), _)
+        | (_, Value::Closure(_) | Value::Native(_) | Value::SymFun2(_)) => {
             Err(NotEqual::NoEq("a function"))
         },
         | (Value::Ctor { .. }, _) | (_, Value::Ctor { .. }) => Err(NotEqual::NoEq("a constructor")),
         | (Value::Io(_), _) | (_, Value::Io(_)) => Err(NotEqual::NoEq("an IO action")),
         | (a, b) => Err(NotEqual::TypeMismatch(a.type_name(), b.type_name())),
     }
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "compares structured propositions without growing the native stack"
+)]
+fn equal_propositions(
+    left: &PropValue,
+    right: &PropValue,
+) -> Result<bool, NotEqual> {
+    let mut pending = vec![(left, right)];
+    while let Some((left, right)) = pending.pop() {
+        if std::ptr::eq(left, right) {
+            continue;
+        }
+        match (&left.proposition, &right.proposition) {
+            | (Proposition::Comparison(a), Proposition::Comparison(b)) => {
+                if a.op != b.op
+                    || !equal_comparison_operands(&a.left, &b.left)?
+                    || !equal_comparison_operands(&a.right, &b.right)?
+                {
+                    return Ok(false);
+                }
+            },
+            | (Proposition::Domain(a, left), Proposition::Domain(b, right))
+                if a == b && left == right => {},
+            | (Proposition::Analytic(a), Proposition::Analytic(b)) if a == b => {},
+            | (Proposition::Not(a), Proposition::Not(b)) => pending.push((a, b)),
+            | (Proposition::And(a, b), Proposition::And(c, d))
+            | (Proposition::Or(a, b), Proposition::Or(c, d)) => {
+                pending.push((b, d));
+                pending.push((a, c));
+            },
+            | (Proposition::Opaque, Proposition::Opaque) if left.text == right.text => {},
+            | _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+fn equal_comparison_operands(
+    left: &Value,
+    right: &Value,
+) -> Result<bool, NotEqual> {
+    if let (Value::Num(a), Value::Num(b)) = (left, right)
+        && let (NumKind::Sym(a_term), NumKind::Sym(b_term)) = (&a.kind, &b.kind)
+    {
+        // Comparing expressions as proposition syntax does not try to prove
+        // that two different expressions denote the same numerical value.
+        return Ok(a.dim == b.dim && a_term == b_term);
+    }
+    equal(left, right)
 }
 
 /// Numeric equality: exact values compare as rationals, floats by IEEE.

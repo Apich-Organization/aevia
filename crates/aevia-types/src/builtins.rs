@@ -2262,6 +2262,98 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
         },
 
         // ----- symbolic ---------------------------------------------------
+        | "explain_interchange" => {
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(vec![Type::real(dim_var(0))], Type::option(Type::string())),
+            )]
+        },
+        | "explain_convergence" | "explain_series_convergence" => {
+            let result = Type::option(Type::string());
+            if name == "explain_series_convergence" {
+                let coordinate = Type::real(one());
+                vec![scheme(
+                    0,
+                    1,
+                    0,
+                    func(
+                        vec![
+                            func(vec![coordinate.clone()], Type::real(dim_var(0))),
+                            coordinate.clone(),
+                            coordinate,
+                        ],
+                        result,
+                    ),
+                )]
+            } else {
+                let endpoint = Type::real(dim_var(0));
+                vec![
+                    scheme(0, 1, 0, func(vec![endpoint.clone()], result.clone())),
+                    scheme(
+                        0,
+                        2,
+                        0,
+                        func(
+                            vec![
+                                func(vec![endpoint.clone()], Type::real(dim_var(1))),
+                                endpoint.clone(),
+                                endpoint,
+                            ],
+                            result,
+                        ),
+                    ),
+                ]
+            }
+        },
+        | "is_real" | "is_integer" => {
+            let dims = u32::from(name == "is_real");
+            let dim = if dims == 0 {
+                one()
+            } else {
+                dim_var(0)
+            };
+            vec![
+                Scheme::mono(func(vec![Type::int()], Type::bool())),
+                scheme(
+                    0,
+                    dims,
+                    0,
+                    func(vec![Type::float(dim.clone())], Type::bool()),
+                ),
+                scheme(0, dims, 0, func(vec![Type::real(dim.clone())], Type::Prop)),
+                scheme(0, dims, 0, func(vec![Type::complex(dim)], Type::bool())),
+            ]
+        },
+        | "symfun2"
+        | "c1"
+        | "continuous"
+        | "measurable"
+        | "nonnegative"
+        | "absolutely_integrable"
+        | "geometric_majorant" => {
+            let real = Type::real(one());
+            let binary = func(vec![real.clone(), real.clone()], real.clone());
+            let (params, result) = match name {
+                | "symfun2" => (vec![Type::string()], binary),
+                | "geometric_majorant" => {
+                    (
+                        vec![
+                            binary,
+                            Type::int(),
+                            real.clone(),
+                            real.clone(),
+                            real.clone(),
+                            real,
+                        ],
+                        Type::Prop,
+                    )
+                },
+                | _ => (vec![binary], Type::Prop),
+            };
+            vec![Scheme::mono(func(params, result))]
+        },
         | "diff" => {
             vec![scheme(
                 1,
@@ -2304,7 +2396,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
-        | "defint" => {
+        | "defint" | "lebesgue_integral" => {
             vec![scheme(
                 1,
                 2,
@@ -2321,6 +2413,123 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                     ),
                 ),
             )]
+        },
+        | "counting_integral" => {
+            let coordinate = Type::real(one());
+            let value = Type::real(dim_var(0));
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![coordinate.clone()], value.clone()),
+                        coordinate.clone(),
+                        coordinate,
+                    ],
+                    Type::result(value, error_type("MathError")),
+                ),
+            )]
+        },
+        | "measure_lebesgue" | "measure_counting" => {
+            let real = Type::real(one());
+            vec![Scheme::mono(func(
+                Vec::new(),
+                func(vec![real.clone()], real),
+            ))]
+        },
+        | "measure_named" | "measure_atomic" => {
+            let real = Type::real(one());
+            let arity = if name == "measure_atomic" {
+                2
+            } else {
+                1
+            };
+            vec![Scheme::mono(func(
+                vec![real.clone(); arity],
+                func(vec![real.clone()], real),
+            ))]
+        },
+        | "restrict_measure" => {
+            let real = Type::real(one());
+            let measure = func(vec![real.clone()], real.clone());
+            [Type::Prop, Type::Bool]
+                .into_iter()
+                .map(|predicate| {
+                    Scheme::mono(func(
+                        vec![measure.clone(), func(vec![real.clone()], predicate)],
+                        measure.clone(),
+                    ))
+                })
+                .collect()
+        },
+        | "weight_measure" => {
+            let real = Type::real(one());
+            let measure = func(vec![real.clone()], real);
+            vec![Scheme::mono(func(
+                vec![measure.clone(), measure.clone()],
+                measure,
+            ))]
+        },
+        | "measure_integral" => {
+            let real = Type::real(one());
+            let result = Type::real(dim_var(0));
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![real.clone()], result.clone()),
+                        func(vec![real.clone()], real.clone()),
+                        real.clone(),
+                        real,
+                    ],
+                    Type::result(result, error_type("MathError")),
+                ),
+            )]
+        },
+        | "joint_measure_integral" => {
+            let coordinate = Type::real(one());
+            let measure = func(vec![coordinate.clone()], coordinate.clone());
+            let scalar = Type::real(dim_var(0));
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![coordinate.clone(), coordinate.clone()], scalar.clone()),
+                        list(tuple(vec![coordinate.clone(), measure])),
+                        coordinate.clone(),
+                        coordinate,
+                    ],
+                    Type::result(scalar, error_type("MathError")),
+                ),
+            )]
+        },
+        | "swap_measure_integrals" => {
+            let value = Type::real(dim_var(0));
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![value.clone()],
+                    Type::result(value, error_type("MathError")),
+                ),
+            )]
+        },
+        | "measure_sigma_finite" | "measure_mass_at_most" | "measure_lebesgue_dominated" => {
+            let arity = if name == "measure_sigma_finite" {
+                1
+            } else {
+                2
+            };
+            vec![Scheme::mono(func(
+                vec![Type::real(one()); arity],
+                Type::Prop,
+            ))]
         },
         | "limit" => {
             vec![scheme(
@@ -2508,6 +2717,24 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
+        | "prove" | "prove_report" => {
+            let source = Type::record([
+                ("premises".to_owned(), Type::string()),
+                ("theorems".to_owned(), Type::string()),
+            ]);
+            let sources = Type::option(source);
+            let success = if name == "prove_report" {
+                Type::record([
+                    ("status".to_owned(), Type::string()),
+                    ("sources".to_owned(), sources),
+                    ("diagnostic".to_owned(), Type::string()),
+                ])
+            } else {
+                sources
+            };
+            let result = Type::result(success, Type::string());
+            vec![Scheme::mono(func(vec![Type::Prop], result))]
+        },
         | "decide" => {
             vec![
                 // A symbolic (exact `Real`) comparison is a `Prop`.
@@ -2516,28 +2743,48 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 Scheme::mono(func(vec![Type::Bool], Type::option(Type::bool()))),
             ]
         },
-        | "assuming" => {
-            vec![scheme(
-                1,
-                0,
-                0,
-                func(vec![Type::Prop, func(Vec::new(), var(0))], var(0)),
-            )]
-        },
         | "by_cases" => {
-            vec![scheme(
-                0,
-                1,
-                0,
-                func(
-                    vec![
-                        Type::Prop,
-                        func(Vec::new(), Type::real(dim_var(0))),
-                        func(Vec::new(), Type::real(dim_var(0))),
-                    ],
-                    Type::real(dim_var(0)),
+            vec![
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(
+                        vec![
+                            Type::Prop,
+                            func(Vec::new(), Type::real(dim_var(0))),
+                            func(Vec::new(), Type::real(dim_var(0))),
+                        ],
+                        Type::real(dim_var(0)),
+                    ),
                 ),
-            )]
+                scheme(
+                    1,
+                    0,
+                    0,
+                    func(
+                        vec![
+                            Type::Prop,
+                            func(Vec::new(), var(0)),
+                            func(Vec::new(), var(0)),
+                        ],
+                        var(0),
+                    ),
+                ),
+                scheme(
+                    1,
+                    0,
+                    0,
+                    func(
+                        vec![
+                            Type::Bool,
+                            func(Vec::new(), var(0)),
+                            func(Vec::new(), var(0)),
+                        ],
+                        var(0),
+                    ),
+                ),
+            ]
         },
 
         // ----- testing ----------------------------------------------------
@@ -4067,6 +4314,20 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 func(vec![tensor(2, var(0))], error_type("Device")),
             )]
         },
+        | "device_map" => {
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![Type::float(dim_var(0))], Type::float(dim_var(0))),
+                        tensor(1, Type::float(dim_var(0))),
+                    ],
+                    tensor(1, Type::float(dim_var(0))),
+                ),
+            )]
+        },
 
         // ----- §8.19 dynamic boundary -------------------------------------
         | "type_rep" => vec![scheme(1, 0, 0, func(Vec::new(), error_type("TypeRep")))],
@@ -4282,10 +4543,36 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "time_now",
     "random",
     "read_csv_dyn",
+    "symfun2",
+    "is_real",
+    "is_integer",
+    "c1",
+    "continuous",
+    "measurable",
+    "nonnegative",
+    "absolutely_integrable",
+    "geometric_majorant",
+    "explain_interchange",
+    "explain_convergence",
+    "explain_series_convergence",
     "diff",
     "diff_at",
     "antiderivative",
     "defint",
+    "lebesgue_integral",
+    "counting_integral",
+    "measure_lebesgue",
+    "measure_counting",
+    "measure_named",
+    "measure_atomic",
+    "restrict_measure",
+    "weight_measure",
+    "measure_integral",
+    "joint_measure_integral",
+    "swap_measure_integrals",
+    "measure_sigma_finite",
+    "measure_mass_at_most",
+    "measure_lebesgue_dominated",
     "limit",
     "series",
     "solve",
@@ -4314,7 +4601,8 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "from_value",
     "to_callback",
     "decide",
-    "assuming",
+    "prove",
+    "prove_report",
     "by_cases",
     "assert",
     "assert_eq",
@@ -4529,6 +4817,7 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "to_device",
     "on",
     "device_of",
+    "device_map",
     "type_rep",
     "with_cap",
 ];

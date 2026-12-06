@@ -11,7 +11,8 @@
 (number) @constant.numeric
 (boolean) @constant.builtin.boolean
 (keyword) @keyword
-["fn" "module" "import" "open" "type" "class" "instance" "dimension" "unit"] @keyword
+["fn" "module" "import" "open" "type" "class" "instance" "dimension" "unit" "where"] @keyword
+((identifier) @keyword (#eq? @keyword "assuming"))
 
 (unit_name) @type.builtin
 (unit_exponent) @constant.numeric

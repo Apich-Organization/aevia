@@ -14,6 +14,7 @@ filegroup(
             "crates/**",
             "editors/**",
             "examples/**",
+            "fuzz/**",
             "platform/**",
             "scripts/**",
             "spec/**",
@@ -389,6 +390,13 @@ scientific_test(
             [],
             ["manual"],
         ),
+        (
+            "fuzz_aevi_cache_smoke",
+            "fuzz-aevi-cache-smoke",
+            [],
+            [],
+            [],
+        ),
     ]
 ]
 
@@ -413,6 +421,7 @@ scientific_test(
         ("refresh_stdlib_reference", "refresh-stdlib-reference", []),
         ("refresh_spec", "refresh-spec", []),
         ("editor_packages", "editor-packages", []),
+        ("fuzz_aevi_cache", "fuzz-aevi-cache", []),
     ]
 ]
 
@@ -421,6 +430,7 @@ test_suite(
     tests = [
         ":contracts_test",
         ":doc_snippets_test",
+        ":fuzz_aevi_cache_smoke",
         ":release_inputs_test",
         ":rust_tests",
         ":toolchain_test",

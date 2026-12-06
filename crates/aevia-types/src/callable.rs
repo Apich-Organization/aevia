@@ -89,6 +89,10 @@ pub struct CallableProjection {
     /// A checked body returning this parameter unchanged transports the actual
     /// callable argument, including phantom binders absent from its Fn shape.
     pub forwarded_parameter: Option<usize>,
+    /// Semantic clauses attached to the defining callable, expressed in
+    /// its own parameter order even when this reference is an alias.
+    #[serde(default)]
+    pub semantic_contract: Option<std::sync::Arc<aevia_rssn::contract::OperatorContract>>,
 }
 impl CallableProjection {
     /// Instantiate the projection with the same substitution as its scheme.
@@ -391,5 +395,10 @@ pub(crate) fn contract(function: &FunctionEvidence) -> String {
         encoder.ty(ty);
     }
     encoder.quantifiers(&function.scheme);
+    if let Some(contract) = &function.contract {
+        encoder.part("operator-semantics");
+        encoder.part(aevia_rssn::contract::CONTRACT_VERSION.to_string());
+        encoder.part(format!("{contract:?}"));
+    }
     encoder.text
 }

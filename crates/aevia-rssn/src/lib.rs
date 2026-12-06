@@ -26,7 +26,10 @@
 //! ```
 
 #![forbid(unsafe_code)]
-#![allow(clippy::module_name_repetitions)]
+#![allow(
+    clippy::module_name_repetitions,
+    reason = "bridge modules intentionally mirror public RSSN subsystem names"
+)]
 #![cfg_attr(
     not(test),
     deny(
@@ -46,6 +49,20 @@
 pub use rssn::backend;
 pub mod bindings;
 pub mod codegen;
+pub use rssn::api::IntegrationCertificate;
+pub use rssn::api::IntegrationDecision;
+pub use rssn::api::IntegrationMethod;
+pub use rssn::api::IntegrationObstructionScope;
+pub use rssn::api::IntegrationUnknown;
+/// Scoped symbolic judgments and their independent checker.
+pub use rssn::deduction;
+pub use rssn::graph::EqualitySupport;
+/// Values used by RSSN's semantic predicate evaluator.
+pub use rssn::kernel::Value as KernelValue;
+/// Versioned semantic requirements and guarantees of kernel overloads.
+pub use rssn::kernel::contract;
+/// Types used by RSSN overload signatures.
+pub use rssn::kernel::signature;
 pub mod device;
 pub mod domains;
 pub mod error;

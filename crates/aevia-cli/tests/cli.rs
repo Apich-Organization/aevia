@@ -1866,10 +1866,8 @@ fn damped_oscillator_exports_the_samples_checked_against_the_analytic_solution()
     let (shape, array) = aevia_std::npy::decode(&bytes).unwrap();
     assert_eq!(shape, [8, 4]);
     assert_eq!(values, array);
-    for (i, row) in values.chunks_exact(4).enumerate() {
-        let [time, observed, predicted, residual] = row else {
-            unreachable!()
-        };
+    for (i, row) in values.as_chunks::<4>().0.iter().enumerate() {
+        let [time, observed, predicted, residual] = row;
         assert_eq!(*time, 0.5 * i as f64);
         assert!((predicted - (1.0 + time) * (-time).exp()).abs() < 1e-6);
         assert_eq!(*residual, observed - predicted);
@@ -2009,9 +2007,19 @@ fn main_returning_err_prints_to_stderr_and_exits_nonzero() {
 "#,
     );
     let out = aevia(scratch.path(), &["run", &explicit.to_string_lossy()]);
-    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(
+        code(&out),
+        1,
+        "stdout={} stderr={}",
+        stdout(&out),
+        stderr(&out)
+    );
     assert_eq!(stdout(&out), "before\n");
-    assert!(stderr(&out).contains("failed hard"), "stderr={}", stderr(&out));
+    assert!(
+        stderr(&out).contains("failed hard"),
+        "stderr={}",
+        stderr(&out)
+    );
 
     let propagated = scratch.write(
         "propagated.aev",
@@ -2024,7 +2032,13 @@ fn main(): IO (Result<Unit, String>) = do
 "#,
     );
     let out = aevia(scratch.path(), &["run", &propagated.to_string_lossy()]);
-    assert_eq!(code(&out), 1, "stdout={} stderr={}", stdout(&out), stderr(&out));
+    assert_eq!(
+        code(&out),
+        1,
+        "stdout={} stderr={}",
+        stdout(&out),
+        stderr(&out)
+    );
     assert_eq!(stdout(&out), "");
     assert!(
         stderr(&out).contains("cannot read data.txt"),

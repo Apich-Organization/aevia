@@ -22,6 +22,29 @@ test "restoring force at three metres" =
     approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
+## Reason about a formula in scope
+
+Use `assuming` to refine a symbolic expression, `prove_report` to see which premises or `PolySign` SOS/CAD witnesses establish a typed goal (with abductive diagnostics when unresolved), and `explain_interchange` / `swap_measure_integrals` to check and execute certified calculus transformations. Callable contracts carry verified conditions across aliases and generic calls.
+
+```aevia,test
+let x = symbol("x")
+let y = symbol("y")
+fn refined_sqrt(t: Real): Real = assuming t > 0 { simplify(sqrt(t^2)) }
+
+test "automated SOS proving and scoped simplification" =
+    let sos = match prove_report(x^4 + 2 * y^2 + 1 > 0) with
+        | Ok(r) -> r.status == "Proven"
+        | Err(_) -> false
+    sos && approx(refined_sqrt(3)) == Ok(3.0)
+```
+
+```console
+aevia test examples/automated_proving_and_interchange.aev
+aevia run examples/automated_proving_and_interchange.aev
+```
+
+[Automated proving & interchange example](examples/automated_proving_and_interchange.aev) · [Symbolic reasoning guide](examples/SYMBOLIC_GUIDE.md)
+
 ## Recover a matrix jump from 18 samples
 
 The [Riemann–Hilbert example](examples/riemann_hilbert_jump.aev) specifies a triangular matrix jump on the segment [−1, 1]. RSSN samples it at 16 Gauss–Legendre nodes and both endpoints. The program reuses the resulting solution at four complex points and compares its upper-right entry with an independently evaluated Cauchy integral.
@@ -86,6 +109,7 @@ aevia run examples/point_cloud_persistence.aev
 | [Natural units](examples/natural.aev) | Compute a Compton wavelength with ℏ = c = 1 and convert the result back to SI. |
 | [Sparse systems](examples/sparse.aev) | Assemble a heat-conduction stencil and compare conjugate-gradient and sparse LU solutions. |
 | [All examples](examples/README.md) | Explore signal processing, symbolic algebra, multiprecision and ODE, PDE and SDE solvers. |
+| [Automated proving & interchange](examples/automated_proving_and_interchange.aev) | Prove nonlinear polynomial inequalities via SOS, refine under `assuming`, and swap certified measure integrals. |
 
 ## Install and run
 

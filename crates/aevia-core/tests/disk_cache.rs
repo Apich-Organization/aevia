@@ -554,3 +554,76 @@ fn the_codec_round_trips_checked_modules_with_fresh_adt_ids() {
     assert_eq!(aevia_types::adt::name_of(adt), "Shape");
     assert_eq!(aevia_types::adt::get(adt).unwrap().ctors.len(), 3);
 }
+
+#[test]
+fn aevi_cache_roundtrip_fuzz_smoke() {
+    use aevia_core::compile;
+    use aevia_core::disk_cache::decode_untrusted_bytes;
+    use aevia_core::disk_cache::interface_digest;
+
+    let scratch = Scratch::new("fuzz-smoke");
+    let source = "type Pair = Pair(Int, Int)\nfn add_pair(p: Pair): Int = match p with | Pair(a, b) -> a + b\n";
+    let compiled = compile("fuzz_smoke.aev", source);
+    let iface_digest = interface_digest(&compiled.checked.interface()).expect("iface digest");
+    let cache = scratch.cache();
+    let key = cache
+        .key(&KeyInputs {
+            text: source,
+            file: 0,
+            path: &["fuzz_smoke".to_owned()],
+            identity: &None,
+            bindings: &[],
+            reexports: &[],
+            options: &CheckOptions::default(),
+            interfaces: &[],
+        })
+        .expect("cache key");
+    assert!(cache.store(
+        &key,
+        0,
+        iface_digest,
+        &compiled.diagnostics,
+        &compiled.checked
+    ));
+    let aevi_path = scratch.aevi_files().into_iter().next().expect("aevi file");
+    let raw = std::fs::read(&aevi_path).expect("read aevi");
+
+    // Verify valid roundtrip from raw bytes.
+    assert!(decode_untrusted_bytes(&raw, key.digest(), 0).is_some());
+
+    // Deterministic xorshift fuzzing over truncated, mutated, and synthetic inputs.
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next_u64 = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    for iter in 0..500 {
+        let mut mutated = raw.clone();
+        let len = mutated.len();
+        match iter % 4 {
+            | 0 => {
+                let idx = usize::try_from(next_u64()).unwrap_or(0) % len;
+                mutated[idx] ^= u8::try_from((next_u64() & 0xff).max(1)).unwrap_or(1);
+                assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
+            },
+            | 1 => {
+                let cut = usize::try_from(next_u64()).unwrap_or(0) % len;
+                mutated.truncate(cut);
+                assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
+            },
+            | 2 => {
+                mutated.push(u8::try_from(next_u64() & 0xff).unwrap_or(0));
+                assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
+            },
+            | _ => {
+                let synth_len = (usize::try_from(next_u64()).unwrap_or(0) % 128) + 1;
+                let synth: Vec<u8> = (0..synth_len)
+                    .map(|_| u8::try_from(next_u64() & 0xff).unwrap_or(0))
+                    .collect();
+                let _ = decode_untrusted_bytes(&synth, key.digest(), 0);
+            },
+        }
+    }
+}

@@ -55,6 +55,29 @@ The callback runs synchronously and its handle belongs to this call. Use
 `aevia rssn --audit` to explore the coverage of the linked build, or emit its
 modules with `aevia rssn --emit --out generated --namespaces`.
 
+## Scoped assumptions and native `Prop` proofs
+
+Use `assuming <Prop> { ... }` to supply local domain premises during symbolic simplification, `where` to constrain formal theorem parameters, and `prove` / `prove_report` to verify linear or nonlinear polynomial (`PolySign` SOS/CAD) obligations:
+
+```aevia
+@theorem
+@budget(nodes = 4096, time_ms = 500)
+fn positive_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+@contract(requires = x > 0)
+fn inv_pos(x: Real): Real = 1 / x
+
+fn demo(): _ = do
+    let x = symbol("x")
+    let y = symbol("y")
+    let simplified = assuming x > 0 { simplify(sqrt(x^2)) }
+    let sos_ok = prove_report(x^4 + 2 * y^2 + 1 > 0)
+    let refuted = prove_report(x^2 - 1 > 0)
+    (simplified, sos_ok, refuted)
+```
+
+In `sos_ok`, `prove_report` returns `Proven` via `PolySign(SOS/CAD)`. In `refuted`, it returns `Unresolved` together with a structured abductive diagnostic and rational counterexample.
+
 ## Change the experiment
 
 Replace the constant acceleration term with a cubic term representing a constant jerk. Choose its units to make position a length again. Predict the derivative's dimensions and its value at 0 s before running the modified example.
@@ -67,3 +90,4 @@ Choose a point away from singularities and evaluate the symbolic derivative ther
 
 - **`Real` vs `Float` in symbolic expressions**: Annotate symbolic parameters with `Real[...]` so decimal literals remain exact rationals instead of rounding to binary `Float` before RSSN simplifies them.
 - **Explicit `approx`**: Exact roots and integrals can remain symbolic (`sqrt(2)`, `pi`); call `approx` only at the numerical boundary where you need a `Float`. See [Symbolic and numeric workflows](24-symbolic-and-numeric-workflows.md) for end-to-end patterns.
+- **Scoped assumptions & native `Prop` proofs**: Use `assuming x > 0 { ... }` or `where` constraints to supply domain premises locally, and `prove(Prop)` / `prove_report(Prop)` to verify linear or nonlinear polynomial (`PolySign` SOS/CAD) obligations with structured diagnostics.

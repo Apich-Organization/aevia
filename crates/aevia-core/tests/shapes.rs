@@ -1,6 +1,9 @@
 //! Static and dynamic tensor shapes through the checker and runtime.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::builtins::call_typed;

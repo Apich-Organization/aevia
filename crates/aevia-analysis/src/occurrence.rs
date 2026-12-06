@@ -523,6 +523,10 @@ impl Collector<'_> {
         self.expr(body, None);
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "declaration visitor covers all top-level AST variants uniformly"
+    )]
     fn decl(
         &mut self,
         decl: &Decl,
@@ -597,6 +601,7 @@ impl Collector<'_> {
                 params,
                 args,
                 ret,
+                where_clause,
                 body,
             } => {
                 let span = name_span(self.text, decl.span, name);
@@ -612,6 +617,9 @@ impl Collector<'_> {
                 }
                 if let Some(ret) = ret {
                     self.ty(ret);
+                }
+                if let Some(clause) = where_clause {
+                    self.expr(clause, None);
                 }
                 self.body(body);
                 self.leave();
@@ -688,6 +696,10 @@ impl Collector<'_> {
                 }
                 self.body(body);
                 self.leave();
+            },
+            | ExprKind::Assuming { condition, body } => {
+                self.expr(condition, None);
+                self.expr(body, None);
             },
             | ExprKind::If {
                 cond,

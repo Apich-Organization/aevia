@@ -42,18 +42,18 @@
         clippy::unwrap_used
     )
 )]
-// Checker nodes and diagnostics are deliberately unboxed plain data, and inference helpers thread
-// explicit context; boxing would only add indirection.
 #![allow(
     clippy::large_enum_variant,
     clippy::too_many_arguments,
-    clippy::result_large_err
+    clippy::result_large_err,
+    reason = "checker nodes and diagnostics are unboxed plain data and inference helpers thread explicit context"
 )]
 
 pub mod adt;
 pub mod builtins;
 pub mod callable;
 pub mod check;
+pub mod contracts;
 pub use callable::CallableId;
 pub use callable::CallableProjection;
 pub mod class;

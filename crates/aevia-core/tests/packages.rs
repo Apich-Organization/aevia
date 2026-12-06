@@ -866,4 +866,3 @@ fn snake_case_and_lowercase_module_paths_resolve_from_src_and_dependencies() {
         program.diagnostics.items
     );
 }
-

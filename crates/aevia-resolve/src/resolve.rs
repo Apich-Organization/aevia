@@ -1187,7 +1187,10 @@ impl Solver<'_> {
     }
 
     // Cold failures retain structured blame; boxing would change the internal error contract.
-    #[allow(clippy::result_large_err)]
+    #[allow(
+        clippy::result_large_err,
+        reason = "unboxed diagnostics and AST variants avoid heap indirection"
+    )]
     #[allow(
         clippy::single_call_fn,
         reason = "explicit decision stack drives the separate conflict-directed search"

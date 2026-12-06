@@ -12,6 +12,7 @@
 | [张量](tensors.aev)与[稀疏张量](sparse.aev) | 矩阵乘积、归约、存储格式 |
 | [矩阵运算](matrix_operations.aev) | 稠密矩阵构造（`fill`、`linspace`、`eye`、`diag`）、`trace`、`tril`/`triu` 与 `set` |
 | [微积分](calculus.aev)与[符号表达式](symbolic.aev) | 求导、积分、极限、解方程 |
+| [自动化证明与算子交换](automated_proving_and_interchange.aev) | `@theorem` 引理、`PolySign` SOS `prove_report`、作用域 `assuming` 与可核查 `swap_measure_integrals` |
 | [模块](modules/main.aev)（[Geometry.Shapes](modules/Geometry/Shapes.aev)） | 跨多文件项目的导入 |
 | [自然单位](natural.aev)与 [RSSN 算子](rssn.aev) | 自然单位下的量纲检查和带类型的内核接口 |
 | [并行计算](parallel.aev) | 保序映射、归约、并行任务 |
@@ -59,6 +60,8 @@
 | [RSSN 符号验证](rssn_verification.aev) | 由 RSSN 验证并解码为 Aevia 布尔值的符号命题 |
 
 ## 符号数学与特殊函数
+
+[作用域符号推理](SYMBOLIC_GUIDE.zh-CN.md) 介绍假设、类型化证明报告、测度换序和可调用契约。
 
 | 示例 | 演示内容 |
 |---|---|

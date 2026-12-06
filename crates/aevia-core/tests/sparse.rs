@@ -5,7 +5,10 @@
 //! Programs are compiled and run in both evaluators (AST and IR); the
 //! assertions are about values (`==`, shapes, `NumKind`), not renderings.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

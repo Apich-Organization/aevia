@@ -5,7 +5,10 @@
 //! with the measurement record the `measure` builtin builds. The formulas are
 //! the spec's independent-error rule ("平方和开根").
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;

@@ -179,6 +179,10 @@ let sol = dsolve(eq, y, t)           # Result<(Real[T] -> Real[L]), MathError>�
 - 答案为显式 `y(t) = F(t)` 时返回函数 `s ↦ F(s)`；隐式、参数式或无闭式解时返回 `Err`（携带 kernel
   的渲染），不猜测。数值 ODE 用 `odeint`（§8.9）。
 
+`symfun2("f")` 创建独立的二元符号函数标识，可用于 `c1(f)` 和 `continuous(f)` 等声明（§8.1.2）。
+微积分算子在新鲜符号坐标上展开回调时，内层求和可以作为形式项留给外层算子分析。
+直接调用 `sum` 时，无法有限枚举且无闭式解的请求会报告 `E0808`。
+
 ## 6.5 模式匹配
 
 - 按分支顺序尝试，第一个匹配者胜出。构造器按标签、记录按字段（开放）、元组按位置匹配。
@@ -400,6 +404,12 @@ let b = approx(a)      # Ok(9.0)
 
 `diff(f)` 创建 `ξ`，应用 `f` 得 `ξ^3 - 3ξ + 1`，rssn 化简导数为 `3ξ^2 - 3`，返回闭包；`df(2)` 代入
 `ξ=2` 精确得 `9`；`approx(9)` 得 `Ok(9.0)`。若 `f` 写成 `fn t => if t > 0 then t^2 else -t^2`，
-`t > 0` 是 `Prop`，报 `E0302`；符号分段函数用 `by_cases` 构造 `ite` 项，或对具体点用数值导数。
+`t > 0` 是 `Prop`，报 `E0302`。符号分段函数用 `by_cases` 构造 `exact_ite` 项，也可以在具体点使用数值导数。
+
+## 6.14 原生 `Prop` 证明与非线性符号判定
+
+- `prove(p)` 与 `prove_report(p)` 直接接受一等 `Prop` 值。
+- 求值器依次查询当前 `assuming`/`where` 作用域的 `DeductionContext` 与 `rssn::deduction::prove_sparse_poly_sign`（对角 SOS 与柱形代数分解 CAD）。
+- 若目标成立，返回已核查的来源与定理归因（`DeductionContext` 或 `PolySign(SOS/CAD)`）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。
 
 下一章定义模块、包和可见性。

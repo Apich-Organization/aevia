@@ -47,12 +47,50 @@ sym_ne   : (Real[d], Real[d]) -> Prop
 sym_lt   : (Real[d], Real[d]) -> Prop
 decide   : Prop -> Option<Bool>
 assuming : (Prop, () -> a) -> a
+assuming : (Bool, () -> a) -> a
 by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
+by_cases : (Bool, () -> a, () -> a) -> a
+symfun2  : String -> ((Real, Real) -> Real)
+c1       : ((Real, Real) -> Real) -> Prop
+continuous : ((Real, Real) -> Real) -> Prop
+measurable : ((Real, Real) -> Real) -> Prop
+nonnegative : ((Real, Real) -> Real) -> Prop
+absolutely_integrable : ((Real, Real) -> Real) -> Prop
+geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop
+explain_interchange : Real[d] -> Option<String>
+explain_convergence : Real[d] -> Option<String>
+explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
+explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` 在 `p` 可判定时选分支；不可判定时构造符号
-`ite` 项（用于分段函数的符号推导）。`assuming` 只支持单元谓词
-（`x > 0`、`x >= 0`、`x != 0`、`x ∈ ℤ`）。
+`by_cases(p, yes, no)` 在 `p` 可判定时选分支，其余情况构造符号分段项 `exact_ite`。数值求值按精确命题选分支。当前绑定仍不足以判定命题时，分段项未定。各分支可以使用对应的前提。`assuming` 支持精确实数的仿射比较、受支持的平方项，以及通过 `&&`、`||`、`!` 构造的复合命题。
+例如 `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` 可在守卫成立时选用 `x`。
+
+条件为 `Bool` 时，`assuming` 在条件为真时执行闭包，为假时报 `E0804`。`by_cases` 只执行该布尔值选中的闭包。适合本机编译的标量闭包可以在选定分支中使用已验证的浮点条件。
+
+证明查询 `prove(formula, context?, mapping?)` 接受有类型的公式引号，支持函数项、全称和存在量词。它在搜索预算内构造证书并独立重放。结果 `Ok(Some({premises, theorems}))` 给出证明实际采用的来源，`Ok(None)` 表示未定，`Err` 报告公式、声明或映射的问题。可选的上下文引号声明 `parameter()`、`constant()`、`premise(...)` 和闭定理。外层词法前提只经显式的符号身份映射导入。
+
+`prove_report(formula, context?, mapping?)` 接受相同的参数。它返回记录 `{status, sources}`，其中 `status` 为 `"Proven"`、`"Budget"` 或 `"Unresolved"`。只有独立重放成功时，`sources` 才包含前提及定理来源。开放目标可组合全称消去、蕴含消去、合取投影和等式代换。
+
+在 `assuming` 作用域中，证明查询会直接使用当前词法前提来检查类型化等式。
+
+```aevia
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
+```
+
+报告列出已核验的符号等式和实际用到的前提。显示名称相同的符号仍拥有独立身份。
+
+`is_real(x)` 检查有限实数域，`is_integer(x)` 检查无量纲标量的整数域。对符号 `Real`，它们可作为 `assuming` 和 `by_cases` 的域命题，与其他前提按同一套词法规则组合。对具体 `Int` 或 `Float`，它们返回布尔值，并直接检查数值表示。
+
+`symfun2` 创建一个新的无量纲二元符号函数。`c1(f)` 与 `continuous(f)` 声明该函数在整个实平面上联合连续可微与联合连续的性质。`geometric_majorant(f, first, lower, upper, coefficient, ratio)` 声明对每个整数 `k >= first` 和闭区间 `[lower, upper]` 上的每个实数 `t`，`abs(f(k, t))` 由 `coefficient * ratio^(k - first)` 控制。系数非负，端点有序，且 `0 <= ratio < 1`。这些命题可用于 `assuming`、`by_cases` 及逻辑组合。`c1(f)` 蕴含 `continuous(f)`。
+
+`measurable(f)` 声明该函数在实平面上联合 Borel 可测，`nonnegative(f)` 声明处处非负，`absolutely_integrable(f)` 声明 Borel 可测且 `abs(f)` 的全平面 Lebesgue 积分有限。这些命题沿用 `symfun2` 创建的函数身份和同一套词法作用域。连续性和绝对可积声明均蕴含可测性。
+
+`explain_interchange` 在当前假设下检查形式微积分项。对于识别出的换序，它会报告用到的定理或缺少的前提。其他情形返回 `None`。
+
+收敛诊断区分已证绝对收敛、条件收敛、仅证普通收敛、绝对发散、普通发散与未定。回调形式在求闭式之前检查原表达式。检查器比较受支持的有理、指数和几何尾项，对部分有限端点奇异进行换元，并用 Dirichlet 或 Abel 判据处理部分单变量振荡。对受支持的孤立内部奇点，反常积分分别检查左右极限。证明保留代数约去因子前的定义域条件。
 
 `Real` 没有 `Eq`/`Ord` 实例；它的比较是 `Prop`。`Int`/`Float`/`String`
 返回 `Bool`。`TotalOrd` 用于 `Set`/`sort`，`Float` 需要 `TotalFloat` 包装。
@@ -563,6 +601,8 @@ diff_at       : ((Real[d] -> Real[e]), Real[d]) -> Real[e/d]
 numeric_deriv : (Float[d] -> Float[e]) -> (Float[d] -> Float[e/d])   # 数值/AD
 antiderivative: (Real[d] -> Real[e]) -> (Real[d] -> Real[e*d])
 defint        : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>
+counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>
 quadrature    : (Float[d] -> Float[e], Float[d], Float[d]) -> Result<Float[e*d], MathError>
 limit         : (Real[d] -> Real[e], Real[d]) -> Result<Real[e], MathError>
 series        : (Real[d] -> Real[e], Real[d], Int) -> Real[e]
@@ -589,6 +629,18 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 `diff`/`antiderivative`/`defint`/`limit`/`series`/`grad` 走符号相位，参数是
 `Real`。数值数据用 `numeric_deriv`/`quadrature`/`grad_f`/`sum_f`，走 `Float` 内核
 （有限差分/自动微分/求积），不把 `Float` 数据转成 `Real`。
+
+`lebesgue_integral` 使用闭区间上的 Lebesgue 测度，`counting_integral` 对闭区间中的整数使用计数测度。两者允许用 `-oo`、`oo` 指定无界端点，反序区间为空。可测非负被积函数的积分可为 `oo`。Lebesgue 积分值不受零测集上的函数值改变影响，Fubini 中的截面依此按几乎处处意义解释。
+
+对联合可测且非负的被积函数，Tonelli 允许交换多个独立测度积分的次序。对带符号的函数，Fubini 可用已验证的绝对收敛界、有限乘积上的有界性，或两项 Lebesgue 测度下已声明的二元函数绝对可积性。检查器随符号结果保留所需前提。
+
+对可按坐标分离的被积函数，绝对收敛证书也可核验 Lebesgue 轴上由孤立代数点产生的零测切片。计数轴上的每个区间内整数仍须满足定义域条件。
+
+`measure_integral(f, measure, lower, upper)` 提供无量纲的通用测度积分，允许嵌套内层端点引用外层坐标。使用 `measure_lebesgue()`、`measure_counting()`、`measure_atomic(point, weight)` 或 `measure_named(symbol)` 构造测度。用 `restrict_measure(measure, predicate)` 声明可测限制，再用 `swap_measure_integrals(request)` 请求检查并换序。换序保留原依赖域，而联合奇点的处理由零测与可积证书决定。`measure_sigma_finite(symbol)`、`measure_mass_at_most(symbol, bound)` 和 `measure_lebesgue_dominated(symbol, density)` 可在 `assuming` 中声明具名测度的前提。
+
+`weight_measure(measure, fn coordinate => density)` 用非负可测密度对底层测度加权。密度可以引用原来的外层坐标。检查器验证所需前提，成功换序时保留密度、限制域及自由符号的绑定。
+
+`joint_measure_integral(f, fibers, lower, upper)` 接收有限的 `(标签, 测度构造器)` 向量。二参被积函数依次接收标签和观测坐标，重复标签的纤维相加。精确有限模型支持有理边界、Lebesgue 测度、整数计数测度、有理原子、非负常数权重和仿射布尔限制。经 `swap_measure_integrals` 核查后，换序使用观测边缘测度和标签后验核。同一坐标处的正原子质量与连续密度分别处理。
 
 `sum` 的索引是无量纲的 `Real`，所以 `k` 可以是符号；`product` 只支持
 无量纲，带量纲用 `product_dyn` 返回 `Dyn<Real>`。

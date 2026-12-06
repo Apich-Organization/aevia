@@ -80,7 +80,52 @@ pub fn actions(
         end,
         old_errors,
     ));
+    actions.extend(assumption_actions(
+        document,
+        compiler_diagnostics,
+        start,
+        end,
+    ));
     actions
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "assumption quick-fix builder extracted for clarity"
+)]
+fn assumption_actions(
+    document: &Document,
+    diagnostics: &Diagnostics,
+    start: u32,
+    end: u32,
+) -> Vec<CodeAction> {
+    let mut out = Vec::new();
+    for item in &diagnostics.items {
+        if item.code != "E0302" && item.code != "E0804" {
+            continue;
+        }
+        if item.span.end < start || item.span.start > end {
+            continue;
+        }
+        if item.message.contains("proposition") || item.message.contains("precondition") {
+            let range = document.range_of(item.span.start, item.span.end);
+            let s = usize::try_from(item.span.start).unwrap_or(0);
+            let e = usize::try_from(item.span.end).unwrap_or(0);
+            let Some(snippet) = document.text().get(s..e) else {
+                continue;
+            };
+            let replacement = format!("assuming true {{ {snippet} }}");
+            out.push(CodeAction {
+                title: "Wrap in `assuming <predicate> { ... }`".to_owned(),
+                kind: CodeActionKind::QuickFix,
+                edits: vec![TextEdit {
+                    range,
+                    new_text: replacement,
+                }],
+            });
+        }
+    }
+    out
 }
 
 // --- add a type annotation -------------------------------------------------

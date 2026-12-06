@@ -250,6 +250,7 @@ fn decl_into(
             params,
             args,
             ret,
+            where_clause,
             body,
         } => {
             out.push_str("fn ");
@@ -265,12 +266,17 @@ fn decl_into(
                 out.push_str(" : ");
                 ty_into(out, ret);
             }
+            if let Some(clause) = where_clause {
+                out.push_str(" where ");
+                expr_into(out, clause);
+            }
             out.push_str(" = ");
             expr_into(out, body);
         },
         | DeclKind::Let {
             pattern,
             ty,
+            where_clause,
             value,
             rec,
         } => {
@@ -279,6 +285,10 @@ fn decl_into(
             if let Some(ty) = ty {
                 out.push_str(" : ");
                 ty_into(out, ty);
+            }
+            if let Some(clause) = where_clause {
+                out.push_str(" where ");
+                expr_into(out, clause);
             }
             out.push_str(" = ");
             expr_into(out, value);
@@ -521,6 +531,13 @@ fn expr_into(
                     actions.push(Task::Char('|'));
                 }
                 actions.push(Task::Char(')'));
+            },
+            | ExprKind::Assuming { condition, body } => {
+                actions.push(Task::Text(("assuming(").into()));
+                actions.push(Task::Expr(condition));
+                actions.push(Task::Text(("){").into()));
+                actions.push(Task::Expr(body));
+                actions.push(Task::Char('}'));
             },
             | ExprKind::LetIn {
                 pattern,

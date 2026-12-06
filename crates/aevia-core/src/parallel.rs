@@ -1323,6 +1323,12 @@ impl Interp {
     }
 
     fn parallel_replica(&self) -> Option<Replica> {
+        // Scoped premises and their guards can refer to symbolic identities
+        // owned by this interpreter. These share the sequential path used
+        // for closures whose symbolic captures cannot cross a worker boundary.
+        if self.assumptions.context().is_some() {
+            return None;
+        }
         if matches!(
             self.execution_mode(),
             aevia_rssn::execution::ExecutionMode::Serial
@@ -2029,6 +2035,39 @@ mod tests {
             with_worker(&factory, None, caps::ALL, observe),
             Some(caps::ENV | caps::FS)
         );
+    }
+
+    #[test]
+    fn a_local_symbolic_scope_uses_the_portability_fallback() {
+        use crate::sym::Fun;
+        use crate::sym::Term;
+        use crate::value::Comparison;
+        use crate::value::PropValue;
+        use crate::value::Proposition;
+        use aevia_syntax::ast::BinOp;
+
+        let mut interp = Interp::new(&CheckedModule::default());
+        interp.set_jobs(2);
+        interp.set_replica(Arc::new(|| Ok(Interp::new(&CheckedModule::default()))));
+        let before = interp.parallel_replica().is_some();
+        let symbol = Term::Sym("x".into());
+        let proposition = PropValue {
+            text: "x > 0".into(),
+            proposition: Proposition::Comparison(Comparison {
+                op: BinOp::Gt,
+                left: Value::Num(NumVal::symbolic(symbol.clone(), Dim::one())),
+                right: Value::int(0),
+            }),
+        };
+        let guard = Term::fun(Fun::Other("gt"), vec![symbol, Term::int(0)]);
+        interp.assumptions = interp
+            .assumptions
+            .child(&proposition, guard, true)
+            .expect("consistent scope")
+            .expect("an exact-real premise");
+        assert!(interp.parallel_replica().is_none());
+        interp.assumptions = crate::assumptions::Scope::default();
+        assert_eq!(interp.parallel_replica().is_some(), before);
     }
 
     #[test]

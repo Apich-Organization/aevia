@@ -6,6 +6,9 @@
 //! right thing (each worker gets its own session) without the runtime having
 //! to think about it.
 
+mod scoped_theorem;
+pub use scoped_theorem::SourceTheorem;
+
 use crate::error::KernelError;
 use crate::error::from_compute_error;
 use crate::error::from_op_error;
@@ -1266,6 +1269,30 @@ impl Kernel {
         rewrites: Vec<String>,
         signatures: Vec<SourceOpSignature>,
     ) -> Result<u32, String> {
+        self.register_source_plugin_with_contracts(
+            name,
+            version,
+            definitions,
+            rewrites,
+            signatures,
+            Vec::new(),
+        )
+    }
+
+    /// Publish source definitions with dimension signatures and contracts.
+    ///
+    /// # Errors
+    /// Rejects invalid definitions, rewrites, and contracts not attached to
+    /// a compatible source operator's overload.
+    pub fn register_source_plugin_with_contracts(
+        &self,
+        name: &str,
+        version: &str,
+        definitions: Vec<String>,
+        rewrites: Vec<String>,
+        signatures: Vec<SourceOpSignature>,
+        contracts: Vec<(String, crate::contract::OperatorContract)>,
+    ) -> Result<u32, String> {
         use rssn::kernel::plugin::PluginError;
         let plugin = rssn::kernel::plugin::SimplePlugin::new(name, version, move |registry| {
             let texts: Vec<&str> = definitions.iter().map(String::as_str).collect();
@@ -1287,6 +1314,14 @@ impl Kernel {
                     })?;
                 registry
                     .register_dim_signature(op, &signature.params, &signature.result)
+                    .map_err(|error| PluginError::Registration(error.to_string()))?;
+            }
+            for (operator, contract) in &contracts {
+                let op = registry.graph().ops().lookup(operator).ok_or_else(|| {
+                    PluginError::Registration(format!("no operator `{operator}` for the contract"))
+                })?;
+                registry
+                    .register_operator_contract(op, 0, contract.clone())
                     .map_err(|error| PluginError::Registration(error.to_string()))?;
             }
             let rules: Vec<&str> = rewrites.iter().map(String::as_str).collect();
@@ -1359,6 +1394,21 @@ impl Kernel {
         self.session.manifest()
     }
 
+    /// The semantic contract catalog of the live session.
+    #[must_use]
+    pub fn operator_contracts(&self) -> crate::contract::ContractCatalog {
+        self.session.operator_contracts()
+    }
+
+    /// The semantic contract of one overload in the live session.
+    #[must_use]
+    pub fn operator_contract(
+        &self,
+        key: &OpKey,
+    ) -> Option<crate::contract::OperatorContract> {
+        self.session.operator_contract(key)
+    }
+
     /// Calls an operator by name.
     ///
     /// # Deprecated
@@ -1402,6 +1452,30 @@ impl Kernel {
         args: &[Val],
         opts: &Opts,
     ) -> Result<Val, KernelError> {
+        self.call_configured(name, args, opts, None)
+    }
+
+    /// Call a graph operator under the caller's exact-real premises.
+    ///
+    /// # Errors
+    /// Reports an invalid scope, capability, argument, or kernel failure.
+    pub fn call_under(
+        &self,
+        name: &str,
+        args: &[Val],
+        opts: &Opts,
+        context: &rssn::deduction::Context,
+    ) -> Result<Val, KernelError> {
+        self.call_configured(name, args, opts, Some(context))
+    }
+
+    fn call_configured(
+        &self,
+        name: &str,
+        args: &[Val],
+        opts: &Opts,
+        context: Option<&rssn::deduction::Context>,
+    ) -> Result<Val, KernelError> {
         // The name-based ABI is the manifest's `dynamic_call` feature; a build
         // without it can only run pinned keys, and says so with a named
         // capability instead of an obscure failure inside the kernel.
@@ -1412,6 +1486,9 @@ impl Kernel {
         }
         let converted = self.convert(name, args)?;
         let mut ctx = CallCtx::new();
+        if let Some(context) = context {
+            ctx = ctx.with_deduction(context);
+        }
         for (name, value) in &opts.bindings {
             ctx = ctx.bind(name, *value);
         }
@@ -1877,7 +1954,7 @@ impl Kernel {
         key: &OpKey,
         args: &[Val],
     ) -> Result<Val, KernelError> {
-        self.call_key_inner(key, args, Session::call_key)
+        self.call_key_inner(key, args, &CallCtx::new(), Session::call_key)
     }
 
     /// Calls the pinned overload with argument diagnostics for source callers.
@@ -1889,13 +1966,32 @@ impl Kernel {
         key: &OpKey,
         args: &[Val],
     ) -> Result<Val, KernelError> {
-        self.call_key_inner(key, args, Session::call_key_diagnosed)
+        self.call_key_inner(key, args, &CallCtx::new(), Session::call_key_diagnosed)
+    }
+
+    /// Call a pinned overload without discarding the active exact-real scope.
+    ///
+    /// # Errors
+    /// Reports a stale key, invalid premises, argument, or evaluator failure.
+    pub fn call_key_under(
+        &self,
+        key: &OpKey,
+        args: &[Val],
+        context: &rssn::deduction::Context,
+    ) -> Result<Val, KernelError> {
+        self.call_key_inner(
+            key,
+            args,
+            &CallCtx::new().with_deduction(context),
+            Session::call_key_diagnosed,
+        )
     }
 
     fn call_key_inner(
         &self,
         key: &OpKey,
         args: &[Val],
+        ctx: &CallCtx<'_>,
         call: KeyedSessionCall,
     ) -> Result<Val, KernelError> {
         let registry = crate::registry::registry();
@@ -1903,7 +1999,7 @@ impl Kernel {
             registry.capabilities.require_op(entry)?;
         }
         let converted = self.convert(&key.name, args)?;
-        let value = call(&self.session, key, &converted, &CallCtx::new())
+        let value = call(&self.session, key, &converted, ctx)
             .map_err(|error| from_op_error(&error).at_operator(&key.name))?;
         self.refuse_declined(&key.name, &value)?;
         Val::from_rssn(&value, self.id)
@@ -2439,12 +2535,295 @@ impl Kernel {
         sym: Sym,
         opts: &Opts,
     ) -> Result<Computed, KernelError> {
+        self.compute_configured(sym, &opts.config())
+    }
+
+    /// Run a request with exact-real premises from the caller's scope.
+    ///
+    /// # Errors
+    /// Maps every kernel failure onto a diagnostic.
+    pub fn compute_under(
+        &self,
+        sym: Sym,
+        opts: &Opts,
+        context: &rssn::deduction::Context,
+    ) -> Result<Computed, KernelError> {
+        self.compute_configured(sym, &opts.config().with_deduction(context.clone()))
+    }
+
+    /// Run a scoped symbolic request and keep its checked premise slice.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn compute_under_with_support(
+        &self,
+        sym: Sym,
+        opts: &Opts,
+        context: &rssn::deduction::Context,
+    ) -> Result<(Computed, Option<rssn::graph::EqualitySupport>), KernelError> {
         let term = self.term(sym)?;
-        let config = opts.config();
+        let scoped = self
+            .session
+            .compute_with_support(term, &opts.config().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("compute"))?;
+        let computed = self.pack_answer(&scoped.answer)?;
+        Ok((computed, scoped.support))
+    }
+
+    /// Read the total exact-real sublanguage of a typed scalar kernel term.
+    #[must_use]
+    pub fn exact_real_form(
+        &self,
+        sym: Sym,
+    ) -> Option<rssn::deduction::RealForm> {
+        let term = self.term(sym).ok()?;
+        self.session.exact_real_form(term, |_| true)
+    }
+
+    /// Recover the proof judgment carried by a symbolic condition handle.
+    #[must_use]
+    pub fn exact_predicate(
+        &self,
+        sym: Sym,
+    ) -> Option<rssn::deduction::Predicate> {
+        let term = self.term(sym).ok()?;
+        self.session.exact_predicate(term, |_| true)
+    }
+
+    /// Interpret a condition at finite binary64 bindings in the exact-real model.
+    #[must_use]
+    pub fn eval_exact_predicate(
+        &self,
+        sym: Sym,
+        bindings: &[(&str, f64)],
+    ) -> Option<bool> {
+        self.term(sym).ok()?.eval_exact_predicate(bindings)
+    }
+
+    /// Explain why the fixed-interval derivative rule applies or which
+    /// premises it needs. The original symbolic request is retained.
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_integral_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::IntegralInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_integral_interchange(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("diff"))
+    }
+
+    /// Explain fixed-interval differentiation of a concrete composition.
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_composed_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::ComposedInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_composed_interchange(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("diff"))
+    }
+
+    /// Explain the premises of a termwise integral of an infinite series.
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_series_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::SeriesInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_series_interchange(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("defint"))
+    }
+
+    /// Explain uniform convergence and termwise integration for a geometric
+    /// factor multiplying a composed amplitude.
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_geometric_series_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::GeometricSeriesInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_geometric_series_interchange(
+                request,
+                &Config::new().with_deduction(context.clone()),
+            )
+            .map_err(|error| from_compute_error(&error).at_operator("defint"))
+    }
+
+    /// Explain the premises for changing the order of two definite integrals.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_rectangular_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::RectangularInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_rectangular_interchange(
+                request,
+                &Config::new().with_deduction(context.clone()),
+            )
+            .map_err(|error| from_compute_error(&error).at_operator("defint"))
+    }
+
+    /// Explain Tonelli or Fubini for a generalized measure integral.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_measure_integral(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::MeasureIntegralDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_measure_integral(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("measure_integral"))
+    }
+
+    /// Explain an integral under either disintegration of a finite joint measure.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_disintegrated_integral(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::DisintegratedIntegralDecision, KernelError> {
+        self.session
+            .explain_disintegrated_integral(
+                self.term(request)?,
+                &Config::new().with_deduction(context.clone()),
+            )
+            .map_err(|error| from_compute_error(&error).at_operator("joint_measure_integral"))
+    }
+
+    /// Replay a finite joint integral certificate against this source and scope.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn check_disintegrated_integral(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+        proof: &rssn::deduction::DisintegratedIntegralCertificate,
+    ) -> Result<bool, KernelError> {
+        self.session
+            .check_disintegrated_integral(
+                self.term(request)?,
+                &Config::new().with_deduction(context.clone()),
+                proof,
+            )
+            .map_err(|error| from_compute_error(&error).at_operator("joint_measure_integral"))
+    }
+
+    /// Explain Tonelli or Fubini for a product of interval measures.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_product_interchange(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::ProductInterchangeDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_product_interchange(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("product_integral"))
+    }
+
+    /// Check convergence of a formal integral or series in this scope.
+    ///
+    /// # Errors
+    /// Reports stale handles, inconsistent premises, or kernel failures.
+    pub fn explain_convergence(
+        &self,
+        request: Sym,
+        context: &rssn::deduction::Context,
+    ) -> Result<rssn::deduction::ConvergenceDecision, KernelError> {
+        let request = self.term(request)?;
+        self.session
+            .explain_convergence(request, &Config::new().with_deduction(context.clone()))
+            .map_err(|error| from_compute_error(&error).at_operator("explain_convergence"))
+    }
+
+    /// Query the integration decision interface using existing term handles.
+    ///
+    /// # Errors
+    /// Reports stale handles, invalid premises, or kernel failures.
+    pub fn analyze_integral(
+        &self,
+        input: Sym,
+        variable: Sym,
+        context: &rssn::deduction::Context,
+        elementary: bool,
+    ) -> Result<rssn::api::IntegrationDecision<Sym>, KernelError> {
+        let input = self.term(input)?;
+        let variable = self.term(variable)?;
+        let config = Config::new().with_deduction(context.clone());
+        let decision = if elementary {
+            self.session
+                .analyze_elementary_integral(input, variable, &config)
+        } else {
+            self.session.analyze_integral(input, variable, &config)
+        }
+        .map_err(|error| from_compute_error(&error).at_operator("integral"))?;
+        Ok(decision.map_terms(|term| {
+            let handle = term.handle();
+            Sym::new(handle.session.0, handle.node)
+        }))
+    }
+
+    /// Replay an elementary integration obstruction on its supplied term
+    /// handles in the same symbolic context.
+    ///
+    /// # Errors
+    /// Reports stale handles, invalid premises, or kernel failures.
+    pub fn check_integration_obstruction(
+        &self,
+        input: Sym,
+        variable: Sym,
+        context: &rssn::deduction::Context,
+        certificate: &rssn::api::IntegrationCertificate,
+    ) -> Result<bool, KernelError> {
+        let input = self.term(input)?;
+        let variable = self.term(variable)?;
+        let config = Config::new().with_deduction(context.clone());
+        self.session
+            .check_integration_obstruction(input, variable, &config, certificate)
+            .map_err(|error| from_compute_error(&error).at_operator("integral"))
+    }
+
+    fn compute_configured(
+        &self,
+        sym: Sym,
+        config: &Config,
+    ) -> Result<Computed, KernelError> {
+        let term = self.term(sym)?;
         let answer = self
             .session
-            .compute(term, &config)
+            .compute(term, config)
             .map_err(|error| from_compute_error(&error).at_operator("compute"))?;
+        self.pack_answer(&answer)
+    }
+
+    fn pack_answer(
+        &self,
+        answer: &rssn::api::Answer<'_>,
+    ) -> Result<Computed, KernelError> {
         let value = self
             .session
             .value_of(answer.term)
@@ -2707,6 +3086,33 @@ impl Kernel {
             .session
             .value_of(result)
             .map_err(|error| from_op_error(&error).at_operator("substitute"))?;
+        Val::from_rssn(&value, self.id)
+    }
+
+    /// Apply a calculus result to a point while preserving any unresolved
+    /// coordinate operation in the underlying term.
+    /// # Errors
+    /// Reports stale handles, an invalid coordinate, or conversion failure.
+    pub fn apply_at(
+        &self,
+        sym: Sym,
+        variable: Sym,
+        point: &Val,
+    ) -> Result<Val, KernelError> {
+        let body = self.term(sym)?;
+        let coordinate = self.term(variable)?;
+        let value = self.one("evaluate_at", point)?;
+        let point = self
+            .session
+            .term_of(&value)
+            .map_err(|error| from_op_error(&error).at_operator("evaluate_at"))?;
+        let applied = body
+            .apply_at(coordinate, point)
+            .map_err(|error| from_compute_error(&error).at_operator("evaluate_at"))?;
+        let value = self
+            .session
+            .value_of(applied)
+            .map_err(|error| from_op_error(&error).at_operator("evaluate_at"))?;
         Val::from_rssn(&value, self.id)
     }
 

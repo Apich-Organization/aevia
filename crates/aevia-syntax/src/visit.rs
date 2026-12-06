@@ -122,7 +122,13 @@ pub fn walk_decl<'ast, V: Visitor<'ast>>(
             }
         },
         | DeclKind::Derive { ty, .. } => visitor.visit_ty(ty),
-        | DeclKind::Fn { args, ret, body, .. } => {
+        | DeclKind::Fn {
+            args,
+            ret,
+            where_clause,
+            body,
+            ..
+        } => {
             for arg in args {
                 visitor.visit_pat(&arg.pattern);
                 if let Some(ann) = &arg.ty {
@@ -132,14 +138,24 @@ pub fn walk_decl<'ast, V: Visitor<'ast>>(
             if let Some(ret) = ret {
                 visitor.visit_ty(ret);
             }
+            if let Some(clause) = where_clause {
+                visitor.visit_expr(clause);
+            }
             visitor.visit_expr(body);
         },
         | DeclKind::Let {
-            pattern, ty, value, ..
+            pattern,
+            ty,
+            where_clause,
+            value,
+            ..
         } => {
             visitor.visit_pat(pattern);
             if let Some(ann) = ty {
                 visitor.visit_ty(ann);
+            }
+            if let Some(clause) = where_clause {
+                visitor.visit_expr(clause);
             }
             visitor.visit_expr(value);
         },
@@ -210,6 +226,10 @@ pub fn walk_expr<'ast, V: Visitor<'ast>>(
             visitor.visit_expr(cond);
             visitor.visit_expr(then_branch);
             visitor.visit_expr(else_branch);
+        },
+        | ExprKind::Assuming { condition, body } => {
+            visitor.visit_expr(condition);
+            visitor.visit_expr(body);
         },
         | ExprKind::Match { scrutinee, arms } => {
             visitor.visit_expr(scrutinee);

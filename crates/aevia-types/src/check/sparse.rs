@@ -65,10 +65,6 @@ impl Checker {
 
     /// The typing of an operator with a sparse operand, or `None` when
     /// neither operand is sparse.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "the dense operator rules use the two source expressions as well as their types"
-    )]
     pub(super) fn sparse_binary(
         &mut self,
         op: BinOp,

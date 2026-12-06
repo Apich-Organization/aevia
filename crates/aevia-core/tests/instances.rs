@@ -8,7 +8,10 @@
 //! distinguished by the value it returns — and every single-file program is run
 //! through both evaluators, which must agree.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;

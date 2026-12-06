@@ -996,7 +996,6 @@ impl SparseData {
         ))
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn assemble(
         format: SparseFormat,
         shape: Vec<usize>,

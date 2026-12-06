@@ -12,7 +12,8 @@
 (number) @number
 (boolean) @boolean
 (keyword) @keyword
-["fn" "rec" "module" "import" "open" "type" "class" "instance" "dimension" "unit"] @keyword
+["fn" "rec" "module" "import" "open" "type" "class" "instance" "dimension" "unit" "where"] @keyword
+((identifier) @keyword (#eq? @keyword "assuming"))
 
 (unit_name) @type
 (unit_exponent) @number

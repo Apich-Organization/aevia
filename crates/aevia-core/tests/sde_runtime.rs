@@ -8,7 +8,10 @@
 //! The checker schemes are frontend-owned (`DiffusionOf` is being added), so
 //! these tests drive the builtin entry points exactly as a checked call would.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::builtins::call_simple;
 use aevia_core::value::NativeFn;

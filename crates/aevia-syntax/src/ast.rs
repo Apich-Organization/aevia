@@ -244,6 +244,13 @@ pub enum ExprKind {
         /// The false branch.
         else_branch: Box<Expr>,
     },
+    /// `assuming p { body }`
+    Assuming {
+        /// The assumed proposition.
+        condition: Box<Expr>,
+        /// The scoped body expression.
+        body: Box<Expr>,
+    },
     /// `match e with | p -> ...`
     Match {
         /// The scrutinee.
@@ -924,6 +931,8 @@ pub enum DeclKind {
         args: Vec<Param>,
         /// The return annotation.
         ret: Option<Ty>,
+        /// Optional `where` refinement predicate.
+        where_clause: Option<Box<Expr>>,
         /// The body.
         body: Expr,
     },
@@ -933,6 +942,8 @@ pub enum DeclKind {
         pattern: Pat,
         /// An optional annotation.
         ty: Option<Ty>,
+        /// Optional `where` refinement predicate.
+        where_clause: Option<Box<Expr>>,
         /// The value.
         value: Expr,
         /// Whether `rec` was written.

@@ -38,9 +38,15 @@
         clippy::unwrap_used
     )
 )]
-#![allow(clippy::needless_range_loop, clippy::many_single_char_names)]
-// Tuples of factors (LU, QR, SVD, eigen pairs) are returned as-is to match the formulas.
-#![allow(clippy::type_complexity)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::many_single_char_names,
+    reason = "scientific matrix/tensor loops use conventional mathematical index names"
+)]
+#![allow(
+    clippy::type_complexity,
+    reason = "tuples of factors (LU, QR, SVD, eigen pairs) are returned as-is to match the formulas"
+)]
 
 pub mod calc;
 pub mod complex;

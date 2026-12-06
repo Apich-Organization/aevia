@@ -76,3 +76,9 @@ The concrete expression and the equivalence class have different lifetimes. Extr
 | `src/backend/tape`, `lir.rs`, `lir_jit.rs`, `device` | Scalar/batched tapes, register code, native entry points and launch buffers |
 
 An integrator that needs adaptive time stepping owns its work arrays and termination criteria. A graph routine may call it through a typed adapter. Compiled scalar code takes a separate register-and-buffer path. Choosing that path can change supported precision or execution resources. The backend feature and capability predicates therefore belong in a reproducible numerical run. [Call and ownership contracts](04-abi-and-persistence.md)
+
+## Unified CERG–TPK & Risch–Trager–Bronstein Integration
+
+- **Revision-Cached SOS Facts**: `Graph::derive_facts` runs bounded `O(n)` diagonal sum-of-squares inference (`infer_polynomial_facts`) on real polynomial e-nodes so conditional rewrites (`abs`, `sqrt`, `atan`, `ln`) unlock automatically in normal `Session::compute`.
+- **`CertifiedKernelBridge` & Interchange**: `Installer::certified_kernel` wraps `CertifiedKernel` implementations (`SchwarzSymmetry`, `LimitIntegralInterchange`) into `Tier::Reduce` e-graph kernels, automatically verifying `Judgment`s against `deduction::Context` and recording proof-trace edges alongside `DifferentiateIntegral` (fixed-interval & `ImproperLeibniz`).
+- **Unified Mixed Integration**: `rules::calculus::risch` and `trager` share `TowerCache`, small-matrix `rref_small` / `modular_linear` Dixon lifting, `SpecialResidualRegistry`, and `Session::diagnose_integral`.

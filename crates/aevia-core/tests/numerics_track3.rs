@@ -3,7 +3,10 @@
 //! problems, SDE continuous output / events / ensembles, GMRES / BiCGSTAB and
 //! the parallel sparse product.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::driver;
 use std::path::Path;

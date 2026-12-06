@@ -53,6 +53,10 @@ pub fn module_exprs<'a>(
 }
 
 /// Visits `expr` and every expression inside it, outermost first.
+#[allow(
+    clippy::too_many_lines,
+    reason = "expression walker covers all AST expression variants uniformly"
+)]
 pub fn expression<'a>(
     expr: &'a Expr,
     visit: &mut impl FnMut(&'a Expr),
@@ -89,6 +93,10 @@ pub fn expression<'a>(
             for argument in args {
                 expression(argument, visit);
             }
+        },
+        | ExprKind::Assuming { condition, body } => {
+            expression(condition, visit);
+            expression(body, visit);
         },
         | ExprKind::If {
             cond,

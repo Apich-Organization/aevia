@@ -1191,12 +1191,10 @@ fn run_command(
     }
     match interp.run_main() {
         | Ok(Some(value)) => {
-            if let Some(error) = main_err_message(&value) {
+            main_err_message(&value).map_or(ExitCode::SUCCESS, |error| {
                 eprintln!("error: `main` returned `Err({error})`");
                 ExitCode::from(1)
-            } else {
-                ExitCode::SUCCESS
-            }
+            })
         },
         | Ok(None) => {
             eprintln!("aevia: this program has no `main`");
@@ -2774,12 +2772,10 @@ fn repl_report(
 fn run_repl_main(session: &mut Session) -> bool {
     match session.interp.as_mut().map(Interp::run_main) {
         | Some(Ok(Some(value))) => {
-            if let Some(error) = main_err_message(&value) {
+            main_err_message(&value).is_none_or(|error| {
                 eprintln!("error: `main` returned `Err({error})`");
                 false
-            } else {
-                true
-            }
+            })
         },
         | Some(Err(error)) => {
             let compilation = session.compile(&session.declarations);
@@ -3793,6 +3789,12 @@ fn ast_node(expr: &aevia_syntax::Expr) -> AstNode {
             let mut children = vec![ast_node(callee)];
             children.extend(args.iter().map(ty_node));
             node("TypeApp".to_string(), children)
+        },
+        | ExprKind::Assuming { condition, body } => {
+            node(
+                "Assuming".to_string(),
+                vec![ast_node(condition), ast_node(body)],
+            )
         },
         | ExprKind::Lambda { params, ret, body } => {
             let mut children: Vec<AstNode> = params

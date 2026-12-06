@@ -5,7 +5,10 @@
 //! about a rendering (§3 of the plan). Where a program has to go through the
 //! checker as well as the runtime, the test compiles and runs it.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::EvalError;
 use aevia_core::Interp;

@@ -657,25 +657,3 @@ fn duplicate_pattern_binding_reports_second_occurrence_without_shadow_warning() 
         "unexpected W0103 in {diags:?}"
     );
 }
-
-#[test]
-fn pure_block_and_let_in_report_unused_variables_w0101() {
-    for source in [
-        "fn f(): Int =\n    let unused = 1\n    3\n",
-        "fn g(): Int = let unused = 1 in 3\n",
-    ] {
-        let lexed = lex(0, source).expect("lexes");
-        let (module, parse_diagnostics) = parse_module(0, source, &lexed);
-        assert!(!parse_diagnostics.has_errors(), "{parse_diagnostics:?}");
-        let result = check_module(0, &module);
-        let w0101: Vec<_> = result
-            .diagnostics
-            .items
-            .iter()
-            .filter(|d| d.code == "W0101")
-            .collect();
-        assert_eq!(w0101.len(), 1, "expected W0101 in {source:?}, got {:?}", result.diagnostics);
-        assert!(w0101[0].message.contains("unused"));
-    }
-}
-

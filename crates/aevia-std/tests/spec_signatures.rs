@@ -20,7 +20,10 @@
 //! owned elsewhere. A new mismatch fails the test until it is either fixed or
 //! recorded with its owner: the table is evidence, not decoration.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_types::Scheme;
 use aevia_types::Type;

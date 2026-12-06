@@ -793,8 +793,12 @@ impl<'a> Parser<'a> {
             "experimental",
             "deprecated",
             "jit",
+            "contract",
             "op",
             "rule",
+            "theorem",
+            "predicate",
+            "budget",
             // §9.12: a `bench` declaration is a function `aevia bench` times.
             "bench",
             "doc",
@@ -1453,6 +1457,11 @@ impl<'a> Parser<'a> {
         } else {
             None
         };
+        let where_clause = if self.eat_kw(Keyword::Where) {
+            Some(Box::new(self.expr()))
+        } else {
+            None
+        };
         self.expect_punct(Punct::Equals);
         let body = self.expr();
         self.expect_newline();
@@ -1461,6 +1470,7 @@ impl<'a> Parser<'a> {
             params,
             args,
             ret,
+            where_clause,
             body,
         })
     }
@@ -1531,12 +1541,18 @@ impl<'a> Parser<'a> {
         } else {
             None
         };
+        let where_clause = if self.eat_kw(Keyword::Where) {
+            Some(Box::new(self.expr()))
+        } else {
+            None
+        };
         self.expect_punct(Punct::Equals);
         let value = self.expr();
         self.expect_newline();
         Some(DeclKind::Let {
             pattern,
             ty,
+            where_clause,
             value,
             rec,
         })
@@ -1730,6 +1746,74 @@ impl<'a> Parser<'a> {
                 pattern,
                 ty,
                 value: Box::new(value),
+                body: Box::new(body),
+            },
+            start.join(self.previous_span()),
+        )
+    }
+
+    fn assuming_expr(&mut self) -> Expr {
+        let start = self.span();
+        self.bump(); // `assuming`
+        let condition = self.expr();
+        self.skip_newlines();
+        if !self.expect_punct(Punct::LBrace) {
+            return Expr::new(ExprKind::Error, start.join(self.previous_span()));
+        }
+        self.skip_newlines();
+        let body_start = self.span();
+        let body = if self.is_fn_decl_start() || (self.at_kw(Keyword::Let) && !self.let_has_in()) {
+            let mut stmts = Vec::new();
+            loop {
+                self.skip_newlines();
+                if self.at_punct(Punct::RBrace) || self.at_eof() {
+                    break;
+                }
+                let before = self.pos;
+                if self.at_kw(Keyword::Let) {
+                    stmts.push(self.block_let());
+                } else if self.is_fn_decl_start() {
+                    if let Some(decl) = self.fn_decl() {
+                        let span = decl_span(&decl);
+                        stmts.push(BlockStmt::Fn(Box::new(Decl {
+                            attrs: Vec::new(),
+                            private: false,
+                            doc: None,
+                            kind: decl,
+                            span,
+                        })));
+                    }
+                } else {
+                    break;
+                }
+                if self.pos == before {
+                    self.bump();
+                }
+            }
+            self.skip_newlines();
+            let tail = if self.at_punct(Punct::RBrace) || self.at_eof() {
+                None
+            } else {
+                let tail = self.expr();
+                self.skip_newlines();
+                Some(Box::new(tail))
+            };
+            if tail.is_none() {
+                self.error("E0201", "empty assuming block", body_start);
+            }
+            Expr::new(
+                ExprKind::Block { stmts, tail },
+                body_start.join(self.previous_span()),
+            )
+        } else {
+            let expr = self.expr();
+            self.skip_newlines();
+            expr
+        };
+        self.expect_punct(Punct::RBrace);
+        Expr::new(
+            ExprKind::Assuming {
+                condition: Box::new(condition),
                 body: Box::new(body),
             },
             start.join(self.previous_span()),
@@ -2678,6 +2762,24 @@ impl<'a> Parser<'a> {
             | TokenKind::Keyword(Keyword::Let) => self.let_expr(),
             | TokenKind::Keyword(Keyword::Fn) => self.lambda_expr(),
             | TokenKind::Keyword(Keyword::Do) => self.do_expr(),
+            | TokenKind::Ident(name)
+                if name == "assuming"
+                    && !matches!(
+                        self.kind_at(1),
+                        TokenKind::Punct(
+                            Punct::Equals
+                                | Punct::Dot
+                                | Punct::Comma
+                                | Punct::RParen
+                                | Punct::RBrace
+                                | Punct::RBracket
+                        ) | TokenKind::Newline
+                            | TokenKind::Dedent
+                            | TokenKind::Eof
+                    ) =>
+            {
+                self.assuming_expr()
+            },
             | TokenKind::Ident(name) => {
                 self.bump();
                 bare_name_expr(name, start)

@@ -104,7 +104,7 @@ fn pretty(value: &Value) -> Result<String, String> {
                 .to_pretty(&payload.payload)
                 .map_err(|error| error.message)
         },
-        | Value::Closure(_) | Value::Native(_) => {
+        | Value::Closure(_) | Value::Native(_) | Value::SymFun2(_) => {
             Err("a function has no mathematical form; use show or repr".into())
         },
         | Value::Io(_) => {

@@ -335,6 +335,15 @@ pub struct RssnCall {
     pub overload: usize,
 }
 
+impl RssnCall {
+    /// Semantic requirements and guarantees of this pinned call. Subsequent
+    /// stages use the same overload key to look up the statement.
+    #[must_use]
+    pub fn operator_contract(&self) -> Option<&'static aevia_rssn::contract::OperatorContract> {
+        aevia_rssn::registry().operator_contract(&self.key)
+    }
+}
+
 /// What a class-method call site should execute (round-2 decision 1c).
 #[derive(
     Clone,
@@ -556,6 +565,10 @@ pub struct FunctionEvidence {
     pub identity: CallableId,
     /// The checked type scheme for instantiating the function.
     pub scheme: Scheme,
+    /// Semantics written on the original callable, retained by aliases and
+    /// by each generic function proof.
+    #[serde(default)]
+    pub contract: Option<std::sync::Arc<aevia_rssn::contract::OperatorContract>>,
     /// Explicit binders in declaration order.
     pub binders: Vec<GenericBinder>,
     /// Types whose concrete representation is needed by the body.
@@ -828,6 +841,70 @@ pub struct AliasExport {
 ///
 /// The flat [`CheckedModule::exports`] table remains for the current driver and
 /// editor; this is the complete interface and the thing an importer merges.
+/// A verified theorem exported by a module (`@theorem`).
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize,
+    bincode_next::Encode,
+    bincode_next::Decode,
+    bincode_next::Fingerprint,
+)]
+pub struct VerifiedTheorem {
+    /// Theorem function name.
+    pub name: String,
+    /// Parameter names.
+    pub params: Vec<String>,
+    /// Source-level condition (`where` clause), if any.
+    pub condition: Option<String>,
+    /// Source-level proposition body.
+    pub body: String,
+}
+
+/// A user-defined pure predicate exported by a module (`@predicate`).
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize,
+    bincode_next::Encode,
+    bincode_next::Decode,
+    bincode_next::Fingerprint,
+)]
+pub struct PredicateDef {
+    /// Predicate function name.
+    pub name: String,
+    /// Parameter names.
+    pub params: Vec<String>,
+}
+
+/// Resource budget for proof/e-graph search (`@budget(nodes = ..., time_ms = ...)`).
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize,
+    bincode_next::Encode,
+    bincode_next::Decode,
+    bincode_next::Fingerprint,
+)]
+pub struct ProofBudget {
+    /// Maximum e-graph nodes.
+    pub nodes: Option<u32>,
+    /// Maximum time in milliseconds.
+    pub time_ms: Option<u64>,
+}
+
+/// The interface of a checked module.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct ModuleInterface {
     /// The module path.
@@ -844,6 +921,15 @@ pub struct ModuleInterface {
     pub function_headers: IndexMap<String, Vec<GenericBinder>>,
     /// Exact source origins and binder projections for visible callable names.
     pub callable_exports: IndexMap<String, CallableProjection>,
+    /// Verified `@theorem` declarations exported by this module.
+    #[serde(default)]
+    pub theorems: IndexMap<String, VerifiedTheorem>,
+    /// User-defined `@predicate` declarations exported by this module.
+    #[serde(default)]
+    pub predicates: IndexMap<String, PredicateDef>,
+    /// Proof budgets attached to declarations via `@budget`.
+    #[serde(default)]
+    pub budgets: IndexMap<String, ProofBudget>,
 }
 
 impl bincode_next::Encode for ModuleInterface {
@@ -857,7 +943,10 @@ impl bincode_next::Encode for ModuleInterface {
         self.instances.encode(encoder)?;
         crate::persist::encode_index_map(&self.aliases, encoder)?;
         crate::persist::encode_index_map(&self.function_headers, encoder)?;
-        crate::persist::encode_index_map(&self.callable_exports, encoder)
+        crate::persist::encode_index_map(&self.callable_exports, encoder)?;
+        crate::persist::encode_index_map(&self.theorems, encoder)?;
+        crate::persist::encode_index_map(&self.predicates, encoder)?;
+        crate::persist::encode_index_map(&self.budgets, encoder)
     }
 }
 
@@ -873,6 +962,9 @@ impl<Context> bincode_next::Decode<Context> for ModuleInterface {
             aliases: crate::persist::decode_index_map(decoder)?,
             function_headers: crate::persist::decode_index_map(decoder)?,
             callable_exports: crate::persist::decode_index_map(decoder)?,
+            theorems: crate::persist::decode_index_map(decoder)?,
+            predicates: crate::persist::decode_index_map(decoder)?,
+            budgets: crate::persist::decode_index_map(decoder)?,
         })
     }
 }
@@ -917,10 +1009,25 @@ impl<C: bincode_next::config::Config> bincode_next::Fingerprint<C> for ModuleInt
             b"ModuleInterface:function_headers",
             crate::persist::index_map_schema_hash::<C, String, Vec<GenericBinder>>(),
         );
-        crate::persist::mix_hash(
+        let h = crate::persist::mix_hash(
             h,
             b"ModuleInterface:callable_exports",
             crate::persist::index_map_schema_hash::<C, String, CallableProjection>(),
+        );
+        let h = crate::persist::mix_hash(
+            h,
+            b"ModuleInterface:theorems",
+            crate::persist::index_map_schema_hash::<C, String, VerifiedTheorem>(),
+        );
+        let h = crate::persist::mix_hash(
+            h,
+            b"ModuleInterface:predicates",
+            crate::persist::index_map_schema_hash::<C, String, PredicateDef>(),
+        );
+        crate::persist::mix_hash(
+            h,
+            b"ModuleInterface:budgets",
+            crate::persist::index_map_schema_hash::<C, String, ProofBudget>(),
         )
     };
 }
@@ -997,7 +1104,6 @@ pub enum Stability {
 /// Which host extension a [`HostRegistration`] is (§13.5.2).
 #[derive(
     Clone,
-    Copy,
     Debug,
     PartialEq,
     Eq,
@@ -1012,6 +1118,29 @@ pub enum HostRegistrationKind {
     Op,
     /// `@rule("name")`: an Aevia function exposed as a rewrite rule.
     Rule,
+    /// A closed source quotation published as a checked theorem candidate.
+    VerifiedRule(VerifiedTheoremQuotation),
+}
+
+/// The literal schema of a verified source rule.
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize,
+    bincode_next::Encode,
+    bincode_next::Decode,
+    bincode_next::Fingerprint,
+)]
+pub struct VerifiedTheoremQuotation {
+    /// Kernel term syntax for the matched pattern.
+    pub left: String,
+    /// Kernel term syntax for the proposed result.
+    pub right: String,
+    /// Optional kernel term syntax for an exact side condition.
+    pub condition: Option<String>,
 }
 
 /// One accepted `@op`/`@rule` registration.
@@ -1045,6 +1174,9 @@ pub struct HostRegistration {
     /// operator's dimension signature: dimension variables of a polymorphic
     /// function stay variables, which the kernel solves at each use.
     pub result: Dim,
+    /// The published callable's checked semantic schema, when declared.
+    #[serde(default)]
+    pub contract: Option<std::sync::Arc<aevia_rssn::contract::OperatorContract>>,
 }
 
 /// The interface of a checked module.
@@ -1169,6 +1301,15 @@ pub struct CheckedModule {
     /// expression". [`Self::exports`] answers the same question for a name.
     #[serde(with = "crate::persist::sorted_map")]
     pub expr_types: HashMap<Span, Type>,
+    /// Verified `@theorem` declarations in this module.
+    #[serde(default)]
+    pub theorems: IndexMap<String, VerifiedTheorem>,
+    /// User-defined `@predicate` declarations in this module.
+    #[serde(default)]
+    pub predicates: IndexMap<String, PredicateDef>,
+    /// Proof budgets attached via `@budget`.
+    #[serde(default)]
+    pub budgets: IndexMap<String, ProofBudget>,
     /// Number of errors.
     pub errors: usize,
 }
@@ -1226,6 +1367,9 @@ impl bincode_next::Encode for CheckedModule {
         self.constant_regions.encode(encoder)?;
         self.unit_system.encode(encoder)?;
         self.expr_types.encode(encoder)?;
+        crate::persist::encode_index_map(&self.theorems, encoder)?;
+        crate::persist::encode_index_map(&self.predicates, encoder)?;
+        crate::persist::encode_index_map(&self.budgets, encoder)?;
         self.errors.encode(encoder)
     }
 }
@@ -1295,6 +1439,9 @@ impl<Context> bincode_next::Decode<Context> for CheckedModule {
             constant_regions: HashMap::decode(decoder)?,
             unit_system: Option::decode(decoder)?,
             expr_types: HashMap::decode(decoder)?,
+            theorems: crate::persist::decode_index_map(decoder)?,
+            predicates: crate::persist::decode_index_map(decoder)?,
+            budgets: crate::persist::decode_index_map(decoder)?,
             errors: usize::decode(decoder)?,
         })
     }
@@ -1360,6 +1507,9 @@ impl<C: bincode_next::config::Config> bincode_next::Fingerprint<C> for CheckedMo
         field!(constant_regions, HashMap<Span, Rep>);
         field!(unit_system, Option<String>);
         field!(expr_types, HashMap<Span, Type>);
+        field!(theorems, String => VerifiedTheorem);
+        field!(predicates, String => PredicateDef);
+        field!(budgets, String => ProofBudget);
         field!(errors, usize);
         hash
     };
@@ -1381,6 +1531,9 @@ impl CheckedModule {
             aliases: self.alias_defs.clone(),
             function_headers: self.function_headers.clone(),
             callable_exports: self.callable_exports.clone(),
+            theorems: self.theorems.clone(),
+            predicates: self.predicates.clone(),
+            budgets: self.budgets.clone(),
         }
     }
 
@@ -1618,10 +1771,6 @@ pub fn check_module_with_identity(
 /// Each key in `reexport_origins` is the span of the complete import declaration.
 /// Entries omitted by the loader contribute no re-exports.
 #[must_use]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "loader-provided re-export origins supplement the existing checker inputs"
-)]
 pub fn check_module_with_resolved_imports(
     file: FileId,
     module: &Module,
@@ -1852,6 +2001,7 @@ fn forwarded_parameter(
                 }
                 walk(tail.as_deref()?, &inner, child_depth)
             },
+            | ExprKind::Assuming { body, .. } => walk(body, names, child_depth),
             | ExprKind::If {
                 then_branch,
                 else_branch,
@@ -3008,6 +3158,16 @@ impl Checker {
         for decl in &module.decls {
             let owner = declaration_name(decl);
             for attr in &decl.attrs {
+                if attr.name == "contract" {
+                    if !matches!(decl.kind, DeclKind::Fn { .. }) {
+                        self.error(
+                            "E0210",
+                            "a contract requires a function declaration",
+                            attr.span,
+                        );
+                    }
+                    continue;
+                }
                 // §2.2.7: attribute arguments must be compile-time constants.
                 // Literals, quantity literals, constant arithmetic, constant
                 // aggregates and identifiers/qualified names (which may name a
@@ -3146,6 +3306,83 @@ impl Checker {
                             self.stability.insert(name, Stability::Deprecated(message));
                         }
                     },
+                    | "theorem" | "predicate" => {
+                        let DeclKind::Fn {
+                            name,
+                            args,
+                            where_clause,
+                            body,
+                            ..
+                        } = &decl.kind
+                        else {
+                            self.error(
+                                "E0210",
+                                format!(
+                                    "`@{}` may only be applied to a `fn` declaration",
+                                    attr.name
+                                ),
+                                attr.span,
+                            );
+                            continue;
+                        };
+                        let param_names = args
+                            .iter()
+                            .enumerate()
+                            .map(|(i, arg)| {
+                                match &arg.pattern.kind {
+                                    | PatKind::Var(n) => n.clone(),
+                                    | _ => format!("arg{i}"),
+                                }
+                            })
+                            .collect::<Vec<_>>();
+                        if attr.name == "theorem" {
+                            self.checked.theorems.insert(
+                                name.clone(),
+                                VerifiedTheorem {
+                                    name: name.clone(),
+                                    params: param_names,
+                                    condition: where_clause
+                                        .as_deref()
+                                        .map(aevia_syntax::fingerprint::expression),
+                                    body: aevia_syntax::fingerprint::expression(body),
+                                },
+                            );
+                        } else {
+                            self.checked.predicates.insert(
+                                name.clone(),
+                                PredicateDef {
+                                    name: name.clone(),
+                                    params: param_names,
+                                },
+                            );
+                        }
+                    },
+                    | "budget" => {
+                        let Some(name) = owner.clone() else {
+                            continue;
+                        };
+                        let mut budget = ProofBudget::default();
+                        for arg in &attr.args {
+                            match (arg.name.as_deref(), &arg.value.kind) {
+                                | (Some("nodes"), ExprKind::Int(n)) => {
+                                    use num_traits::ToPrimitive;
+                                    budget.nodes = n.to_u32();
+                                },
+                                | (Some("time_ms"), ExprKind::Int(ms)) => {
+                                    use num_traits::ToPrimitive;
+                                    budget.time_ms = ms.to_u64();
+                                },
+                                | _ => {
+                                    self.error(
+                                        "E0210",
+                                        "`@budget` accepts integer arguments `nodes = ...` and `time_ms = ...`",
+                                        arg.value.span,
+                                    );
+                                },
+                            }
+                        }
+                        self.checked.budgets.insert(name, budget);
+                    },
                     | "op" | "rule" => {
                         if !matches!(decl.kind, DeclKind::Fn { .. }) {
                             self.error(
@@ -3161,28 +3398,39 @@ impl Checker {
                         let Some(function) = owner.clone() else {
                             continue;
                         };
-                        let name_arg = match attr.args.as_slice() {
-                            | [arg] => {
-                                match string_constant(&arg.value) {
-                                    | Some(text) => text,
-                                    | None => {
-                                        self.error(
-                                            "E0210",
-                                            format!("`@{}` takes a string name", attr.name),
-                                            arg.value.span,
-                                        );
-                                        continue;
-                                    },
-                                }
+                        let (name_arg, verified) = match attr.args.as_slice() {
+                            | [arg] => (string_constant(&arg.value), false),
+                            | [arg, flag]
+                                if attr.name == "rule"
+                                    && flag.name.as_deref() == Some("verified") =>
+                            {
+                                let ExprKind::Bool(verified) = &flag.value.kind else {
+                                    self.error(
+                                        "E0210",
+                                        "the verified flag of @rule takes a Boolean literal",
+                                        flag.value.span,
+                                    );
+                                    continue;
+                                };
+                                (string_constant(&arg.value), *verified)
                             },
                             | _ => {
-                                self.error(
-                                    "E0210",
-                                    format!("`@{}` takes exactly one string name", attr.name),
-                                    attr.span,
-                                );
+                                let message = if attr.name == "rule" {
+                                    "@rule takes one string name and an optional verified = true flag"
+                                } else {
+                                    "@op takes exactly one string name"
+                                };
+                                self.error("E0210", message, attr.span);
                                 continue;
                             },
+                        };
+                        let Some(name_arg) = name_arg else {
+                            self.error(
+                                "E0210",
+                                format!("@{} takes a string name", attr.name),
+                                attr.span,
+                            );
+                            continue;
                         };
                         // §13.5.2: `@op` wraps an Aevia function as a kernel
                         // host callback and `@rule` publishes a rewrite rule —
@@ -3199,6 +3447,21 @@ impl Checker {
                             );
                             continue;
                         }
+                        let kind = if attr.name == "op" {
+                            HostRegistrationKind::Op
+                        } else if verified {
+                            let Some(quotation) = verified_theorem_quotation(&decl.kind) else {
+                                self.error(
+                                    "E0210",
+                                    "a verified @rule must be a `fn` whose body is a typed equality `lhs == rhs`",
+                                    decl.span,
+                                );
+                                continue;
+                            };
+                            HostRegistrationKind::VerifiedRule(quotation)
+                        } else {
+                            HostRegistrationKind::Rule
+                        };
                         let params = match &decl.kind {
                             | DeclKind::Fn { args, .. } => {
                                 args.iter()
@@ -3216,15 +3479,12 @@ impl Checker {
                         };
                         self.registrations.push(HostRegistration {
                             span: attr.span,
-                            kind: if attr.name == "op" {
-                                HostRegistrationKind::Op
-                            } else {
-                                HostRegistrationKind::Rule
-                            },
+                            kind,
                             name: name_arg,
                             function,
                             params,
                             result: Dim::one(),
+                            contract: None,
                         });
                     },
                     // `@bench` (§9.12) and `@compile_fail` (§9.12) are read by
@@ -3280,6 +3540,9 @@ impl Checker {
         let lexical = self.lexical_quantifiers();
         self.default_function_evidence(&lexical);
         self.publish_expression_evidence(&lexical);
+        for declaration in &module.decls {
+            self.finalize_callable_contract(declaration);
+        }
         self.publish_callable_evidence(&signatures.pending);
         self.publish_module_interface(module);
         self.finalize_registrations(module);
@@ -3410,6 +3673,7 @@ impl Checker {
                         arguments: generics.binders.clone(),
                         selected: false,
                         forwarded_parameter: forwarded_parameter(args, body),
+                        semantic_contract: None,
                     };
                     function_signatures.insert(
                         decl.span,
@@ -3491,6 +3755,10 @@ impl Checker {
         clippy::single_call_fn,
         reason = "bodies consume the reservations in source order and preserve preceding lexical bindings"
     )]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "module body checking coordinates bindings, theorem bodies, and diagnostics"
+    )]
     fn check_module_bodies(
         &mut self,
         module: &Module,
@@ -3508,7 +3776,13 @@ impl Checker {
                 self.relax_result = true;
             }
             match &decl.kind {
-                | DeclKind::Fn { name, args, body, .. } => {
+                | DeclKind::Fn {
+                    name,
+                    args,
+                    where_clause,
+                    body,
+                    ..
+                } => {
                     if let Some((signature, generics, projection)) =
                         signatures.functions.get(&decl.span).cloned()
                     {
@@ -3518,12 +3792,13 @@ impl Checker {
                         self.global_callables.insert(name.clone(), projection);
                         self.globals.insert(name.clone(), Scheme::mono(signature));
                     }
-                    self.check_fn_body(name, args, body, decl.span);
+                    self.check_fn_body(name, args, where_clause.as_deref(), body, decl.span);
                     initialized_values.insert(name.clone());
                 },
                 | DeclKind::Let {
                     pattern,
                     ty,
+                    where_clause,
                     value,
                     rec,
                 } => {
@@ -3548,6 +3823,10 @@ impl Checker {
                             None
                         },
                     );
+                    if let Some(clause) = where_clause {
+                        let clause_ty = self.synth(clause);
+                        self.expect_prop_or_bool(&clause_ty, clause.span);
+                    }
                     collect_pattern_bindings(pattern, &mut initialized_values);
                 },
                 | DeclKind::Test { name, body } => {
@@ -4078,7 +4357,10 @@ impl Checker {
             let completed = function
                 .identity
                 .with_contract(&crate::callable::contract(function));
-            completed_origins.insert(function.identity.clone(), completed.clone());
+            completed_origins.insert(
+                function.identity.clone(),
+                (completed.clone(), function.contract.clone()),
+            );
             function.identity = completed;
         }
         for projection in self
@@ -4087,8 +4369,9 @@ impl Checker {
             .values_mut()
             .chain(self.global_callables.values_mut())
         {
-            if let Some(completed) = completed_origins.get(&projection.origin) {
+            if let Some((completed, contract)) = completed_origins.get(&projection.origin) {
                 projection.origin = completed.clone();
+                projection.semantic_contract.clone_from(contract);
             }
         }
         for target in self.checked.try_targets.values_mut() {
@@ -4250,6 +4533,7 @@ impl Checker {
             if let Some(function) = function
                 && let Type::Fn(params, result) = self.infer.resolve(&function.scheme.ty)
             {
+                registration.contract.clone_from(&function.contract);
                 for ((_, dim), ty) in registration.params.iter_mut().zip(params.iter()) {
                     if let Type::Scalar(_, found) = self.infer.resolve(ty) {
                         *dim = self.infer.resolve_dim(&found);
@@ -4261,6 +4545,33 @@ impl Checker {
             }
         }
         self.checked.registrations = registrations;
+    }
+
+    fn finalize_callable_contract(
+        &mut self,
+        declaration: &Decl,
+    ) {
+        if !declaration.has_attribute("contract")
+            || !matches!(declaration.kind, DeclKind::Fn { .. })
+        {
+            return;
+        }
+        let Some(function) = self.checked.functions.get(&declaration.span) else {
+            return;
+        };
+        let Some(signature) =
+            crate::contracts::signature_for(&self.infer.resolve(&function.scheme.ty))
+        else {
+            return;
+        };
+        match crate::contracts::compile(declaration, &signature) {
+            | Ok(contract) => {
+                if let Some(function) = self.checked.functions.get_mut(&declaration.span) {
+                    function.contract = contract.map(std::sync::Arc::new);
+                }
+            },
+            | Err(error) => self.error("E0210", error.message, error.span),
+        }
     }
 
     /// Records the type of the expression or binder at `span`.
@@ -4630,6 +4941,7 @@ impl Checker {
                 FunctionEvidence {
                     site: instance_method.span,
                     identity,
+                    contract: None,
                     numeric_literals: Vec::new(),
                     scheme,
                     binders: Vec::new(),
@@ -5442,10 +5754,15 @@ impl Checker {
         (Type::func(arg_types, ret_ty), generics)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "function body checking coordinates parameters, where-constraints, and return checks"
+    )]
     fn check_fn_body(
         &mut self,
         name: &str,
         args: &[Param],
+        where_clause: Option<&Expr>,
         body: &Expr,
         site: Span,
     ) {
@@ -5479,6 +5796,10 @@ impl Checker {
         }
         self.function_inputs.insert(site, params.clone());
         self.function_stack.push(site);
+        if let Some(clause) = where_clause {
+            let clause_ty = self.synth(clause);
+            self.expect_prop_or_bool(&clause_ty, clause.span);
+        }
         self.check(body, &ret);
         self.commit_function_literals(site);
         self.function_stack.pop();
@@ -5538,6 +5859,7 @@ impl Checker {
                 arguments: binders.clone(),
                 selected: false,
                 forwarded_parameter: forwarded,
+                semantic_contract: None,
             },
         );
         self.generic_bindings
@@ -5548,6 +5870,7 @@ impl Checker {
             FunctionEvidence {
                 site,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme: generalised.clone(),
                 binders,
@@ -5942,6 +6265,12 @@ impl Checker {
                     .and_then(|index| args.get(index))
                     .map(|arg| arg.span)
             },
+            | ExprKind::Assuming { body, .. } => {
+                self.checked
+                    .callable_refs
+                    .contains_key(&body.span)
+                    .then_some(body.span)
+            },
             | ExprKind::If {
                 then_branch,
                 else_branch,
@@ -6006,6 +6335,7 @@ impl Checker {
                         arguments,
                         selected: false,
                         forwarded_parameter: None,
+                        semantic_contract: function.contract.clone(),
                     }
                 });
         }
@@ -6254,6 +6584,11 @@ impl Checker {
             | ExprKind::Lambda { params, ret, body } => {
                 self.synth_lambda(expr, params, ret.as_ref(), body)
             },
+            | ExprKind::Assuming { condition, body } => {
+                let cond_ty = self.synth(condition);
+                self.expect_prop_or_bool(&cond_ty, condition.span);
+                self.synth(body)
+            },
             | ExprKind::If {
                 cond,
                 then_branch,
@@ -6367,6 +6702,7 @@ impl Checker {
             FunctionEvidence {
                 site: expr.span,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme,
                 binders: Vec::new(),
@@ -6623,8 +6959,8 @@ impl Checker {
             params,
             args,
             ret,
+            where_clause,
             body,
-            ..
         } = &decl.kind
         else {
             return;
@@ -6645,6 +6981,7 @@ impl Checker {
             arguments: generics.binders.clone(),
             selected: false,
             forwarded_parameter: forwarded_parameter(args, body),
+            semantic_contract: None,
         };
         self.local_callables
             .insert((self.scopes.len(), name.clone()), projection.clone());
@@ -6654,7 +6991,8 @@ impl Checker {
         let saved_global = self.globals.get(name).cloned();
         let saved_header = self.generic_bindings.get(name).cloned();
         self.define_local(name, Scheme::mono(ty), decl.span);
-        self.check_fn_body(name, args, body, decl.span);
+        self.check_fn_body(name, args, where_clause.as_deref(), body, decl.span);
+        self.finalize_callable_contract(decl);
         let scheme = self
             .globals
             .get(name)
@@ -6787,6 +7125,12 @@ impl Checker {
                 self.scopes.pop();
                 self.infer.leave_level();
                 self.publish_lambda_evidence(expr, expected_params, &resolved_expected);
+                return;
+            },
+            | (ExprKind::Assuming { condition, body }, _) => {
+                let cond_ty = self.synth(condition);
+                self.expect_prop_or_bool(&cond_ty, condition.span);
+                self.check(body, expected);
                 return;
             },
             | (
@@ -6953,7 +7297,11 @@ impl Checker {
                     | Type::Bool => Type::Bool,
                     | Type::Prop => Type::Prop,
                     | other => {
-                        self.error("E0302", format!("`!` expects Bool, found {other}"), span);
+                        self.error(
+                            "E0302",
+                            format!("`!` expects Bool or Prop, found {other}"),
+                            span,
+                        );
                         Type::Error
                     },
                 }
@@ -7024,7 +7372,6 @@ impl Checker {
         ])
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn measurement_binary(
         &mut self,
         op: BinOp,
@@ -7170,7 +7517,6 @@ impl Checker {
         self.infer.resolve(&scalar)
     }
 
-    #[allow(clippy::too_many_arguments)]
     #[allow(
         clippy::too_many_lines,
         reason = "each operator selects its representation and dimension laws before class dispatch"
@@ -7281,7 +7627,14 @@ impl Checker {
                         // §3.8.6: comparing exact reals yields a proposition.
                         Type::Prop
                     },
-                    | Type::Prop => Type::Prop,
+                    | Type::Prop if !matches!(op, BinOp::Eq | BinOp::Ne) => {
+                        self.error(
+                            "E0302",
+                            format!("`{}` is not defined for Prop", op.as_str()),
+                            span,
+                        );
+                        Type::Error
+                    },
                     | _ => Type::Bool,
                 }
             },
@@ -9109,6 +9462,7 @@ impl Checker {
             FunctionEvidence {
                 site: span,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme: self.infer.generalize(&ty),
                 binders: Vec::new(),
@@ -9190,7 +9544,10 @@ impl Checker {
                 .all(|id| allowed.naturals.contains_key(id))
     }
 
-    #[allow(clippy::wrong_self_convention)] // lowers a call; not a conversion of `self`
+    #[allow(
+        clippy::wrong_self_convention,
+        reason = "method name follows domain convention"
+    )] // lowers a call; not a conversion of `self`
     fn to_callback_call(
         &mut self,
         args: &[Expr],
@@ -9289,7 +9646,10 @@ impl Checker {
         )))
     }
 
-    #[allow(clippy::wrong_self_convention)] // checks a call; not a constructor
+    #[allow(
+        clippy::wrong_self_convention,
+        reason = "method name follows domain convention"
+    )] // checks a call; not a constructor
     fn from_value_call(
         &mut self,
         specialization: Option<Type>,
@@ -11406,6 +11766,23 @@ impl Checker {
         ty
     }
 
+    fn expect_prop_or_bool(
+        &mut self,
+        ty: &Type,
+        span: Span,
+    ) {
+        match self.infer.resolve(ty) {
+            | Type::Prop | Type::Bool | Type::Error | Type::Var(_) => {},
+            | other => {
+                self.error(
+                    "E0302",
+                    format!("expected Prop or Bool, found {other}"),
+                    span,
+                );
+            },
+        }
+    }
+
     fn expect_bool(
         &mut self,
         ty: &Type,
@@ -11422,7 +11799,7 @@ impl Checker {
                     "E0302",
                     "a symbolic proposition is not a `Bool`",
                     span,
-                    "use `decide(p)` or `assuming(p, ...)`",
+                    "use `decide(p)` or `assuming p { ... }`",
                 );
             },
             | other => self.error("E0302", format!("expected Bool, found {other}"), span),
@@ -12018,6 +12395,34 @@ fn string_constant(expr: &Expr) -> Option<String> {
         }
     }
     Some(text)
+}
+
+#[expect(
+    clippy::single_call_fn,
+    reason = "check and store a verified quotation without evaluating its source function"
+)]
+fn verified_theorem_quotation(decl: &DeclKind) -> Option<VerifiedTheoremQuotation> {
+    let DeclKind::Fn {
+        where_clause, body, ..
+    } = decl
+    else {
+        return None;
+    };
+    let ExprKind::Binary {
+        op: aevia_syntax::ast::BinOp::Eq,
+        left,
+        right,
+    } = &body.kind
+    else {
+        return None;
+    };
+    Some(VerifiedTheoremQuotation {
+        left: aevia_syntax::fingerprint::expression(left),
+        right: aevia_syntax::fingerprint::expression(right),
+        condition: where_clause
+            .as_deref()
+            .map(aevia_syntax::fingerprint::expression),
+    })
 }
 
 /// The class methods of §3.8.4 that the prelude declares.

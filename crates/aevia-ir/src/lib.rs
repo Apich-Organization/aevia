@@ -38,8 +38,10 @@
     )
 )]
 
+pub mod facts;
 pub mod lower;
 pub mod optimize;
+pub mod verify;
 
 use aevia_dim::UnitExpr;
 use aevia_syntax::Span;
@@ -113,6 +115,12 @@ pub struct Function {
     pub name: Rc<str>,
     /// Whether the source requested JIT compilation.
     pub jit: bool,
+    /// Calls to this function have a checked semantic contract boundary.
+    pub contract_boundary: bool,
+    /// Whether `@contract(strict = true)` requires static discharge at compile time.
+    pub strict_contract: bool,
+    /// Spans of checks statically proved safe and elided during verification.
+    pub elided_spans: std::collections::BTreeSet<Span>,
     /// Warm-up count for automatic native execution on this thread.
     pub native_calls: std::cell::Cell<u16>,
     /// The parameter patterns, in order.
@@ -274,8 +282,8 @@ pub enum Rhs {
         /// Right operand.
         right: Atom,
     },
-    /// `&&` / `||`: the right operand is only evaluated when the left one does
-    /// not decide the answer, so it stays a block rather than an atom.
+    /// `&&` / `||`: the right operand stays a block so evaluation can return
+    /// an absorbing Boolean or an unconditionally decided proposition early.
     AndOr {
         /// The operator.
         op: BinOp,
@@ -296,6 +304,15 @@ pub enum Rhs {
         function: Rc<Function>,
         /// The environment index that must be filled with the closure itself.
         self_capture: Option<u32>,
+    },
+    /// `assuming p { body }`: scoped proposition/refinement block.
+    Assuming {
+        /// The assumed condition atom.
+        condition: Atom,
+        /// Where the condition is written.
+        cond_span: Span,
+        /// The scoped body block.
+        body: Rc<Block>,
     },
     /// A nested block evaluated as a value: a value-position `if`/`match`, or a
     /// block expression. Any tail call inside is performed, not propagated.
@@ -429,10 +446,10 @@ pub struct Call {
 pub enum CallKind {
     /// Evaluate the callee and apply it.
     Normal,
-    /// `Rssn.<op>(…)` with the overload pinned at `Call::span`.
+    /// `Rssn.<op>(…)` with the overload and its semantic identity pinned.
     Rssn {
-        /// The operator name, for the `E1005` message.
-        name: String,
+        /// Checked call site shared by the type checker and execution.
+        site: aevia_types::RssnCall,
     },
     /// A class method with the instance the checker recorded at `Call::span`.
     Dictionary {

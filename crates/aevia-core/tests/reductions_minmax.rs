@@ -1,6 +1,9 @@
 //! Whole-tensor extrema and rank-one extremum indices.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::Mode;
@@ -396,7 +399,9 @@ let only_nan_max = max_all([z, z])
                 "only_nan_max"
             ]
         ),
-        ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "nan", "nan"]
+        [
+            "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "1.0", "nan", "nan"
+        ]
     );
 
     let mut interp = interpreter();
@@ -414,4 +419,3 @@ let only_nan_max = max_all([z, z])
         assert_eq!(number(&call(&mut interp, "max_all", vec![boxed])), 1.0);
     }
 }
-

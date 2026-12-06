@@ -574,3 +574,13 @@ fn main(): IO Unit = do
 The example uses records, field access, units, dimension inference, mixing `Float` and `Real`,
 tensors, ODE integration, `do` and string interpolation (chapter 11 walks through it line by
 line). Chapter 03 explains where the types of these expressions come from.
+
+## 2.9 Scoped assumptions, constraints, and proof attributes
+
+- **`assuming` blocks**: `assuming <Prop> { <expr> }` introduces a structured `Prop` premise into the deduction scope for the evaluation of the braced block (e.g., `assuming x > 0 { simplify(sqrt(x^2)) }`).
+- **Function `where` constraints**: Function declarations may attach `where <Prop>` premises after the return type (e.g., `fn f(x: Real): Prop where x > 0 = ...`).
+- **Formal attributes**:
+  - `@theorem`: Marks a closed theorem declaration replayable by the proof checker.
+  - `@predicate`: Marks a symbolic predicate usable in `Prop` contexts.
+  - `@budget(nodes = N, time_ms = M)`: Sets explicit node and time budgets for proof search.
+  - `@contract(requires = ..., ensures = ..., when = ...)`: Declares callable pre/postconditions (see §13).

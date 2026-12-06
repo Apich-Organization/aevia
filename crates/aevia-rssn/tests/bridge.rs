@@ -24,6 +24,116 @@ use rssn::kernel::value::SparseValue;
 use rssn::kernel::value::Value;
 
 #[test]
+fn integration_certificates_survive_the_term_handle_boundary() {
+    use aevia_rssn::IntegrationDecision;
+    use aevia_rssn::IntegrationObstructionScope;
+    use aevia_rssn::Kernel;
+    use aevia_rssn::deduction::Context;
+
+    let exponential = |session: &Kernel, degree: i64| {
+        let coordinate = session.symbol("x");
+        let variable = session.term_of(&coordinate).unwrap();
+        let power = session
+            .apply_node("pow", &[coordinate, Val::Num(Num::Int(degree.into()))])
+            .unwrap();
+        let expression = session
+            .term_of(&session.apply_node("exp", &[power]).unwrap())
+            .unwrap();
+        (expression, variable)
+    };
+    let session = Kernel::new();
+    let (gaussian, variable) = exponential(&session, 2);
+    let (cubic, _) = exponential(&session, 3);
+    let context = Context::default().with_real("x");
+    let decision = session
+        .analyze_integral(gaussian, variable, &context, true)
+        .unwrap();
+    let IntegrationDecision::ProvenObstruction {
+        scope: IntegrationObstructionScope::RationalHyperexponential,
+        certificate,
+    } = decision
+    else {
+        panic!("expected an exact obstruction, got {decision:?}");
+    };
+    assert!(
+        session
+            .check_integration_obstruction(gaussian, variable, &context, &certificate)
+            .unwrap()
+    );
+    assert!(
+        !session
+            .check_integration_obstruction(cubic, variable, &context, &certificate)
+            .unwrap()
+    );
+    let second = Kernel::new();
+    let (same, local_variable) = exponential(&second, 2);
+    assert!(
+        second
+            .check_integration_obstruction(same, local_variable, &context, &certificate)
+            .unwrap()
+    );
+    for (input, x) in [(gaussian, local_variable), (same, variable)] {
+        let error = second
+            .check_integration_obstruction(input, x, &context, &certificate)
+            .unwrap_err();
+        assert_eq!(error.kind, Failure::Stale);
+    }
+}
+
+#[test]
+fn the_bridge_replays_a_saved_smooth_plane_divisor_obstruction() {
+    use aevia_rssn::IntegrationDecision;
+    use aevia_rssn::IntegrationObstructionScope;
+    use aevia_rssn::Kernel;
+    use aevia_rssn::deduction::Context;
+
+    let session = Kernel::new();
+    let x = session.symbol("x");
+    let variable = session.term_of(&x).unwrap();
+    let int = |n: i64| Val::Num(Num::Int(n.into()));
+    let app = |operator, args: &[Val]| session.apply_node(operator, args).unwrap();
+    let coefficient = app("mul", &[int(3), x.clone()]);
+    let square = app("pow", &[x.clone(), int(2)]);
+    let middle = app("mul", &[int(-1), app("add", &[int(1), square])]);
+    let root = app("root_of", &[int(1), coefficient, middle, int(0), int(1)]);
+    let reciprocal = app("pow", &[x, int(-1)]);
+    let input = session.term_of(&app("mul", &[root, reciprocal])).unwrap();
+    let other = session
+        .term_of(&app("add", &[Val::Term(input), int(1)]))
+        .unwrap();
+    let context = Context::default();
+    let decision = session
+        .analyze_integral(input, variable, &context, true)
+        .unwrap();
+    let IntegrationDecision::ProvenObstruction {
+        scope: IntegrationObstructionScope::AlgebraicDifferential,
+        certificate,
+    } = decision
+    else {
+        panic!("expected a curve-divisor obstruction, got {decision:?}");
+    };
+    assert!(
+        session
+            .check_integration_obstruction(input, variable, &context, &certificate)
+            .unwrap()
+    );
+    assert!(
+        !session
+            .check_integration_obstruction(other, variable, &context, &certificate)
+            .unwrap()
+    );
+    assert!(matches!(
+        session
+            .analyze_integral(other, variable, &context, true)
+            .unwrap(),
+        IntegrationDecision::ProvenObstruction {
+            scope: IntegrationObstructionScope::AlgebraicDifferential,
+            ..
+        }
+    ));
+}
+
+#[test]
 fn a_witnessed_angle_checks_its_coordinate_dimensions() {
     use aevia_dim::Dim;
     use aevia_rssn::witness::DimensionWitness;

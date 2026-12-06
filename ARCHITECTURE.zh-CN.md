@@ -96,9 +96,9 @@ flowchart LR
     Src["UTF-8 Source + Package Context"] --> Lex["aevia-syntax: lex + parse_module"]
     Lex --> Resolve["aevia-resolve + driver.rs: post-order module graph"]
     Resolve --> Check["aevia-types + aevia-dim: type, row, shape, DimUnifier"]
-    Check --> Cache["aevia-core/disk_cache.rs: .aevi cache (AEVI v4, FNV-1a)"]
+    Check --> Cache["aevia-core/disk_cache.rs: .aevi cache (AEVI v5, FNV-1a)"]
     Check --> Lower["aevia-ir/lower.rs: ANF + closure conversion + tail marks"]
-    Lower --> Opt["aevia-ir/optimize.rs: BooleanFacts dead-branch pass"]
+    Lower --> Opt["aevia-ir/facts.rs + verify.rs + optimize.rs: BooleanFacts & Domain/Contract pass"]
     Opt --> EvalIR["aevia-core/eval_ir.rs: slot-frame IR evaluator + trampoline"]
     Check --> EvalAST["aevia-core/eval.rs: typed AST evaluator"]
     EvalIR --> JIT["aevia-core/jit.rs: LIR -> Cranelift (@jit scalar)"]
@@ -106,7 +106,7 @@ flowchart LR
     EvalIR --> Par["aevia-core/parallel.rs: Rayon worker replicas"]
 ```
 
-- **`.aevi` 磁盘缓存（`crates/aevia-core/src/disk_cache.rs`）**：通过 `aevia-types/src/persist.rs`（`bincode-next` 3.2）持久化 `CheckedModule` 与 `ModuleInterface`。40 字节文件头包含魔数 `"AEVI"`、`FORMAT_VERSION = 4`、128 位依赖闭包键、主体长度及 FNV-1a 64 位校验和；加载时重新驻留名义 `AdtId`。
+- **`.aevi` 磁盘缓存（`crates/aevia-core/src/disk_cache.rs`）**：通过 `aevia-types/src/persist.rs`（`bincode-next` 3.2）持久化 `CheckedModule` 与 `ModuleInterface`。40 字节文件头包含魔数 `"AEVI"`、`FORMAT_VERSION = 5`、128 位依赖闭包键、主体长度及 FNV-1a 64 位校验和；加载时重新驻留名义 `AdtId`。
 - **核心 IR（`crates/aevia-ir`）**：将带类型 AST 降级为 ANF 形式（`Atom`、`Stmt`、`Tail`、`Block`），执行显式闭包转换（`Capture`），标记尾调用以支持蹦床（trampoline）执行，并在不重排浮点运算的前提下运行保守的 `BooleanFacts` 死分支消除。
 - **原生与并行执行（`crates/aevia-core/src/{jit,parallel}.rs`）**：符合条件的纯 `Float`/`Int`/`Bool` 函数降级为 RSSN LIR 并通过 Cranelift 编译（`@jit` 或热点调用阈值）；`map_floats` 可生成 `Builder` 磁带以卸载到 `wgpu` 设备。并行任务在 Rayon 线程池上运行解释器副本并重建可移植闭包，避免共享线程局部 `Rc` 图。
 
@@ -131,6 +131,18 @@ flowchart TD
 - **内核清单与 `OpKey`**：`aevia-rssn/src/registry.rs` 从 RSSN 清单索引全部内核算子、重载签名、单位与物理常数。`OpKey` 在类型检查阶段固定已解析的重载（`aevia-types/src/rssn_resolve.rs`）。
 - **41 个标准库模块（`crates/aevia-std`）**：实现 §8.1–§8.20（`calc`、`complex`、`dist`、`fft`、`geom`、`interp`、`linalg`、`npy`、`number`、`ode`、`pde`、`sde`、`sim`、`sparse`、`special`、`stats`、`table` 及 `stdlib.rs` 中嵌入的 `.aev` 源码），且不与 `aevia-core::Value` 耦合。
 - **宿主回调与 `HostWitness`（`crates/aevia-core/src/{callback,host_witness}.rs`）**：`@op` 和 `@rule` 回调通过能力作用域的回调库跨越内核边界。`host_witness.rs` 确保名义构造器标识与张量模式仅由受检构造器和受检张量创建过程签发，绝不从原始内核标签推断。
+
+AST 与核心 IR 求值器共用 `aevia-core/src/assumptions.rs` 中的假设作用域。`Prop` 用结构化值保留比较、分析声明与逻辑联结词。函数契约引用实际的符号函数标识，经过别名后标识仍相同。`assuming` 和 `by_cases` 的各分支将支持的命题转换为 RSSN 证明上下文。标量化简与微积分使用同一个作用域桥接入口。符号微积分回调可以将未求闭的内层请求保留给外层算子。依赖前提的化简结果离开作用域时携带前提和原表达式，数值求值无法确认前提时使用原表达式。依赖本地符号标识的解释器任务沿用不可跨线程闭包的顺序执行路径。宿主还可以查询交换算子所需的前提。
+
+`prove_report` 将显式绑定的源码符号映射到类型化 `Prop` 证明目标。`proof_source.rs` 优先查询 `DeductionContext`，未决时自动调用 `rssn::deduction::prove_sparse_poly_sign`（SOS/CAD）求解非线性多项式不等式，并在失败时返回携带最小缺失前提或精确反例的结构化 `ProofDiagnostic`。在常规计算中，RSSN 等价图会自动执行 `O(n)` SOS 符号推断、`exact_ite` 分支合并以及 `DifferentiateIntegral`（含广义积分）、`SchwarzSymmetry`、`LimitIntegralInterchange` 换序内核。[源码指南](examples/SYMBOLIC_GUIDE.zh-CN.md)
+
+依赖回放让离开作用域的符号化简结果携带该改写实际使用的前提和所需的有限实输入。若检查器证明某个合取项已足够，可直接用该项作为守卫。精确选择器根据运行时绑定判断守卫，并使用候选表达式或原表达式。
+
+数值 JIT 沿比较和 `is_finite` 等分类命题的控制流边追踪 binary64 数值类别，在汇合处合并各条路径可能出现的类别。取反、短路表达式和模式守卫都参与这项分析。例如 `is_finite(x) && x > 0.0` 可在真分支中证明 `ln(x)` 的完整定义域。对 ±1 的比较能区分 `asin`、`acos` 的闭区间定义域，以及 `atanh` 专用化所用的开区间。
+
+每次省去运行时检查，降级器都会在生成的指令处记录所需的值类别。RSSN 从可执行 LIR 独立验证该前提。若某项前提无法验证，Aevia 会保留运行时检查重新降级，仍可使用原生代码。
+
+`@contract` 义务随受检声明经过别名、泛型调用和接口序列化。已核查的 binary64 返回值可为后续本机调用建立具体的入口守卫。机器验证器检查守卫对所需指令的支配关系，并能跨链接的标量函数重放返回事实。
 
 ---
 

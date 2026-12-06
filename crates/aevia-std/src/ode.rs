@@ -1024,7 +1024,10 @@ pub fn solve_gauss_legendre(
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)]
 fn solve_fixed_geometric_with_stages(
     rhs: &mut Rate<'_>,
     y0: &[f64],
@@ -1065,7 +1068,10 @@ fn solve_fixed_geometric_with_stages(
 }
 
 /// Error-controlled geometric integration, using the selected kernel method.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)]
 #[allow(
     clippy::single_call_fn,
     reason = "Keep method-specific defaults with the adaptive geometric kernel adapter."
@@ -1566,7 +1572,10 @@ pub fn solve_etdrk4_diag_with_mode<N: Fn(f64, &[f64], &mut [f64])>(
 /// # Errors
 ///
 /// Returns [`NumericError`] on invalid inputs or solver failure.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "numerical solver signature matches mathematical parameterization"
+)]
 pub fn solve_imex_with_mode<E, I>(
     f_ex: E,
     f_im: I,

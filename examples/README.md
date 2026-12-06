@@ -12,6 +12,7 @@ Run a complete program with `aevia run examples/FILE.aev`. Use `aevia test examp
 | [Tensors](tensors.aev) and [sparse tensors](sparse.aev) | Matrix products, reductions, storage formats |
 | [Matrix operations](matrix_operations.aev) | Dense constructors (`fill`, `linspace`, `eye`, `diag`), `trace`, `tril`/`triu`, and `set` |
 | [Calculus](calculus.aev) and [symbolic expressions](symbolic.aev) | Differentiation, integration, limits and equations |
+| [Automated proving & interchange](automated_proving_and_interchange.aev) | `@theorem` lemmas, `PolySign` SOS `prove_report`, scoped `assuming`, and certified `swap_measure_integrals` |
 | [Modules](modules/main.aev) ([Geometry.Shapes](modules/Geometry/Shapes.aev)) | Imports across a multi-file project |
 | [Natural units](natural.aev) and [RSSN operators](rssn.aev) | Natural-unit dimension checks and the typed kernel interface |
 | [Parallel computation](parallel.aev) | Ordered mapping, reductions and worker tasks |
@@ -59,6 +60,8 @@ Run a complete program with `aevia run examples/FILE.aev`. Use `aevia test examp
 | [RSSN verification](rssn_verification.aev) | Symbolic claims verified by RSSN and decoded as Aevia Booleans |
 
 ## Symbolic mathematics and special functions
+
+[Scoped symbolic reasoning](SYMBOLIC_GUIDE.md) walks through assumptions, typed proof reports, measure interchange and callable contracts.
 
 | Example | What it demonstrates |
 |---|---|

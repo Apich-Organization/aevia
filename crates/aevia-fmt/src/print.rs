@@ -591,6 +591,7 @@ impl Printer {
                 params,
                 args,
                 ret,
+                where_clause,
                 body,
             } => {
                 let mut text = format!("fn {name}{}", type_params(params));
@@ -600,13 +601,18 @@ impl Printer {
                     let rendered = self.ty_text(ret);
                     let _ = write!(text, ": {rendered}");
                 }
-                text.push_str(" =");
                 self.push(&text);
+                if let Some(clause) = where_clause {
+                    self.push(" where ");
+                    self.expr(clause, Ctx::operand(TAIL));
+                }
+                self.push(" =");
                 self.body(body);
             },
             | DeclKind::Let {
                 pattern,
                 ty,
+                where_clause,
                 value,
                 rec,
             } => {
@@ -621,8 +627,12 @@ impl Printer {
                     let rendered = self.ty_text(ty);
                     let _ = write!(text, ": {rendered}");
                 }
-                text.push_str(" =");
                 self.push(&text);
+                if let Some(clause) = where_clause {
+                    self.push(" where ");
+                    self.expr(clause, Ctx::operand(TAIL));
+                }
+                self.push(" =");
                 self.body(value);
             },
             | DeclKind::Test { name, body } => {
@@ -905,6 +915,13 @@ impl Printer {
                     self.body(&arm.body);
                 }
                 self.flush_comments(usize::try_from(expr.span.end).unwrap_or(usize::MAX));
+            },
+            | ExprKind::Assuming { condition, body } => {
+                self.push("assuming ");
+                self.expr(condition, Ctx::operand(TAIL));
+                self.push(" { ");
+                self.expr(body, Ctx::operand(TAIL));
+                self.push(" }");
             },
             | ExprKind::LetIn {
                 pattern,

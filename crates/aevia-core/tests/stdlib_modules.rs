@@ -9,7 +9,10 @@
 //! and the `Physics.Ising` wrapper runs end to end. A user package still
 //! shadows a stdlib module by path.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::driver;
 use std::path::Path;

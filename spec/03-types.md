@@ -508,10 +508,10 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 ```
 
 - `Int`、`Float`、`String`、记录、变体的比较返回 `Bool`；`Real` 的比较返回 `Prop`，不在
-  运行时“猜”布尔值。`Prop` 支持 `&&`、`||`、`!`，结果仍是 `Prop`。
-- `decide(p)` 能证明或否证时返回 `Some(true/false)`，否则 `None`。
-- `assuming(p, thunk)` 把 `p` 作为假设加入 `thunk` 内的符号计算；`p` 可判定为 `false` 时
-  `E0804`。目前只支持单元谓词（`x > 0`、`x >= 0`、`x != 0`、`x ∈ ℤ`）。
+  运行时“猜”布尔值。`Prop` 支持 `&&`、`||`、`!`，结果仍是 `Prop`。左操作数的真值可以无条件确定时，`&&` 和 `||` 可以短路。
+- `decide(p)` 能无条件证明或否证时返回 `Some(true/false)`，否则返回 `None`。
+- `assuming(p, thunk)` 把受支持的精确实数命题加入 `thunk` 内的符号计算，例如 `x > y && y > 1`。
+  前提已证为假或与当前作用域矛盾时产生 `E0804`。依赖局部前提的化简结果保留条件，数值求值无法确认条件成立时使用原项。
 - `by_cases(p, yes, no)` 在 `p` 可判定时选分支，否则构造符号 `ite` 项（分段函数的符号
   推导）。
 - 在 `if` 中使用 `Prop` 是 `E0302`（symbolic proposition is not a `Bool`）；先 `decide`，或改写为

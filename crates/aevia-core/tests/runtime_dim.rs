@@ -5,7 +5,10 @@
 //! value, a diagnostic code. `show`/`to` appear only where a display unit *is*
 //! the observable.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::compile;
@@ -616,10 +619,7 @@ fn delta_to_displays_a_temperature_difference_without_the_offset() {
 
 #[test]
 fn point_minus_difference_cools_without_losing_display_unit() {
-    let cooled = match value(
-        "let cooled = show(25.0 °C - 10.0 K)\n",
-        "cooled",
-    ) {
+    let cooled = match value("let cooled = show(25.0 °C - 10.0 K)\n", "cooled") {
         | Value::Str(text) => text.to_string(),
         | other => panic!("expected a string, found {}", other.type_name()),
     };

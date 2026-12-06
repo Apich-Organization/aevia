@@ -152,7 +152,7 @@
       "name": "constant.numeric.aevia"
     },
     "keywords": {
-      "match": "\\b(as|class|derive|dimension|do|else|fn|for|if|import|in|instance|let|match|module|open|private|rec|test|then|type|unit|where|with)\\b",
+      "match": "\\b(as|assuming|class|derive|dimension|do|else|fn|for|if|import|in|instance|let|match|module|open|private|rec|test|then|type|unit|where|with)\\b",
       "name": "keyword.control.aevia"
     },
     "constants": {

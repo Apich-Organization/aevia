@@ -1,0 +1,77 @@
+module AutomatedProvingAndInterchange
+
+@theorem
+@budget(nodes = 4096, time_ms = 500)
+fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+let x = symbol("x")
+let y = symbol("y")
+
+let sos_report = prove_report(x^4 + 2 * y^2 + 1 > 0)
+let bad_report = prove_report(x^2 - 1 > 0)
+let scoped_proof = assuming x > 0 { prove_report(x > 0) }
+let scoped_sqrt = assuming x > 0 { simplify(sqrt(x^2)) }
+fn refined_sqrt(t: Real): Real = assuming t > 0 { simplify(sqrt(t^2)) }
+
+let lebesgue = measure_lebesgue()
+let first = restrict_measure(lebesgue, fn (t: Real) => t <= 2)
+let second = restrict_measure(weight_measure(lebesgue, fn (t: Real) => 2), fn (t: Real) => t >= 1)
+
+fn unwrap_joint(result: Result<Real, MathError>): Real =
+    match result with
+    | Ok(answer) -> answer
+    | Err(_) -> 0
+
+fn g(u: Real, v: Real): Real = u * v
+
+let joint = unwrap_joint(
+    joint_measure_integral(g, [(0, first), (1, second), (0, measure_atomic(1, 2)), (1, measure_atomic(1, 1))], 0, 3)
+)
+let swapped = swap_measure_integrals(joint)
+let interchange_report = explain_interchange(joint)
+
+let mu = symbol("unresolved")
+let unknown = unwrap_joint(joint_measure_integral(g, [(0, measure_named(mu))], 0, 1))
+let unverified_swap = swap_measure_integrals(unknown)
+
+test "PolySign proves positive quartic via SOS and refutes indefinite quadratic" =
+    let ok_sos = match sos_report with
+        | Ok(r) -> r.status == "Proven"
+        | Err(_) -> false
+    let refuted = match bad_report with
+        | Ok(r) -> r.status != "Proven"
+        | Err(_) -> false
+    ok_sos && refuted
+
+test "scoped assuming proves x > 0 and simplifies sqrt(x^2)" =
+    let ok_scoped = match scoped_proof with
+        | Ok(r) -> r.status == "Proven"
+        | Err(_) -> false
+    ok_scoped && approx(refined_sqrt(3)) == Ok(3.0)
+
+test "certified joint measure integral supports Fubini interchange while unverified measure fails" =
+    let has_fubini = match interchange_report with
+        | Some(text) -> text != ""
+        | None -> false
+    let swap_ok = match swapped with
+        | Ok(_) -> true
+        | Err(_) -> false
+    let swap_blocked = match unverified_swap with
+        | Ok(_) -> false
+        | Err(_) -> true
+    has_fubini && swap_ok && swap_blocked
+
+fn main(): IO Unit = do
+    match sos_report with
+    | Ok(r) -> println("SOS prove_report status = {r.status}")
+    | Err(e) -> println("SOS prove_report error = {e}")
+    match bad_report with
+    | Ok(r) -> println("Refuted x^2 - 1 > 0 status = {r.status}, diagnostic = {r.diagnostic}")
+    | Err(e) -> println("Refuted error = {e}")
+    println("assuming x > 0 { simplify(sqrt(x^2)) } = {scoped_sqrt}")
+    match interchange_report with
+    | Some(text) -> println("explain_interchange = {text}")
+    | None -> println("explain_interchange = None")
+    match swapped with
+    | Ok(term) -> println("swap_measure_integrals(joint) = {term}")
+    | Err(e) -> println("swap_measure_integrals failed: {e}")

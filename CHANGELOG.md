@@ -6,6 +6,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- Scoped `Prop` assumptions, typed proof reports and verified source rewrite schemas share RSSN's proof context in both AST and Core IR execution. Escaping refinements retain their needed premises. [Symbolic reasoning guide](examples/SYMBOLIC_GUIDE.md)
+- Source measure constructors, interchange diagnostics and checked reversal cover supported dependent domains, weighted products and finite joint laws. Convergence diagnostics distinguish ordinary, conditional and absolute convergence. [Calculus reference](spec/en/08-stdlib.md)
+- `@contract` preconditions and conditional postconditions follow callables through aliases, generic forwarding, interfaces and RSSN operator registration. Native scalar paths verify guards and supported return facts before eliding redundant checks. [Extensibility](spec/en/13-extensibility.md)
+
 ## [0.1.0]
 
 The first public release of Aevia includes the scientific language, its tools and its package registry. The toolchain uses RSSN 0.3.0.

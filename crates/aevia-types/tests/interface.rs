@@ -304,6 +304,42 @@ fn imported_row_exclusions_survive_the_native_interface_codec() {
 }
 
 #[test]
+fn operator_contracts_follow_persisted_callable_aliases_and_generic_forwarding() {
+    let library = parsed(
+        "module Library\n@contract(requires = x + 1 > 0, ensures = result == x + 2)\nfn shift(x: Real): Real = x + 2\nlet alias = shift\n",
+    );
+    let bytes = aevia_types::persist::encode(&library.interface()).expect("encode interface");
+    let decoded: ModuleInterface = aevia_types::persist::decode(&bytes).expect("decode interface");
+    let declaration = decoded
+        .callable_exports
+        .get("shift")
+        .expect("checked function")
+        .clone();
+    assert!(declaration.semantic_contract.is_some());
+    assert_eq!(decoded.callable_exports.get("alias"), Some(&declaration));
+
+    let source = "module Caller\nfn forward<a>(x: a): a = x\nlet selected = forward(Library.alias)\nlet result = selected(4)\n";
+    let tokens = lex(0, source).expect("lex importer");
+    let (module, diagnostics) = parse_module(0, source, &tokens);
+    assert!(!diagnostics.has_errors(), "{diagnostics:?}");
+    let imports = [("Library".to_string(), decoded.exports.clone())];
+    let result =
+        check_module_with_interfaces(0, &module, &imports, &[decoded], &CheckOptions::default());
+    assert!(
+        !result.diagnostics.has_errors(),
+        "{:?}",
+        result.diagnostics.items
+    );
+    let selected = result
+        .module
+        .callable_exports
+        .get("selected")
+        .expect("forwarded callable");
+    assert_eq!(selected.origin, declaration.origin);
+    assert_eq!(selected.semantic_contract, declaration.semantic_contract);
+}
+
+#[test]
 fn an_importer_can_expand_an_imported_alias_and_call_its_instance() {
     // Probe P5: an instance defined in an imported module used to be invisible
     // (`E0310`); the alias was `E0301` from an importer because only its arity
@@ -439,6 +475,7 @@ fn an_imported_instance_overlaps_with_e0311_naming_both_modules() {
         aliases: IndexMap::new(),
         function_headers: Default::default(),
         callable_exports: Default::default(),
+        ..ModuleInterface::default()
     };
     let lexed = lex(0, "").expect("lexes");
     let (parsed_module, diagnostics) = parse_module(0, "", &lexed);

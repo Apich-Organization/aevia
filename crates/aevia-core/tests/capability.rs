@@ -5,7 +5,10 @@
 //! linked against. The default build rejects `@jit` with `E1001`; the optional
 //! JIT build accepts it and advertises the capability.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::compile;
 

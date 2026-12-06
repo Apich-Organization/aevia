@@ -521,3 +521,13 @@ fn main(): IO Unit = do
 
 这个例子用到记录、字段访问、单位、量纲推断、`Float` 与 `Real` 混用、张量、ODE 积分、
 `do` 和字符串插值（第 11 章逐行解释）。第 03 章说明这些表达式的类型从何而来。
+
+## 2.9 作用域假设、约束与证明属性
+
+- **`assuming` 作用域块**：`assuming <Prop> { <expr> }` 在求值花括号块期间向演绎上下文引入结构化前提（如 `assuming x > 0 { simplify(sqrt(x^2)) }`）。
+- **函数 `where` 约束**：函数声明可在返回类型后附带 `where <Prop>` 约束前提（如 `fn f(x: Real): Prop where x > 0 = ...`）。
+- **形式化属性**：
+  - `@theorem`：声明可被证明检索器与检查器重放的闭定理函数。
+  - `@predicate`：声明可在 `Prop` 语境中引用的抽象符号谓词。
+  - `@budget(nodes = N, time_ms = M)`：为定理证明或饱和化查询设定节点与时间预算。
+  - `@contract(requires = ..., ensures = ..., when = ...)`：声明前置/后置契约（详见第 13 章）。

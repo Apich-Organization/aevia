@@ -6,7 +6,10 @@
 //! renderings"). `show` is only asserted where the rendering *is* the
 //! observable: a display unit, or a `println` in a `do` block.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::EvalError;
 use aevia_core::Interp;
@@ -694,7 +697,7 @@ let a = by_cases(x > 0, fn () => 1, fn () => 0 - 1)
         "an undecidable branch must stay symbolic, found {}",
         branch.kind.type_name()
     );
-    assert_eq!(repr(source, "a"), "ite(gt(x, 0), 1, -1)");
+    assert_eq!(repr(source, "a"), "exact_ite(gt(x, 0), 1, -1)");
 }
 
 #[test]
@@ -763,6 +766,7 @@ fn decide_compares_exact_values_without_rounding() {
     // exactly: `1/3` and the double nearest to it.
     use aevia_core::value::Comparison;
     use aevia_core::value::PropValue;
+    use aevia_core::value::Proposition;
     use aevia_syntax::ast::BinOp;
     use std::rc::Rc;
     let third = Value::Num(aevia_core::value::NumVal::exact(
@@ -772,7 +776,7 @@ fn decide_compares_exact_values_without_rounding() {
     let nearest = Value::float(1.0 / 3.0);
     let proposition = Value::Prop(Rc::new(PropValue {
         text: "1/3 == 0.333…".to_string(),
-        comparison: Some(Comparison {
+        proposition: Proposition::Comparison(Comparison {
             op: BinOp::Eq,
             left: third,
             right: nearest,

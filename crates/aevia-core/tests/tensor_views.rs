@@ -17,7 +17,10 @@
 //! appear only where the requirement *is* that the two classes render
 //! identically, and there the two strings are compared to each other.
 
-#![allow(clippy::result_large_err)]
+#![allow(
+    clippy::result_large_err,
+    reason = "test harnesses propagate rich EvalError/TypeError directly"
+)]
 
 use aevia_core::Interp;
 use aevia_core::builtins::call;

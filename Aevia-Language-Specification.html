@@ -1604,9 +1604,9 @@ decide   : Prop -&gt; Option&lt;Bool&gt;
 assuming : (Prop, () -&gt; a) -&gt; a
 by_cases : (Prop, () -&gt; Real[d], () -&gt; Real[d]) -&gt; Real[d]</code></pre>
 <ul>
-<li><code>Int</code>、<code>Float</code>、<code>String</code>、记录、变体的比较返回 <code>Bool</code>；<code>Real</code> 的比较返回 <code>Prop</code>，不在 运行时“猜”布尔值。<code>Prop</code> 支持 <code>&amp;&amp;</code>、<code>||</code>、<code>!</code>，结果仍是 <code>Prop</code>。</li>
-<li><code>decide(p)</code> 能证明或否证时返回 <code>Some(true/false)</code>，否则 <code>None</code>。</li>
-<li><code>assuming(p, thunk)</code> 把 <code>p</code> 作为假设加入 <code>thunk</code> 内的符号计算；<code>p</code> 可判定为 <code>false</code> 时 <code>E0804</code>。目前只支持单元谓词（<code>x &gt; 0</code>、<code>x &gt;= 0</code>、<code>x != 0</code>、<code>x ∈ ℤ</code>）。</li>
+<li><code>Int</code>、<code>Float</code>、<code>String</code>、记录、变体的比较返回 <code>Bool</code>；<code>Real</code> 的比较返回 <code>Prop</code>，不在 运行时“猜”布尔值。<code>Prop</code> 支持 <code>&amp;&amp;</code>、<code>||</code>、<code>!</code>，结果仍是 <code>Prop</code>。左操作数的真值可以无条件确定时，<code>&amp;&amp;</code> 和 <code>||</code> 可以短路。</li>
+<li><code>decide(p)</code> 能无条件证明或否证时返回 <code>Some(true/false)</code>，否则返回 <code>None</code>。</li>
+<li><code>assuming(p, thunk)</code> 把受支持的精确实数命题加入 <code>thunk</code> 内的符号计算，例如 <code>x &gt; y &amp;&amp; y &gt; 1</code>。 前提已证为假或与当前作用域矛盾时产生 <code>E0804</code>。依赖局部前提的化简结果保留条件，数值求值无法确认条件成立时使用原项。</li>
 <li><code>by_cases(p, yes, no)</code> 在 <code>p</code> 可判定时选分支，否则构造符号 <code>ite</code> 项（分段函数的符号 推导）。</li>
 <li>在 <code>if</code> 中使用 <code>Prop</code> 是 <code>E0302</code>（symbolic proposition is not a <code>Bool</code>）；先 <code>decide</code>，或改写为 <code>assuming</code>/<code>by_cases</code>。</li>
 </ul>
@@ -3109,6 +3109,7 @@ nsolve_f : (Float[d] -&gt; Float[e]) -&gt; Float[d] -&gt; Result&lt;Float[d], Ma
 <li><code>dsolve(eq, y, t[, 条件列表])</code>：条件如 <code>[y(0) == 1]</code> 用于确定积分常数；未定常数记为 <code>C1</code>、<code>C2</code>。</li>
 <li>答案为显式 <code>y(t) = F(t)</code> 时返回函数 <code>s ↦ F(s)</code>；隐式、参数式或无闭式解时返回 <code>Err</code>（携带 kernel 的渲染），不猜测。数值 ODE 用 <code>odeint</code>（§8.9）。</li>
 </ul>
+<p><code>symfun2("f")</code> 创建独立的二元符号函数标识，可用于 <code>c1(f)</code> 和 <code>continuous(f)</code> 等声明（§8.1.2）。 微积分算子在新鲜符号坐标上展开回调时，内层求和可以作为形式项留给外层算子分析。 直接调用 <code>sum</code> 时，无法有限枚举且无闭式解的请求会报告 <code>E0808</code>。</p>
 <h2 id="06-semantics--65-模式匹配">6.5 模式匹配</h2>
 <ul>
 <li>按分支顺序尝试，第一个匹配者胜出。构造器按标签、记录按字段（开放）、元组按位置匹配。</li>
@@ -3313,7 +3314,7 @@ random   : () -&gt; IO Float[1]</code></pre>
 <span class="kw">let</span> df = diff(f)
 <span class="kw">let</span> a = df(<span class="n">2</span>)          <span class="c"># 9，精确</span>
 <span class="kw">let</span> b = approx(a)      <span class="c"># Ok(9.0)</span></code></pre>
-<p><code>diff(f)</code> 创建 <code>ξ</code>，应用 <code>f</code> 得 <code>ξ^3 - 3ξ + 1</code>，rssn 化简导数为 <code>3ξ^2 - 3</code>，返回闭包；<code>df(2)</code> 代入 <code>ξ=2</code> 精确得 <code>9</code>；<code>approx(9)</code> 得 <code>Ok(9.0)</code>。若 <code>f</code> 写成 <code>fn t =&gt; if t &gt; 0 then t^2 else -t^2</code>， <code>t &gt; 0</code> 是 <code>Prop</code>，报 <code>E0302</code>；符号分段函数用 <code>by_cases</code> 构造 <code>ite</code> 项，或对具体点用数值导数。</p>
+<p><code>diff(f)</code> 创建 <code>ξ</code>，应用 <code>f</code> 得 <code>ξ^3 - 3ξ + 1</code>，rssn 化简导数为 <code>3ξ^2 - 3</code>，返回闭包；<code>df(2)</code> 代入 <code>ξ=2</code> 精确得 <code>9</code>；<code>approx(9)</code> 得 <code>Ok(9.0)</code>。若 <code>f</code> 写成 <code>fn t =&gt; if t &gt; 0 then t^2 else -t^2</code>， <code>t &gt; 0</code> 是 <code>Prop</code>，报 <code>E0302</code>。符号分段函数用 <code>by_cases</code> 构造 <code>exact_ite</code> 项，也可以在具体点使用数值导数。</p>
 <p>下一章定义模块、包和可见性。</p>
 </section><section class="chapter" id="ch-07-modules"><h1>07 — 模块、包与可见性</h1><p>模块系统是<strong>文件级、无 functor、无隐式全局状态</strong>的：一个文件是一个模块，一个包是一组模块加一个 清单。名字解析在编译期完成，运行时没有动态导入。</p>
 <h2 id="07-modules--71-模块">7.1 模块</h2>
@@ -3639,8 +3640,34 @@ sym_ne   : (Real[d], Real[d]) -&gt; Prop
 sym_lt   : (Real[d], Real[d]) -&gt; Prop
 decide   : Prop -&gt; Option&lt;Bool&gt;
 assuming : (Prop, () -&gt; a) -&gt; a
-by_cases : (Prop, () -&gt; Real[d], () -&gt; Real[d]) -&gt; Real[d]</code></pre>
-<p><code>by_cases(p, yes, no)</code> 在 <code>p</code> 可判定时选分支；不可判定时构造符号 <code>ite</code> 项（用于分段函数的符号推导）。<code>assuming</code> 只支持单元谓词 （<code>x &gt; 0</code>、<code>x &gt;= 0</code>、<code>x != 0</code>、<code>x ∈ ℤ</code>）。</p>
+assuming : (Bool, () -&gt; a) -&gt; a
+by_cases : (Prop, () -&gt; Real[d], () -&gt; Real[d]) -&gt; Real[d]
+by_cases : (Bool, () -&gt; a, () -&gt; a) -&gt; a
+symfun2  : String -&gt; ((Real, Real) -&gt; Real)
+c1       : ((Real, Real) -&gt; Real) -&gt; Prop
+continuous : ((Real, Real) -&gt; Real) -&gt; Prop
+measurable : ((Real, Real) -&gt; Real) -&gt; Prop
+nonnegative : ((Real, Real) -&gt; Real) -&gt; Prop
+absolutely_integrable : ((Real, Real) -&gt; Real) -&gt; Prop
+geometric_majorant : (((Real, Real) -&gt; Real), Int, Real, Real, Real, Real) -&gt; Prop
+explain_interchange : Real[d] -&gt; Option&lt;String&gt;
+explain_convergence : Real[d] -&gt; Option&lt;String&gt;
+explain_convergence : (Real[d] -&gt; Real[e], Real[d], Real[d]) -&gt; Option&lt;String&gt;
+explain_series_convergence : (Real -&gt; Real[e], Real, Real) -&gt; Option&lt;String&gt;</code></pre>
+<p><code>by_cases(p, yes, no)</code> 在 <code>p</code> 可判定时选分支，其余情况构造符号分段项 <code>exact_ite</code>。数值求值按精确命题选分支。当前绑定仍不足以判定命题时，分段项未定。各分支可以使用对应的前提。<code>assuming</code> 支持精确实数的仿射比较、受支持的平方项，以及通过 <code>&amp;&amp;</code>、<code>||</code>、<code>!</code> 构造的复合命题。 例如 <code>assuming(x &gt; y &amp;&amp; y &gt; 1, fn () =&gt; simplify(sqrt(x^2)))</code> 可在守卫成立时选用 <code>x</code>。</p>
+<p>条件为 <code>Bool</code> 时，<code>assuming</code> 在条件为真时执行闭包，为假时报 <code>E0804</code>。<code>by_cases</code> 只执行该布尔值选中的闭包。适合本机编译的标量闭包可以在选定分支中使用已验证的浮点条件。</p>
+<p>证明查询 <code>prove(formula, context?, mapping?)</code> 接受有类型的公式引号，支持函数项、全称和存在量词。它在搜索预算内构造证书并独立重放。结果 <code>Ok(Some({premises, theorems}))</code> 给出证明实际采用的来源，<code>Ok(None)</code> 表示未定，<code>Err</code> 报告公式、声明或映射的问题。可选的上下文引号声明 <code>parameter()</code>、<code>constant()</code>、<code>premise(...)</code> 和闭定理。外层词法前提只经显式的符号身份映射导入。</p>
+<p><code>prove_report(formula, context?, mapping?)</code> 接受相同的参数。它返回记录 <code>{status, sources}</code>，其中 <code>status</code> 为 <code>"Proven"</code>、<code>"Budget"</code> 或 <code>"Unresolved"</code>。只有独立重放成功时，<code>sources</code> 才包含前提及定理来源。开放目标可组合全称消去、蕴含消去、合取投影和等式代换。</p>
+<p>映射可将证明参数关联到符号图中的精确和、积或平方。表达式里的每个自由标量都要有一条单独的符号映射。例如，若 <code>context</code> 声明了四个 <code>Real</code> 参数，下面的查询会使用当前词法前提来检查符号等式。</p>
+<pre class="code" data-lang="aevia"><code>assuming(a == b, <span class="kw">fn</span> () =&gt;
+    prove_report(&quot;selected == endpoint&quot;, context,
+        { selected = a + <span class="n">1</span>, endpoint = b + <span class="n">1</span>, base_a = a, base_b = b }))</code></pre>
+<p>报告列出已核验的符号等式和实际用到的前提。显示名称相同的符号仍拥有独立身份。</p>
+<p><code>is_real(x)</code> 检查有限实数域，<code>is_integer(x)</code> 检查无量纲标量的整数域。对符号 <code>Real</code>，它们可作为 <code>assuming</code> 和 <code>by_cases</code> 的域命题，与其他前提按同一套词法规则组合。对具体 <code>Int</code> 或 <code>Float</code>，它们返回布尔值，并直接检查数值表示。</p>
+<p><code>symfun2</code> 创建一个新的无量纲二元符号函数。<code>c1(f)</code> 与 <code>continuous(f)</code> 声明该函数在整个实平面上联合连续可微与联合连续的性质。<code>geometric_majorant(f, first, lower, upper, coefficient, ratio)</code> 声明对每个整数 <code>k &gt;= first</code> 和闭区间 <code>[lower, upper]</code> 上的每个实数 <code>t</code>，<code>abs(f(k, t))</code> 由 <code>coefficient * ratio^(k - first)</code> 控制。系数非负，端点有序，且 <code>0 &lt;= ratio &lt; 1</code>。这些命题可用于 <code>assuming</code>、<code>by_cases</code> 及逻辑组合。<code>c1(f)</code> 蕴含 <code>continuous(f)</code>。</p>
+<p><code>measurable(f)</code> 声明该函数在实平面上联合 Borel 可测，<code>nonnegative(f)</code> 声明处处非负，<code>absolutely_integrable(f)</code> 声明 Borel 可测且 <code>abs(f)</code> 的全平面 Lebesgue 积分有限。这些命题沿用 <code>symfun2</code> 创建的函数身份和同一套词法作用域。连续性和绝对可积声明均蕴含可测性。</p>
+<p><code>explain_interchange</code> 在当前假设下检查形式微积分项。对于识别出的换序，它会报告用到的定理或缺少的前提。其他情形返回 <code>None</code>。</p>
+<p>收敛诊断区分已证绝对收敛、条件收敛、仅证普通收敛、绝对发散、普通发散与未定。回调形式在求闭式之前检查原表达式。检查器比较受支持的有理、指数和几何尾项，对部分有限端点奇异进行换元，并用 Dirichlet 或 Abel 判据处理部分单变量振荡。对受支持的孤立内部奇点，反常积分分别检查左右极限。证明保留代数约去因子前的定义域条件。</p>
 <p><code>Real</code> 没有 <code>Eq</code>/<code>Ord</code> 实例；它的比较是 <code>Prop</code>。<code>Int</code>/<code>Float</code>/<code>String</code> 返回 <code>Bool</code>。<code>TotalOrd</code> 用于 <code>Set</code>/<code>sort</code>，<code>Float</code> 需要 <code>TotalFloat</code> 包装。</p>
 <h3 id="08-stdlib--813-数值">8.1.3 数值</h3>
 <pre class="code"><code>abs      : Scalar&lt;ρ,d&gt; -&gt; Scalar&lt;ρ,d&gt;        # ρ ≠ Complex
@@ -4004,6 +4031,8 @@ diff_at       : ((Real[d] -&gt; Real[e]), Real[d]) -&gt; Real[e/d]
 numeric_deriv : (Float[d] -&gt; Float[e]) -&gt; (Float[d] -&gt; Float[e/d])   # 数值/AD
 antiderivative: (Real[d] -&gt; Real[e]) -&gt; (Real[d] -&gt; Real[e*d])
 defint        : (Real[d] -&gt; Real[e], Real[d], Real[d]) -&gt; Result&lt;Real[e*d], MathError&gt;
+lebesgue_integral : (Real[d] -&gt; Real[e], Real[d], Real[d]) -&gt; Result&lt;Real[e*d], MathError&gt;
+counting_integral : (Real -&gt; Real[e], Real, Real) -&gt; Result&lt;Real[e], MathError&gt;
 quadrature    : (Float[d] -&gt; Float[e], Float[d], Float[d]) -&gt; Result&lt;Float[e*d], MathError&gt;
 limit         : (Real[d] -&gt; Real[e], Real[d]) -&gt; Result&lt;Real[e], MathError&gt;
 series        : (Real[d] -&gt; Real[e], Real[d], Int) -&gt; Real[e]
@@ -4026,6 +4055,12 @@ curl          : ((Tensor&lt;1, Real[L]&gt; -&gt; Tensor&lt;1, Real[d]&gt;), Tens
 laplacian     : ((Tensor&lt;1, Real[d]&gt; -&gt; Real[e]), Tensor&lt;1, Real[d]&gt;)
               -&gt; Real[e/d^2]</code></pre>
 <p><code>diff</code>/<code>antiderivative</code>/<code>defint</code>/<code>limit</code>/<code>series</code>/<code>grad</code> 走符号相位，参数是 <code>Real</code>。数值数据用 <code>numeric_deriv</code>/<code>quadrature</code>/<code>grad_f</code>/<code>sum_f</code>，走 <code>Float</code> 内核 （有限差分/自动微分/求积），不把 <code>Float</code> 数据转成 <code>Real</code>。</p>
+<p><code>lebesgue_integral</code> 使用闭区间上的 Lebesgue 测度，<code>counting_integral</code> 对闭区间中的整数使用计数测度。两者允许用 <code>-oo</code>、<code>oo</code> 指定无界端点，反序区间为空。可测非负被积函数的积分可为 <code>oo</code>。Lebesgue 积分值不受零测集上的函数值改变影响，Fubini 中的截面依此按几乎处处意义解释。</p>
+<p>对联合可测且非负的被积函数，Tonelli 允许交换多个独立测度积分的次序。对带符号的函数，Fubini 可用已验证的绝对收敛界、有限乘积上的有界性，或两项 Lebesgue 测度下已声明的二元函数绝对可积性。检查器随符号结果保留所需前提。</p>
+<p>对可按坐标分离的被积函数，绝对收敛证书也可核验 Lebesgue 轴上由孤立代数点产生的零测切片。计数轴上的每个区间内整数仍须满足定义域条件。</p>
+<p><code>measure_integral(f, measure, lower, upper)</code> 提供无量纲的通用测度积分，允许嵌套内层端点引用外层坐标。使用 <code>measure_lebesgue()</code>、<code>measure_counting()</code>、<code>measure_atomic(point, weight)</code> 或 <code>measure_named(symbol)</code> 构造测度。用 <code>restrict_measure(measure, predicate)</code> 声明可测限制，再用 <code>swap_measure_integrals(request)</code> 请求检查并换序。换序保留原依赖域，而联合奇点的处理由零测与可积证书决定。<code>measure_sigma_finite(symbol)</code>、<code>measure_mass_at_most(symbol, bound)</code> 和 <code>measure_lebesgue_dominated(symbol, density)</code> 可在 <code>assuming</code> 中声明具名测度的前提。</p>
+<p><code>weight_measure(measure, fn coordinate =&gt; density)</code> 用非负可测密度对底层测度加权。密度可以引用原来的外层坐标。检查器验证所需前提，成功换序时保留密度、限制域及自由符号的绑定。</p>
+<p><code>joint_measure_integral(f, fibers, lower, upper)</code> 接收有限的 <code>(标签, 测度构造器)</code> 向量。二参被积函数依次接收标签和观测坐标，重复标签的纤维相加。精确有限模型支持有理边界、Lebesgue 测度、整数计数测度、有理原子、非负常数权重和仿射布尔限制。经 <code>swap_measure_integrals</code> 核查后，换序使用观测边缘测度和标签后验核。同一坐标处的正原子质量与连续密度分别处理。</p>
 <p><code>sum</code> 的索引是无量纲的 <code>Real</code>，所以 <code>k</code> 可以是符号；<code>product</code> 只支持 无量纲，带量纲用 <code>product_dyn</code> 返回 <code>Dyn&lt;Real&gt;</code>。</p>
 <p><code>sum(f, a, b)</code>/<code>product(f, a, b)</code> 的两个界都是整数（精确非整数界是 <code>E0302</code>）。 不超过 10^4 项的具体区间逐项精确求和；无穷界（<code>oo</code>）、符号界或更长的区间向 内核请求闭式（<code>sum(fn k =&gt; 1/k^2, 1, oo) = pi^2/6</code>、 <code>sum(fn k =&gt; k, 1, n) = n^2/2 + n/2</code>、几何级数 <code>sum(fn k =&gt; 2^(-k), 0, oo) = 2</code>）； 内核找不到闭式时报 <code>E0808</code>，不会返回未求值的 <code>sum(…)</code> 冒充答案。</p>
 <h3 id="08-stdlib--851-代数形式">8.5.1 代数形式</h3>
@@ -5634,7 +5669,7 @@ let term = session.sym(&amp;name);</code></pre>
 <ul>
 <li>显示名与内部名分开：<code>symbol("x")</code> 的内部名是 <code>x#1</code>，显示 <code>x</code>；同一符号在多次 <code>compute</code> 中复用同一 <code>TermId</code>。</li>
 <li>静态路径的项图无量纲，<strong>不</strong>给符号传量纲，量纲由 Aevia 类型检查器负责；只有 FFI/导出才用全名传给 <code>Config::dimension</code>。</li>
-<li>符号假设（<code>positive</code>、<code>real</code>、<code>integer</code>）经 <code>Config::assume</code> 传入；<code>assuming</code> 把单元谓词（<code>x &gt; 0</code>、 <code>x &gt;= 0</code>、<code>x != 0</code>、<code>x ∈ ℤ</code>）转成 <code>Facts</code>。<strong>一般等式/不等式没有语言入口</strong>（<code>Rssn</code> 没有 <code>assume</code> 成员， 也没有 <code>core.assume.general</code> 能力行）。</li>
+<li><code>assuming</code> 把受支持的 <code>Prop</code> 送到 RSSN 的 <code>Config::with_deduction</code>。<code>eval</code> 与 <code>simplify</code> 在该请求上下文中计算。桥接层用条件项保留局部前提及原表达式。RSSN 的 <code>Config::assume</code> 继续接收单符号 <code>Facts</code>。</li>
 </ul>
 <h2 id="10-backend--103-算子映射生成的-façade不是手写绑定">10.3 算子映射：生成的 façade，不是手写绑定</h2>
 <p>下表是<strong>语义映射的示例</strong>，用来解释 Aevia 的语法糖如何落到 rssn 的结构算子/请求上；实际绑定由 manifest 生成。</p>
@@ -5868,6 +5903,9 @@ pub fn kernel() -&gt; Rc&lt;Kernel&gt;;   // 当前线程的会话，首次使�
 </ul>
 <h3 id="10-backend--1064-jit">10.6.4 JIT</h3>
 <p>RSSN 的 <code>Term::compile</code> 将闭式 <code>Float</code> 表达式编译成函数。<code>TieredBackend</code> 先解释执行， 可在后台编译。Aevia 将满足条件的 Core IR 标量函数降级到 RSSN LIR，经预热后使用 Cranelift 编译，也可用 <code>@jit</code> 主动请求。进入本机代码前，调用必须经过验证且具有受支持的 具体标量表示。含副作用的函数、不支持的程序和编译失败的情况继续由解释器执行。</p>
+<p>对 <code>Float</code>，JIT 使用比较和可达控制流路径上的证据去掉已证冗余的定义域检查。分析考虑两个带符号的零、两个无穷大和 NaN。例如，<code>x &gt; 0.0 &amp;&amp; x &lt; 8.0</code> 能证明真分支中 <code>ln(x)</code> 的参数是正的有限值。</p>
+<p><code>assuming</code> 和 <code>by_cases</code> 的 <code>Bool</code> 重载可以把无参标量闭包降为本机分支，保留其捕获的标量。RSSN 从生成的控制流检查省去运行时检查所需的条件。<code>assuming</code> 为假时回到解释器，由解释器报告 <code>E0804</code>。</p>
+<p>已核查的 <code>Float</code> 后置条件可随别名和泛型转发，为后续本机调用提供专用化依据。接收方函数验证对应的 binary64 守卫。独立 LIR 检查器证实该守卫支配依赖它的指令。守卫不成立时沿普通路径求值。</p>
 <p>本机工具链默认启用 Cranelift、wgpu 和 RSSN 的 NumPy IO 功能。不支持本机 JIT 的构建中， 显式使用 <code>@jit</code> 会报告 <code>E1001("core.jit")</code>。</p>
 <p>用 <code>aevia devices</code> 查看当前构建启用的功能、当前 RSSN 后端及可用选项。 <code>--rssn-backend NAME</code> 设置进程默认值。在 REPL 中用 <code>:rssn-backend</code> 查看， 用 <code>:rssn-backend auto</code> 恢复自动选择。Aevia 自身的求值器和矩阵卸载策略由 <code>--backend</code> 独立控制。</p>
 <p>在支持 Cranelift 的宿主上，RSSN 的 <code>auto</code> 先通过 CPU 指令带求值，再在后台编译热点表达式。 其他宿主使用解释器。<code>interpreter</code> 选择指令带，<code>cpu</code> 和 <code>cpu-parallel</code> 显式选择 CPU 设备， <code>tiered</code> 和 <code>cranelift</code> 在支持的平台上选择编译路径。<code>jit</code> 是 <code>cranelift</code> 的别名。 用可用的设备 ID 选择特定 GPU，或用 <code>gpu</code> 选择发现的第一个 wgpu 适配器。 显式指定的 <code>--rssn-backend</code> 不可用时，命令以状态 2 退出。</p>
@@ -6856,6 +6894,22 @@ best_types   : (Tensor&lt;<span class="n">1</span>, Signature&gt;, Tensor&lt;<sp
 <li><strong>动态加载</strong>：<code>load_plugin(path) : String -&gt; IO (Result&lt;Int, String&gt;)</code> 在运行期加载、检查、求值一个源码文件（含其导入），发布其中的 <code>@op</code>/<code>@rule</code>，返回发布数量；需要 <code>fs</code> 能力。</li>
 </ul>
 <p><code>@op("mydomain/softplus")</code> 里的 <code>mydomain/</code> 是<strong>算子名的一部分</strong>（插件命名空间），不是 <code>rule_set/name</code> 限定符；kernel 的定义头允许 <code>/</code> 分隔的标识符段，<code>call_value</code> 按完整字符串查找。</p>
+<h4 id="13-extensibility--函数和算子的语义契约">函数和算子的语义契约</h4>
+<p><code>@contract</code> 中的 <code>requires</code> 描述调用前提，<code>ensures</code> 描述返回后的结论，<code>when</code> 可限定一条结论的适用条件。表达式在函数参数的词法作用域中解析，<code>result</code> 指代结论中的返回值。检查器将条件编译为结构化命题，并在函数别名和泛型实例化中保留原声明的身份。</p>
+<pre class="code" data-lang="aevia"><code>@contract(requires = x &gt;= <span class="n">0</span>, ensures = is_real(result))
+<span class="kw">fn</span> nonnegative_root(x: Real): Real = sqrt(x)</code></pre>
+<p>调用检查前提和已激活的结论。条件可由实际数值判定，也可由当前词法假设证明并重放。已反证的条件报 <code>E0804</code>，未定时继续原有求值路径。机器专用化需要独立的 binary64 证据。带 <code>@op</code> 的定义将同一契约发布给 RSSN，既有重载键保持原来的编码。</p>
+<p>无量纲标量条件可以使用加、减、乘、除。对有限 <code>Float</code>，契约以其精确数值解释这些运算；函数体仍遵循原有 <code>Float</code> 语义。分母为零或符号求证超出支持范围时，相应条件未定。已验证的符号结论可供当前作用域后续求证使用，重放保留原始前提。</p>
+<p>同一个 binary64 值经别名或泛型回调进入另一次原生调用时，已检查的标量后置条件可提供入口守卫。机器验证器先检查生成的守卫，再允许数学内建函数省去对应检查。守卫未通过时，使用普通求值器。</p>
+<h4 id="13-extensibility--带绑定变量的可校验规则">带绑定变量的可校验规则</h4>
+<p><code>@rule("name", verified = true)</code> 发布待校验的定理。其零参函数体必须是字符串字面元组 <code>(pattern, template)</code> 或 <code>(pattern, template, condition)</code>，字符串使用 RSSN 项语法。模式中的 <code>meta(f, j, i)</code> 捕获对该位置可见且彼此不同的绑定变量 <code>j</code>、<code>i</code> 做抽象后的表达式。用 <code>meta(a)</code> 表示没有绑定参数的捕获。模板可将捕获应用于任意项。</p>
+<pre class="code" data-lang="aevia"><code>@rule(&quot;demo/equal-points&quot;, verified = <span class="kw">true</span>)
+<span class="kw">fn</span> equal_points() = (
+  &quot;evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))&quot;,
+  &quot;meta(f,meta(a),meta(a))&quot;,
+  &quot;eq(meta(a),meta(b))&quot;
+)</code></pre>
+<p>模块检查阶段读取这些字面式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。例中的两个求值点相等才足以推出较小形式。证明失败时，表达式仍可交给其他规则。声明格式错误报 <code>E0210</code>，内核拒绝定理模式报 <code>E1006</code>。</p>
 <h3 id="13-extensibility--1353-安全">13.5.3 安全</h3>
 <p>发布包时，注册中心验证发布者的签名（§13.7）。<code>load_plugin</code> 接收本地源码路径，并信任指定的文件及其导入。调用方需要 <code>fs</code> 能力打开文件，求值模块的解释器继承调用方的能力掩码。只加载可信的本地源码。源码插件和 RSSN 原生插件都在宿主进程内执行。执行不可信代码时使用进程隔离和操作系统资源限制（§9.14）。</p>
 <hr />

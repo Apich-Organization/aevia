@@ -23,14 +23,20 @@ use crate::value::ExactRep;
 use crate::value::NativeFn;
 use crate::value::NumKind;
 use crate::value::NumVal;
+use crate::value::PropValue;
+use crate::value::Proposition;
 use crate::value::RecordValue;
 use crate::value::Storage;
+use crate::value::SymbolicFunction2;
 use crate::value::TensorData;
 use crate::value::Value;
 use crate::value::make_variant;
 use crate::value::show;
 use aevia_dim::Dim;
 use aevia_dim::UnitDef;
+use aevia_rssn::deduction::AnalyticPredicate;
+use aevia_rssn::deduction::GeometricMajorant;
+use aevia_rssn::deduction::ScalarDomain;
 use aevia_syntax::Span;
 use aevia_syntax::ast::BinOp;
 use aevia_syntax::ast::NatAst;
@@ -52,6 +58,7 @@ use std::rc::Rc;
 mod exact;
 mod factorization;
 mod matrix;
+pub(crate) mod measure;
 mod plot;
 mod reduction;
 mod sequence;
@@ -699,7 +706,7 @@ fn call_inner(
             let q_val = q.to_f64().unwrap_or(f64::NAN);
             let value = if t == 0.0 {
                 p_val
-            } else if t == 1.0 {
+            } else if (t - 1.0).abs() <= f64::EPSILON {
                 q_val
             } else {
                 p_val + t * (q_val - p_val)
@@ -1701,44 +1708,86 @@ fn call_inner(
         },
 
         // ----- symbolic ---------------------------------------------------
-        | B::Symbol => {
+        | B::Symbol | B::Symfun => {
             let display = expect_str(args, 0, name, span)?;
-            let count = interp.symbol_counts.entry(display.clone()).or_insert(0);
-            *count = count.checked_add(1).ok_or_else(|| {
-                EvalError::new("E0808", "symbol identity counter exhausted").at(span)
-            })?;
-            // The first `x` keeps its name; later ones become `x#2`, `x#3`.
-            // The suffix makes identity structural, while `show` hides it.
-            let internal = if *count == 1 {
-                display
+            let function = id == B::Symfun;
+            let internal =
+                crate::symbol_identity::allocate(&mut interp.symbol_counts, &display, function)
+                    .ok_or_else(|| {
+                        EvalError::new("E0808", "symbol identity counter exhausted").at(span)
+                    })?;
+            if function {
+                Ok(symfun_value(internal))
             } else {
-                format!("{display}#{count}")
-            };
-            Ok(Value::Num(NumVal::symbolic(
-                Term::Sym(internal),
-                Dim::one(),
-            )))
+                Ok(symbolic_variable(&internal, Dim::one()))
+            }
         },
-        | B::Symfun => {
-            // §6.4.5: an unknown function symbol. Its application is the
-            // kernel's undetermined-function node `apply(y, t)`, so `diff`
-            // keeps `diff(y(t), t)` as a closed form and `dsolve` can solve
-            // for it. Every `symfun` call is a fresh function, named like a
-            // `symbol`: the first `y` keeps its name, later ones get `#n`.
+        | B::Symfun2 => {
+            if args.len() != 1 {
+                return Err(arity(name, 1, args.len(), span));
+            }
             let display = expect_str(args, 0, name, span)?;
-            let count = interp
-                .symbol_counts
-                .entry(format!("fn {display}"))
-                .or_insert(0);
-            *count = count.checked_add(1).ok_or_else(|| {
+            let internal = crate::symbol_identity::function2(&display).ok_or_else(|| {
                 EvalError::new("E0808", "symbol identity counter exhausted").at(span)
             })?;
-            let internal = if *count == 1 {
-                display
-            } else {
-                format!("{display}#{count}")
+            Ok(Value::SymFun2(Rc::new(SymbolicFunction2::new(internal))))
+        },
+        | B::IsReal => scalar_membership(ScalarDomain::Real, name, args, span),
+        | B::IsInteger => scalar_membership(ScalarDomain::Integer, name, args, span),
+        | B::C1
+        | B::Continuous
+        | B::Measurable
+        | B::Nonnegative
+        | B::AbsolutelyIntegrable
+        | B::GeometricMajorant => analytic_proposition(id, name, args, span),
+        | B::ExplainInterchange => {
+            let [value] = args else {
+                return Err(arity(name, 1, args.len(), span));
             };
-            Ok(symfun_value(internal))
+            let term = value_to_term(value)?;
+            let explanation = crate::assumptions::explain_interchange(&term, &interp.assumptions)
+                .map_err(|error| error.at(span))?;
+            Ok(explanation.map_or_else(
+                || make_variant(adt::OPTION_ID, 0, "None", Vec::new()),
+                |message| make_variant(adt::OPTION_ID, 1, "Some", vec![Value::string(message)]),
+            ))
+        },
+        | B::ExplainConvergence | B::ExplainSeriesConvergence => {
+            let term = match args {
+                | [value] if id == B::ExplainConvergence => value_to_term(value)?,
+                | [_, lower, upper] => {
+                    let dim = crate::value::value_dim(lower);
+                    let (variable, applied) = apply_to_fresh(
+                        interp,
+                        name,
+                        args,
+                        span,
+                        dim.clone(),
+                        CallbackForm::PreserveSyntax,
+                    )?;
+                    let operator = if id == B::ExplainSeriesConvergence {
+                        "counting_integral"
+                    } else {
+                        "defint"
+                    };
+                    bridge::build_scalar_request(
+                        operator,
+                        &[
+                            applied,
+                            symbolic_variable(&variable, dim),
+                            lower.clone(),
+                            upper.clone(),
+                        ],
+                    )?
+                },
+                | _ => return Err(arity(name, 3, args.len(), span)),
+            };
+            let explanation = crate::assumptions::explain_convergence(&term, &interp.assumptions)
+                .map_err(|error| error.at(span))?;
+            Ok(explanation.map_or_else(
+                || make_variant(adt::OPTION_ID, 0, "None", Vec::new()),
+                |message| make_variant(adt::OPTION_ID, 1, "Some", vec![Value::string(message)]),
+            ))
         },
         | B::Dsolve => dsolve(interp, args, span),
         | B::Diff | B::DiffAt => {
@@ -1771,7 +1820,7 @@ fn call_inner(
                 },
                 crate::value::value_dim,
             );
-            let variable = fresh_variable_name();
+            let variable = crate::symbol_identity::coordinate();
             let (derivative, result_dim) =
                 differentiate(interp, function, &variable, &input_dim, span)?;
             if let Some(argument) = at {
@@ -1805,9 +1854,21 @@ fn call_inner(
             // The argument is not known yet, so the integral is built against a
             // dimensionless variable and the dimension is recovered when the
             // returned function is applied (`e*d`, §8.6).
-            let (variable, applied) = apply_to_fresh(interp, name, args, span, Dim::one())?;
+            let (variable, applied) = apply_to_fresh(
+                interp,
+                name,
+                args,
+                span,
+                Dim::one(),
+                CallbackForm::PreserveSyntax,
+            )?;
             let symbol = symbolic_variable(&variable, Dim::one());
-            let integral = bridge::call_term("integral", &[applied, symbol], Dim::one())?;
+            let integral = bridge::call_scoped_term(
+                "integral",
+                &[applied, symbol],
+                Dim::one(),
+                &interp.assumptions,
+            )?;
             let function = args
                 .first()
                 .cloned()
@@ -1822,7 +1883,7 @@ fn call_inner(
                     // dimension `d` gives `e`, and the antiderivative is `e*d`.
                     let dim = argument_dim(interp, &function, &argument, span)?
                         .mul(&crate::value::value_dim(&argument));
-                    let substituted = integral.substitute(&variable, &value_to_term(&argument)?)?;
+                    let substituted = integral.apply_at(&variable, &value_to_term(&argument)?)?;
                     // A value with nothing free in it is a number: fold it
                     // rather than print `1/3*3^3`.
                     if let Some(folded) = bridge::fold(&substituted, dim.clone()) {
@@ -1832,7 +1893,19 @@ fn call_inner(
                 },
             )))))
         },
-        | B::Defint => {
+        | B::MeasureLebesgue
+        | B::MeasureCounting
+        | B::MeasureNamed
+        | B::MeasureAtomic
+        | B::RestrictMeasure
+        | B::WeightMeasure
+        | B::MeasureIntegral
+        | B::JointMeasureIntegral
+        | B::SwapMeasureIntegrals
+        | B::MeasureSigmaFinite
+        | B::MeasureMassAtMost
+        | B::MeasureLebesgueDominated => measure::call(interp, id, name, args, span),
+        | B::Defint | B::LebesgueIntegral | B::CountingIntegral => {
             let lower = args
                 .get(1)
                 .cloned()
@@ -1842,14 +1915,39 @@ fn call_inner(
                 .cloned()
                 .ok_or_else(|| arity(name, 3, 2, span))?;
             let variable_dim = crate::value::value_dim(&lower);
-            let (variable, applied) =
-                apply_to_fresh(interp, name, args, span, variable_dim.clone())?;
+            let (variable, applied) = apply_to_fresh(
+                interp,
+                name,
+                args,
+                span,
+                variable_dim.clone(),
+                CallbackForm::PreserveSyntax,
+            )?;
             let symbol = symbolic_variable(&variable, variable_dim);
-            let dim = crate::value::value_dim(&applied).mul(&crate::value::value_dim(&lower));
-            Ok(math_result(bridge::call(
+            let dim = if id == B::CountingIntegral {
+                crate::value::value_dim(&applied)
+            } else {
+                crate::value::value_dim(&applied).mul(&crate::value::value_dim(&lower))
+            };
+            let operands = [applied, symbol, lower, upper];
+            if interp.in_symbolic_callback {
+                let request = bridge::build_scalar_request(name, &operands);
+                return Ok(match request {
+                    | Ok(term) => ok(Value::Num(NumVal::symbolic(term, dim))),
+                    | Err(error) => err(Value::string(error.message)),
+                });
+            }
+            if id != B::Defint {
+                let result = bridge::build_scalar_request(name, &operands).and_then(|request| {
+                    bridge::compute_scoped_term(request, dim, &interp.assumptions)
+                });
+                return Ok(math_result(result));
+            }
+            Ok(math_result(bridge::call_scoped(
                 "defint",
-                &[applied, symbol, lower, upper],
+                &operands,
                 dim,
+                &interp.assumptions,
             )))
         },
         | B::Limit => {
@@ -1858,14 +1956,21 @@ fn call_inner(
                 .cloned()
                 .ok_or_else(|| arity(name, 2, 1, span))?;
             let variable_dim = crate::value::value_dim(&at);
-            let (variable, applied) =
-                apply_to_fresh(interp, name, args, span, variable_dim.clone())?;
+            let (variable, applied) = apply_to_fresh(
+                interp,
+                name,
+                args,
+                span,
+                variable_dim.clone(),
+                CallbackForm::PreserveSyntax,
+            )?;
             let symbol = symbolic_variable(&variable, variable_dim);
             let dim = crate::value::value_dim(&applied);
-            Ok(math_result(bridge::call(
+            Ok(math_result(bridge::call_scoped(
                 "limit",
                 &[applied, symbol, at],
                 dim,
+                &interp.assumptions,
             )))
         },
         | B::Series => {
@@ -1878,16 +1983,28 @@ fn call_inner(
                 .cloned()
                 .ok_or_else(|| arity(name, 3, 2, span))?;
             let variable_dim = crate::value::value_dim(&at);
-            let (variable, applied) =
-                apply_to_fresh(interp, name, args, span, variable_dim.clone())?;
+            let (variable, applied) = apply_to_fresh(
+                interp,
+                name,
+                args,
+                span,
+                variable_dim.clone(),
+                CallbackForm::PreserveSyntax,
+            )?;
             let symbol = symbolic_variable(&variable, variable_dim);
             let dim = crate::value::value_dim(&applied);
-            bridge::call("taylor", &[applied, symbol, at, order], dim)
+            bridge::call_scoped(
+                "taylor",
+                &[applied, symbol, at, order],
+                dim,
+                &interp.assumptions,
+            )
         },
         | B::Solve => {
             // No argument fixes the variable's dimension, so the roots stay
             // dimensionless at run time; the static type is `Solutions<Real,d>`.
-            let (variable, applied) = apply_to_fresh(interp, name, args, span, Dim::one())?;
+            let (variable, applied) =
+                apply_to_fresh(interp, name, args, span, Dim::one(), CallbackForm::Ordinary)?;
             let symbol = symbolic_variable(&variable, Dim::one());
             match solve("solve", &applied, &symbol) {
                 | Ok(solutions) => Ok(ok(solutions_value(&solutions, Dim::one()))),
@@ -1900,8 +2017,14 @@ fn call_inner(
                 .cloned()
                 .ok_or_else(|| arity(name, 2, 1, span))?;
             let variable_dim = crate::value::value_dim(&start);
-            let (variable, applied) =
-                apply_to_fresh(interp, name, args, span, variable_dim.clone())?;
+            let (variable, applied) = apply_to_fresh(
+                interp,
+                name,
+                args,
+                span,
+                variable_dim.clone(),
+                CallbackForm::Ordinary,
+            )?;
             let symbol = symbolic_variable(&variable, variable_dim.clone());
             let dim = variable_dim;
             // `nsolve` only answers in the numeric phase; the symbolic phase
@@ -1920,14 +2043,12 @@ fn call_inner(
                 .ok_or_else(|| arity(name, 1, 0, span))?;
             let dim = crate::value::value_dim(&value);
             let term = value_to_term(&value)?;
-            let sym = bridge::term_val(&term)?;
-            let aevia_rssn::Val::Term(handle) = sym else {
+            if interp.in_symbolic_callback
+                || !matches!(bridge::term_val(&term)?, aevia_rssn::Val::Term(_))
+            {
                 return Ok(value);
-            };
-            let computed = aevia_rssn::kernel()
-                .compute(handle, &aevia_rssn::Opts::symbolic())
-                .map_err(|failure| bridge::error(&failure))?;
-            Ok(bridge::from_val(&computed.val, dim))
+            }
+            bridge::compute_scoped_term(term, dim, &interp.assumptions)
         },
         | B::Approx => {
             let value = args
@@ -1953,6 +2074,9 @@ fn call_inner(
                 .filter(|name| name != "pi" && name != "e")
                 .collect();
             if !free.is_empty() {
+                if let Some(number) = direct_approx(&term, dim) {
+                    return Ok(number);
+                }
                 return Ok(err(Value::string(format!(
                     "free symbols: {}",
                     free.join(", ")
@@ -2004,7 +2128,9 @@ fn call_inner(
             // A substitution that leaves nothing free is a number, not a
             // symbolic value: `subst(x, 1, x^2)` is `1`, and `1 == 1` is a
             // `Bool` (§6.3.6).
-            if let Some(folded) = bridge::fold(&substituted, dim.clone()) {
+            if !interp.in_symbolic_callback
+                && let Some(folded) = bridge::fold(&substituted, dim.clone())
+            {
                 return Ok(folded);
             }
             Ok(Value::Num(NumVal::symbolic(substituted, dim)))
@@ -2100,7 +2226,8 @@ fn call_inner(
             })
         },
         | B::Decide => Ok(decide(args, span)),
-        | B::Assuming | B::ByCases => branch_on(interp, name, args, span),
+        | B::Prove | B::ProveReport => crate::proof_source::call(interp, name, args, span),
+        | B::ByCases => branch_on(interp, name, args, span),
 
         // ----- IO ---------------------------------------------------------
         | B::ReadFile => {
@@ -2287,7 +2414,10 @@ fn call_inner(
                 (a.to_rational(), b.to_rational(), tolerance.to_rational())
             {
                 // BigRational subtraction cannot overflow.
-                #[allow(clippy::arithmetic_side_effects)]
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "indices and counts are bounded by validated dimensions"
+                )]
                 let difference = (left - right).abs();
                 return Ok(Value::Bool(difference <= limit));
             }
@@ -2804,9 +2934,11 @@ fn call_inner(
                 )
             }) =>
         {
-            algebra("factor", args, span)
+            algebra("factor", args, span, interp.in_symbolic_callback)
         },
-        | B::Expand | B::Cancel | B::Together | B::Apart | B::Collect => algebra(name, args, span),
+        | B::Expand | B::Cancel | B::Together | B::Apart | B::Collect => {
+            algebra(name, args, span, interp.in_symbolic_callback)
+        },
         | B::SetOf => {
             let tensor = expect_tensor(args, 0, name, span)?;
             Ok(make_set(tensor.elements()))
@@ -2888,7 +3020,7 @@ fn call_inner(
             Ok(set_value(out))
         },
         | B::Degree => {
-            let value = algebra("degree", args, span)?;
+            let value = algebra("degree", args, span, false)?;
             match value {
                 | Value::Num(NumVal {
                     kind: NumKind::Int(_),
@@ -3521,7 +3653,10 @@ fn call_inner(
                 return symbolic_range("product", interp, args, &lower, &upper, span);
             };
             // BigRational subtraction cannot overflow.
-            #[allow(clippy::arithmetic_side_effects)]
+            #[allow(
+                clippy::arithmetic_side_effects,
+                reason = "indices and counts are bounded by validated dimensions"
+            )]
             let width = &end - &index;
             if width > BigRational::from_integer(BigInt::from(10_000)) {
                 return symbolic_range("product", interp, args, &lower, &upper, span);
@@ -3532,7 +3667,10 @@ fn call_inner(
                 let term = interp.apply(function.clone(), vec![argument], span)?;
                 total = interp.apply_binary("*", total, term, span)?;
                 // BigRational addition cannot overflow.
-                #[allow(clippy::arithmetic_side_effects)]
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "indices and counts are bounded by validated dimensions"
+                )]
                 {
                     index += BigRational::one();
                 }
@@ -3684,7 +3822,8 @@ fn call_inner(
 
         // ----- §8.6 solving and optimisation ------------------------------
         | B::SolveComplex => {
-            let (variable, applied) = apply_to_fresh(interp, name, args, span, Dim::one())?;
+            let (variable, applied) =
+                apply_to_fresh(interp, name, args, span, Dim::one(), CallbackForm::Ordinary)?;
             let symbol = symbolic_variable(&variable, Dim::one());
             match solve("solve_complex", &applied, &symbol) {
                 | Ok(solutions) => Ok(ok(solutions_value(&solutions, Dim::one()))),
@@ -4944,6 +5083,21 @@ fn call_inner(
                 Vec::new(),
             ))
         },
+        | B::DeviceMap => {
+            let function = args
+                .first()
+                .cloned()
+                .ok_or_else(|| arity(name, 2, args.len(), span))?;
+            let tensor = expect_tensor(args, 1, name, span)?;
+            let flat = tensor.elements();
+            let mut out = Vec::with_capacity(flat.len());
+            for elem in flat {
+                out.push(interp.apply(function.clone(), vec![elem], span)?);
+            }
+            let dim = tensor.dim.clone();
+            let shape = tensor.shape.clone();
+            Ok(build_tensor(out, shape, dim))
+        },
         | B::ToDevice => {
             let tensor = expect_tensor(args, 0, name, span)?;
             require_cpu_placement(args.get(1), name, span)?;
@@ -4998,30 +5152,46 @@ fn require_cpu_placement(
     .at(span))
 }
 
-/// Applies a one-argument function to a fresh symbol and returns the variable
-/// name with the resulting term.
-///
-/// Every calculus entry point works this way: `antiderivative(f)` is a request
-/// about `f(ξ)`, and the user's closure is the only way to learn what `f` is.
+enum CallbackForm {
+    Ordinary,
+    PreserveSyntax,
+}
+
 /// Applies a one-argument function to a fresh symbolic variable.
 ///
 /// The variable carries `dim`, the dimension of the argument the caller will
 /// eventually supply. Dimensions are host-side (§10.3.6), so a body like
 /// `fn t => t^2` only reports `L^2` if `t` is given `L`; passing a
 /// dimensionless variable would make every calculus result dimensionless.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "CallbackForm is a small dispatch enum"
+)]
 fn apply_to_fresh(
     interp: &mut Interp,
     name: &str,
     args: &[Value],
     span: Span,
     dim: Dim,
+    form: CallbackForm,
 ) -> Result<(String, Value), EvalError> {
     let function = args
         .first()
         .cloned()
         .ok_or_else(|| arity(name, 1, 0, span))?;
-    let variable = fresh_variable_name();
-    let applied = interp.apply(function, vec![symbolic_variable(&variable, dim)], span)?;
+    let variable = crate::symbol_identity::coordinate();
+    let coordinate = symbolic_variable(&variable, dim);
+    let applied = match form {
+        | CallbackForm::PreserveSyntax => {
+            interp.apply_symbolic_callback(function, coordinate, span)
+        },
+        | CallbackForm::Ordinary => {
+            let previous = std::mem::replace(&mut interp.in_symbolic_callback, false);
+            let result = interp.apply(function, vec![coordinate], span);
+            interp.in_symbolic_callback = previous;
+            result
+        },
+    }?;
     if !matches!(applied, Value::Num(_)) {
         return Err(EvalError::new(
             "E0302",
@@ -5030,24 +5200,6 @@ fn apply_to_fresh(
         .at(span));
     }
     Ok((variable, applied))
-}
-
-/// A name no other fresh variable uses.
-///
-/// A fixed name would let a nested call capture the outer variable: the inner
-/// `antiderivative` would reuse `x` and the outer substitution would rewrite
-/// both.
-fn fresh_variable_name() -> String {
-    use std::cell::Cell;
-    thread_local! {
-        static COUNTER: Cell<u64> = const { Cell::new(0) };
-    }
-    let id = COUNTER.with(|counter| {
-        let next = counter.get().wrapping_add(1);
-        counter.set(next);
-        next
-    });
-    format!("x#diff{id}")
 }
 
 /// A symbolic variable with the given dimension.
@@ -5067,9 +5219,22 @@ fn differentiate(
     span: Span,
 ) -> Result<(Term, Dim), EvalError> {
     let symbol = symbolic_variable(variable, input_dim.clone());
-    let applied = interp.apply(function.clone(), vec![symbol], span)?;
+    let applied = interp.apply_symbolic_callback(function.clone(), symbol.clone(), span)?;
     let dim = crate::value::value_dim(&applied).div(input_dim);
-    Ok((value_to_term(&applied)?.diff(variable)?, dim))
+    let operands = [applied, symbol];
+    let derivative = if interp.in_symbolic_callback {
+        bridge::build_scalar_request("diff", &operands)?
+    } else {
+        // The local term derivative assumes its operands have already been
+        // normalized. The kernel needs the unreduced source for domain proofs.
+        let scope = if interp.assumptions.context().is_some() {
+            interp.assumptions.with_real_coordinate(variable)
+        } else {
+            crate::assumptions::Scope::default()
+        };
+        bridge::call_scoped_term("diff", &operands, dim.clone(), &scope)?
+    };
+    Ok((derivative, dim))
 }
 
 fn substitute_derivative(
@@ -5078,7 +5243,7 @@ fn substitute_derivative(
     argument: &Value,
     dim: Dim,
 ) -> Result<Value, EvalError> {
-    let term = derivative.substitute(variable, &value_to_term(argument)?)?;
+    let term = derivative.apply_at(variable, &value_to_term(argument)?)?;
     Ok(bridge::fold(&term, dim.clone()).unwrap_or_else(|| Value::Num(NumVal::symbolic(term, dim))))
 }
 
@@ -5097,13 +5262,10 @@ fn argument_dim(
     argument: &Value,
     span: Span,
 ) -> Result<Dim, EvalError> {
-    let variable = fresh_variable_name();
-    let applied = interp.apply(
+    let variable = crate::symbol_identity::coordinate();
+    let applied = interp.apply_symbolic_callback(
         function.clone(),
-        vec![symbolic_variable(
-            &variable,
-            crate::value::value_dim(argument),
-        )],
+        symbolic_variable(&variable, crate::value::value_dim(argument)),
         span,
     )?;
     Ok(crate::value::value_dim(&applied))
@@ -5123,27 +5285,206 @@ fn argument_dim(
 )]
 fn symfun_value(internal: String) -> Value {
     Value::Native(Rc::new(NativeFn(Box::new(move |interp, args, span| {
-        let mut kernel_args = vec![aevia_rssn::Val::Symbol(internal.clone())];
-        for arg in &args {
-            let term = value_to_term(arg)?;
-            kernel_args.push(bridge::term_val(&term)?);
-        }
-        let node = aevia_rssn::kernel()
-            .apply_node("apply", &kernel_args)
-            .map_err(|failure| bridge::error(&failure).at(span))?;
-        let term = bridge::term_of(&node).ok_or_else(|| {
-            EvalError::new(
-                "E1003",
-                "the kernel built no term for a function application",
-            )
-            .at(span)
-        })?;
         let dim = match interp.expr_types.get(&span) {
             | Some(aevia_types::Type::Scalar(_, dim)) => dim.clone(),
             | _ => Dim::one(),
         };
-        Ok(Value::Num(NumVal::symbolic(term, dim)))
+        apply_symbolic_function(&internal, &args, dim, span)
     }))))
+}
+
+pub(crate) fn apply_symfun2(
+    function: &SymbolicFunction2,
+    args: &[Value],
+    span: Span,
+) -> Result<Value, EvalError> {
+    let [left, right] = args else {
+        return Err(arity("symfun2 function", 2, args.len(), span));
+    };
+    for arg in [left, right] {
+        if !matches!(arg, Value::Num(num) if num.dim.is_one()
+            && matches!(&num.kind, NumKind::Int(_) | NumKind::Exact(_) | NumKind::Sym(_)))
+        {
+            return Err(EvalError::new(
+                "E0302",
+                "a binary symbolic function expects dimensionless Real arguments",
+            )
+            .at(span));
+        }
+    }
+    apply_symbolic_function(function.identity(), args, Dim::one(), span)
+}
+
+fn apply_symbolic_function(
+    identity: &str,
+    args: &[Value],
+    dim: Dim,
+    span: Span,
+) -> Result<Value, EvalError> {
+    let mut kernel_args = vec![aevia_rssn::Val::Symbol(identity.to_string())];
+    for arg in args {
+        kernel_args.push(bridge::term_val(&value_to_term(arg)?)?);
+    }
+    let node = aevia_rssn::kernel()
+        .apply_node("apply", &kernel_args)
+        .map_err(|failure| bridge::error(&failure).at(span))?;
+    let term = bridge::term_of(&node).ok_or_else(|| {
+        EvalError::new(
+            "E1003",
+            "the kernel built no term for a function application",
+        )
+        .at(span)
+    })?;
+    Ok(Value::Num(NumVal::symbolic(term, dim)))
+}
+
+fn scalar_membership(
+    domain: ScalarDomain,
+    name: &str,
+    args: &[Value],
+    span: Span,
+) -> Result<Value, EvalError> {
+    if args.len() != 1 {
+        return Err(arity(name, 1, args.len(), span));
+    }
+    let number = expect_num(args, 0, name, span)?;
+    if domain == ScalarDomain::Integer && !number.dim.is_one() {
+        return Err(
+            EvalError::new("E0401", "`is_integer` expects a dimensionless scalar").at(span),
+        );
+    }
+    let verdict = match number.kind {
+        | NumKind::Int(value) => domain != ScalarDomain::NonZero || !value.is_zero(),
+        | NumKind::Exact(value) => domain.contains_rational(&value),
+        | NumKind::Float(value) => domain.contains_binary64(value),
+        | NumKind::Complex(real, imaginary) => imaginary == 0.0 && domain.contains_binary64(real),
+        | NumKind::Sym(term) => {
+            if infinity_term_sign(&term).is_some() {
+                return Ok(Value::Bool(domain == ScalarDomain::NonZero));
+            }
+            return Ok(Value::Prop(Rc::new(PropValue {
+                text: format!("{name}({term})"),
+                proposition: Proposition::Domain(domain, term),
+            })));
+        },
+    };
+    Ok(Value::Bool(verdict))
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::single_call_fn,
+        reason = "validates the inputs of the analytic proposition builtins"
+    )
+)]
+fn analytic_proposition(
+    id: B,
+    name: &str,
+    args: &[Value],
+    span: Span,
+) -> Result<Value, EvalError> {
+    let expected = if id == B::GeometricMajorant {
+        6
+    } else {
+        1
+    };
+    if args.len() != expected {
+        return Err(arity(name, expected, args.len(), span));
+    }
+    let Some(Value::SymFun2(function)) = args.first() else {
+        return Err(EvalError::new(
+            "E0302",
+            format!("`{name}` expects a symbolic function created by `symfun2`"),
+        )
+        .at(span));
+    };
+    let identity = function.identity();
+    let display = crate::symbol_identity::display(identity, false);
+    let (analytic, text) = match id {
+        | B::C1 => {
+            (
+                AnalyticPredicate::C1Binary(identity.clone()),
+                format!("c1({display})"),
+            )
+        },
+        | B::Continuous => {
+            (
+                AnalyticPredicate::ContinuousBinary(identity.clone()),
+                format!("continuous({display})"),
+            )
+        },
+        | B::Measurable => {
+            (
+                AnalyticPredicate::MeasurableBinary(identity.clone()),
+                format!("measurable({display})"),
+            )
+        },
+        | B::Nonnegative => {
+            (
+                AnalyticPredicate::NonnegativeBinary(identity.clone()),
+                format!("nonnegative({display})"),
+            )
+        },
+        | B::AbsolutelyIntegrable => {
+            (
+                AnalyticPredicate::AbsolutelyIntegrableBinary(identity.clone()),
+                format!("absolutely_integrable({display})"),
+            )
+        },
+        | _ => {
+            let first = expect_num(args, 1, name, span)?;
+            let NumVal {
+                kind: NumKind::Int(index),
+                dim,
+                ..
+            } = first
+            else {
+                return Err(EvalError::new(
+                    "E0302",
+                    "`geometric_majorant` expects an Int first index",
+                )
+                .at(span));
+            };
+            if !dim.is_one() {
+                return Err(EvalError::new(
+                    "E0302",
+                    "`geometric_majorant` expects a dimensionless first index",
+                )
+                .at(span));
+            }
+            let first = index.to_big();
+            let exact = |index| {
+                let number = expect_num(args, index, name, span)?;
+                if number.dim.is_one()
+                    && matches!(&number.kind, NumKind::Int(_) | NumKind::Exact(_))
+                    && let Some(value) = number.to_rational()
+                {
+                    Ok(value)
+                } else {
+                    Err(EvalError::new(
+                        "E0302",
+                        "`geometric_majorant` expects concrete dimensionless exact bounds, coefficient and ratio",
+                    )
+                    .at(span))
+                }
+            };
+            let (lower, upper, coefficient, ratio) = (exact(2)?, exact(3)?, exact(4)?, exact(5)?);
+            let text = format!(
+                "geometric_majorant({display}, {first}, {lower}, {upper}, {coefficient}, {ratio})"
+            );
+            let bound = GeometricMajorant::new(identity.clone(), first, lower, upper, coefficient, ratio)
+                .ok_or_else(|| EvalError::new(
+                    "E0804",
+                    "`geometric_majorant` requires lower <= upper, coefficient >= 0 and 0 <= ratio < 1",
+                ).at(span))?;
+            (AnalyticPredicate::GeometricMajorant(bound), text)
+        },
+    };
+    Ok(Value::Prop(Rc::new(PropValue {
+        text,
+        proposition: Proposition::Analytic(analytic),
+    })))
 }
 
 /// The kernel `eq(lhs, rhs)` node of an equation proposition.
@@ -5162,7 +5503,7 @@ fn equation_val(
         )
         .at(span));
     };
-    let Some(comparison) = prop.comparison.as_ref().filter(|c| c.op == BinOp::Eq) else {
+    let Some(comparison) = prop.comparison().filter(|c| c.op == BinOp::Eq) else {
         return Err(EvalError::new(
             "E0302",
             format!(
@@ -5424,8 +5765,37 @@ fn decide(
 }
 
 /// The truth value of a proposition, when it has one (§8.1.2).
-fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
-    let comparison = prop.comparison.as_ref()?;
+pub(crate) fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
+    crate::assumptions::decide_unconditionally(prop)
+        .or_else(|| decide_available_prop(prop, &mut 192))
+}
+
+fn decide_available_prop(
+    prop: &crate::value::PropValue,
+    fuel: &mut usize,
+) -> Option<bool> {
+    *fuel = fuel.checked_sub(1)?;
+    match &prop.proposition {
+        | Proposition::Comparison(comparison) => decide_comparison(comparison),
+        | Proposition::Not(inner) => decide_available_prop(inner, fuel).map(|value| !value),
+        | Proposition::And(left, right) | Proposition::Or(left, right) => {
+            let absorbing = matches!(&prop.proposition, Proposition::Or(..));
+            let a = decide_available_prop(left, fuel);
+            if a == Some(absorbing) {
+                return a;
+            }
+            let b = decide_available_prop(right, fuel);
+            if b == Some(absorbing) || a.is_some() {
+                b
+            } else {
+                None
+            }
+        },
+        | Proposition::Domain(..) | Proposition::Analytic(_) | Proposition::Opaque => None,
+    }
+}
+
+fn decide_comparison(comparison: &crate::value::Comparison) -> Option<bool> {
     let crate::value::Comparison { op, left, right } = comparison;
     if let (Value::Num(a), Value::Num(b)) = (left, right) {
         if a.is_symbolic() || b.is_symbolic() {
@@ -5460,50 +5830,61 @@ fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
     }
 }
 
-/// The symbolic term for the condition of a proposition.
-#[cfg_attr(
-    not(test),
-    expect(
-        clippy::single_call_fn,
-        reason = "encodes a proposition comparison as a kernel term"
-    )
+/// Evaluates `assuming <prop> { <body> }` under a scoped assumption.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Value is passed by value from AST/IR evaluator calls"
 )]
-fn condition_term(prop: &crate::value::PropValue) -> Result<Term, EvalError> {
-    let Some(comparison) = &prop.comparison else {
-        return Err(EvalError::new(
-            "E1001",
-            "only a comparison can be turned into a symbolic condition",
-        ));
-    };
-    let name = match comparison.op {
-        | BinOp::Eq => "eq",
-        | BinOp::Ne => "ne",
-        | BinOp::Lt => "lt",
-        | BinOp::Le => "le",
-        | BinOp::Gt => "gt",
-        | BinOp::Ge => "ge",
-        | _ => {
+pub(crate) fn eval_assuming(
+    interp: &mut Interp,
+    proposition: Value,
+    span: Span,
+    eval_body: impl FnOnce(&mut Interp) -> Result<Value, EvalError>,
+) -> Result<Value, EvalError> {
+    let verdict = match &proposition {
+        | Value::Bool(flag) => Some(*flag),
+        | Value::Prop(prop) => decide_prop(prop),
+        | other => {
             return Err(EvalError::new(
-                "E1001",
-                "only a comparison can be turned into a symbolic condition",
-            ));
+                "E0302",
+                format!(
+                    "`assuming` expects a proposition or Bool, found {}",
+                    other.type_name()
+                ),
+            )
+            .at(span));
         },
     };
-    Ok(Term::fun(
-        Fun::Other(name),
-        vec![
-            value_to_term(&comparison.left)?,
-            value_to_term(&comparison.right)?,
-        ],
-    ))
+    match verdict {
+        | Some(false) => Err(EvalError::new("E0804", "the assumption is false").at(span)),
+        | Some(true) => eval_body(interp),
+        | None => {
+            let Value::Prop(proposition) = &proposition else {
+                return eval_body(interp);
+            };
+            let Ok(condition) = crate::assumptions::guard_term(proposition) else {
+                return eval_body(interp);
+            };
+            let scope = interp
+                .assumptions
+                .child(proposition, condition, true)
+                .map_err(|error| error.at(span))?;
+            let Some(scope) = scope else {
+                return eval_body(interp);
+            };
+            let previous = std::mem::replace(&mut interp.assumptions, scope);
+            let result = eval_body(interp);
+            interp.assumptions = previous;
+            result
+        },
+    }
 }
 
-/// `by_cases(p, yes, no)` and `assuming(p, thunk)` (§8.1.2).
+/// `by_cases(p, yes, no)` (§8.1.2).
 ///
-/// `by_cases` takes a branch only when the proposition is decidable; when it
-/// is not, it builds the symbolic `ite` term that a piecewise definition
-/// needs. Taking the `yes` branch regardless — which is what this did — makes
-/// `by_cases(x > 0, fn () => 1, fn () => -1)` answer `1` for every `x`.
+/// A piecewise expression uses the proposition's runtime truth and retains
+/// an `exact_ite` when a binding is still required. An assumption uses the
+/// symbolic proof model to check the premise of its scope.
 #[cfg_attr(
     not(test),
     expect(
@@ -5527,7 +5908,8 @@ fn branch_on(
         .ok_or_else(|| arity(name, 2, args.len(), span))?;
     let verdict = match &proposition {
         | Value::Bool(flag) => Some(*flag),
-        | Value::Prop(prop) => decide_prop(prop),
+        | Value::Prop(prop) if name == "assuming" => decide_prop(prop),
+        | Value::Prop(prop) => decide_available_prop(prop, &mut 192),
         | other => {
             return Err(EvalError::new(
                 "E0302",
@@ -5545,7 +5927,20 @@ fn branch_on(
         // `E0804`; otherwise the thunk is evaluated under it.
         return match verdict {
             | Some(false) => Err(EvalError::new("E0804", "the assumption is false").at(span)),
-            | _ => interp.apply(thunk, Vec::new(), span),
+            | Some(true) => interp.apply(thunk, Vec::new(), span),
+            | None => {
+                let Value::Prop(proposition) = &proposition else {
+                    return interp.apply(thunk, Vec::new(), span);
+                };
+                let Ok(condition) = crate::assumptions::guard_term(proposition) else {
+                    return interp.apply(thunk, Vec::new(), span);
+                };
+                let scope = interp
+                    .assumptions
+                    .child(proposition, condition, true)
+                    .map_err(|error| error.at(span))?;
+                apply_scoped(interp, thunk, scope, span)
+            },
         };
     }
     let alternative = args
@@ -5556,19 +5951,29 @@ fn branch_on(
         | Some(true) => interp.apply(thunk, Vec::new(), span),
         | Some(false) => interp.apply(alternative, Vec::new(), span),
         | None => {
-            // Undecidable: keep both branches in the term (§8.1.2).
+            // Undecidable: retain the exact test and both branches (§8.1.2).
             let Value::Prop(prop) = &proposition else {
                 return Err(EvalError::new(
                     "E1001",
-                    "`by_cases` needs a comparison to build a symbolic branch",
+                    "`by_cases` needs a proposition with a symbolic condition",
                 )
                 .at(span));
             };
-            let condition = condition_term(prop).map_err(|error| error.at(span))?;
-            let yes = interp.apply(thunk, Vec::new(), span)?;
-            let no = interp.apply(alternative, Vec::new(), span)?;
+            let condition = crate::assumptions::guard_term(prop).map_err(|error| error.at(span))?;
+            let yes_scope = interp
+                .assumptions
+                .child(prop, condition.clone(), true)
+                .ok()
+                .flatten();
+            let no_scope = interp
+                .assumptions
+                .child(prop, condition.clone(), false)
+                .ok()
+                .flatten();
+            let yes = apply_scoped(interp, thunk, yes_scope, span)?;
+            let no = apply_scoped(interp, alternative, no_scope, span)?;
             let term = Term::fun(
-                Fun::Ite,
+                Fun::ExactIte,
                 vec![condition, value_to_term(&yes)?, value_to_term(&no)?],
             );
             Ok(Value::Num(NumVal::symbolic(
@@ -5577,6 +5982,21 @@ fn branch_on(
             )))
         },
     }
+}
+
+fn apply_scoped(
+    interp: &mut Interp,
+    thunk: Value,
+    scope: Option<crate::assumptions::Scope>,
+    span: Span,
+) -> Result<Value, EvalError> {
+    let Some(scope) = scope else {
+        return interp.apply(thunk, Vec::new(), span);
+    };
+    let old = std::mem::replace(&mut interp.assumptions, scope);
+    let result = interp.apply(thunk, Vec::new(), span);
+    interp.assumptions = old;
+    result
 }
 
 /// `forall(f)`: samples the argument and decides the proposition (§8.13).
@@ -5761,8 +6181,9 @@ fn sum_range(
 ///
 /// Used when the range cannot (infinite, symbolic) or should not (more than
 /// 10^4 terms) be looped over. A kernel answer that still contains the
-/// unevaluated `sum(…)`/`product(…)` is reported as `E0808` rather than
-/// passed off as a closed form.
+/// unevaluated `sum(…)`/`product(…)` is reported as `E0808` in a direct call.
+/// Inside a symbolic calculus callback its source request is retained for the
+/// outer solver, which may need to verify the domain of the summand.
 fn symbolic_range(
     op: &str,
     interp: &mut Interp,
@@ -5771,20 +6192,29 @@ fn symbolic_range(
     upper: &NumVal,
     span: Span,
 ) -> Result<Value, EvalError> {
-    let (variable, applied) = apply_to_fresh(interp, op, args, span, lower.dim.clone())?;
+    let (variable, applied) = apply_to_fresh(
+        interp,
+        op,
+        args,
+        span,
+        lower.dim.clone(),
+        CallbackForm::PreserveSyntax,
+    )?;
     let dim = crate::value::value_dim(&applied);
     let symbol = symbolic_variable(&variable, lower.dim.clone());
-    let result = bridge::call(
-        op,
-        &[
-            applied,
-            symbol,
-            Value::Num(lower.clone()),
-            Value::Num(upper.clone()),
-        ],
-        dim,
-    )
-    .map_err(|error| error.at(span))?;
+    let operands = [
+        applied,
+        symbol,
+        Value::Num(lower.clone()),
+        Value::Num(upper.clone()),
+    ];
+    if interp.in_symbolic_callback {
+        let request =
+            bridge::build_scalar_request(op, &operands).map_err(|error| error.at(span))?;
+        return Ok(Value::Num(NumVal::symbolic(request, dim)));
+    }
+    let result = bridge::call_scoped(op, &operands, dim, &interp.assumptions)
+        .map_err(|error| error.at(span))?;
     let unevaluated = match &result {
         | Value::Num(NumVal {
             kind: NumKind::Sym(term),
@@ -6356,11 +6786,14 @@ fn unary_math(
     // `exp(oo)` is `oo`, `exp(-oo)` is `0`. These are the spec's statements, not
     // a numeric approximation; a symbolic `ln(0)` left in the term tree would
     // print the unevaluated form the spec says it replaced.
-    if let Some(special) = special_value(interp, name, &num, span)? {
+    let hold = interp.in_symbolic_callback;
+    if (!hold || matches!(num.kind, NumKind::Float(_)))
+        && let Some(special) = special_value(interp, name, &num, span)?
+    {
         return Ok(special);
     }
     match kind {
-        | MathKind::Root(degree) => unary_root(&num, degree, name, span),
+        | MathKind::Root(degree) => unary_root(&num, degree, name, span, hold),
         | MathKind::Float(function) => {
             let fun = fun_of(name);
             match &num.kind {
@@ -6372,6 +6805,12 @@ fn unary_math(
                     Ok(Value::Num(NumVal::float(result, num.dim)))
                 },
                 | NumKind::Complex(..) => Err(domain_error(name, &num, span)),
+                | NumKind::Sym(term) if hold => {
+                    Ok(Value::Num(NumVal::symbolic(
+                        Term::held_application(fun.as_str(), vec![(**term).clone()]),
+                        num.dim,
+                    )))
+                },
                 | NumKind::Sym(term) => {
                     Ok(Value::Num(NumVal::symbolic(
                         Term::fun(fun, vec![(**term).clone()]),
@@ -6382,7 +6821,11 @@ fn unary_math(
                     let rational = num
                         .to_rational()
                         .ok_or_else(|| domain_error(name, &num, span))?;
-                    let term = Term::fun(fun, vec![Term::Num(rational)]);
+                    let term = if hold && fun == Fun::Ln && !rational.is_positive() {
+                        Term::held_application("ln", vec![Term::Num(rational)])
+                    } else {
+                        Term::fun(fun, vec![Term::Num(rational)])
+                    };
                     match term {
                         | Term::Num(value) => Ok(Value::Num(NumVal::exact(value, num.dim))),
                         | other => Ok(Value::Num(NumVal::symbolic(other, num.dim))),
@@ -6406,6 +6849,7 @@ fn unary_root(
     degree: u32,
     name: &str,
     span: Span,
+    hold: bool,
 ) -> Result<Value, EvalError> {
     if degree == 0 {
         return Err(domain_error(name, num, span));
@@ -6426,6 +6870,15 @@ fn unary_root(
             Ok(Value::Num(NumVal::float(result, dim)))
         },
         | NumKind::Complex(..) => Err(domain_error(name, num, span)),
+        | NumKind::Sym(term) if hold => {
+            let term = (**term).clone();
+            let root = match degree {
+                | 2 => Term::held_application("sqrt", vec![term]),
+                | 3 => Term::held_application("cbrt", vec![term]),
+                | _ => Term::held_application("pow", vec![term, Term::Num(exponent)]),
+            };
+            Ok(Value::Num(NumVal::symbolic(root, dim)))
+        },
         | NumKind::Sym(term) => {
             Ok(Value::Num(NumVal::symbolic(
                 Term::pow((**term).clone(), exponent),
@@ -6791,28 +7244,35 @@ fn exact_number(
 
 pub(crate) fn value_to_term(value: &Value) -> Result<Term, EvalError> {
     match value {
-        | Value::Num(num) => {
-            match &num.kind {
-                | NumKind::Int(value) => Ok(Term::Num(value.to_rational())),
-                | NumKind::Exact(value) => Ok(Term::Num(value.as_ref().clone())),
-                | NumKind::Float(value) => {
-                    Ok(Term::Num(
-                        BigRational::from_float(*value).unwrap_or_else(BigRational::zero),
-                    ))
-                },
-                | NumKind::Sym(term) => Ok((**term).clone()),
-                | NumKind::Complex(..) => {
-                    Err(EvalError::new(
-                        "E0302",
-                        "complex symbolic values are not supported",
-                    ))
-                },
-            }
-        },
+        | Value::Num(num) => number_to_term(num),
         | other => {
             Err(EvalError::new(
                 "E0302",
                 format!("expected a scalar, found {}", other.type_name()),
+            ))
+        },
+    }
+}
+
+pub(crate) fn number_to_term(num: &NumVal) -> Result<Term, EvalError> {
+    match &num.kind {
+        | NumKind::Int(value) => Ok(Term::Num(value.to_rational())),
+        | NumKind::Exact(value) => Ok(Term::Num(value.as_ref().clone())),
+        | NumKind::Float(value) => {
+            BigRational::from_float(*value)
+                .map(Term::Num)
+                .ok_or_else(|| {
+                    EvalError::new(
+                        "E0806",
+                        "a nonfinite Float cannot be an exact symbolic value",
+                    )
+                })
+        },
+        | NumKind::Sym(term) => Ok((**term).clone()),
+        | NumKind::Complex(..) => {
+            Err(EvalError::new(
+                "E0302",
+                "complex symbolic values are not supported",
             ))
         },
     }
@@ -9625,6 +10085,7 @@ fn hash_into(
         },
         | Value::Closure(_)
         | Value::Native(_)
+        | Value::SymFun2(_)
         | Value::Ctor { .. }
         | Value::Io(_)
         | Value::TypeRep(_)
@@ -9763,7 +10224,7 @@ fn proposition(
     );
     Value::Prop(Rc::new(crate::value::PropValue {
         text,
-        comparison: Some(crate::value::Comparison { op, left, right }),
+        proposition: Proposition::Comparison(crate::value::Comparison { op, left, right }),
     }))
 }
 
@@ -10843,6 +11304,7 @@ fn algebra(
     name: &str,
     args: &[Value],
     span: Span,
+    preserve_source: bool,
 ) -> Result<Value, EvalError> {
     let expected = if matches!(name, "apart" | "collect" | "degree") {
         2
@@ -10865,6 +11327,9 @@ fn algebra(
     for arg in args {
         let term = value_to_term(arg)?;
         terms.push(Value::Num(NumVal::symbolic(term, Dim::one())));
+    }
+    if preserve_source {
+        return Ok(first.clone());
     }
     // A direct operator call, not a `compute` request: the forms are equal by
     // construction, and the symbolic extractor would hand back the smallest
