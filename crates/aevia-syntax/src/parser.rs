@@ -3241,11 +3241,13 @@ impl<'a> Parser<'a> {
     }
 
     fn looks_like_forall(&self) -> bool {
-        // `forall d. ...` versus the standard-library function `forall(...)`.
+        // `forall d. ...` / `forall d: Dim. ...` versus the standard-library function `forall(...)`.
         matches!(
             self.kind_at(1),
             TokenKind::Ident(_) | TokenKind::UpperIdent(_)
-        ) && (self.punct_at(2, Punct::Dot) || self.punct_at(2, Punct::Comma))
+        ) && (self.punct_at(2, Punct::Dot)
+            || self.punct_at(2, Punct::Comma)
+            || self.punct_at(2, Punct::Colon))
     }
 
     fn ty_atom(&mut self) -> Ty {
