@@ -864,6 +864,10 @@ def dispatch(build, workflow, args):
         build.assert_native()
         cli, _ = bins(build)
         build.python("tools/check_doc_snippets.py", "--aevia", cli, *args)
+    elif workflow == "fuzz-aevi-cache-smoke":
+        build.cargo(["test", "-p", "aevia-core", "--test", "disk_cache", "aevi_cache_roundtrip_fuzz_smoke"])
+    elif workflow == "fuzz-aevi-cache":
+        build.cargo(["+nightly", "fuzz", "run", "aevi_cache_roundtrip", "--", "-max_total_time=30"], cwd=build.workspace / "fuzz")
     elif workflow == "rssn-api-audit":
         build.assert_runnable()
         options = list(args or ["--verify"])

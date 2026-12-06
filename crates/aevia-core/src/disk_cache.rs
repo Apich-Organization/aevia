@@ -221,6 +221,14 @@ pub struct Key {
     prefix: String,
 }
 
+impl Key {
+    /// Returns the 128-bit dependency-closure digest for this cache key.
+    #[must_use]
+    pub const fn digest(&self) -> Digest {
+        self.digest
+    }
+}
+
 #[derive(bincode_next::Encode)]
 struct EntryRef<'a> {
     file: FileId,
@@ -407,16 +415,10 @@ impl DiskCache {
             file_handle.read_exact(&mut [0]),
             Err(error) if error.kind() == ErrorKind::UnexpectedEof
         );
-        if !eof || u64::from_le_bytes(*checksum) != fnv64(body) {
+        if !eof {
             return None;
         }
-        let entry: Entry = persist::decode(body).ok()?;
-        // Spans are only valid against the `FileId` the entry was checked under.
-        (entry.file == file).then_some(Hit {
-            diagnostics: entry.diagnostics,
-            module: entry.module,
-            interface: entry.interface,
-        })
+        decode_verified_body(body, u64::from_le_bytes(*checksum), file)
     }
 
     /// Writes a checked module atomically. Returns whether a file was written.
@@ -538,6 +540,49 @@ impl DiskCache {
             }
         }
     }
+}
+
+fn decode_verified_body(
+    body: &[u8],
+    expected_checksum: u64,
+    file: FileId,
+) -> Option<Hit> {
+    if expected_checksum != fnv64(body) {
+        return None;
+    }
+    let entry: Entry = persist::decode(body).ok()?;
+    // Spans are only valid against the `FileId` the entry was checked under.
+    (entry.file == file).then_some(Hit {
+        diagnostics: entry.diagnostics,
+        module: entry.module,
+        interface: entry.interface,
+    })
+}
+
+/// Validates and decodes an untrusted `.aevi` byte slice without touching disk.
+///
+/// Exposed for fuzzing and in-memory roundtrip verification.
+#[must_use]
+pub fn decode_untrusted_bytes(
+    bytes: &[u8],
+    expected_digest: [u8; 16],
+    file: FileId,
+) -> Option<Hit> {
+    let body_size = bytes.len().checked_sub(HEADER_LEN)?;
+    let (header, body) = bytes.split_first_chunk::<HEADER_LEN>()?;
+    let (magic, rest) = header.split_first_chunk::<4>()?;
+    let (version, rest) = rest.split_first_chunk::<4>()?;
+    let (digest, rest) = rest.split_first_chunk::<16>()?;
+    if magic != MAGIC || *version != FORMAT_VERSION.to_le_bytes() || *digest != expected_digest {
+        return None;
+    }
+    let (length, rest) = rest.split_first_chunk::<8>()?;
+    let (checksum, _) = rest.split_first_chunk::<8>()?;
+    let length = usize::try_from(u64::from_le_bytes(*length)).ok()?;
+    if length != body_size {
+        return None;
+    }
+    decode_verified_body(body, u64::from_le_bytes(*checksum), file)
 }
 
 #[cfg(test)]

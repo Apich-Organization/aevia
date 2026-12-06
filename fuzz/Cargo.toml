@@ -1,0 +1,22 @@
+[package]
+name = "aevia-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+aevia-core = { path = "../crates/aevia-core" }
+aevia-syntax = { path = "../crates/aevia-syntax" }
+
+[[bin]]
+name = "aevi_cache_roundtrip"
+path = "fuzz_targets/aevi_cache_roundtrip.rs"
+test = false
+doc = false
+bench = false
