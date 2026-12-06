@@ -22,7 +22,26 @@ test "位移三米时的回复力" =
 
 ## 在作用域内推理符号公式
 
-用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提足以证明类型化目标，用 `explain_interchange` 核查微积分变换的条件。可调用契约能经别名和泛型调用传播受检条件。[符号推理示例](examples/SYMBOLIC_GUIDE.zh-CN.md)
+用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提或 `PolySign` SOS/CAD 见证足以证明类型化目标（未决时返回可溯因诊断与反例），用 `explain_interchange` / `swap_measure_integrals` 核查并执行经认证的微积分变换。可调用契约能经别名和泛型调用传播受检条件。
+
+```aevia,test
+let x = symbol("x")
+let y = symbol("y")
+fn refined_sqrt(t: Real): Real = assuming t > 0 { simplify(sqrt(t^2)) }
+
+test "自动 SOS 证明与作用域化简" =
+    let sos = match prove_report(x^4 + 2 * y^2 + 1 > 0) with
+        | Ok(r) -> r.status == "Proven"
+        | Err(_) -> false
+    sos && approx(refined_sqrt(3)) == Ok(3.0)
+```
+
+```console
+aevia test examples/automated_proving_and_interchange.aev
+aevia run examples/automated_proving_and_interchange.aev
+```
+
+[自动化证明与算子交换示例](examples/automated_proving_and_interchange.aev) · [符号推理指南](examples/SYMBOLIC_GUIDE.zh-CN.md)
 
 ## 用 18 次采样恢复矩阵跳跃
 
@@ -88,6 +107,7 @@ aevia run examples/point_cloud_persistence.aev
 | [自然单位制](examples/natural.aev) | 在 ℏ = c = 1 下计算康普顿波长，再换回 SI 单位。 |
 | [稀疏系统](examples/sparse.aev) | 组装热传导差分矩阵，对比共轭梯度法与稀疏 LU 分解的解。 |
 | [全部示例](examples/README.zh-CN.md) | 信号处理、符号代数、多精度运算，以及 ODE、PDE 和 SDE 求解器。 |
+| [自动化证明与算子交换](examples/automated_proving_and_interchange.aev) | 通过 SOS 证明非线性多项式不等式、在 `assuming` 下化简并交换经认证的测度积分。 |
 
 ## 安装与运行
 
