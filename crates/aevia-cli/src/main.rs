@@ -3794,6 +3794,12 @@ fn ast_node(expr: &aevia_syntax::Expr) -> AstNode {
             children.extend(args.iter().map(ty_node));
             node("TypeApp".to_string(), children)
         },
+        | ExprKind::Assuming { condition, body } => {
+            node(
+                "Assuming".to_string(),
+                vec![ast_node(condition), ast_node(body)],
+            )
+        },
         | ExprKind::Lambda { params, ret, body } => {
             let mut children: Vec<AstNode> = params
                 .iter()

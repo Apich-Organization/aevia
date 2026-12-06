@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 aevia-dim.workspace = true
+aevia-rssn.workspace = true
 aevia-syntax.workspace = true
 aevia-types.workspace = true
 num-bigint.workspace = true

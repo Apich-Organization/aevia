@@ -102,6 +102,7 @@ name = "aevia-ir"
 version = "0.1.0"
 dependencies = [
  "aevia-dim",
+ "aevia-rssn",
  "aevia-syntax",
  "aevia-types",
  "num-bigint",

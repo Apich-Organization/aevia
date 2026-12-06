@@ -365,6 +365,7 @@ fn signature(decl: &Decl) -> (String, String, String) {
             ty,
             value,
             rec,
+            ..
         } => {
             let name = pattern_text(pattern);
             let mut text = if *rec {

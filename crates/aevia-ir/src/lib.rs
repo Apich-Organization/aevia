@@ -38,8 +38,10 @@
     )
 )]
 
+pub mod facts;
 pub mod lower;
 pub mod optimize;
+pub mod verify;
 
 use aevia_dim::UnitExpr;
 use aevia_syntax::Span;
@@ -115,6 +117,10 @@ pub struct Function {
     pub jit: bool,
     /// Calls to this function have a checked semantic contract boundary.
     pub contract_boundary: bool,
+    /// Whether `@contract(strict = true)` requires static discharge at compile time.
+    pub strict_contract: bool,
+    /// Spans of checks statically proved safe and elided during verification.
+    pub elided_spans: std::collections::BTreeSet<Span>,
     /// Warm-up count for automatic native execution on this thread.
     pub native_calls: std::cell::Cell<u16>,
     /// The parameter patterns, in order.
@@ -298,6 +304,15 @@ pub enum Rhs {
         function: Rc<Function>,
         /// The environment index that must be filled with the closure itself.
         self_capture: Option<u32>,
+    },
+    /// `assuming p { body }`: scoped proposition/refinement block.
+    Assuming {
+        /// The assumed condition atom.
+        condition: Atom,
+        /// Where the condition is written.
+        cond_span: Span,
+        /// The scoped body block.
+        body: Rc<Block>,
     },
     /// A nested block evaluated as a value: a value-position `if`/`match`, or a
     /// block expression. Any tail call inside is performed, not propagated.

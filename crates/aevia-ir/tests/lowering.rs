@@ -663,6 +663,10 @@ fn collect_rhs_forms(
                 }
             }
         },
+        | Rhs::Assuming { condition, body, .. } => {
+            collect_atom_form(condition, out);
+            collect_forms(body, out);
+        },
         | Rhs::RssnMember { .. } => out.push("var"),
     }
 }

@@ -667,6 +667,8 @@ where
             name: Rc::from(state.name),
             jit,
             contract_boundary,
+            strict_contract: false,
+            elided_spans: std::collections::BTreeSet::new(),
             native_calls: std::cell::Cell::new(0),
             params: patterns,
             body: Rc::new(body_block),
@@ -1180,6 +1182,19 @@ where
                     false,
                 );
                 self.emit(builder, Rhs::Closure(function), expr.span)
+            },
+            | ExprKind::Assuming { condition, body } => {
+                let cond_atom = self.value(condition, builder);
+                let body_block = self.block(body);
+                self.emit(
+                    builder,
+                    Rhs::Assuming {
+                        condition: cond_atom,
+                        cond_span: condition.span,
+                        body: Rc::new(body_block),
+                    },
+                    expr.span,
+                )
             },
             | ExprKind::If { .. }
             | ExprKind::Match { .. }

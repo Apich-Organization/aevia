@@ -2727,24 +2727,13 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 Type::record([
                     ("status".to_owned(), Type::string()),
                     ("sources".to_owned(), sources),
+                    ("diagnostic".to_owned(), Type::string()),
                 ])
             } else {
                 sources
             };
             let result = Type::result(success, Type::string());
-            vec![
-                Scheme::mono(func(vec![Type::string()], result.clone())),
-                Scheme::mono(func(vec![Type::string(), Type::string()], result.clone())),
-                scheme(
-                    0,
-                    0,
-                    1,
-                    func(
-                        vec![Type::string(), Type::string(), Type::Record(Row::Var(0))],
-                        result,
-                    ),
-                ),
-            ]
+            vec![Scheme::mono(func(vec![Type::Prop], result))]
         },
         | "decide" => {
             vec![
@@ -2753,19 +2742,6 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 // A comparison on machine numbers is already a `Bool`.
                 Scheme::mono(func(vec![Type::Bool], Type::option(Type::bool()))),
             ]
-        },
-        | "assuming" => {
-            [Type::Prop, Type::Bool]
-                .into_iter()
-                .map(|condition| {
-                    scheme(
-                        1,
-                        0,
-                        0,
-                        func(vec![condition, func(Vec::new(), var(0))], var(0)),
-                    )
-                })
-                .collect()
         },
         | "by_cases" => {
             vec![
@@ -2780,6 +2756,19 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                             func(Vec::new(), Type::real(dim_var(0))),
                         ],
                         Type::real(dim_var(0)),
+                    ),
+                ),
+                scheme(
+                    1,
+                    0,
+                    0,
+                    func(
+                        vec![
+                            Type::Prop,
+                            func(Vec::new(), var(0)),
+                            func(Vec::new(), var(0)),
+                        ],
+                        var(0),
                     ),
                 ),
                 scheme(
@@ -4325,6 +4314,20 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 func(vec![tensor(2, var(0))], error_type("Device")),
             )]
         },
+        | "device_map" => {
+            vec![scheme(
+                0,
+                1,
+                0,
+                func(
+                    vec![
+                        func(vec![Type::float(dim_var(0))], Type::float(dim_var(0))),
+                        tensor(1, Type::float(dim_var(0))),
+                    ],
+                    tensor(1, Type::float(dim_var(0))),
+                ),
+            )]
+        },
 
         // ----- §8.19 dynamic boundary -------------------------------------
         | "type_rep" => vec![scheme(1, 0, 0, func(Vec::new(), error_type("TypeRep")))],
@@ -4600,7 +4603,6 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "decide",
     "prove",
     "prove_report",
-    "assuming",
     "by_cases",
     "assert",
     "assert_eq",
@@ -4815,6 +4817,7 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "to_device",
     "on",
     "device_of",
+    "device_map",
     "type_rep",
     "with_cap",
 ];

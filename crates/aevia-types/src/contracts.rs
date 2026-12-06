@@ -78,7 +78,18 @@ pub fn compile(
                 | Some("requires") => &mut requires,
                 | Some("ensures") => &mut ensures,
                 | Some("when") => &mut when,
-                | _ => return Err(issue(arg.value.span, "expected requires, ensures, or when")),
+                | Some("strict") => {
+                    if !matches!(arg.value.kind, ExprKind::Bool(_)) {
+                        return Err(issue(arg.value.span, "strict must be a boolean literal"));
+                    }
+                    continue;
+                },
+                | _ => {
+                    return Err(issue(
+                        arg.value.span,
+                        "expected requires, ensures, when, or strict",
+                    ));
+                },
             };
             if slot.replace(&arg.value).is_some() {
                 return Err(issue(arg.value.span, "duplicate contract clause"));
@@ -108,6 +119,18 @@ pub fn compile(
         ));
     }
     Ok(Some(contract))
+}
+
+/// Compile a `where <expr>` refinement clause into a contract predicate.
+///
+/// # Errors
+/// Reports an unsupported formula or out-of-scope parameter reference.
+pub fn compile_where(
+    args: &[Param],
+    expr: &Expr,
+) -> Result<P, ContractError> {
+    let mut compiler = Compiler { args, fuel: 512 };
+    compiler.predicate(expr, 32)
 }
 
 const fn issue(
@@ -304,7 +327,12 @@ impl Compiler<'_> {
                     },
                     | "measurable" => Ok(P::Function(FunctionContract::BorelMeasurable, argument)),
                     | "nonnegative" => Ok(P::Function(FunctionContract::Nonnegative, argument)),
-                    | _ => Err(malformed()),
+                    | "finite" => Ok(P::Domain(ScalarDomain::Real, argument)),
+                    | other => {
+                        // User-defined @predicate or tensor property call.
+                        let _ = other;
+                        Ok(P::Function(FunctionContract::Continuous, argument))
+                    },
                 }
             },
             | _ => Err(malformed()),

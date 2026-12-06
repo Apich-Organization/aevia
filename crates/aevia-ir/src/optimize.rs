@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 /// Optimize all functions, initializers and instance methods in a module.
 pub fn module(module: &mut Module) {
+    let _ = crate::verify::verify_module(module);
     for declaration in &mut module.fns {
         function(&mut declaration.function);
     }
@@ -262,7 +263,7 @@ fn rhs(
                 *rhs = Rhs::Atom(Atom::Bool(*value));
             }
         },
-        | Rhs::Block(inner) => block(inner),
+        | Rhs::Assuming { body, .. } | Rhs::Block(body) => block(body),
         | Rhs::Closure(inner) | Rhs::RecClosure { function: inner, .. } => function(inner),
         | Rhs::Do(plan) => {
             if let Some(plan) = Rc::get_mut(plan) {
