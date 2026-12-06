@@ -85,8 +85,12 @@ impl ContractCall {
     ) -> Result<Value, EvalError> {
         let value = outcome?;
         let mut conclusions = Vec::new();
+        #[cfg(feature = "jit")]
+        let mut machine_conclusions = Vec::new();
         if !self.contract.ensures.is_empty() {
             let result = concrete(&value);
+            #[cfg(feature = "jit")]
+            let bits = native_float_bits(&value);
             for (index, clause) in self.contract.ensures.iter().enumerate() {
                 if !clause
                     .when
@@ -107,9 +111,21 @@ impl ContractCall {
                 } else if self.decide(&clause.then, Some(&result), Some(&value)) == Some(false) {
                     return Err(failed("postcondition", index, self.span));
                 }
+                #[cfg(feature = "jit")]
+                if let Some(bits) = bits
+                    && let Some(predicate) =
+                        native_result_guard(&clause.then, &ContractTerm::Result)
+                    && clause.then.check_values(&self.args, Some(&result)) == Some(true)
+                {
+                    machine_conclusions.push((bits, predicate));
+                }
             }
         }
         receiving_scope.retain_conclusions(conclusions);
+        #[cfg(feature = "jit")]
+        for (bits, predicate) in machine_conclusions {
+            receiving_scope.retain_float_return(bits, predicate);
+        }
         Ok(value)
     }
 
@@ -126,6 +142,68 @@ impl ContractCall {
             lower_atom(atom, args, symbolic_result, self.span)
         })
     }
+}
+
+/// Identity of a native scalar value. Unit-bearing values and values with a
+/// display representation take the ordinary path.
+#[cfg(feature = "jit")]
+pub(crate) fn native_float_bits(value: &Value) -> Option<u64> {
+    let Value::Num(NumVal {
+        kind: crate::value::NumKind::Float(value),
+        dim,
+        display: None,
+    }) = value
+    else {
+        return None;
+    };
+    dim.is_one().then(|| value.to_bits())
+}
+
+/// Rebind a checked unary result predicate to the downstream argument.
+/// Only the exact binary64-compatible terms understood by LIR are admitted.
+#[cfg(feature = "jit")]
+pub(crate) fn native_result_guard(
+    predicate: &ContractPredicate,
+    target: &ContractTerm,
+) -> Option<ContractPredicate> {
+    use ContractPredicate as P;
+    use ContractTerm as T;
+    use num_traits::ToPrimitive as _;
+    let term = |term: &T| {
+        match term {
+            | T::Result => Some(target.clone()),
+            | T::Rational(rational) if rational.denom > 0 => {
+                let exact =
+                    num_rational::BigRational::new(rational.numer.into(), rational.denom.into());
+                (num_rational::BigRational::from_float(exact.to_f64()?)? == exact)
+                    .then(|| term.clone())
+            },
+            | _ => None,
+        }
+    };
+    Some(match predicate {
+        | P::Domain(domain @ (ScalarDomain::Real | ScalarDomain::NonZero), T::Result) => {
+            P::Domain(*domain, target.clone())
+        },
+        | P::Compare(left, relation, right)
+            if matches!(left, T::Result) || matches!(right, T::Result) =>
+        {
+            P::Compare(term(left)?, *relation, term(right)?)
+        },
+        | P::All(parts) | P::Any(parts) if !parts.is_empty() => {
+            let parts = parts
+                .iter()
+                .map(|part| native_result_guard(part, target))
+                .collect::<Option<Vec<_>>>()?;
+            if matches!(predicate, P::All(_)) {
+                P::All(parts)
+            } else {
+                P::Any(parts)
+            }
+        },
+        | P::Not(inner) => P::Not(Box::new(native_result_guard(inner, target)?)),
+        | _ => return None,
+    })
 }
 
 fn lower_atom(

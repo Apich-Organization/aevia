@@ -136,6 +136,69 @@ fn failure(): Int = inner_failure(32)
 }
 
 #[test]
+fn native_contract_preserves_the_unknown_case_of_a_nonfinite_comparison() {
+    let source = r#"
+@jit
+@contract(requires = !(x > 0))
+fn gated(x: Float): Float = x
+"#;
+    for mode in [Mode::Ast, Mode::Ir] {
+        let mut interpreter = load(source, mode);
+        let function = interpreter.eval_toplevel("gated").unwrap();
+        let value = interpreter
+            .apply(function.clone(), vec![Value::float(-0.0)], Span::default())
+            .unwrap();
+        assert!(
+            matches!(value, Value::Num(num) if matches!(num.kind, NumKind::Float(v) if v.to_bits() == (-0.0_f64).to_bits()))
+        );
+        let value = interpreter
+            .apply(
+                function.clone(),
+                vec![Value::float(f64::NAN)],
+                Span::default(),
+            )
+            .unwrap();
+        assert!(
+            matches!(value, Value::Num(num) if matches!(num.kind, NumKind::Float(v) if v.is_nan()))
+        );
+        let failure = interpreter
+            .apply(function, vec![Value::float(1.0)], Span::default())
+            .unwrap_err();
+        assert_eq!(failure.code, "E0804", "{mode:?}");
+    }
+}
+
+#[test]
+fn a_native_value_recursive_call_checks_the_contract_before_the_caller_uses_it() {
+    let source = r#"
+@jit
+@contract(ensures = result > 0)
+fn invalid_inside(n: Int): Float = if n <= 0 then -1.0 else invalid_inside(n - 1) + 2.0
+@jit
+@contract(ensures = result > 0)
+fn checked(n: Int): Float = if n <= 0 then 4.0 else 1.0 + ln(checked(n - 1))
+"#;
+    for mode in [Mode::Ast, Mode::Ir] {
+        let mut interpreter = load(source, mode);
+        let invalid = interpreter.eval_toplevel("invalid_inside").unwrap();
+        let error = interpreter
+            .apply(invalid, vec![Value::int(2)], Span::default())
+            .unwrap_err();
+        assert_eq!(error.code, "E0804", "{mode:?}: {error:?}");
+        let checked = interpreter.eval_toplevel("checked").unwrap();
+        let value = interpreter
+            .apply(checked, vec![Value::int(2)], Span::default())
+            .unwrap();
+        let expected = 1.0 + (1.0 + 4.0_f64.ln()).ln();
+        assert!(
+            value
+                .as_f64()
+                .is_some_and(|got| (expected - got).abs() < 1e-14)
+        );
+    }
+}
+
+#[test]
 fn symbolic_contracts_query_the_same_lexical_premises_as_assuming() {
     let source = r#"
 let first = symbol("x")

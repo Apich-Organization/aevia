@@ -215,8 +215,7 @@ pub(crate) fn run_closure(
             need_bindings = false;
         }
         #[cfg(feature = "jit")]
-        let compiled_flow = if !function.contract_boundary
-            && interp.cancellation.is_none()
+        let compiled_flow = if interp.cancellation.is_none()
             && (function.jit
                 || (interp.jit_policy == crate::JitPolicy::Automatic
                     && !interp.on_worker
@@ -326,40 +325,53 @@ pub(crate) fn run_closure(
                     },
                 )?;
                 let remaining = interp.max_tail_calls.saturating_sub(tail_calls);
-                crate::jit::run_with(&function, &args, remaining, &literals, expected, |ask| {
-                    let callee_span = match ask {
-                        | crate::jit::Ask::Builtin(name) => {
-                            // The global must reach the builtin: no
-                            // scope, global or class method shadows it.
-                            return env
-                                .scope
-                                .as_ref()
-                                .is_none_or(|scope| scope.lookup(name).is_none())
-                                && !interp.globals.contains_key(name)
-                                && !interp.method_classes.contains_key(name)
-                                && aevia_types::builtins::is_builtin(name);
-                        },
-                        | crate::jit::Ask::IsSelf(span) => span,
-                    };
-                    // Native code may loop only while this name still points to the
-                    // same canonical closure and the actual recursive source call
-                    // preserves every selected generic binding.
-                    let Ok(target) = interp.lookup_global_at(
-                        Rc::as_ptr(&function) as usize,
-                        &function.name,
-                        env.scope.as_ref(),
-                        function.span,
-                    ) else {
-                        return false;
-                    };
-                    interp.self_specialization_matches(
-                        &current_closure,
-                        current_instance.as_ref(),
-                        &target,
-                        callee_span,
-                        &args,
-                    )
-                })
+                let contract = current_instance
+                    .as_ref()
+                    .and_then(|proof| proof.definition.contract.as_deref());
+                let specialization = interp.assumptions.specialize_native_call(&args, contract);
+                crate::jit::run_with_contract(
+                    &function,
+                    &args,
+                    remaining,
+                    &literals,
+                    expected,
+                    contract,
+                    specialization.as_ref(),
+                    |ask| {
+                        let callee_span = match ask {
+                            | crate::jit::Ask::Builtin(name) => {
+                                // The global must reach the builtin: no
+                                // scope, global or class method shadows it.
+                                return env
+                                    .scope
+                                    .as_ref()
+                                    .is_none_or(|scope| scope.lookup(name).is_none())
+                                    && !interp.globals.contains_key(name)
+                                    && !interp.method_classes.contains_key(name)
+                                    && aevia_types::builtins::is_builtin(name);
+                            },
+                            | crate::jit::Ask::IsSelf(span) => span,
+                        };
+                        // Native code may loop only while this name still points to the
+                        // same canonical closure and the actual recursive source call
+                        // preserves every selected generic binding.
+                        let Ok(target) = interp.lookup_global_at(
+                            Rc::as_ptr(&function) as usize,
+                            &function.name,
+                            env.scope.as_ref(),
+                            function.span,
+                        ) else {
+                            return false;
+                        };
+                        interp.self_specialization_matches(
+                            &current_closure,
+                            current_instance.as_ref(),
+                            &target,
+                            callee_span,
+                            &args,
+                        )
+                    },
+                )
             });
             match outcome {
                 | Some(crate::jit::Outcome::Value(value)) => Some(Flow::Value(value)),
