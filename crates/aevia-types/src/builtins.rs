@@ -1049,7 +1049,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
-        | "hypot" | "min" | "max" | "mod" | "rem" => {
+        | "hypot" | "mod" | "rem" => {
             vec![scheme(
                 1,
                 1,
@@ -1063,7 +1063,32 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 ),
             )]
         },
-        | "abs" | "base" => {
+        | "min" | "max" => {
+            vec![
+                scheme(
+                    1,
+                    1,
+                    0,
+                    func(
+                        vec![
+                            scalar(rep_var(0), dim_var(0)),
+                            scalar(rep_var(0), dim_var(0)),
+                        ],
+                        scalar(rep_var(0), dim_var(0)),
+                    ),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(
+                        vec![Type::Point(dim_var(0)), Type::Point(dim_var(0))],
+                        Type::Point(dim_var(0)),
+                    ),
+                ),
+            ]
+        },
+        | "abs" => {
             vec![scheme(
                 1,
                 1,
@@ -1073,6 +1098,25 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                     scalar(rep_var(0), dim_var(0)),
                 ),
             )]
+        },
+        | "base" => {
+            vec![
+                scheme(
+                    1,
+                    1,
+                    0,
+                    func(
+                        vec![scalar(rep_var(0), dim_var(0))],
+                        scalar(rep_var(0), dim_var(0)),
+                    ),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::Point(dim_var(0))], Type::float(dim_var(0))),
+                ),
+            ]
         },
         | "sign" => {
             vec![scheme(
@@ -2635,6 +2679,21 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                         Type::real(dim_var(1)),
                         Type::real(dim_var(2)),
                     ],
+                    Type::real(dim_var(2)),
+                ),
+            )]
+        },
+        | "subst_all" => {
+            let pair = Type::Record(Row::closed([
+                ("0".to_string(), Type::real(dim_var(0))),
+                ("1".to_string(), Type::real(dim_var(1))),
+            ]));
+            vec![scheme(
+                1,
+                3,
+                0,
+                func(
+                    vec![list(pair), Type::real(dim_var(2))],
                     Type::real(dim_var(2)),
                 ),
             )]
@@ -4534,6 +4593,7 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "degree",
     "approx",
     "subst",
+    "subst_all",
     "to_value",
     "from_value",
     "to_callback",

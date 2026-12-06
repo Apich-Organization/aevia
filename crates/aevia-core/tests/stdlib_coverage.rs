@@ -58,6 +58,7 @@ const EXTRA_NAMES: &[&str] = &[
     "show",
     "simplify",
     "subst",
+    "subst_all",
     "symfun",
     "symbol",
     "time_now",

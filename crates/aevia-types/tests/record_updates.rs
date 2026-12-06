@@ -124,14 +124,15 @@ fn recovery_reports_a_duplicate_before_rhs_errors() {
     );
     let lexed = lex(0, &source).unwrap();
     let (parsed, diagnostics) = parse_module(0, &source, &lexed);
-    assert!(diagnostics.items.iter().any(|item| item.code == "E0208"));
+    let parse_codes: Vec<&str> = diagnostics
+        .items
+        .iter()
+        .map(|item| item.code.as_str())
+        .collect();
+    assert_eq!(parse_codes, ["E0208"]);
     let checked = check_module(0, &parsed);
     assert_eq!(
         errors_at(&checked, &source),
-        [
-            ("E0208", "absent_second"),
-            ("E0301", "absent_first"),
-            ("E0301", "absent_second"),
-        ]
+        [("E0301", "absent_first"), ("E0301", "absent_second")]
     );
 }

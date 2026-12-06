@@ -308,7 +308,12 @@ impl<'a> Parser<'a> {
         if self.eat_punct(punct) {
             return true;
         }
-        self.expectation(format!("expected `{punct}`, found {}", self.describe()));
+        let code = if matches!(punct, Punct::RParen | Punct::RBracket | Punct::RBrace) {
+            "E0104"
+        } else {
+            "E0202"
+        };
+        self.expectation_code(code, format!("expected `{punct}`, found {}", self.describe()));
         false
     }
 
@@ -383,11 +388,34 @@ impl<'a> Parser<'a> {
         self.expectation(format!("expected {expected}, found {found}"));
     }
 
+    fn unexpected_decl_name(
+        &mut self,
+        expected: &str,
+    ) {
+        if matches!(self.kind(), TokenKind::Keyword(_)) {
+            let found = self.describe();
+            self.error_here(
+                "E0206",
+                format!("{found} is a reserved word and cannot be a binding"),
+            );
+        } else {
+            self.unexpected(expected);
+        }
+    }
+
     /// Nested parsers often fail at the same unconsumed separator. The first
     /// expectation explains the missing operand; repeated closers/line-end
     /// expectations at that very cursor are consequences of that error.
     fn expectation(
         &mut self,
+        message: impl Into<String>,
+    ) {
+        self.expectation_code("E0202", message);
+    }
+
+    fn expectation_code(
+        &mut self,
+        code: &str,
         message: impl Into<String>,
     ) {
         let span = self.span();
@@ -399,7 +427,7 @@ impl<'a> Parser<'a> {
         {
             return;
         }
-        self.error("E0202", message, span);
+        self.error(code, message, span);
     }
 
     /// These tokens belong to the caller of an operand/type/pattern parser.
@@ -535,6 +563,21 @@ impl<'a> Parser<'a> {
         Some(text)
     }
 
+    fn previous_lexical_end(&self) -> u32 {
+        self.tokens
+            .get(..self.pos.min(self.tokens.len()))
+            .unwrap_or(self.tokens)
+            .iter()
+            .rev()
+            .find(|tok| {
+                !matches!(
+                    tok.kind,
+                    TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent | TokenKind::Eof
+                )
+            })
+            .map_or(0, |tok| tok.span.end)
+    }
+
     // ----- module and declarations --------------------------------------
 
     fn module(&mut self) -> Module {
@@ -595,9 +638,27 @@ impl<'a> Parser<'a> {
             }
             let before = self.pos;
             match self.top_decl() {
-                | Some(decl) => decls.push(decl),
+                | Some(decl) => {
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
+                    decls.push(decl);
+                },
                 | None => {
                     self.recover();
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
                 },
             }
             if self.pos == before {
@@ -1022,7 +1083,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a type name");
+                self.unexpected_decl_name("a type name");
                 return None;
             },
         };
@@ -1091,7 +1152,7 @@ impl<'a> Parser<'a> {
             if self.at_dedent() || self.at_eof() {
                 break;
             }
-            if self.eat_punct(Punct::Pipe) {
+            if self.eat_punct(Punct::Pipe) || matches!(self.kind(), TokenKind::UpperIdent(_)) {
                 variants.push(self.constructor());
                 self.expect_newline();
             } else {
@@ -1378,7 +1439,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a function name");
+                self.unexpected_decl_name("a function name");
                 return None;
             },
         };
@@ -1865,43 +1926,29 @@ impl<'a> Parser<'a> {
                 break;
             }
             let stmt_start = self.span();
-            if self.at_kw(Keyword::Let) {
-                self.bump();
-                let pattern = self.binding_pattern();
-                let ty = if self.eat_punct(Punct::Colon) {
-                    Some(self.ty())
-                } else {
-                    None
-                };
-                if self.at_punct(Punct::LArrow) {
-                    // `let x <- action` mixes the two statement forms. Say
-                    // which one was meant and recover as the bind it reads as.
-                    let span = self.span();
-                    self.diagnostics.push(
-                        Diagnostic::error("E0202", "`<-` does not follow `let`", span).with_help(
-                            "run an action and bind its result with `x <- action`; \
-                             `let x = e` binds a pure value",
-                        ),
-                    );
-                    self.bump();
-                    let value = self.expr();
-                    self.expect_newline();
-                    stmts.push(DoStmt::Bind {
-                        pattern,
-                        value,
-                        span: stmt_start.join(self.previous_span()),
+            if self.is_fn_decl_start() {
+                let decl = self.fn_decl();
+                let decl_span = stmt_start.join(self.previous_span());
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        "E0202",
+                        "cannot declare `fn` inside a `do` block",
+                        stmt_start,
+                    )
+                    .with_help("move it above the `do` block or into a pure `let` block"),
+                );
+                if let Some(DeclKind::Fn { name, .. }) = decl {
+                    stmts.push(DoStmt::Let {
+                        pattern: Pat::new(PatKind::Var(name), stmt_start),
+                        ty: None,
+                        value: Expr::new(ExprKind::Error, decl_span),
+                        span: decl_span,
                     });
-                    continue;
                 }
-                self.expect_punct(Punct::Equals);
-                let value = self.expr();
-                self.expect_newline();
-                stmts.push(DoStmt::Let {
-                    pattern,
-                    ty,
-                    value,
-                    span: stmt_start.join(self.previous_span()),
-                });
+                continue;
+            }
+            if self.at_kw(Keyword::Let) {
+                stmts.push(self.do_let_statement(stmt_start));
                 continue;
             }
             if let Some(bind) = self.try_bind_statement() {
@@ -1925,6 +1972,72 @@ impl<'a> Parser<'a> {
         }
         self.expect_dedent();
         Expr::new(ExprKind::Do { stmts }, start.join(self.previous_span()))
+    }
+
+    #[allow(
+        clippy::single_call_fn,
+        reason = "keeps do_expr readable and within clippy line limits"
+    )]
+    fn do_let_statement(
+        &mut self,
+        stmt_start: Span,
+    ) -> DoStmt {
+        self.bump();
+        let rec_span = self.eat_kw(Keyword::Rec).then(|| self.previous_span());
+        let pattern = self.binding_pattern();
+        let ty = if self.eat_punct(Punct::Colon) {
+            Some(self.ty())
+        } else {
+            None
+        };
+        if let Some(rec_span) = rec_span {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    "E0202",
+                    "cannot declare `let rec` inside a `do` block",
+                    rec_span,
+                )
+                .with_help("move it above the `do` block or into a pure `let` block"),
+            );
+            self.expect_punct(Punct::Equals);
+            let _ = self.expr();
+            self.expect_newline();
+            let span = stmt_start.join(self.previous_span());
+            return DoStmt::Let {
+                pattern,
+                ty: None,
+                value: Expr::new(ExprKind::Error, span),
+                span,
+            };
+        }
+        if self.at_punct(Punct::LArrow) {
+            // `let x <- action` mixes the two statement forms. Say
+            // which one was meant and recover as the bind it reads as.
+            let span = self.span();
+            self.diagnostics.push(
+                Diagnostic::error("E0202", "`<-` does not follow `let`", span).with_help(
+                    "run an action and bind its result with `x <- action`; \
+                     `let x = e` binds a pure value",
+                ),
+            );
+            self.bump();
+            let value = self.expr();
+            self.expect_newline();
+            return DoStmt::Bind {
+                pattern,
+                value,
+                span: stmt_start.join(self.previous_span()),
+            };
+        }
+        self.expect_punct(Punct::Equals);
+        let value = self.expr();
+        self.expect_newline();
+        DoStmt::Let {
+            pattern,
+            ty,
+            value,
+            span: stmt_start.join(self.previous_span()),
+        }
     }
 
     fn try_bind_statement(&mut self) -> Option<DoStmt> {
@@ -2400,13 +2513,16 @@ impl<'a> Parser<'a> {
             self.bump();
             return self.slice_step(None, None);
         }
-        if self.at_punct(Punct::DotDot) {
-            self.bump();
+        if self.at_punct(Punct::DotDot) || self.at_punct(Punct::DotDotEq) {
+            let inclusive = self.eat_punct(Punct::DotDotEq);
+            if !inclusive {
+                self.bump();
+            }
             if self.at_punct(Punct::RBracket) || self.at_punct(Punct::Comma) {
                 return SliceAst::Range {
                     start: None,
                     end: None,
-                    inclusive: false,
+                    inclusive,
                     step: None,
                 };
             }
@@ -2414,7 +2530,7 @@ impl<'a> Parser<'a> {
             return SliceAst::Range {
                 start: None,
                 end: Some(end),
-                inclusive: false,
+                inclusive,
                 step: None,
             };
         }
@@ -2425,12 +2541,16 @@ impl<'a> Parser<'a> {
         if self.eat_punct(Punct::Colon) {
             return self.slice_tail(Some(start));
         }
-        if self.eat_punct(Punct::DotDot) {
+        if self.at_punct(Punct::DotDot) || self.at_punct(Punct::DotDotEq) {
+            let inclusive = self.eat_punct(Punct::DotDotEq);
+            if !inclusive {
+                self.bump();
+            }
             if self.at_punct(Punct::RBracket) || self.at_punct(Punct::Comma) {
                 return SliceAst::Range {
                     start: Some(start),
                     end: None,
-                    inclusive: false,
+                    inclusive,
                     step: None,
                 };
             }
@@ -2438,16 +2558,7 @@ impl<'a> Parser<'a> {
             return SliceAst::Range {
                 start: Some(start),
                 end: Some(end),
-                inclusive: false,
-                step: None,
-            };
-        }
-        if self.eat_punct(Punct::DotDotEq) {
-            let end = self.expr();
-            return SliceAst::Range {
-                start: Some(start),
-                end: Some(end),
-                inclusive: true,
+                inclusive,
                 step: None,
             };
         }
@@ -2594,6 +2705,10 @@ impl<'a> Parser<'a> {
                 }
             },
             | TokenKind::Punct(Punct::LParen) => self.paren_expr(),
+            | TokenKind::Punct(Punct::Percent) => {
+                self.bump();
+                Expr::new(ExprKind::Var("%".to_string()), start)
+            },
             | TokenKind::Punct(Punct::LBrace) => self.record_expr(),
             | TokenKind::Punct(Punct::LBracket) => {
                 self.bump();
@@ -2710,7 +2825,10 @@ impl<'a> Parser<'a> {
                         );
                     },
                 }
-                None
+                self.bump();
+                self.recover_group();
+                self.eat_punct(Punct::RParen);
+                return Expr::new(ExprKind::Error, start.join(self.previous_span()));
             }
         } else {
             None
@@ -2738,7 +2856,8 @@ impl<'a> Parser<'a> {
             self.bump();
             return Expr::new(ExprKind::UnitLit, start.join(self.previous_span()));
         }
-        // Operator section `(+)`.
+        // Partial sections like `(== 1)` or `(* 2)` are not valid (§2.3.7).
+        let mut section_error = false;
         if let TokenKind::Punct(punct) = self.kind().clone() {
             if self.punct_at(1, Punct::RParen)
                 && let Some(name) = operator_name(punct)
@@ -2750,20 +2869,19 @@ impl<'a> Parser<'a> {
                     start.join(self.previous_span()),
                 );
             }
-            // A *partial* section such as `(== 1)` or `(* 2)` is not in the
-            // grammar (§1.8.5): only the bare operator or a lambda is a
-            // function. Report it and keep parsing the operand so one mistake
-            // does not cascade.
             if !self.punct_at(1, Punct::RParen)
-                && operator_name(punct).is_some()
+                && let Some(op_name) = operator_name(punct)
                 && !matches!(punct, Punct::Plus | Punct::Minus)
             {
                 self.error(
                     "E0205",
-                    "invalid operator section: write `(+)` or a lambda",
+                    format!(
+                        "invalid operator section: write a lambda instead (for example `fn y => y {op_name} ...`)"
+                    ),
                     self.span(),
                 );
                 self.bump();
+                section_error = true;
             }
         }
         let before = self.diagnostics.items.len();
@@ -2797,7 +2915,44 @@ impl<'a> Parser<'a> {
             }
             return Expr::new(ExprKind::Tuple(items), span);
         }
-        self.close_item(Punct::RParen, failed);
+        self.close_item(Punct::RParen, failed || section_error);
+        if section_error {
+            Expr::new(ExprKind::Error, start.join(self.previous_span()))
+        } else {
+            first
+        }
+        let percent_is_remainder = self.at_punct(Punct::Percent)
+            && matches!(
+                self.kind_at(1),
+                TokenKind::Int(_)
+                    | TokenKind::Float(_)
+                    | TokenKind::Ident(_)
+                    | TokenKind::UpperIdent(_)
+            );
+        if !failed
+            && !percent_is_remainder
+            && self.starts_unit_atom()
+            && let Some(has_decimal) = numeric_factor_shape(&first)
+        {
+            let unit_start = self.span();
+            if let Some(unit) = self.unit_expr() {
+                let unit_span = unit_start.join(self.previous_span());
+                let one = if has_decimal {
+                    NumberLit::Decimal("1.0".to_string())
+                } else {
+                    NumberLit::Int(1_u8.into())
+                };
+                let rhs = Expr::new(ExprKind::Quantity { value: one, unit }, unit_span);
+                return Expr::new(
+                    ExprKind::Binary {
+                        op: BinOp::Mul,
+                        left: Box::new(first),
+                        right: Box::new(rhs),
+                    },
+                    start.join(self.previous_span()),
+                );
+            }
+        }
         first
     }
 
@@ -3190,11 +3345,13 @@ impl<'a> Parser<'a> {
     }
 
     fn looks_like_forall(&self) -> bool {
-        // `forall d. ...` versus the standard-library function `forall(...)`.
+        // `forall d. ...` / `forall d: Dim. ...` versus the standard-library function `forall(...)`.
         matches!(
             self.kind_at(1),
             TokenKind::Ident(_) | TokenKind::UpperIdent(_)
-        ) && (self.punct_at(2, Punct::Dot) || self.punct_at(2, Punct::Comma))
+        ) && (self.punct_at(2, Punct::Dot)
+            || self.punct_at(2, Punct::Comma)
+            || self.punct_at(2, Punct::Colon))
     }
 
     fn ty_atom(&mut self) -> Ty {
@@ -3881,6 +4038,31 @@ fn decl_span(kind: &DeclKind) -> Span {
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "classifies parenthesised numeric factors eligible for a trailing unit"
+)]
+fn numeric_factor_shape(expr: &Expr) -> Option<bool> {
+    match &expr.kind {
+        | ExprKind::Int(_) => Some(false),
+        | ExprKind::Float(_) => Some(true),
+        | ExprKind::Unary {
+            op: UnOp::Neg | UnOp::Pos,
+            operand,
+        } => numeric_factor_shape(operand),
+        | ExprKind::Binary {
+            op: BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow,
+            left,
+            right,
+        } => {
+            let left_dec = numeric_factor_shape(left)?;
+            let right_dec = numeric_factor_shape(right)?;
+            Some(left_dec || right_dec)
+        },
+        | _ => None,
+    }
+}
+
 const fn operator_name(punct: Punct) -> Option<&'static str> {
     Some(match punct {
         | Punct::Plus => "+",
@@ -4260,7 +4442,7 @@ mod tests {
             ("3 m*x", "m*x"),
             ("9.81 m/s^2", "m/s^2"),
             ("1.5 kg*m^2/s^3", "kg*m^2/s^3"),
-            ("2 kg·m", "kg·m"),
+            ("2 kg·m", "kg*m"),
         ] {
             let expr = parse_expr_source(source);
             let ExprKind::Quantity { unit: parsed, .. } = &expr.kind else {
@@ -4296,6 +4478,33 @@ mod tests {
                 expr.kind
             );
         }
+    }
+
+    #[test]
+    fn parenthesised_numeric_factor_accepts_unit_suffix() {
+        for (source, want_unit) in [("(1/2) m", "m"), ("(2 + 3) m/s^2", "m/s^2")] {
+            let expr = parse_expr_source(source);
+            let ExprKind::Binary {
+                op: BinOp::Mul,
+                right,
+                ..
+            } = &expr.kind
+            else {
+                panic!("{source}: expected scaled unit, got {:?}", expr.kind);
+            };
+            let ExprKind::Quantity { unit, .. } = &right.kind else {
+                panic!("{source}: expected quantity rhs, got {:?}", right.kind);
+            };
+            assert_eq!(unit.to_source(), want_unit, "{source}");
+        }
+        // Remainder after a parenthesised integer still reports the remainder error rather than parsing `%` as a unit.
+        let rem_lexed = lex(0, "let r = (7) % 2\n").unwrap();
+        let (_, rem_diags) = parse_module(0, "let r = (7) % 2\n", &rem_lexed);
+        assert!(rem_diags.has_errors());
+        // Non-numeric identifier juxtaposition stays a syntax error.
+        let lexed = lex(0, "let z = (a) b\n").unwrap();
+        let (_, diagnostics) = parse_module(0, "let z = (a) b\n", &lexed);
+        assert!(diagnostics.has_errors());
     }
 
     #[test]
@@ -4422,6 +4631,42 @@ mod tests {
             panic!("expected index");
         };
         assert_eq!(indices.len(), 2);
+    }
+
+    #[test]
+    fn closed_range_slices_allow_omitted_bounds() {
+        let expr = parse_expr_source("m[1..=, ..=2, ..=]");
+        let ExprKind::Index { indices, .. } = &expr.kind else {
+            panic!("expected index");
+        };
+        assert_eq!(indices.len(), 3);
+        assert!(matches!(
+            &indices[0],
+            SliceAst::Range {
+                start: Some(_),
+                end: None,
+                inclusive: true,
+                step: None,
+            }
+        ));
+        assert!(matches!(
+            &indices[1],
+            SliceAst::Range {
+                start: None,
+                end: Some(_),
+                inclusive: true,
+                step: None,
+            }
+        ));
+        assert!(matches!(
+            &indices[2],
+            SliceAst::Range {
+                start: None,
+                end: None,
+                inclusive: true,
+                step: None,
+            }
+        ));
     }
 
     #[test]

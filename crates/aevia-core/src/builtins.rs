@@ -971,6 +971,24 @@ fn call_inner(
                 return Ok(crate::host_witness::preserve_tensor_schema(result, &tensor));
             }
             let elements = tensor.elements();
+            if let Some(Value::Tensor(first_inner)) = elements.first() {
+                let template = Rc::clone(first_inner);
+                let mut flat = Vec::new();
+                for item in elements {
+                    match item {
+                        | Value::Tensor(inner) => flat.extend(inner.elements()),
+                        | other => flat.push(other),
+                    }
+                }
+                let len = flat.len();
+                let mut result = build_tensor(flat, vec![len], template.dim.clone());
+                if let Value::Tensor(ref mut out) = result {
+                    Rc::make_mut(out).display = template.display.clone();
+                }
+                return Ok(crate::host_witness::preserve_tensor_schema(
+                    result, &template,
+                ));
+            }
             let len = elements.len();
             let result = build_tensor(elements, vec![len], tensor.dim.clone());
             Ok(crate::host_witness::preserve_tensor_schema(result, &tensor))
@@ -2117,6 +2135,44 @@ fn call_inner(
             }
             Ok(Value::Num(NumVal::symbolic(substituted, dim)))
         },
+        | B::SubstAll => {
+            let pairs = expect_tensor(args, 0, name, span)?;
+            let target = args.get(1).ok_or_else(|| arity(name, 2, 1, span))?;
+            let dim = crate::value::value_dim(target);
+            let mut bindings = Vec::new();
+            for pair in sequence::sequence_items(&pairs, span)? {
+                let Value::Record(record) = pair else {
+                    return Err(EvalError::new(
+                        "E0302",
+                        "`subst_all` expects `(symbol, value)` pairs",
+                    )
+                    .at(span));
+                };
+                let (Some(sym_val), Some(rep_val)) =
+                    (record.fields.get("0"), record.fields.get("1"))
+                else {
+                    return Err(EvalError::new(
+                        "E0302",
+                        "`subst_all` expects `(symbol, value)` pairs",
+                    )
+                    .at(span));
+                };
+                let Value::Num(num) = sym_val else {
+                    return Err(EvalError::new("E0302", "`subst_all` expects a symbol").at(span));
+                };
+                let Some(sym_name) = symbol_name(num) else {
+                    return Err(EvalError::new("E0302", "`subst_all` expects a symbol").at(span));
+                };
+                let replacement = value_to_term(rep_val)?;
+                bindings.push((sym_name, replacement));
+            }
+            let target = value_to_term(target)?;
+            let substituted = target.substitute_all(&bindings)?;
+            if let Some(folded) = bridge::fold(&substituted, dim.clone()) {
+                return Ok(folded);
+            }
+            Ok(Value::Num(NumVal::symbolic(substituted, dim)))
+        },
         | B::ToValue => {
             let value = args.first().ok_or_else(|| arity(name, 1, 0, span))?;
             let payload = bridge::to_val(value)?;
@@ -2253,9 +2309,9 @@ fn call_inner(
         // purity the standard asks for ("rng(seed) 是纯的、确定的").
         | B::Rng => {
             let seed = expect_int(args, 0, name, span)?;
-            let state = Rc::new(std::cell::RefCell::new(u64::from_ne_bytes(
+            let state = Rc::new(std::cell::RefCell::new(splitmix64(u64::from_ne_bytes(
                 seed.to_ne_bytes(),
-            )));
+            ))));
             Ok(Value::Native(Rc::new(NativeFn(Box::new(
                 move |_interp: &mut Interp, _args: Vec<Value>, _span: Span| {
                     let value = crate::eval::next_unit(&mut state.borrow_mut());
@@ -5715,6 +5771,16 @@ fn decide_comparison(comparison: &crate::value::Comparison) -> Option<bool> {
     let crate::value::Comparison { op, left, right } = comparison;
     if let (Value::Num(a), Value::Num(b)) = (left, right) {
         if a.is_symbolic() || b.is_symbolic() {
+            if let (NumKind::Sym(ta), NumKind::Sym(tb)) = (&a.kind, &b.kind)
+                && a.dim == b.dim
+                && ta == tb
+            {
+                return match op {
+                    | BinOp::Eq | BinOp::Le | BinOp::Ge => Some(true),
+                    | BinOp::Ne | BinOp::Lt | BinOp::Gt => Some(false),
+                    | _ => None,
+                };
+            }
             return None;
         }
         if let (Some(a), Some(b)) = (a.to_rational(), b.to_rational()) {
@@ -10905,7 +10971,7 @@ fn sample_seed(
             };
             match &seed.kind {
                 | NumKind::Int(value) => {
-                    value.to_u64().map(Some).ok_or_else(|| {
+                    value.to_u64().map(|raw| Some(splitmix64(raw))).ok_or_else(|| {
                         EvalError::new("E0302", "the seed of `sample_n` is out of range").at(span)
                     })
                 },
@@ -10918,6 +10984,13 @@ fn sample_seed(
             Err(EvalError::new("E0302", "`sample_n` expects `Option<Int>` as its seed").at(span))
         },
     }
+}
+
+const fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
 }
 
 /// The exact argument of a classical polynomial, when it has one.

@@ -468,7 +468,9 @@ RSSN's `Config` and `Budget`.
 - A float prints in its shortest round-trip form and **always keeps its phase**: an
   integer-valued `Float` has a decimal point (`10.0`, `-0.0`) and large or small magnitudes use
   an exponent (`1e20`, `1e-9`); the exact `10` and the float `10.0` look different. An exact
-  `Real` prints as a fraction or radical; a `Complex` prints as `a + b*i` with both parts
+  rational `Real` is shown as a terminating decimal when possible (`7/2` → `3.5`) and as
+  `p/q` otherwise (`1/3`), while `repr` uses `p/q` for non-integral rationals; radical and symbolic
+  exact values use mathematical notation. A `Complex` prints as `a + b*i` with both parts
   following the `Float` rule.
 - IEEE infinities print as `inf`/`-inf` and NaN as `nan`; `oo`/`-oo` denote only the exact
   infinities of the `Real` phase. `repr` writes a float infinity as `(1.0 / 0.0)`.

@@ -84,6 +84,28 @@ fn si_unit_conversions_prefixes_and_affine_temperatures() {
     assert!(celsius.affine);
     let kelvin = celsius.to_coherent(25.0);
     assert!((kelvin - 298.15).abs() < 1e-12);
+
+    // Binary prefixes (§5.1.4): Ki, Mi, Gi, Ti on information units (bit, B).
+    for (unit, bits) in [
+        ("Kibit", 1024_i64),
+        ("Mibit", 1_048_576),
+        ("Gibit", 1_073_741_824),
+        ("Tibit", 1_099_511_627_776),
+        ("KiB", 8 * 1024),
+        ("MiB", 8 * 1_048_576),
+        ("GiB", 8 * 1_073_741_824),
+        ("TiB", 8 * 1_099_511_627_776),
+    ] {
+        let resolved = si.resolve(&UnitExpr::Name(unit.into())).expect(unit);
+        assert_eq!(resolved.dim, Dim::one());
+        assert_eq!(
+            resolved.scale,
+            Scale::rational(BigRational::from_integer(BigInt::from(bits))),
+            "unexpected scale for {unit}"
+        );
+    }
+    assert!(si.resolve(&UnitExpr::Name("Mim".into())).is_err());
+    assert!(si.resolve(&UnitExpr::Name("Kis".into())).is_err());
 }
 
 fn natural_system() -> UnitSystem {

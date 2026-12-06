@@ -1188,3 +1188,61 @@ fn scalar_classification_and_decimal_rounding_handle_extremes() {
     let large = num("let n = round(1e308, 20)", "n");
     assert!(matches!(large.kind, NumKind::Float(value) if value == 1e308));
 }
+
+#[test]
+fn subst_all_substitutes_simultaneously_and_folds_closed_results() {
+    let folded = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst_all([(x, 2), (y, 3)], x^2 + y)\n",
+        "r",
+    );
+    assert_eq!(folded.to_f64().expect("float"), 7.0);
+
+    // Simultaneous: replacing x -> y and y -> 1 on (x + y) gives (y + 1), not 2.
+    let sim = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst_all([(x, y), (y, 1)], x + y)\n",
+        "r",
+    );
+    assert!(sim.is_symbolic());
+    let final_val = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst(y, 10, subst_all([(x, y), (y, 1)], x + y))\n",
+        "r",
+    );
+    assert_eq!(final_val.to_f64().expect("float"), 11.0);
+}
+
+#[test]
+fn flatten_collapses_nested_tensor_of_tensors() {
+    let output = run(r#"fn main(): IO Unit = do
+    let rows = map(fn i => [to_real(i), to_real(i + 1)], range(0, 3))
+    println("{flatten(rows)}")
+"#);
+    assert_eq!(output.trim(), "[0, 1, 1, 2, 2, 3]");
+
+    let dimensioned = run(r#"fn main(): IO Unit = do
+    let rows = map(fn i => [(to_real(i) + 0.0) * 1.0 m, (to_real(i + 1) + 0.0) * 1.0 m], range(0, 2))
+    let total = fold(fn (acc, x) => acc + x, 0.0 m, flatten(rows))
+    println("{total}")
+"#);
+    assert!(dimensioned.contains("4") && dimensioned.contains("m"), "{dimensioned}");
+}
+
+#[test]
+fn duplicate_record_field_is_reported_once_per_duplicate() {
+    let pair = aevia_core::compile("pair.aev", "let r = { x = 1, x = 2 }\n");
+    let pair_codes: Vec<&str> = pair
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(pair_codes, ["E0208"]);
+
+    let triple = aevia_core::compile("triple.aev", "let r = { x = 1, x = 2, x = 3 }\n");
+    let triple_codes: Vec<&str> = triple
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(triple_codes, ["E0208", "E0208"]);
+}

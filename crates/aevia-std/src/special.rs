@@ -83,28 +83,213 @@ pub fn zeta(s: f64) -> f64 {
     rssn::kernels::special::riemann_zeta(s)
 }
 
+/// High-precision `2 / pi` bits (1280 fractional bits, MSB at `2^-1`).
+const TWO_OVER_PI_WORDS: [u64; 20] = [
+    0xa2f9_836e_4e44_1529,
+    0xfc27_57d1_f534_ddc0,
+    0xdb62_9599_3c43_9041,
+    0xfe51_63ab_debb_c561,
+    0xb724_6e3a_424d_d2e0,
+    0x0649_2eea_09d1_921c,
+    0xfe1d_eb1c_b129_a73e,
+    0xe882_35f5_2ebb_4484,
+    0xe99c_7026_b45f_7e41,
+    0x3991_d639_8353_39f4,
+    0x9c84_5f8b_bdf9_283b,
+    0x1ff8_97ff_de05_980f,
+    0xef2f_118b_5a0a_6d1f,
+    0x6d36_7ecf_27cb_09b7,
+    0x4f46_3f66_9e5f_ea2d,
+    0x7527_bac7_ebe5_f17b,
+    0x3d07_39f7_8a52_92ea,
+    0x6bfb_5fb1_1f8d_5d08,
+    0x5603_3046_fc7b_6bab,
+    0xf0cf_bc20_9af4_361d,
+];
+
+/// Threshold where Hankel's 12-term asymptotic series achieves full binary64 precision.
+const BESSEL_ASYMPTOTIC_MIN: f64 = 64.0;
+
+/// Computes `(q, a)` such that `x - pi/4 == q*(pi/2) + a (mod 2*pi)` with `|a| <= pi/4`.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::single_call_fn,
+    reason = "isolates 1280-bit Payne-Hanek phase reduction and converts its tail cleanly to binary64"
+)]
+fn reduce_phase_minus_pi_4(x: f64) -> (u8, f64) {
+    let bits = x.to_bits();
+    let exp_bits = ((bits >> 52) & 0x7ff) as u16;
+    let exp = i32::from(exp_bits).saturating_sub(1023);
+    let mant = (1_u64 << 52) | (bits & ((1_u64 << 52) - 1));
+    let p = exp.saturating_sub(52);
+    let mut acc = [0_u64; 3];
+    for (idx, &word) in TWO_OVER_PI_WORDS.iter().enumerate() {
+        let word_idx = i32::try_from(idx).unwrap_or(20).saturating_add(1);
+        let shift = p.saturating_add(128).saturating_sub(64_i32.saturating_mul(word_idx));
+        if shift >= 130 {
+            continue;
+        }
+        if shift <= -128 {
+            break;
+        }
+        let prod = u128::from(mant).wrapping_mul(u128::from(word));
+        let lo = u64::try_from(prod & u128::from(u64::MAX)).unwrap_or(0);
+        let hi = u64::try_from(prod >> 64).unwrap_or(0);
+        let mut add = [0_u64; 3];
+        let s = shift.unsigned_abs();
+        let bs = s % 64;
+        let comp = 64_u32.saturating_sub(bs);
+        if shift >= 0 {
+            let ws = usize::try_from(s / 64).unwrap_or(3);
+            if let Some(slot) = add.get_mut(ws) {
+                *slot = lo << bs;
+            }
+            if let Some(slot) = add.get_mut(ws.saturating_add(1)) {
+                *slot = if bs == 0 {
+                    hi
+                } else {
+                    (hi << bs) | (lo >> comp)
+                };
+            }
+            if bs > 0
+                && let Some(slot) = add.get_mut(ws.saturating_add(2))
+            {
+                *slot = hi >> comp;
+            }
+        } else if s < 64 {
+            add[0] = if bs == 0 {
+                lo
+            } else {
+                (lo >> bs) | (hi << comp)
+            };
+            add[1] = hi >> bs;
+        } else {
+            add[0] = hi >> bs;
+        }
+        let (s0, c0) = acc[0].overflowing_add(add[0]);
+        acc[0] = s0;
+        let (s1a, c1a) = acc[1].overflowing_add(add[1]);
+        let (s1, c1b) = s1a.overflowing_add(u64::from(c0));
+        acc[1] = s1;
+        acc[2] = acc[2]
+            .wrapping_add(add[2])
+            .wrapping_add(u64::from(c1a || c1b));
+    }
+    let q = (acc[2] & 3) as u8;
+    let half_bit = 1_u64 << 63;
+    let scale_64 = f64::from_bits(0x3bf0_0000_0000_0000); // 2^-64
+    let scale_128 = scale_64 * scale_64;
+    let frac = if acc[1] >= half_bit {
+        (acc[0] as f64).mul_add(scale_128, ((acc[1] ^ half_bit) as f64) * scale_64)
+    } else {
+        let (d0, borrow) = 0_u64.overflowing_sub(acc[0]);
+        let d1 = half_bit
+            .wrapping_sub(acc[1])
+            .wrapping_sub(u64::from(borrow));
+        -(d0 as f64).mul_add(scale_128, (d1 as f64) * scale_64)
+    };
+    (q, frac * std::f64::consts::FRAC_PI_2)
+}
+
+/// Evaluates `(J_order(x), Y_order(x))` for `order in {0, 1}` and `x >= 64.0`.
+fn bessel_asymptotic_0_or_1(
+    order: u8,
+    x: f64,
+) -> (f64, f64) {
+    let nu = f64::from(order);
+    let mu = 4.0 * nu * nu;
+    let inv8x = 1.0 / (8.0 * x);
+    let mut p = 1.0_f64;
+    let mut q = 0.0_f64;
+    let mut term = 1.0_f64;
+    for k in 1_i32..=12 {
+        let odd = f64::from(k.saturating_mul(2).saturating_sub(1));
+        term *= f64::mul_add(odd, -odd, mu) * inv8x / f64::from(k);
+        if k & 1 == 1 {
+            if ((k.saturating_sub(1)) >> 1) & 1 == 0 {
+                q += term;
+            } else {
+                q -= term;
+            }
+        } else if (k >> 1) & 1 == 0 {
+            p += term;
+        } else {
+            p -= term;
+        }
+    }
+    let (q_base, a) = reduce_phase_minus_pi_4(x);
+    let q_rot = q_base.wrapping_sub(order) & 3;
+    let (sa, ca) = a.sin_cos();
+    let (cos_w, sin_w) = match q_rot {
+        | 0 => (ca, sa),
+        | 1 => (-sa, ca),
+        | 2 => (-ca, -sa),
+        | _ => (sa, -ca),
+    };
+    let amp = (std::f64::consts::FRAC_2_PI / x).sqrt();
+    let j = amp * f64::mul_add(sin_w, -q, cos_w * p);
+    let y = amp * f64::mul_add(cos_w, q, sin_w * p);
+    (j, y)
+}
+
 /// The Bessel function of the first kind, order zero.
 #[must_use]
 pub fn bessel_j0(x: f64) -> f64 {
-    rssn::kernels::special::bessel_j0(x)
+    if !x.is_finite() {
+        return if x.is_nan() { x } else { 0.0 };
+    }
+    let ax = x.abs();
+    if ax < BESSEL_ASYMPTOTIC_MIN {
+        rssn::kernels::special::bessel_j0(x)
+    } else {
+        bessel_asymptotic_0_or_1(0, ax).0
+    }
 }
 
 /// The Bessel function of the first kind, order one.
 #[must_use]
 pub fn bessel_j1(x: f64) -> f64 {
-    rssn::kernels::special::bessel_j1(x)
+    if !x.is_finite() {
+        return if x.is_nan() { x } else { 0.0 };
+    }
+    let ax = x.abs();
+    if ax < BESSEL_ASYMPTOTIC_MIN {
+        rssn::kernels::special::bessel_j1(x)
+    } else {
+        bessel_asymptotic_0_or_1(1, ax).0 * x.signum()
+    }
 }
 
 /// The Bessel function of the second kind, order zero.
 #[must_use]
 pub fn bessel_y0(x: f64) -> f64 {
-    rssn::kernels::special::bessel_y0(x)
+    if x.is_nan() || x < 0.0 {
+        return f64::NAN;
+    }
+    if x.is_infinite() {
+        return 0.0;
+    }
+    if x < BESSEL_ASYMPTOTIC_MIN {
+        rssn::kernels::special::bessel_y0(x)
+    } else {
+        bessel_asymptotic_0_or_1(0, x).1
+    }
 }
 
 /// The Bessel function of the second kind, order one.
 #[must_use]
 pub fn bessel_y1(x: f64) -> f64 {
-    rssn::kernels::special::bessel_y1(x)
+    if x.is_nan() || x < 0.0 {
+        return f64::NAN;
+    }
+    if x.is_infinite() {
+        return 0.0;
+    }
+    if x < BESSEL_ASYMPTOTIC_MIN {
+        rssn::kernels::special::bessel_y1(x)
+    } else {
+        bessel_asymptotic_0_or_1(1, x).1
+    }
 }
 
 /// The Bessel function of the first kind, order `n`.

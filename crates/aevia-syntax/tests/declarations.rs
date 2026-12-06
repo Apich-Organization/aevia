@@ -205,6 +205,24 @@ fn a_variant_type_with_equals_and_a_block_is_accepted() {
 }
 
 #[test]
+fn indented_variant_block_may_omit_first_or_all_pipes() {
+    for (source, expected_len) in [
+        ("type T =\n    A(Int)\n    | B\n", 2),
+        ("type T =\n    A(Int)\n    B\n", 2),
+        ("type T =\n    A\n", 1),
+    ] {
+        let module = expect_clean(source);
+        let DeclKind::Type { body, .. } = &module.decls[0].kind else {
+            panic!("expected a type for {source:?}");
+        };
+        let aevia_syntax::ast::TypeBody::Variants(variants) = body else {
+            panic!("expected variants for {source:?}");
+        };
+        assert_eq!(variants.len(), expected_len, "{source:?}");
+    }
+}
+
+#[test]
 fn derive_accepts_a_lowercase_class_name() {
     // §A.2: `derive name_list for type`, and `name_list` is `IDENT | UIDENT`.
     expect_clean("derive show for Vec2\n");
@@ -260,4 +278,22 @@ fn a_capitalised_let_binds_a_variable() {
         panic!("expected a let");
     };
     assert!(matches!(&pattern.kind, PatKind::Var(name) if name == "M"));
+}
+
+#[test]
+fn keyword_fn_and_type_names_are_e0206() {
+    for source in [
+        "fn match(): Int = 1\n",
+        "fn rec(): Int = 1\n",
+        "type match = Int\n",
+        "type do = Int\n",
+    ] {
+        let diag = support::expect_error(source, "E0206");
+        assert_eq!(diag.code, "E0206", "source={source:?}");
+        assert!(
+            diag.message.contains("reserved word"),
+            "unexpected message for {source:?}: {}",
+            diag.message
+        );
+    }
 }

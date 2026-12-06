@@ -228,6 +228,7 @@ builtin_ids! {
     Simplify => "simplify",
     Approx => "approx",
     Subst => "subst",
+    SubstAll => "subst_all",
     ToValue => "to_value",
     ToCallback => "to_callback",
     FromValue => "from_value",

@@ -635,8 +635,9 @@ impl<'a> Lexer<'a> {
         let unicode = if tail.as_bytes().first().is_some_and(|byte| !byte.is_ascii()) {
             tail.char_indices()
                 .find_map(|(offset, ch)| {
-                    (!is_xid_continue(ch) && ch != '\'' && !('₀'..='₉').contains(&ch))
-                        .then_some(offset)
+                    (ch == '·'
+                        || (!is_xid_continue(ch) && ch != '\'' && !('₀'..='₉').contains(&ch)))
+                    .then_some(offset)
                 })
                 .unwrap_or(tail.len())
         } else {
@@ -848,13 +849,28 @@ impl<'a> Lexer<'a> {
                     cleaned.push(sign);
                     self.bump();
                 }
+                let mut last_underscore = false;
                 while let Some(c) = self.peek() {
                     if c.is_ascii_digit() {
                         cleaned.push(c);
+                        last_underscore = false;
+                        self.bump();
+                    } else if c == '_' {
+                        if last_underscore {
+                            let at = self.mark();
+                            self.bump();
+                            self.error("E0106", "misplaced `_` in numeric literal", at, self.mark());
+                            continue;
+                        }
+                        last_underscore = true;
                         self.bump();
                     } else {
                         break;
                     }
+                }
+                if last_underscore {
+                    let at = self.mark();
+                    self.error("E0106", "numeric literal ends with `_`", at, at);
                 }
             }
         }
@@ -1041,7 +1057,7 @@ impl<'a> Lexer<'a> {
             let span = self.span(open, self.mark());
             self.diagnostics.push(
                 Diagnostic::error("E0104", "empty interpolation `{}` in a string", span).with_help(
-                    "write an expression inside the braces, `\\{` for a literal brace, \\
+                    "write an expression inside the braces, `\\{` for a literal brace, \
                      or a raw string r\"…\" (no interpolation) for a `format` template",
                 ),
             );
@@ -1828,6 +1844,50 @@ mod regression_tests {
         assert!(
             matches!(kinds[kinds.len() - 2], TokenKind::Newline),
             "{kinds:?}"
+        );
+    }
+
+    #[test]
+    fn float_exponents_accept_digit_underscores_and_reject_double_or_trailing() {
+        let output = lex(0, "1e1_0 2.5e-1_0").expect("lexes");
+        let floats: Vec<f64> = output
+            .tokens
+            .iter()
+            .filter_map(|token| match token.kind {
+                | TokenKind::Float(v) => Some(v),
+                | _ => None,
+            })
+            .collect();
+        assert_eq!(floats, vec![1e10, 2.5e-10]);
+
+        for bad in ["1e1__0", "1e10_"] {
+            let mut lexer = Lexer::new(0, bad, 0);
+            lexer.scan();
+            lexer.finish();
+            assert!(lexer.diagnostics.has_errors(), "expected error for {bad}");
+            assert_eq!(lexer.diagnostics.items[0].code(), "E0106");
+        }
+    }
+
+    #[test]
+    fn middle_dot_splits_adjacent_identifiers_and_units() {
+        let output = lex(0, "x·y kg·m").expect("lexes");
+        let kinds: Vec<TokenKind> = output
+            .tokens
+            .into_iter()
+            .map(|token| token.kind)
+            .filter(|kind| !matches!(kind, TokenKind::Newline | TokenKind::Eof))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                TokenKind::Ident("x".to_string()),
+                TokenKind::Punct(Punct::Star),
+                TokenKind::Ident("y".to_string()),
+                TokenKind::Ident("kg".to_string()),
+                TokenKind::Punct(Punct::Star),
+                TokenKind::Ident("m".to_string()),
+            ]
         );
     }
 }
