@@ -1203,3 +1203,24 @@ fn flatten_collapses_nested_tensor_of_tensors() {
 "#);
     assert!(dimensioned.contains("4") && dimensioned.contains("m"), "{dimensioned}");
 }
+
+#[test]
+fn duplicate_record_field_is_reported_once_per_duplicate() {
+    let pair = aevia_core::compile("pair.aev", "let r = { x = 1, x = 2 }\n");
+    let pair_codes: Vec<&str> = pair
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(pair_codes, ["E0208"]);
+
+    let triple = aevia_core::compile("triple.aev", "let r = { x = 1, x = 2, x = 3 }\n");
+    let triple_codes: Vec<&str> = triple
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(triple_codes, ["E0208", "E0208"]);
+}

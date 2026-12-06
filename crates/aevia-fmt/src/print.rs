@@ -337,6 +337,40 @@ impl Printer {
         }
     }
 
+    /// Whether the next unprinted comment starts before `offset`.
+    fn has_comment_before(
+        &self,
+        offset: usize,
+    ) -> bool {
+        self.comments
+            .get(self.next_comment)
+            .is_some_and(|comment| comment.start < offset)
+    }
+
+    /// Whether a nested `if`/`let … in` branch carries a leading comment before its branch expression.
+    fn branch_has_leading_comment(
+        &self,
+        expr: &Expr,
+    ) -> bool {
+        match &expr.kind {
+            | ExprKind::If {
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                self.has_comment_before(usize::try_from(then_branch.span.start).unwrap_or(0))
+                    || self.has_comment_before(usize::try_from(else_branch.span.start).unwrap_or(0))
+                    || self.branch_has_leading_comment(then_branch)
+                    || self.branch_has_leading_comment(else_branch)
+            },
+            | ExprKind::LetIn { body, .. } => {
+                self.has_comment_before(usize::try_from(body.span.start).unwrap_or(0))
+                    || self.branch_has_leading_comment(body)
+            },
+            | _ => false,
+        }
+    }
+
     /// Emits every comment that starts before `offset`.
     fn flush_comments(
         &mut self,
@@ -614,6 +648,17 @@ impl Printer {
             | ExprKind::Match { .. } => {
                 self.end_line();
                 self.indent = self.indent.saturating_add(1);
+                self.expr(expr, Ctx::tail());
+                self.end_line();
+                self.indent = self.indent.saturating_sub(1);
+            },
+            | _ if self
+                .has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
+                || self.branch_has_leading_comment(expr) =>
+            {
+                self.end_line();
+                self.indent = self.indent.saturating_add(1);
+                self.flush_comments(usize::try_from(expr.span.start).unwrap_or(0));
                 self.expr(expr, Ctx::tail());
                 self.end_line();
                 self.indent = self.indent.saturating_sub(1);
@@ -924,6 +969,7 @@ impl Printer {
                     {
                         self.blank();
                     }
+                    self.flush_comments(usize::try_from(tail.span.start).unwrap_or(0));
                     self.expr(tail, Ctx::tail());
                     self.end_line();
                 }
@@ -1078,6 +1124,18 @@ impl Printer {
         &mut self,
         expr: &Expr,
     ) {
+        if !matches!(expr.kind, ExprKind::Block { .. })
+            && (self.has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
+                || self.branch_has_leading_comment(expr))
+        {
+            self.end_line();
+            self.indent = self.indent.saturating_add(1);
+            self.flush_comments(usize::try_from(expr.span.start).unwrap_or(0));
+            self.expr(expr, Ctx::tail());
+            self.end_line();
+            self.indent = self.indent.saturating_sub(1);
+            return;
+        }
         if !matches!(expr.kind, ExprKind::Block { .. }) {
             self.push(" ");
         }
