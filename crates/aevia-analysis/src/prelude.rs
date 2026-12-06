@@ -156,6 +156,7 @@ pub fn doc(name: &str) -> Option<&'static str> {
         | "simplify" => "Simplify a symbolic expression algebraically.",
         | "expand" => "Expand products and powers in a symbolic expression.",
         | "subst" => "Substitute a value or expression for a symbol.",
+        | "subst_all" => "Substitute multiple `(symbol, value)` pairs simultaneously.",
         | "assert" => "Assert that a boolean condition is true.",
         | "assert_eq" => "Assert that two values are equal.",
         | "approx_eq" => "Assert that two floating-point values are approximately equal.",

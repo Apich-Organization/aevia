@@ -1189,6 +1189,27 @@ fn scalar_classification_and_decimal_rounding_handle_extremes() {
 }
 
 #[test]
+fn subst_all_substitutes_simultaneously_and_folds_closed_results() {
+    let folded = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst_all([(x, 2), (y, 3)], x^2 + y)\n",
+        "r",
+    );
+    assert_eq!(folded.to_f64().expect("float"), 7.0);
+
+    // Simultaneous: replacing x -> y and y -> 1 on (x + y) gives (y + 1), not 2.
+    let sim = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst_all([(x, y), (y, 1)], x + y)\n",
+        "r",
+    );
+    assert!(sim.is_symbolic());
+    let final_val = num(
+        "let x = symbol(\"x\")\nlet y = symbol(\"y\")\nlet r = subst(y, 10, subst_all([(x, y), (y, 1)], x + y))\n",
+        "r",
+    );
+    assert_eq!(final_val.to_f64().expect("float"), 11.0);
+}
+
+#[test]
 fn flatten_collapses_nested_tensor_of_tensors() {
     let output = run(r#"fn main(): IO Unit = do
     let rows = map(fn i => [to_real(i), to_real(i + 1)], range(0, 3))
