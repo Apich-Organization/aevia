@@ -328,7 +328,6 @@ pub(crate) fn run_closure(
                 let contract = current_instance
                     .as_ref()
                     .and_then(|proof| proof.definition.contract.as_deref());
-                let specialization = interp.assumptions.specialize_native_call(&args, contract);
                 crate::jit::run_with_contract(
                     &function,
                     &args,
@@ -336,7 +335,7 @@ pub(crate) fn run_closure(
                     &literals,
                     expected,
                     contract,
-                    specialization.as_ref(),
+                    None,
                     |ask| {
                         let callee_span = match ask {
                             | crate::jit::Ask::Builtin(name) => {
@@ -1140,6 +1139,17 @@ fn eval_rhs(
                 | Flow::Tail { .. } => unreachable!("a value-position call is not trampolined"),
             }
         },
+        | Rhs::Assuming {
+            condition,
+            cond_span,
+            body,
+        } => {
+            let prop = eval_atom(interp, condition, frame, env, *cond_span)?;
+            crate::builtins::eval_assuming(interp, prop, span, |interp| {
+                let produced = eval_block(interp, body, frame, env)?;
+                force(interp, produced)
+            })
+        },
         | Rhs::Block(block) => {
             let produced = eval_block(interp, block, frame, env)?;
             force(interp, produced)
@@ -1224,6 +1234,17 @@ fn eval_rhs_rest(
                 })?;
             }
             Ok(closure)
+        },
+        | Rhs::Assuming {
+            condition,
+            cond_span,
+            body,
+        } => {
+            let prop = eval_atom(interp, condition, frame, env, *cond_span)?;
+            crate::builtins::eval_assuming(interp, prop, span, |interp| {
+                let produced = eval_block(interp, body, frame, env)?;
+                force(interp, produced)
+            })
         },
         | Rhs::Block(block) => {
             let produced = eval_block(interp, block, frame, env)?;

@@ -166,7 +166,9 @@ impl Builder<'_> {
                             };
                             self.emit(Inst::Select(left.reg, yes, no), Kind::Bool)?
                         },
-                        | Rhs::Block(block) => self.block(block, &mut slots.to_vec())?,
+                        | Rhs::Block(block) | Rhs::Assuming { body: block, .. } => {
+                            self.block(block, &mut slots.to_vec())?
+                        },
                         | _ => return None,
                     };
                     *slots.get_mut(item.slot as usize)? = Some(value);
@@ -1172,7 +1174,7 @@ impl Lower<'_> {
                 Some((result, Kind::Bool))
             },
             | Rhs::Call(call) => self.call_value(call, env),
-            | Rhs::Block(block) => self.value_block(block, env),
+            | Rhs::Block(block) | Rhs::Assuming { body: block, .. } => self.value_block(block, env),
             | _ => None,
         }
     }
@@ -1955,7 +1957,9 @@ pub fn specialization<T: Into<Lit>>(
                     | Rhs::NumericLiteral(number) => {
                         out.push((item.span, resolve(number, item.span)?.into()));
                     },
-                    | Rhs::Block(inner) | Rhs::AndOr { right: inner, .. } => {
+                    | Rhs::Block(inner)
+                    | Rhs::Assuming { body: inner, .. }
+                    | Rhs::AndOr { right: inner, .. } => {
                         visit(inner, out, resolve)?;
                     },
                     | Rhs::Closure(thunk) if thunk.params.is_empty() => {
@@ -2387,16 +2391,6 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
                 .is_some_and(|got| (got - 4.0_f64.ln()).abs() < 1e-14)
         );
 
-        assert!(
-            interpreter
-                .assumptions
-                .specialize_native_call(&[Value::float(-4.0)], None)
-                .is_none()
-        );
-        let derived = interpreter
-            .assumptions
-            .specialize_native_call(&[value], None)
-            .expect("the checked postcondition survived both intervening calls");
         let consumer = function("@jit\nfn consumer(x: Float): Float = ln(x)\n");
         let lowered = lower_form(
             &consumer,
@@ -2406,7 +2400,7 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
             Kind::Float,
             false,
             true,
-            Some(&derived),
+            None,
         )
         .expect("native caller with a checked argument guard");
         assert!(
@@ -2427,7 +2421,7 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
                 &[],
                 Kind::Float,
                 None,
-                Some(&derived),
+                None,
                 |ask| matches!(ask, Ask::Builtin("ln")),
             )
             .is_none()
@@ -2457,6 +2451,8 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
             name: Rc::from("dynamic_literal"),
             jit: true,
             contract_boundary: false,
+            strict_contract: false,
+            elided_spans: std::collections::BTreeSet::new(),
             native_calls: std::cell::Cell::new(0),
             params: vec![Pattern::Bind { slot: 0, inner: None }],
             body: Rc::new(Block {
@@ -2545,6 +2541,8 @@ fn f(x: Float): Float = if x > 0.0 then x * 2.0 else 0.0 - x
             name: Rc::from("signed_zero"),
             jit: true,
             contract_boundary: false,
+            strict_contract: false,
+            elided_spans: std::collections::BTreeSet::new(),
             native_calls: std::cell::Cell::new(0),
             params: vec![],
             body: Rc::new(Block {

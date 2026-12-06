@@ -1795,6 +1795,12 @@ impl Interp {
                 self.eval_binary_expression(expr, *op, left, right, env)
             },
             | ExprKind::Call { callee, args } => self.eval_call_expression(expr, callee, args, env),
+            | ExprKind::Assuming { condition, body } => {
+                let prop = self.eval(condition, env)?;
+                crate::builtins::eval_assuming(self, prop, expr.span, |interp| {
+                    interp.eval(body, env)
+                })
+            },
             | ExprKind::If {
                 cond,
                 then_branch,
@@ -2247,6 +2253,12 @@ impl Interp {
                     None,
                     expr.span,
                 ))
+            },
+            | ExprKind::Assuming { condition, body } => {
+                let prop = self.eval(condition, env)?;
+                crate::builtins::eval_assuming(self, prop, expr.span, |interp| {
+                    interp.eval(body, env)
+                })
             },
             | ExprKind::If {
                 cond,

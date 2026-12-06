@@ -2227,7 +2227,7 @@ fn call_inner(
         },
         | B::Decide => Ok(decide(args, span)),
         | B::Prove | B::ProveReport => crate::proof_source::call(interp, name, args, span),
-        | B::Assuming | B::ByCases => branch_on(interp, name, args, span),
+        | B::ByCases => branch_on(interp, name, args, span),
 
         // ----- IO ---------------------------------------------------------
         | B::ReadFile => {
@@ -5074,6 +5074,21 @@ fn call_inner(
                 Vec::new(),
             ))
         },
+        | B::DeviceMap => {
+            let function = args
+                .first()
+                .cloned()
+                .ok_or_else(|| arity(name, 2, args.len(), span))?;
+            let tensor = expect_tensor(args, 1, name, span)?;
+            let flat = tensor.elements().to_vec();
+            let mut out = Vec::with_capacity(flat.len());
+            for elem in flat {
+                out.push(interp.apply(function.clone(), vec![elem], span)?);
+            }
+            let dim = tensor.dim.clone();
+            let shape = tensor.shape.clone();
+            Ok(build_tensor(out, shape, dim))
+        },
         | B::ToDevice => {
             let tensor = expect_tensor(args, 0, name, span)?;
             require_cpu_placement(args.get(1), name, span)?;
@@ -5737,7 +5752,7 @@ fn decide(
 }
 
 /// The truth value of a proposition, when it has one (§8.1.2).
-fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
+pub(crate) fn decide_prop(prop: &crate::value::PropValue) -> Option<bool> {
     crate::assumptions::decide_unconditionally(prop)
         .or_else(|| decide_available_prop(prop, &mut 192))
 }
@@ -5802,7 +5817,53 @@ fn decide_comparison(comparison: &crate::value::Comparison) -> Option<bool> {
     }
 }
 
-/// `by_cases(p, yes, no)` and `assuming(p, thunk)` (§8.1.2).
+/// Evaluates `assuming <prop> { <body> }` under a scoped assumption.
+pub(crate) fn eval_assuming(
+    interp: &mut Interp,
+    proposition: Value,
+    span: Span,
+    eval_body: impl FnOnce(&mut Interp) -> Result<Value, EvalError>,
+) -> Result<Value, EvalError> {
+    let verdict = match &proposition {
+        | Value::Bool(flag) => Some(*flag),
+        | Value::Prop(prop) => decide_prop(prop),
+        | other => {
+            return Err(EvalError::new(
+                "E0302",
+                format!(
+                    "`assuming` expects a proposition or Bool, found {}",
+                    other.type_name()
+                ),
+            )
+            .at(span));
+        },
+    };
+    match verdict {
+        | Some(false) => Err(EvalError::new("E0804", "the assumption is false").at(span)),
+        | Some(true) => eval_body(interp),
+        | None => {
+            let Value::Prop(proposition) = &proposition else {
+                return eval_body(interp);
+            };
+            let Ok(condition) = crate::assumptions::guard_term(proposition) else {
+                return eval_body(interp);
+            };
+            let scope = interp
+                .assumptions
+                .child(proposition, condition, true)
+                .map_err(|error| error.at(span))?;
+            let Some(scope) = scope else {
+                return eval_body(interp);
+            };
+            let previous = std::mem::replace(&mut interp.assumptions, scope);
+            let result = eval_body(interp);
+            interp.assumptions = previous;
+            result
+        },
+    }
+}
+
+/// `by_cases(p, yes, no)` (§8.1.2).
 ///
 /// A piecewise expression uses the proposition's runtime truth and retains
 /// an `exact_ite` when a binding is still required. An assumption uses the

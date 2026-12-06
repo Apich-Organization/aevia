@@ -30,8 +30,6 @@ use std::sync::Arc;
 pub(crate) struct Scope {
     context: Arc<Context>,
     conditions: Vec<Term>,
-    #[cfg(feature = "jit")]
-    float_returns: Arc<Vec<(u64, aevia_rssn::contract::ContractPredicate)>>,
 }
 
 impl Scope {
@@ -60,61 +58,16 @@ impl Scope {
         &self.conditions
     }
 
-    #[cfg(feature = "jit")]
-    pub(crate) fn retain_float_return(
-        &mut self,
-        bits: u64,
-        predicate: aevia_rssn::contract::ContractPredicate,
-    ) {
-        let returns = Arc::make_mut(&mut self.float_returns);
-        if returns
-            .iter()
-            .any(|(known_bits, known)| *known_bits == bits && known == &predicate)
-        {
-            return;
-        }
-        if returns.len() == 16 {
-            returns.remove(0);
-        }
-        returns.push((bits, predicate));
-    }
-
-    #[cfg(feature = "jit")]
-    pub(crate) fn specialize_native_call(
+    pub(crate) fn decide_in_scope(
         &self,
-        args: &[Value],
-        declaration: Option<&aevia_rssn::contract::OperatorContract>,
-    ) -> Option<aevia_rssn::contract::OperatorContract> {
-        if self.float_returns.is_empty() {
-            return None;
+        proposition: &PropValue,
+    ) -> Option<bool> {
+        let goal = judgment(proposition)?;
+        match self.context.decide_predicate(&goal) {
+            | Decision::Proven(_) => Some(true),
+            | Decision::Refuted(_) => Some(false),
+            | Decision::Inconsistent(_) | Decision::Unknown => None,
         }
-        let mut guards = Vec::new();
-        for (index, value) in args.iter().enumerate() {
-            let Some(bits) = crate::call_contract::native_float_bits(value) else {
-                continue;
-            };
-            let Some(index) = u16::try_from(index).ok() else {
-                break;
-            };
-            for entry in self.float_returns.iter().filter(|entry| entry.0 == bits) {
-                guards.extend(crate::call_contract::native_result_guard(
-                    &entry.1,
-                    &aevia_rssn::contract::ContractTerm::Argument(index),
-                ));
-                if guards.len() == 16 {
-                    break;
-                }
-            }
-            if guards.len() == 16 {
-                break;
-            }
-        }
-        if guards.is_empty() {
-            return None;
-        }
-        let mut contract = declaration.cloned().unwrap_or_default();
-        contract.requires.extend(guards);
-        Some(contract)
     }
 
     pub(crate) fn with_real_coordinate(
@@ -124,8 +77,6 @@ impl Scope {
         Self {
             context: Arc::new(self.context.as_ref().clone().with_real(variable)),
             conditions: self.conditions.clone(),
-            #[cfg(feature = "jit")]
-            float_returns: Arc::clone(&self.float_returns),
         }
     }
 
@@ -163,8 +114,6 @@ impl Scope {
         Ok(Some(Self {
             context: Arc::new(context),
             conditions,
-            #[cfg(feature = "jit")]
-            float_returns: Arc::clone(&self.float_returns),
         }))
     }
 
