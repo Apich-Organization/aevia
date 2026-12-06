@@ -1189,6 +1189,22 @@ fn scalar_classification_and_decimal_rounding_handle_extremes() {
 }
 
 #[test]
+fn flatten_collapses_nested_tensor_of_tensors() {
+    let output = run(r#"fn main(): IO Unit = do
+    let rows = map(fn i => [to_real(i), to_real(i + 1)], range(0, 3))
+    println("{flatten(rows)}")
+"#);
+    assert_eq!(output.trim(), "[0, 1, 1, 2, 2, 3]");
+
+    let dimensioned = run(r#"fn main(): IO Unit = do
+    let rows = map(fn i => [(to_real(i) + 0.0) * 1.0 m, (to_real(i + 1) + 0.0) * 1.0 m], range(0, 2))
+    let total = fold(fn (acc, x) => acc + x, 0.0 m, flatten(rows))
+    println("{total}")
+"#);
+    assert!(dimensioned.contains("4") && dimensioned.contains("m"), "{dimensioned}");
+}
+
+#[test]
 fn duplicate_record_field_is_reported_once_per_duplicate() {
     let pair = aevia_core::compile("pair.aev", "let r = { x = 1, x = 2 }\n");
     let pair_codes: Vec<&str> = pair
@@ -1208,4 +1224,3 @@ fn duplicate_record_field_is_reported_once_per_duplicate() {
         .collect();
     assert_eq!(triple_codes, ["E0208", "E0208"]);
 }
-

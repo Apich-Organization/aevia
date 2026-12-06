@@ -1509,6 +1509,30 @@ let v = at([1.0, 2.0], 1)
 }
 
 #[test]
+fn flatten_handles_nested_tensors_as_well_as_matrices() {
+    let module = expect_ok(
+        r#"let rows = map(fn i => [to_real(i), to_real(i + 1)], range(0, 3))
+let flat_rows = flatten(rows)
+let flat_mat = flatten([[1, 2], [3, 4]])
+let flat_cube = flatten([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
+"#,
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_rows").ty,
+        Type::tensor(Shape::Rank(1), Type::real(aevia_dim::Dim::one()))
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_mat").ty,
+        Type::tensor(Shape::Rank(1), Type::int())
+    );
+    assert_eq!(
+        scheme_of(&module, "flat_cube").ty,
+        Type::tensor(Shape::Rank(1), Type::int())
+    );
+    expect_error("let bad = flatten(42)\n", "E0302");
+}
+
+#[test]
 fn forall_quantifies_type_dim_nat_and_row_parameters() {
     let module = expect_ok(
         r#"type DimEndo = forall d. Real[d] -> Real[d]

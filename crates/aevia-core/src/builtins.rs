@@ -964,6 +964,24 @@ fn call_inner(
                 return Ok(crate::host_witness::preserve_tensor_schema(result, &tensor));
             }
             let elements = tensor.elements();
+            if let Some(Value::Tensor(first_inner)) = elements.first() {
+                let template = Rc::clone(first_inner);
+                let mut flat = Vec::new();
+                for item in elements {
+                    match item {
+                        | Value::Tensor(inner) => flat.extend(inner.elements()),
+                        | other => flat.push(other),
+                    }
+                }
+                let len = flat.len();
+                let mut result = build_tensor(flat, vec![len], template.dim.clone());
+                if let Value::Tensor(ref mut out) = result {
+                    Rc::make_mut(out).display = template.display.clone();
+                }
+                return Ok(crate::host_witness::preserve_tensor_schema(
+                    result, &template,
+                ));
+            }
             let len = elements.len();
             let result = build_tensor(elements, vec![len], tensor.dim.clone());
             Ok(crate::host_witness::preserve_tensor_schema(result, &tensor))
