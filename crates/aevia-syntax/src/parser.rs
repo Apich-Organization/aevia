@@ -3018,9 +3018,7 @@ impl<'a> Parser<'a> {
         }
         self.close_item(Punct::RParen, failed || section_error);
         if section_error {
-            Expr::new(ExprKind::Error, start.join(self.previous_span()))
-        } else {
-            first
+            return Expr::new(ExprKind::Error, start.join(self.previous_span()));
         }
         let percent_is_remainder = self.at_punct(Punct::Percent)
             && matches!(
