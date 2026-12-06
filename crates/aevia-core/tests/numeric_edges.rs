@@ -210,6 +210,26 @@ fn decide_bridges_prop_to_option_bool() {
         observe("let v = oo - oo\n", "v"),
         observe("let v = oo * 0\n", "v")
     );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) == sqrt(2))\n", "v").unwrap(),
+        "Some(true)"
+    );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) != sqrt(2))\n", "v").unwrap(),
+        "Some(false)"
+    );
+    assert_eq!(
+        observe("let v = decide(pi <= pi)\n", "v").unwrap(),
+        "Some(true)"
+    );
+    assert_eq!(
+        observe("let v = decide(pi < pi)\n", "v").unwrap(),
+        "Some(false)"
+    );
+    assert_eq!(
+        observe("let v = decide(sqrt(2) == sqrt(3))\n", "v").unwrap(),
+        "None"
+    );
 }
 
 #[test]
