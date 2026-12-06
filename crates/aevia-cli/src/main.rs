@@ -892,6 +892,93 @@ fn report_with_relax(
     report(&filtered, sources, style)
 }
 
+fn validate_entry_main(
+    program: &Program,
+    diagnostics: &mut Diagnostics,
+) {
+    let Some(entry) = program.entry() else {
+        return;
+    };
+    let Some(main_decl) = entry.module.decls.iter().rev().find(|decl| match &decl.kind {
+        | DeclKind::Fn { name, .. } => name == "main",
+        | DeclKind::Let { pattern, .. } => {
+            matches!(&pattern.kind, aevia_syntax::ast::PatKind::Var(name) if name == "main")
+        },
+        | _ => false,
+    }) else {
+        return;
+    };
+    match &main_decl.kind {
+        | DeclKind::Fn { args, .. } if !args.is_empty() => {
+            diagnostics.push(
+                aevia_syntax::Diagnostic::error(
+                    "E0315",
+                    "`main` must take zero arguments",
+                    main_decl.span,
+                )
+                .with_primary_label("entry point cannot take parameters")
+                .with_help("change the signature to `fn main(): IO Unit` and read CLI arguments with `args()`"),
+            );
+            return;
+        },
+        | _ => {},
+    }
+    let exported_ty = match entry.checked.exports.get("main") {
+        | Some(aevia_types::Export::Value { scheme, .. }) => Some(&scheme.ty),
+        | _ => None,
+    }
+    .or_else(|| {
+        entry
+            .checked
+            .functions
+            .get(&main_decl.span)
+            .map(|evidence| &evidence.scheme.ty)
+    });
+    let Some(ty) = exported_ty else {
+        return;
+    };
+    let effective_ty = if matches!(main_decl.kind, DeclKind::Fn { .. }) {
+        match ty {
+            | aevia_types::Type::Fn(_, ret) => ret.as_ref(),
+            | other => other,
+        }
+    } else {
+        ty
+    };
+    let valid = match effective_ty {
+        | aevia_types::Type::Io(inner) => {
+            matches!(inner.as_ref(), aevia_types::Type::Unit)
+                || matches!(
+                    inner.as_ref(),
+                    aevia_types::Type::Adt(id, args)
+                        if *id == aevia_types::adt::RESULT_ID
+                            && matches!(args.first(), Some(aevia_types::Type::Unit))
+                )
+        },
+        | aevia_types::Type::Error => true,
+        | _ => false,
+    };
+    if valid {
+        return;
+    }
+    let span = match &main_decl.kind {
+        | DeclKind::Fn { ret: Some(ret_ty), .. } => ret_ty.span,
+        | DeclKind::Fn { body, .. } => body.span,
+        | DeclKind::Let { ty: Some(ty_expr), .. } => ty_expr.span,
+        | DeclKind::Let { value, .. } => value.span,
+        | _ => main_decl.span,
+    };
+    diagnostics.push(
+        aevia_syntax::Diagnostic::error(
+            "E0302",
+            format!("`main` must have type `IO Unit`, found `{effective_ty}`"),
+            span,
+        )
+        .with_primary_label("expected `IO Unit`")
+        .with_help("use `fn main(): IO Unit = ...` or `fn main(): IO (Result<Unit, E>) = ...`"),
+    );
+}
+
 /// The file a command works on: the argument, or the package's entry.
 ///
 /// §9.9 writes `aevia run [file]`, so inside a package the file is optional.
@@ -1060,12 +1147,9 @@ fn run_command(
         | Ok(program) => program,
         | Err(code) => return code,
     };
-    if report_with_relax(
-        &program.diagnostics,
-        &program.sources,
-        style(options),
-        relax_result,
-    ) {
+    let mut diagnostics = program.diagnostics.clone();
+    validate_entry_main(&program, &mut diagnostics);
+    if report_with_relax(&diagnostics, &program.sources, style(options), relax_result) {
         return ExitCode::from(1);
     }
     let program = std::sync::Arc::new(program);
@@ -1284,8 +1368,9 @@ fn check_command(
     let program = load_at_with(&path, !no_cache);
     let store = aevia_lint::LintStore::with_builtins();
     let root_files: Option<Vec<aevia_syntax::FileId>> = program.entry().map(|m| vec![m.file]);
-    let lint_report =
+    let mut lint_report =
         aevia_lint::Driver::run_program(&program, &store, &lint_config, root_files.as_deref());
+    validate_entry_main(&program, &mut lint_report.diagnostics);
     let rendered = if lint_report.diagnostics.is_empty() {
         String::new()
     } else {
@@ -1574,8 +1659,9 @@ fn check_files(
         };
         let program = load_at_with(&path, !no_cache);
         let root_files: Option<Vec<aevia_syntax::FileId>> = program.entry().map(|m| vec![m.file]);
-        let lint_report =
+        let mut lint_report =
             aevia_lint::Driver::run_program(&program, &store, &lint_config, root_files.as_deref());
+        validate_entry_main(&program, &mut lint_report.diagnostics);
         if report(&lint_report.diagnostics, &program.sources, style(options)) {
             failed = failed.saturating_add(1);
         } else {
