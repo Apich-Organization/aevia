@@ -308,7 +308,12 @@ impl<'a> Parser<'a> {
         if self.eat_punct(punct) {
             return true;
         }
-        self.expectation(format!("expected `{punct}`, found {}", self.describe()));
+        let code = if matches!(punct, Punct::RParen | Punct::RBracket | Punct::RBrace) {
+            "E0104"
+        } else {
+            "E0202"
+        };
+        self.expectation_code(code, format!("expected `{punct}`, found {}", self.describe()));
         false
     }
 
@@ -390,6 +395,14 @@ impl<'a> Parser<'a> {
         &mut self,
         message: impl Into<String>,
     ) {
+        self.expectation_code("E0202", message);
+    }
+
+    fn expectation_code(
+        &mut self,
+        code: &str,
+        message: impl Into<String>,
+    ) {
         let span = self.span();
         if self
             .diagnostics
@@ -399,7 +412,7 @@ impl<'a> Parser<'a> {
         {
             return;
         }
-        self.error("E0202", message, span);
+        self.error(code, message, span);
     }
 
     /// These tokens belong to the caller of an operand/type/pattern parser.
