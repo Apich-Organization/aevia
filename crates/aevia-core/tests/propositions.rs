@@ -93,7 +93,7 @@ fn blocked(): Prop = (one / 0) > 0
 let conjunction: Prop = (one < 0) && blocked()
 let disjunction: Prop = (one > 0) || blocked()
 let ordinary: Bool = false && (zeros(2)[5] == 1.0)
-fn requires_rhs(): Prop = assuming(x > 0, fn () => (x > 0) || blocked())
+fn requires_rhs(): Prop = assuming x > 0 { (x > 0) || blocked() }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interp = load(source, mode);

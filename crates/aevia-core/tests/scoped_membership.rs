@@ -18,17 +18,17 @@ let float_integer: Bool = is_integer(2.5)
 let rational_integer = decide(is_integer(3 / 2))
 let infinite_real = decide(is_real(oo))
 let x = symbol("x")
-let ordinary_verdict = assuming(is_integer(x), fn () => decide(is_integer(x)))
+let ordinary_verdict = assuming is_integer(x) { decide(is_integer(x)) }
 "#;
 
 const LEXICAL: &str = r#"let n = symbol("n")
 let other = symbol("n")
 let f = symfun2("f")
 let original = floor(n)
-let scoped = assuming(is_integer(n) && c1(f), fn () => simplify(original))
-let disjunctive = assuming(is_integer(n) || is_integer(other), fn () => simplify(original))
-let shadow = assuming(is_integer(other), fn () => simplify(original))
-let finite = assuming(is_real(n), fn () => simplify(sqrt(n^2)))
+let scoped = assuming is_integer(n) && c1(f) { simplify(original) }
+let disjunctive = assuming is_integer(n) || is_integer(other) { simplify(original) }
+let shadow = assuming is_integer(other) { simplify(original) }
+let finite = assuming is_real(n) { simplify(sqrt(n^2)) }
 "#;
 
 const SELECTORS: &str = r#"let x = symbol("x")
@@ -40,7 +40,7 @@ let finite = by_cases(is_real(x), fn () => 17, fn () => 23)
 "#;
 
 const CONTRADICTION: &str = r#"let x = symbol("x")
-fn contradictory(): Real = assuming(is_integer(x), fn () => assuming(!is_real(x), fn () => simplify(floor(x))))
+fn contradictory(): Real = assuming is_integer(x) { assuming !is_real(x) { simplify(floor(x)) } }
 "#;
 
 fn load(

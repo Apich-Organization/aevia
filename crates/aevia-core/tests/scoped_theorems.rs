@@ -13,18 +13,14 @@ use aevia_syntax::Span;
 
 const DECLARE: &str = r#"
 @rule("verified/equal-points", verified = true)
-fn equal_points() = (
-  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
-  "meta(f,meta(a),meta(a))",
-  "eq(meta(a),meta(b))"
-)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a == b
 "#;
 
 const CALLERS: &str = r#"
 let a = symbol("a")
 let c = symbol("c")
 fn plain(t: Real[1]) = simplify(t)
-fn under(t: Real[1]) = assuming(a > 0 && c >= 0 && c <= 0, fn () => simplify(t))
+fn under(t: Real[1]) = assuming a > 0 && c >= 0 && c <= 0 { simplify(t) }
 "#;
 
 fn load(

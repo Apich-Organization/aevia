@@ -18,7 +18,7 @@ let x = symbol("x")
 let p = c1(f)
 let unresolved = by_cases(p || !p, fn () => 17, fn () => 23)
 let original = by_cases(x > 0 && (p || !p), fn () => 17, fn () => 23)
-let simplified = assuming(x > 0, fn () => simplify(original))
+let simplified = assuming x > 0 { simplify(original) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -44,7 +44,7 @@ let simplified = assuming(x > 0, fn () => simplify(original))
 fn guards_from_checked_equalities_keep_the_relevant_conjunct() {
     let source = r#"let f = symfun2("f")
 let x = symbol("x")
-let refined = assuming(x > 0 && c1(f), fn () => simplify(sqrt(x^2)))
+let refined = assuming x > 0 && c1(f) { simplify(sqrt(x^2)) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -126,15 +126,15 @@ fn guarded_arms(value: &Value) -> (&Term, &Term) {
 #[test]
 fn scoped_calculus_closures_evaluate_the_ordinary_fallback_at_the_argument() {
     let source = r#"let p = symbol("p")
-let ordinary = assuming(p > 0, fn () => diff(fn (t: Real) => t^2))
-let d = assuming(p > 0, fn () => diff(fn (t: Real) => sqrt(p^2) * t^2))
-let i = assuming(p > 0, fn () => antiderivative(fn (t: Real) => sqrt(p^2) * t^2))
+let ordinary = assuming p > 0 { diff(fn (t: Real) => t^2) }
+let d = assuming p > 0 { diff(fn (t: Real) => sqrt(p^2) * t^2) }
+let i = assuming p > 0 { antiderivative(fn (t: Real) => sqrt(p^2) * t^2) }
 let base = ordinary(3)
 let d_pos = subst(p, 2, d(3))
 let d_neg = subst(p, -2, d(3))
 let i_pos = subst(p, 2, i(3))
 let i_neg = subst(p, -2, i(3))
-let constant = approx(assuming(p > 0, fn () => simplify(2 + 3)))
+let constant = approx(assuming p > 0 { simplify(2 + 3) })
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interp = load(source, mode);
@@ -158,7 +158,7 @@ fn source_symbol_spelling_cannot_impersonate_lexical_identity() {
 let second = symbol("x")
 let literal = symbol("x#2")
 let coordinate = symbol("x#diff1")
-let refined = assuming(second > 0, fn () => simplify(sqrt(literal^2)))
+let refined = assuming second > 0 { simplify(sqrt(literal^2)) }
 let independence = subst(literal, -3, refined)
 let d = diff(fn (x: Real) => coordinate * x)
 let outside = subst(coordinate, 42, d(2))
@@ -209,12 +209,12 @@ fn relational_assumptions_enable_rewrites_and_keep_a_fallback() {
 let y = symbol("y")
 let original = sqrt(x^2)
 let before = eval(original)
-let guarded = assuming(x > y, fn () => assuming(y > 1, fn () => simplify(original)))
+let guarded = assuming x > y { assuming y > 1 { simplify(original) } }
 let after = simplify(original)
 let inside = subst(y, 2, subst(x, 4, guarded))
 let wrong_order = subst(y, 2, subst(x, -4, guarded))
 let wrong_bound = subst(y, -3, subst(x, -2, guarded))
-let ordinary = assuming(x > y, fn () => assuming(y > 1, fn () => decide(x > 0)))
+let ordinary = assuming x > y { assuming y > 1 { decide(x > 0) } }
 let unconditional = decide(x^2 >= 0)
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
@@ -252,7 +252,7 @@ fn contradictory_assumptions_restore_the_interpreter_scope() {
     let source = r#"let x = symbol("x")
 let y = symbol("y")
 fn contradiction(): Real =
-    assuming(x > y, fn () => assuming(y > 1, fn () => assuming(x <= 1, fn () => eval(sqrt(x^2)))))
+    assuming x > y { assuming y > 1 { assuming x <= 1 { eval(sqrt(x^2)) } } }
 fn probe(): Real = simplify(sqrt(x^2))
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
@@ -277,7 +277,7 @@ fn probe(): Real = simplify(sqrt(x^2))
 fn same_named_symbols_and_piecewise_branches_substitute_independently() {
     let source = r#"let x = symbol("shared")
 let y = symbol("shared")
-let scoped = assuming(x > 0, fn () => assuming(y < 0, fn () => eval(sqrt(y^2))))
+let scoped = assuming x > 0 { assuming y < 0 { eval(sqrt(y^2)) } }
 let obeys = subst(x, 2, subst(y, -3, scoped))
 let violates = subst(x, 2, subst(y, 3, scoped))
 let cases = by_cases(x > 0, fn () => 10, fn () => 20)
@@ -323,15 +323,15 @@ let chosen = by_cases(one > 0, fn () => 31, fn () => 47)
 fn compound_premises_cross_the_source_and_kernel_boundary() {
     let source = r#"let x = symbol("x")
 let y = symbol("y")
-let disjunctive = assuming((x > 1) || (x > 2), fn () => simplify(sqrt(x^2)))
-let with_nonpositive_path = assuming((x > 1) || (y > 2), fn () => simplify(sqrt(x^2)))
+let disjunctive = assuming (x > 1) || (x > 2) { simplify(sqrt(x^2)) }
+let with_nonpositive_path = assuming (x > 1) || (y > 2) { simplify(sqrt(x^2)) }
 let selected = by_cases((x < 0) || (y > 1), fn () => 10, fn () => 20)
 let first_alt = subst(y, 0, subst(x, -1, selected))
 let second_alt = subst(y, 2, subst(x, 1, selected))
 let neither_alt = subst(y, 0, subst(x, 1, selected))
 let exhaustive = decide((x > y) || (x <= y))
 fn contradiction(): Real =
-    assuming((x > 0) || (y > 0), fn () => assuming((x <= 0) && (y <= 0), fn () => eval(sqrt(x^2))))
+    assuming (x > 0) || (y > 0) { assuming (x <= 0) && (y <= 0) { eval(sqrt(x^2)) } }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interp = load(source, mode);

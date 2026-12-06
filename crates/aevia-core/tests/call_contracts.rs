@@ -205,8 +205,8 @@ let first = symbol("x")
 let second = symbol("x")
 @contract(requires = x >= 0)
 fn declared(x: Real): Real = x
-fn rejected(): Real = assuming(first < 0, fn () => declared(first))
-fn unrelated(): Real = assuming(first < 0, fn () => declared(second))
+fn rejected(): Real = assuming first < 0 { declared(first) }
+fn unrelated(): Real = assuming first < 0 { declared(second) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -236,9 +236,9 @@ let alias = shift
 @contract(requires = x != 0)
 fn use_nonzero(x: Real): Real = x
 fn forward<a>(f: Real -> a, x: Real): a = f(x)
-fn composed(): Real = assuming(first > 0, fn () => forward(use_nonzero, forward(alias, first)))
-fn other_branch(): Real = assuming(first < -1, fn () => forward(alias, first))
-fn unrelated(): Real = assuming(first > 0, fn () => forward(alias, second))
+fn composed(): Real = assuming first > 0 { forward(use_nonzero, forward(alias, first)) }
+fn other_branch(): Real = assuming first < -1 { forward(alias, first) }
+fn unrelated(): Real = assuming first > 0 { forward(alias, second) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);

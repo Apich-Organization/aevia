@@ -46,7 +46,7 @@ fn integrated(kind: Int, x: Real): Real =
     match result with
         | Ok(answer) -> answer
         | Err(_) -> 0
-fn under_c1(kind: Int): Real = assuming(c1(f), fn () => diff_at(fn (x: Real) => integrated(kind, x), p))
+fn under_c1(kind: Int): Real = assuming c1(f) { diff_at(fn (x: Real) => integrated(kind, x), p) }
 let regular = under_c1(0)
 let ratio = under_c1(1)
 let root = under_c1(2)

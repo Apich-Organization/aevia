@@ -166,12 +166,12 @@ fn integrated(x: Real): Real =
         | Ok(result) -> result
         | Err(_) -> 0
 let ordinary = diff_at(integrated, p)
-let unrelated = assuming(c1(other), fn () => diff_at(integrated, p))
-let insufficient = assuming(c1(f) || c1(other), fn () => diff_at(integrated, p))
-let local = assuming(c1(f), fn () => diff_at(integrated, p))
+let unrelated = assuming c1(other) { diff_at(integrated, p) }
+let insufficient = assuming c1(f) || c1(other) { diff_at(integrated, p) }
+let local = assuming c1(f) { diff_at(integrated, p) }
 let after = diff_at(integrated, p)
 let missing = explain_interchange(ordinary)
-let proven = assuming(c1(f), fn () => explain_interchange(ordinary))
+let proven = assuming c1(f) { explain_interchange(ordinary) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -276,8 +276,8 @@ fn report(result: Result<Real, MathError>): Option<String> =
 let ordinary = defint(inner, 0, 1)
 let dependent = defint(moving, 0, 1)
 let missing = report(ordinary)
-let proven = assuming(continuous(f), fn () => report(ordinary))
-let rejected = assuming(continuous(f), fn () => report(dependent))
+let proven = assuming continuous(f) { report(ordinary) }
+let rejected = assuming continuous(f) { report(dependent) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -310,10 +310,10 @@ fn report(result: Result<Real, MathError>): Option<String> =
         | Err(_) -> None
 let ordinary = counting_integral(inner, 0, oo)
 let signed = lebesgue_integral(inner, 0, oo)
-let missing_measurability = assuming(nonnegative(f), fn () => report(ordinary))
-let missing_sign = assuming(measurable(f) && nonnegative(unrelated), fn () => report(ordinary))
-let verified = assuming(measurable(f) && nonnegative(f), fn () => report(ordinary))
-let fubini = assuming(absolutely_integrable(f), fn () => report(signed))
+let missing_measurability = assuming nonnegative(f) { report(ordinary) }
+let missing_sign = assuming measurable(f) && nonnegative(unrelated) { report(ordinary) }
+let verified = assuming measurable(f) && nonnegative(f) { report(ordinary) }
+let fubini = assuming absolutely_integrable(f) { report(signed) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);
@@ -370,8 +370,8 @@ let bound = geometric_majorant(f, 0, 0, 1, 2, 0.5)
 fn integral(): Result<Real, MathError> = defint(fn (t: Real) => sum(fn (k: Real) => f(k, t), 0, oo), 0, 1)
 fn direct_sum(): Real = sum(fn (k: Real) => f(k, 0), 0, oo)
 let ordinary = integral()
-let insufficient = assuming(bound, integral)
-let local = assuming(continuous_terms && bound, integral)
+let insufficient = assuming bound { integral() }
+let local = assuming continuous_terms && bound { integral() }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let mut interpreter = load(source, mode);

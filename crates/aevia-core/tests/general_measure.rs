@@ -58,11 +58,11 @@ let triangle_report = explain_interchange(triangle)
 let restricted_report = explain_interchange(restricted)
 let diagonal_report = explain_interchange(diagonal)
 let atomic_report = explain_interchange(atomic)
-fn explaining_named(): Option<String> = assuming(measure_sigma_finite(mu), fn () => explain_interchange(named))
+fn explaining_named(): Option<String> = assuming measure_sigma_finite(mu) { explain_interchange(named) }
 let named_report = explaining_named()
-let wrong_scope = assuming(measure_sigma_finite(other), fn () => explain_interchange(named))
+let wrong_scope = assuming measure_sigma_finite(other) { explain_interchange(named) }
 let swapped = swap_measure_integrals(triangle)
-let scoped_swap = assuming(measure_sigma_finite(mu), fn () => swap_measure_integrals(named))
+let scoped_swap = assuming measure_sigma_finite(mu) { swap_measure_integrals(named) }
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let program = compile("general_measure.aev", source);
