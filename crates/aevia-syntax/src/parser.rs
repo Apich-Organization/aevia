@@ -2817,6 +2817,38 @@ impl<'a> Parser<'a> {
             return Expr::new(ExprKind::Tuple(items), span);
         }
         self.close_item(Punct::RParen, failed);
+        let percent_is_remainder = self.at_punct(Punct::Percent)
+            && matches!(
+                self.kind_at(1),
+                TokenKind::Int(_)
+                    | TokenKind::Float(_)
+                    | TokenKind::Ident(_)
+                    | TokenKind::UpperIdent(_)
+            );
+        if !failed
+            && !percent_is_remainder
+            && self.starts_unit_atom()
+            && let Some(has_decimal) = numeric_factor_shape(&first)
+        {
+            let unit_start = self.span();
+            if let Some(unit) = self.unit_expr() {
+                let unit_span = unit_start.join(self.previous_span());
+                let one = if has_decimal {
+                    NumberLit::Decimal("1.0".to_string())
+                } else {
+                    NumberLit::Int(1_u8.into())
+                };
+                let rhs = Expr::new(ExprKind::Quantity { value: one, unit }, unit_span);
+                return Expr::new(
+                    ExprKind::Binary {
+                        op: BinOp::Mul,
+                        left: Box::new(first),
+                        right: Box::new(rhs),
+                    },
+                    start.join(self.previous_span()),
+                );
+            }
+        }
         first
     }
 
@@ -3900,6 +3932,31 @@ fn decl_span(kind: &DeclKind) -> Span {
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "classifies parenthesised numeric factors eligible for a trailing unit"
+)]
+fn numeric_factor_shape(expr: &Expr) -> Option<bool> {
+    match &expr.kind {
+        | ExprKind::Int(_) => Some(false),
+        | ExprKind::Float(_) => Some(true),
+        | ExprKind::Unary {
+            op: UnOp::Neg | UnOp::Pos,
+            operand,
+        } => numeric_factor_shape(operand),
+        | ExprKind::Binary {
+            op: BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow,
+            left,
+            right,
+        } => {
+            let left_dec = numeric_factor_shape(left)?;
+            let right_dec = numeric_factor_shape(right)?;
+            Some(left_dec || right_dec)
+        },
+        | _ => None,
+    }
+}
+
 const fn operator_name(punct: Punct) -> Option<&'static str> {
     Some(match punct {
         | Punct::Plus => "+",
@@ -4315,6 +4372,33 @@ mod tests {
                 expr.kind
             );
         }
+    }
+
+    #[test]
+    fn parenthesised_numeric_factor_accepts_unit_suffix() {
+        for (source, want_unit) in [("(1/2) m", "m"), ("(2 + 3) m/s^2", "m/s^2")] {
+            let expr = parse_expr_source(source);
+            let ExprKind::Binary {
+                op: BinOp::Mul,
+                right,
+                ..
+            } = &expr.kind
+            else {
+                panic!("{source}: expected scaled unit, got {:?}", expr.kind);
+            };
+            let ExprKind::Quantity { unit, .. } = &right.kind else {
+                panic!("{source}: expected quantity rhs, got {:?}", right.kind);
+            };
+            assert_eq!(unit.to_source(), want_unit, "{source}");
+        }
+        // Remainder after a parenthesised integer still reports the remainder error rather than parsing `%` as a unit.
+        let rem_lexed = lex(0, "let r = (7) % 2\n").unwrap();
+        let (_, rem_diags) = parse_module(0, "let r = (7) % 2\n", &rem_lexed);
+        assert!(rem_diags.has_errors());
+        // Non-numeric identifier juxtaposition stays a syntax error.
+        let lexed = lex(0, "let z = (a) b\n").unwrap();
+        let (_, diagnostics) = parse_module(0, "let z = (a) b\n", &lexed);
+        assert!(diagnostics.has_errors());
     }
 
     #[test]
