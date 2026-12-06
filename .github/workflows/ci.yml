@@ -562,6 +562,43 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y podman fontconfig libfontconfig1-dev
       - run: bazel test --jobs=1 //:registry_image_test //:playground_image_test
 
+  fuzz:
+    needs: kernel-revision
+    name: fuzz (.aevi disk cache)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: aevia
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: Apich-Organization/rssn
+          ref: ${{ needs.kernel-revision.outputs.commit }}
+          path: rssn
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action, nightly toolchain
+        with:
+          toolchain: nightly
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          module-root: aevia
+          bazelisk-cache: true
+          repository-cache: true
+      - name: System dependencies
+        run: sudo apt-get update && sudo apt-get install -y fontconfig libfontconfig1-dev
+      - name: Install cargo-fuzz
+        run: cargo +nightly install cargo-fuzz --locked
+      - name: Run .aevi cache fuzz smoke test and short libFuzzer pass
+        run: |
+          bazel test //:fuzz_aevi_cache_smoke
+          bazel run //:fuzz_aevi_cache
+
   security:
     uses: ./.github/workflows/security.yml
     permissions:
@@ -591,7 +628,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [kernel-revision, fmt, clippy, test, benchmark, platform, contracts, docs, platform-image, editors, editor-packages, security, workflow-lint]
+    needs: [kernel-revision, fmt, clippy, test, benchmark, platform, contracts, docs, platform-image, editors, editor-packages, fuzz, security, workflow-lint]
     runs-on: ubuntu-latest
     steps:
       - name: Harden the runner (Audit all outbound calls)
