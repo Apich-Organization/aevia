@@ -279,3 +279,21 @@ fn a_capitalised_let_binds_a_variable() {
     };
     assert!(matches!(&pattern.kind, PatKind::Var(name) if name == "M"));
 }
+
+#[test]
+fn keyword_fn_and_type_names_are_e0206() {
+    for source in [
+        "fn match(): Int = 1\n",
+        "fn rec(): Int = 1\n",
+        "type match = Int\n",
+        "type do = Int\n",
+    ] {
+        let diag = support::expect_error(source, "E0206");
+        assert_eq!(diag.code, "E0206", "source={source:?}");
+        assert!(
+            diag.message.contains("reserved word"),
+            "unexpected message for {source:?}: {}",
+            diag.message
+        );
+    }
+}
