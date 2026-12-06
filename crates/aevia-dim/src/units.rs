@@ -601,6 +601,16 @@ static PREFIX_SCALES: LazyLock<[(&str, Scale); PREFIXES.len()]> = LazyLock::new(
     PREFIXES.map(|(prefix, exponent)| (prefix, Scale::rational(pow_int(&ten, exponent))))
 });
 
+/// IEC binary prefixes of §5.1.4, valid only on `bit` and `B`.
+const BINARY_PREFIXES: [(&str, i32); 4] = [("Ki", 10), ("Mi", 20), ("Gi", 30), ("Ti", 40)];
+
+static BINARY_PREFIX_SCALES: LazyLock<[(&str, Scale); BINARY_PREFIXES.len()]> =
+    LazyLock::new(|| {
+        let two = BigRational::from_integer(BigInt::from(2));
+        BINARY_PREFIXES
+            .map(|(prefix, exponent)| (prefix, Scale::rational(pow_int(&two, exponent))))
+    });
+
 enum UnitMatch<'a> {
     Exact(&'a UnitDef),
     Prefixed { base: &'a UnitDef, scale: Scale },
@@ -1014,6 +1024,24 @@ impl UnitTable {
     ) -> Option<UnitMatch<'_>> {
         if let Some(index) = self.index.get(name) {
             return self.defs.get(*index).map(UnitMatch::Exact);
+        }
+        for (prefix, factor) in BINARY_PREFIX_SCALES.iter() {
+            let Some(rest) = name.strip_prefix(*prefix) else {
+                continue;
+            };
+            if !matches!(rest, "bit" | "B") {
+                continue;
+            }
+            let Some(base) = self.index.get(rest).and_then(|&index| self.defs.get(index)) else {
+                continue;
+            };
+            if !base.prefixable {
+                continue;
+            }
+            return Some(UnitMatch::Prefixed {
+                base,
+                scale: base.scale.checked_mul(factor)?,
+            });
         }
         for (prefix, factor) in PREFIX_SCALES.iter() {
             let Some(rest) = name.strip_prefix(*prefix) else {
