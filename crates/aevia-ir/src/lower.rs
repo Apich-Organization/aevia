@@ -61,7 +61,6 @@ use aevia_types::check::DictionaryUse;
 use aevia_types::check::RssnCall;
 use aevia_types::ty::Rep;
 use std::collections::HashMap;
-use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::rc::Rc;
 
@@ -166,6 +165,7 @@ pub fn lower_module_with_runtime_evidence<S1: BuildHasher, S2: BuildHasher>(
                         body,
                         decl.span,
                         decl.has_attribute("jit"),
+                        decl.has_attribute("contract"),
                     ),
                     span: decl.span,
                 });
@@ -189,6 +189,7 @@ pub fn lower_module_with_runtime_evidence<S1: BuildHasher, S2: BuildHasher>(
                             &method.params,
                             &method.body,
                             method.span,
+                            false,
                             false,
                         ),
                         span: method.span,
@@ -335,6 +336,7 @@ pub fn lower_decl_with_runtime_evidence<S1: BuildHasher, S2: BuildHasher>(
                     body,
                     decl.span,
                     decl.has_attribute("jit"),
+                    decl.has_attribute("contract"),
                 ),
                 span: decl.span,
             }))
@@ -358,6 +360,7 @@ pub fn lower_decl_with_runtime_evidence<S1: BuildHasher, S2: BuildHasher>(
                         &method.params,
                         &method.body,
                         method.span,
+                        false,
                         false,
                     ),
                     span: method.span,
@@ -416,7 +419,7 @@ struct Builder {
 /// The lowering state: a stack of functions, innermost last.
 struct Lowerer<'a, Literals, Methods, Constructors, Types, Constants> {
     /// Spans at which the checker pinned a `Rssn.<op>` overload.
-    rssn: HashSet<Span>,
+    rssn: HashMap<Span, &'a RssnCall>,
     /// Spans at which the checker resolved a class method, with the record.
     dictionaries: HashMap<Span, Vec<DictionaryUse>>,
     /// The instantiated representation of every numeric literal, by span.
@@ -440,7 +443,7 @@ where
     Constants: BuildHasher,
 {
     fn new(
-        rssn_calls: &[RssnCall],
+        rssn_calls: &'a [RssnCall],
         dictionaries: &[DictionaryUse],
         literal_reps: &'a HashMap<Span, Rep, Literals>,
         method_refs: &'a HashMap<Span, ClassMethodRef, Methods>,
@@ -448,7 +451,7 @@ where
         expr_types: &'a HashMap<Span, aevia_types::Type, Types>,
         constant_regions: &'a HashMap<Span, Rep, Constants>,
     ) -> Self {
-        let rssn = rssn_calls.iter().map(|call| call.span).collect();
+        let rssn = rssn_calls.iter().map(|call| (call.span, call)).collect();
         let mut table: HashMap<Span, Vec<DictionaryUse>> = HashMap::new();
         for use_site in dictionaries {
             table
@@ -625,8 +628,9 @@ where
         body: &Expr,
         span: Span,
         jit: bool,
+        contract_boundary: bool,
     ) -> Rc<Function> {
-        self.lambda(name.to_string(), params, body, span, jit)
+        self.lambda(name.to_string(), params, body, span, jit, contract_boundary)
     }
 
     fn top_value(
@@ -650,6 +654,7 @@ where
         body: &Expr,
         span: Span,
         jit: bool,
+        contract_boundary: bool,
     ) -> Rc<Function> {
         self.fns.push(FnState::new(name, span));
         let patterns: Vec<Pattern> = params
@@ -661,6 +666,7 @@ where
         Rc::new(Function {
             name: Rc::from(state.name),
             jit,
+            contract_boundary,
             native_calls: std::cell::Cell::new(0),
             params: patterns,
             body: Rc::new(body_block),
@@ -786,7 +792,7 @@ where
                     // A block-local recursive function: the AST path lets the
                     // closure see the scope it is about to be bound in, so the
                     // IR captures its own slot and patches it after creation.
-                    self.recursive(name, params, body, value.span, *span, builder);
+                    self.recursive(name, params, body, value.span, *span, false, builder);
                     return;
                 }
                 let atom = self.value(value, builder);
@@ -794,7 +800,15 @@ where
             },
             | BlockStmt::Fn(decl) => {
                 if let DeclKind::Fn { name, args, body, .. } = &decl.kind {
-                    self.recursive(name, args, body, decl.span, decl.span, builder);
+                    self.recursive(
+                        name,
+                        args,
+                        body,
+                        decl.span,
+                        decl.span,
+                        decl.has_attribute("contract"),
+                        builder,
+                    );
                 }
             },
         }
@@ -807,11 +821,19 @@ where
         body: &Expr,
         body_span: Span,
         span: Span,
+        contract_boundary: bool,
         builder: &mut Builder,
     ) {
         let slot = self.fresh_slot();
         self.declare(name, Capture::Local(slot));
-        let function = self.lambda(name.to_string(), params, body, body_span, false);
+        let function = self.lambda(
+            name.to_string(),
+            params,
+            body,
+            body_span,
+            false,
+            contract_boundary,
+        );
         let self_capture = function
             .captures
             .iter()
@@ -1149,7 +1171,14 @@ where
                 )
             },
             | ExprKind::Lambda { params, body, .. } => {
-                let function = self.lambda("<lambda>".to_string(), params, body, expr.span, false);
+                let function = self.lambda(
+                    "<lambda>".to_string(),
+                    params,
+                    body,
+                    expr.span,
+                    false,
+                    false,
+                );
                 self.emit(builder, Rhs::Closure(function), expr.span)
             },
             | ExprKind::If { .. }
@@ -1383,7 +1412,14 @@ where
                 },
                 expr.span,
             );
-            let function = self.lambda("<lambda>".to_string(), &params, &body, expr.span, false);
+            let function = self.lambda(
+                "<lambda>".to_string(),
+                &params,
+                &body,
+                expr.span,
+                false,
+                false,
+            );
             return Rhs::Closure(function);
         }
         // Preserve type arguments while evaluating the callee normally, so
@@ -1405,16 +1441,14 @@ where
             });
         }
         // `Rssn.<op>(…)`: the checker pinned the overload at this span.
-        if self.rssn.contains(&expr.span)
-            && let Some(name) = rssn_operator_name(callee)
-        {
+        if let Some(site) = self.rssn.get(&expr.span).map(|site| (*site).clone()) {
             let values = self.values(args, builder);
             return Rhs::Call(Call {
                 callee: Atom::Unit,
                 callee_span: callee.span,
                 args: values,
                 arg_spans: args.iter().map(|arg| arg.span).collect(),
-                kind: CallKind::Rssn { name },
+                kind: CallKind::Rssn { site },
                 span: expr.span,
             });
         }
@@ -1577,28 +1611,6 @@ fn is_rssn_root(expr: &Expr) -> bool {
         | ExprKind::Var(name) => name == "Rssn",
         | ExprKind::QName(path) => matches!(path.as_slice(), [root] if root == "Rssn"),
         | _ => false,
-    }
-}
-
-/// The operator a `Rssn.<op>` callee names, when it names one structurally.
-///
-/// Whether the *checker* resolved it is a separate question, answered by the
-/// pinned call table: entry points such as `Rssn.dynamic` are not operators and
-/// have no pinned key.
-#[allow(
-    clippy::single_call_fn,
-    reason = "separates source name recognition from checker-approved call lowering"
-)]
-fn rssn_operator_name(expr: &Expr) -> Option<String> {
-    match &expr.kind {
-        | ExprKind::Field { base, name } if is_rssn_root(base) => Some(name.clone()),
-        | ExprKind::QName(path) => {
-            match path.as_slice() {
-                | [root, member] if root == "Rssn" => Some(member.clone()),
-                | _ => None,
-            }
-        },
-        | _ => None,
     }
 }
 

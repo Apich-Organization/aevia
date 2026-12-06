@@ -49,8 +49,10 @@
     clippy::too_many_arguments
 )]
 
+mod assumptions;
 mod builtin_ids;
 pub mod builtins;
+mod call_contract;
 mod callback;
 pub mod cancellation;
 pub mod debugger;
@@ -72,12 +74,14 @@ pub mod manifest;
 pub mod parallel;
 mod pattern;
 mod plugin_source;
+mod proof_source;
 #[cfg(test)]
 mod release_tests;
 pub mod rssn_module;
 pub mod source;
 pub mod sparse;
 pub mod sym;
+mod symbol_identity;
 mod systems;
 mod try_control;
 pub mod value;

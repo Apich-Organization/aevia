@@ -229,12 +229,13 @@ pub enum Fun {
     Tan,
     /// Absolute value.
     Abs,
-    /// A conditional term, `ite(c, a, b)`.
-    ///
-    /// `by_cases` builds one when the proposition cannot be decided (§8.1.2);
-    /// it is the only way to keep a piecewise definition symbolic, because
-    /// `if` requires a concrete `Bool` (§6.13).
+    /// An ordinary RSSN conditional with a numerical selector, `ite(c, a, b)`.
     Ite,
+    /// A DSL piecewise value built by `by_cases` from an exact proposition.
+    ExactIte,
+    /// An assumption-dependent rewrite with its authoritative original
+    /// expression as the third child.
+    Guarded,
     /// An elementary function the term language has no rule for.
     ///
     /// `sinh(1)` is still a symbolic `Real` (§6.3.1); refusing to build a node
@@ -256,6 +257,8 @@ impl Fun {
             | Self::Tan => "tan",
             | Self::Abs => "abs",
             | Self::Ite => "ite",
+            | Self::ExactIte => "exact_ite",
+            | Self::Guarded => "guarded",
             | Self::Other(name) => name,
         }
     }
@@ -279,8 +282,43 @@ impl Fun {
             | Self::Other("round") => x.round(),
             | Self::Other("trunc") => x.trunc(),
             // A conditional needs its branches as well as the condition.
-            | Self::Ite | Self::Other(_) => f64::NAN,
+            | Self::Ite | Self::ExactIte | Self::Guarded | Self::Other(_) => f64::NAN,
         }
+    }
+
+    const fn is_conditional(self) -> bool {
+        matches!(self, Self::Ite | Self::ExactIte | Self::Guarded)
+    }
+
+    fn static_branch_truth(
+        self,
+        condition: &Term,
+    ) -> Option<bool> {
+        if self == Self::Ite && !matches!(condition, Term::Num(_)) {
+            return None;
+        }
+        self.branch_truth(condition, &HashMap::new())
+    }
+
+    fn branch_truth(
+        self,
+        condition: &Term,
+        bindings: &HashMap<String, f64>,
+    ) -> Option<bool> {
+        if self != Self::Ite {
+            return crate::assumptions::condition_value(condition, bindings);
+        }
+        let value = match crate::kernel::term_val(condition).ok()? {
+            | aevia_rssn::Val::Term(sym) => {
+                let bindings = bindings
+                    .iter()
+                    .map(|(name, value)| (name.clone(), *value))
+                    .collect::<Vec<_>>();
+                aevia_rssn::kernel().eval(sym, &bindings)?
+            },
+            | _ => condition.eval(bindings).ok()?,
+        };
+        (!value.is_nan()).then_some(value != 0.0)
     }
 }
 
@@ -297,6 +335,16 @@ const fn rational(value: BigRational) -> Term {
 }
 
 impl Term {
+    /// Retain the source operation until a symbolic calculus request has
+    /// reached the kernel. In particular, substitution must not interpret
+    /// this node through the local algebraic smart constructors.
+    pub(crate) fn held_application(
+        operator: &'static str,
+        args: Vec<Self>,
+    ) -> Self {
+        Self::Fun(Fun::Other(operator), args)
+    }
+
     /// Builds a constant from an integer.
     #[must_use]
     pub fn int(value: i64) -> Self {
@@ -640,12 +688,14 @@ impl Term {
         function: Fun,
         args: Vec<Self>,
     ) -> Self {
-        if function == Fun::Ite {
-            if let [Self::Num(condition), when_true, when_false] = args.as_slice() {
-                return if condition.is_zero() {
-                    when_false.clone()
-                } else {
+        if function.is_conditional() {
+            if let [condition, when_true, when_false] = args.as_slice()
+                && let Some(verdict) = function.static_branch_truth(condition)
+            {
+                return if verdict {
                     when_true.clone()
+                } else {
+                    when_false.clone()
                 };
             }
             return Self::Fun(function, args);
@@ -680,13 +730,31 @@ impl Term {
         symbol: &str,
         value: &Self,
     ) -> Result<Self, EvalError> {
+        self.instantiate(symbol, value, false)
+    }
+
+    pub(crate) fn apply_at(
+        &self,
+        variable: &str,
+        point: &Self,
+    ) -> Result<Self, EvalError> {
+        self.instantiate(variable, point, true)
+    }
+
+    fn instantiate(
+        &self,
+        symbol: &str,
+        value: &Self,
+        at_point: bool,
+    ) -> Result<Self, EvalError> {
+        let replace = |term: &Self| term.instantiate(symbol, value, at_point);
         Ok(match self {
             | Self::Sym(name) if name == symbol => value.clone(),
             | Self::Num(_) | Self::Sym(_) => self.clone(),
             | Self::Add(items) => {
                 items
                     .iter()
-                    .map(|item| item.substitute(symbol, value))
+                    .map(replace)
                     .collect::<Result<Vec<_>, _>>()?
                     .into_iter()
                     .reduce(Self::add)
@@ -695,21 +763,28 @@ impl Term {
             | Self::Mul(items) => {
                 items
                     .iter()
-                    .map(|item| item.substitute(symbol, value))
+                    .map(replace)
                     .collect::<Result<Vec<_>, _>>()?
                     .into_iter()
                     .reduce(Self::mul)
                     .unwrap_or_else(one)
             },
-            | Self::Pow(base, exponent) => {
-                Self::pow(base.substitute(symbol, value)?, exponent.clone())
+            | Self::Pow(base, exponent) => Self::pow(replace(base)?, exponent.clone()),
+            | Self::Fun(function, args)
+                if function.is_conditional()
+                    && let [condition, yes, no] = args.as_slice() =>
+            {
+                let condition = replace(condition)?;
+                match function.static_branch_truth(&condition) {
+                    | Some(true) => replace(yes)?,
+                    | Some(false) => replace(no)?,
+                    | None => Self::fun(*function, vec![condition, replace(yes)?, replace(no)?]),
+                }
             },
             | Self::Fun(function, args) => {
                 Self::fun(
                     *function,
-                    args.iter()
-                        .map(|arg| arg.substitute(symbol, value))
-                        .collect::<Result<Vec<_>, _>>()?,
+                    args.iter().map(replace).collect::<Result<Vec<_>, _>>()?,
                 )
             },
             // The kernel owns the structure, so ask it.
@@ -717,9 +792,12 @@ impl Term {
                 let kernel = aevia_rssn::kernel();
                 let from = crate::kernel::kernel_symbol(symbol);
                 let target = crate::kernel::term_val(value)?;
-                let result = kernel
-                    .substitute(*sym, from, &target)
-                    .map_err(|failure| crate::kernel::error(&failure))?;
+                let result = if at_point {
+                    kernel.apply_at(*sym, from, &target)
+                } else {
+                    kernel.substitute(*sym, from, &target)
+                }
+                .map_err(|failure| crate::kernel::error(&failure))?;
                 crate::kernel::term_of(&result).ok_or_else(|| {
                     EvalError::new(
                         "E1003",
@@ -800,7 +878,7 @@ impl Term {
                 Self::mul(Self::mul(coefficient, lowered), derivative)
             },
             | Self::Fun(function, args) => {
-                if *function == Fun::Ite {
+                if function.is_conditional() {
                     // A conditional has no derivative of its own; the honest
                     // answer names the capability instead of guessing a branch.
                     return Err(EvalError::new(
@@ -842,7 +920,7 @@ impl Term {
                             Self::pow(arg.clone(), BigRational::from_integer(BigInt::from(-1))),
                         )
                     },
-                    | Fun::Ite => unreachable!("handled above"),
+                    | Fun::Ite | Fun::ExactIte | Fun::Guarded => unreachable!("handled above"),
                     // A named special function (`erf`, `fresnels`, a plugin
                     // operator) is differentiated by the kernel, which owns
                     // its derivative rule: the whole term is built there and
@@ -945,14 +1023,16 @@ impl Term {
                 }
                 Ok(base.powf(power))
             },
-            | Self::Fun(Fun::Ite, args) => {
+            | Self::Fun(function, args) if function.is_conditional() => {
                 let [condition, when_true, when_false] = args.as_slice() else {
                     return Ok(f64::NAN);
                 };
-                match condition.eval(bindings)? {
-                    | 0.0 => when_false.eval(bindings),
-                    | value if value.is_nan() => Ok(value),
-                    | _ => when_true.eval(bindings),
+                match function.branch_truth(condition, bindings) {
+                    | Some(true) => when_true.eval(bindings),
+                    | Some(false) => when_false.eval(bindings),
+                    | None if *function == Fun::Guarded => when_false.eval(bindings),
+                    | None if *function == Fun::ExactIte => Err("an undecided exact condition".to_string()),
+                    | None => Ok(f64::NAN),
                 }
             },
             | Self::Fun(function, args) => {
@@ -1406,7 +1486,7 @@ impl Term {
                 if repr {
                     f.write_str(name)
                 } else {
-                    f.write_str(display_name(name))
+                    f.write_str(&crate::symbol_identity::display(name, false))
                 }
             },
             | Self::Add(items) => {
@@ -1711,7 +1791,8 @@ fn math_symbol(
     name: &str,
     latex: bool,
 ) -> String {
-    let name = display_name(name);
+    let display = crate::symbol_identity::display(name, false);
+    let name = display.as_ref();
     // `x_1` is `x` with subscript `1`.
     if let Some((base, sub)) = name.split_once('_')
         && !base.is_empty()
@@ -1887,7 +1968,7 @@ fn math_parts(
                         (format!("abs({argument})"), 0)
                     }
                 },
-                | (Fun::Ite, [condition, when_true, when_false]) => {
+                | (Fun::Ite | Fun::ExactIte, [condition, when_true, when_false]) => {
                     let body = if latex {
                         format!(
                             r"\begin{{cases}} {when_true} & {condition} \\ {when_false} & \text{{otherwise}} \end{{cases}}"
@@ -2022,18 +2103,6 @@ fn math_product(
         (format!("-{body}"), 2)
     } else {
         (body, 1)
-    }
-}
-
-/// The name a symbol prints as.
-fn display_name(name: &str) -> &str {
-    match name.rsplit_once('#') {
-        | Some((base, suffix))
-            if !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit()) =>
-        {
-            base
-        },
-        | _ => name,
     }
 }
 

@@ -38,12 +38,14 @@
 use crate::value::Closure;
 use crate::value::ClosureBody;
 use crate::value::ClosureEnv;
+use crate::value::Comparison;
 use crate::value::DynValue;
 use crate::value::IoAction;
 use crate::value::NativeFn;
 use crate::value::NumKind;
 use crate::value::NumVal;
 use crate::value::PropValue;
+use crate::value::Proposition;
 use crate::value::RecordValue;
 use crate::value::Scope;
 use crate::value::Storage;
@@ -621,6 +623,9 @@ pub struct Interp {
     pub(crate) active_scope: Option<Rc<Scope>>,
     pub(crate) module_scopes: HashMap<keys::ModulePath, Rc<Scope>>,
     pub(crate) bindings: Option<Rc<crate::generics::CallBindings>>,
+    pub(crate) assumptions: crate::assumptions::Scope,
+    /// A calculus callback can compose legitimate unevaluated requests.
+    pub(crate) in_symbolic_callback: bool,
     /// Top-level bindings.
     ///
     /// Global references are resolved through an inline cache, so code that
@@ -795,12 +800,48 @@ pub struct Interp {
     pub(crate) aliases: HashMap<String, aevia_types::ty::Type>,
 }
 
-/// The `(value, uncertainty)` pair of a §8.14 measurement record.
-///
-/// The runtime recognises the library type structurally: `Measurement<d>` is a
-/// record with exactly those two `Real[d]` fields. A record that merely has a
-/// field of that name is not a measurement (the checker's type is the real
-/// gate; the runtime only needs a safe, total recogniser).
+/// Whether the left operand already gives the result of a logical operator.
+/// A scoped hypothesis alone cannot decide which operand gets evaluated.
+pub(crate) fn logical_short_circuit(
+    op: BinOp,
+    left: &Value,
+) -> bool {
+    let absorbs = match op {
+        | BinOp::And => false,
+        | BinOp::Or => true,
+        | _ => return false,
+    };
+    let known = match left {
+        | Value::Bool(value) => Some(*value),
+        | Value::Prop(prop) => crate::assumptions::decide_unconditionally(prop),
+        | _ => None,
+    };
+    known == Some(absorbs)
+}
+
+fn comparison_proposition(
+    op: BinOp,
+    left: Value,
+    right: Value,
+    verdict: Option<bool>,
+) -> Value {
+    let text = verdict.map_or_else(
+        || {
+            format!(
+                "{} {} {}",
+                value::show(&left),
+                op.as_str(),
+                value::show(&right)
+            )
+        },
+        |value| value.to_string(),
+    );
+    Value::Prop(Rc::new(PropValue {
+        text,
+        proposition: Proposition::Comparison(Comparison { op, left, right }),
+    }))
+}
+
 /// A plain dimensionless scalar, borrowed: what the fast arithmetic path needs
 /// to know about an operand, without cloning it into a `NumVal` first.
 #[derive(Clone, Copy)]
@@ -947,6 +988,12 @@ pub(crate) fn plain_scalar_binary(
     }
 }
 
+/// The `(value, uncertainty)` pair of a §8.14 measurement record.
+///
+/// The runtime recognises the library type structurally: `Measurement<d>` is a
+/// record with exactly those two `Real[d]` fields. A record that merely has a
+/// field of that name is not a measurement (the checker's type is the real
+/// gate; the runtime only needs a safe, total recogniser).
 fn measurement_parts(value: &Value) -> Option<(NumVal, NumVal)> {
     let Value::Record(record) = value else {
         return None;
@@ -992,6 +1039,8 @@ impl Interp {
             active_scope: None,
             module_scopes: HashMap::new(),
             bindings: None,
+            assumptions: crate::assumptions::Scope::default(),
+            in_symbolic_callback: false,
             global_cache: crate::fxhash::FxHashMap::default(),
             global_cache_epoch: 0,
             globals: HashMap::new(),
@@ -1871,13 +1920,8 @@ impl Interp {
     ) -> Result<Value, EvalError> {
         if matches!(op, BinOp::And | BinOp::Or) {
             let left_value = self.eval(left, env)?;
-            let short_circuit = match (op, &left_value) {
-                | (BinOp::And, Value::Bool(false)) => Some(false),
-                | (BinOp::Or, Value::Bool(true)) => Some(true),
-                | _ => None,
-            };
-            if let Some(value) = short_circuit {
-                return Ok(Value::Bool(value));
+            if logical_short_circuit(op, &left_value) {
+                return Ok(left_value);
             }
             let right_value = self.eval(right, env)?;
             return self.binary(op, left_value, right_value, expr.span);
@@ -1887,7 +1931,11 @@ impl Interp {
         }
         let left_value = self.eval(left, env)?;
         let right_value = self.eval(right, env)?;
-        self.binary(op, left_value, right_value, expr.span)
+        if self.is_proposition_comparison(op, expr.span) {
+            Self::compare_proposition(op, left_value, right_value, expr.span)
+        } else {
+            self.binary(op, left_value, right_value, expr.span)
+        }
     }
 
     /// The representation a constant region at `span` is evaluated in, when
@@ -2868,6 +2916,12 @@ impl Interp {
                             | NumKind::Int(value) => NumKind::Int(-value),
                             | NumKind::Exact(value) => NumKind::Exact(Rc::new(-value.as_ref())),
                             | NumKind::Float(value) => NumKind::Float(-value),
+                            | NumKind::Sym(term) if self.in_symbolic_callback => {
+                                NumKind::Sym(Rc::new(crate::sym::Term::held_application(
+                                    "neg",
+                                    vec![(*term).clone()],
+                                )))
+                            },
                             | NumKind::Sym(term) => {
                                 NumKind::Sym(Rc::new(crate::sym::Term::neg((*term).clone())))
                             },
@@ -2922,13 +2976,13 @@ impl Interp {
                     | Value::Prop(prop) => {
                         Ok(Value::Prop(Rc::new(PropValue {
                             text: format!("!({})", prop.text),
-                            comparison: None,
+                            proposition: Proposition::Not(prop),
                         })))
                     },
                     | other => {
                         Err(EvalError::new(
                             "E0302",
-                            format!("`!` expects Bool, found {}", other.type_name()),
+                            format!("`!` expects Bool or Prop, found {}", other.type_name()),
                         )
                         .at(span))
                     },
@@ -2975,30 +3029,30 @@ impl Interp {
                 Self::compare(op, &left, &right, span)
             },
             | BinOp::And | BinOp::Or => {
-                match (&left, &right) {
+                match (left, right) {
                     | (Value::Bool(a), Value::Bool(b)) => {
                         Ok(Value::Bool(if op == BinOp::And {
-                            *a && *b
+                            a && b
                         } else {
-                            *a || *b
+                            a || b
                         }))
                     },
                     | (Value::Prop(a), Value::Prop(b)) => {
-                        Ok(Value::Prop(Rc::new(PropValue {
-                            text: format!(
-                                "({}) {} ({})",
-                                a.text,
-                                if op == BinOp::And {
-                                    "&&"
-                                } else {
-                                    "||"
-                                },
-                                b.text
-                            ),
-                            comparison: None,
-                        })))
+                        let text = format!("({}) {} ({})", a.text, op.as_str(), b.text);
+                        let proposition = if op == BinOp::And {
+                            Proposition::And(a, b)
+                        } else {
+                            Proposition::Or(a, b)
+                        };
+                        Ok(Value::Prop(Rc::new(PropValue { text, proposition })))
                     },
-                    | _ => Err(EvalError::new("E0302", "`&&`/`||` expect Bool operands").at(span)),
+                    | _ => {
+                        Err(EvalError::new(
+                            "E0302",
+                            "`&&`/`||` expect two Bool or two Prop operands",
+                        )
+                        .at(span))
+                    },
                 }
             },
             | BinOp::Cons => {
@@ -3330,6 +3384,7 @@ impl Interp {
         reason = "general symbolic powers are owned by the kernel boundary"
     )]
     fn symbolic_power(
+        &self,
         base: &NumVal,
         exponent: &NumVal,
         span: Span,
@@ -3348,6 +3403,9 @@ impl Interp {
         // exact phase defines; it needs a finite rational exponent.
         if crate::sym::contains_infinity(&b) {
             return Err(EvalError::new("E0402", "exponent must be finite").at(span));
+        }
+        if self.in_symbolic_callback {
+            return Self::hold_symbolic_arithmetic(BinOp::Pow, base, exponent, Dim::one(), span);
         }
         // `1^x = 1` and `e^x = exp(x)`: the two identities the local layer can
         // decide without the kernel, and the second keeps `diff` local.
@@ -3373,10 +3431,6 @@ impl Interp {
         Ok(NumVal::symbolic(term, Dim::one()))
     }
 
-    #[allow(
-        clippy::unused_self,
-        reason = "the AST, Core IR and numerical builtins share the interpreter scalar entry point"
-    )]
     pub(crate) fn scalar_arithmetic(
         &self,
         op: BinOp,
@@ -3391,7 +3445,7 @@ impl Interp {
         let complex =
             matches!(left.kind, NumKind::Complex(..)) || matches!(right.kind, NumKind::Complex(..));
         if !complex && op == BinOp::Pow && right.is_symbolic() && right.to_rational().is_none() {
-            return Self::symbolic_power(&left, &right, span);
+            return self.symbolic_power(&left, &right, span);
         }
         let dim = match op {
             | BinOp::Mul => left.dim.mul(&right.dim),
@@ -3458,6 +3512,9 @@ impl Interp {
             });
         }
         if left.is_symbolic() || right.is_symbolic() {
+            if self.in_symbolic_callback {
+                return Self::hold_symbolic_arithmetic(op, &left, &right, dim, span);
+            }
             return Self::symbolic_arithmetic(op, &left, &right, dim, span);
         }
         // §3.4.1 / §6.3.2: Int is below Float in the representation
@@ -3484,6 +3541,29 @@ impl Interp {
             return Ok(NumVal::float(value, dim));
         }
         Self::exact_arithmetic(op, left, right, dim, span)
+    }
+
+    fn hold_symbolic_arithmetic(
+        op: BinOp,
+        left: &NumVal,
+        right: &NumVal,
+        dim: Dim,
+        span: Span,
+    ) -> Result<NumVal, EvalError> {
+        let operator = match op {
+            | BinOp::Add => "add",
+            | BinOp::Sub => "sub",
+            | BinOp::Mul => "mul",
+            | BinOp::Div => "divide",
+            | BinOp::Pow => "pow",
+            | _ => return Err(EvalError::new("E0809", "unexpected operator").at(span)),
+        };
+        let a = crate::builtins::number_to_term(left).map_err(|error| error.at(span))?;
+        let b = crate::builtins::number_to_term(right).map_err(|error| error.at(span))?;
+        Ok(NumVal::symbolic(
+            crate::sym::Term::held_application(operator, vec![a, b]),
+            dim,
+        ))
     }
 
     #[allow(
@@ -4064,6 +4144,33 @@ impl Interp {
         }
     }
 
+    /// The expression has a checked `Prop` result even when both runtime
+    /// operands happen to be concrete numbers.
+    pub(crate) fn is_proposition_comparison(
+        &self,
+        op: BinOp,
+        span: Span,
+    ) -> bool {
+        matches!(
+            op,
+            BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge
+        ) && matches!(self.expr_type(span), Some(aevia_types::Type::Prop))
+    }
+
+    /// Compare a checked source expression while retaining its operands.
+    pub(crate) fn compare_proposition(
+        op: BinOp,
+        left: Value,
+        right: Value,
+        span: Span,
+    ) -> Result<Value, EvalError> {
+        let value = Self::compare(op, &left, &right, span)?;
+        Ok(match value {
+            | Value::Bool(verdict) => comparison_proposition(op, left, right, Some(verdict)),
+            | prop => prop,
+        })
+    }
+
     #[allow(
         clippy::single_call_fn,
         reason = "numeric and structural comparison share their own ordering rules"
@@ -4088,20 +4195,12 @@ impl Interp {
         match (left, right) {
             | (Value::Num(a), Value::Num(b)) => {
                 if a.is_symbolic() || b.is_symbolic() {
-                    let text = format!(
-                        "{} {} {}",
-                        value::show(left),
-                        op.as_str(),
-                        value::show(right)
-                    );
-                    return Ok(Value::Prop(Rc::new(PropValue {
-                        text,
-                        comparison: Some(crate::value::Comparison {
-                            op,
-                            left: left.clone(),
-                            right: right.clone(),
-                        }),
-                    })));
+                    return Ok(comparison_proposition(
+                        op,
+                        left.clone(),
+                        right.clone(),
+                        None,
+                    ));
                 }
                 if matches!(op, BinOp::Eq | BinOp::Ne) {
                     // §6.12.1: a concrete `Int`/`Float` compares numerically,
@@ -4670,6 +4769,18 @@ impl Interp {
         self.apply_instantiated(function, args, span, None)
     }
 
+    pub(crate) fn apply_symbolic_callback(
+        &mut self,
+        function: Value,
+        coordinate: Value,
+        span: Span,
+    ) -> Result<Value, EvalError> {
+        let previous = std::mem::replace(&mut self.in_symbolic_callback, true);
+        let result = self.apply(function, vec![coordinate], span);
+        self.in_symbolic_callback = previous;
+        result
+    }
+
     pub(crate) fn apply_instantiated(
         &mut self,
         function: Value,
@@ -4725,6 +4836,16 @@ impl Interp {
             | Some(instance) => Some(instance),
             | None => self.prepare_function_call(&function, &mut args, None)?,
         };
+        let declaration = match &function {
+            | Value::Closure(closure) => closure.proof.as_ref(),
+            | _ => None,
+        };
+        let contract = match instance.as_ref().or(declaration) {
+            | Some(proof) => {
+                crate::call_contract::ContractCall::begin(proof, &args, &self.assumptions, span)?
+            },
+            | None => None,
+        };
         let prior_bindings = self.bindings.clone();
         let scope = match &function {
             | Value::Closure(closure) => {
@@ -4755,7 +4876,10 @@ impl Interp {
         };
         self.restore_context(previous);
         self.bindings = prior_bindings;
-        result
+        match contract {
+            | Some(contract) => contract.finish(result, &mut self.assumptions),
+            | None => result,
+        }
     }
 
     #[inline(never)]
@@ -4823,6 +4947,7 @@ impl Interp {
     ) -> Result<Value, EvalError> {
         match function {
             | Value::Native(function) => (function.0)(self, args, span),
+            | Value::SymFun2(function) => crate::builtins::apply_symfun2(&function, &args, span),
             | Value::Closure(closure) => self.apply_user_closure(&closure, args, span, instance),
             | Value::Ctor(ctor) => {
                 if ctor.arity == usize::MAX && ctor.args.is_empty() {
@@ -4962,8 +5087,7 @@ impl Interp {
         span: Span,
         values: Vec<Value>,
     ) -> Result<Value, EvalError> {
-        let _backend = self.rssn_source_access();
-        let Some(key) = self.context.evidence.rssn_calls.get(&span).cloned() else {
+        let Some(key) = self.context.evidence.rssn_calls.get(&span) else {
             return Err(EvalError::new(
                 "E1005",
                 format!("no pinned overload for `Rssn.{op}` at this call site"),
@@ -4971,8 +5095,18 @@ impl Interp {
             .at(span)
             .with_note("the checked module did not record this call; re-check the module"));
         };
+        self.call_pinned_rssn(key, span, values)
+    }
+
+    pub(crate) fn call_pinned_rssn(
+        &self,
+        key: &aevia_rssn::OpKey,
+        span: Span,
+        values: Vec<Value>,
+    ) -> Result<Value, EvalError> {
+        let _backend = self.rssn_source_access();
         let expected = self.resolved_expr_type(span);
-        crate::rssn_module::call_operator_with_evidence(&key, values, span, expected.as_ref())
+        crate::rssn_module::call_operator_with_evidence(key, values, span, expected.as_ref())
     }
 
     /// Runs a class-method call site through the instance the checker proved.
@@ -7291,6 +7425,7 @@ pub fn witness_of_value(value: &Value) -> Option<Witness> {
         | Value::Prop(_) => Some(Witness::Prop),
         | Value::Closure(_)
         | Value::Native(_)
+        | Value::SymFun2(_)
         | Value::Ctor { .. }
         | Value::Io(_)
         | Value::Sparse(_)
@@ -7359,7 +7494,7 @@ fn builtin_result_schema(
             if matches!(param, Type::Fn(..)) {
                 if !matches!(
                     arg,
-                    Value::Ctor { .. } | Value::Closure(_) | Value::Native(_)
+                    Value::Ctor { .. } | Value::Closure(_) | Value::Native(_) | Value::SymFun2(_)
                 ) {
                     valid = false;
                     break;

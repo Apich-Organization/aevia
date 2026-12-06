@@ -732,6 +732,7 @@ impl<'a> Parser<'a> {
             "experimental",
             "deprecated",
             "jit",
+            "contract",
             "op",
             "rule",
             // §9.12: a `bench` declaration is a function `aevia bench` times.

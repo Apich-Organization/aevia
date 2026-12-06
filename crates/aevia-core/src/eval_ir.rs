@@ -30,6 +30,7 @@ use crate::eval::Frame;
 use crate::eval::Interp;
 use crate::eval::Scalar;
 use crate::eval::SliceValue;
+use crate::eval::logical_short_circuit;
 use crate::eval::plain_scalar_binary;
 use crate::eval::slice_integer;
 use crate::fxhash::FxBuild;
@@ -62,7 +63,6 @@ use aevia_ir::Stmt;
 use aevia_ir::StrPart;
 use aevia_ir::Tail;
 use aevia_syntax::Span;
-use aevia_syntax::ast::BinOp;
 use indexmap::IndexMap;
 use num_traits::ToPrimitive;
 use rssn::kernels::reuse::ScratchPool;
@@ -192,6 +192,7 @@ pub(crate) fn run_closure(
         span,
     });
     let mut tail_calls = 0usize;
+    let mut return_contracts = Vec::new();
     // One frame buffer for the whole trampoline. A tail call reuses the frame
     // by definition, so allocating a fresh `Vec` per iteration made the
     // cheapest thing a loop does the most expensive: a million iterations were
@@ -214,7 +215,8 @@ pub(crate) fn run_closure(
             need_bindings = false;
         }
         #[cfg(feature = "jit")]
-        let compiled_flow = if interp.cancellation.is_none()
+        let compiled_flow = if !function.contract_boundary
+            && interp.cancellation.is_none()
             && (function.jit
                 || (interp.jit_policy == crate::JitPolicy::Automatic
                     && !interp.on_worker
@@ -472,6 +474,20 @@ pub(crate) fn run_closure(
                 }
             },
         };
+        if let Some(proof) = next_instance.as_ref().or(next.proof.as_ref()) {
+            match crate::call_contract::ContractCall::begin(
+                proof,
+                &next_args,
+                &interp.assumptions,
+                next_span,
+            ) {
+                | Ok(Some(contract)) if contract.has_postconditions() => {
+                    return_contracts.push(contract);
+                },
+                | Ok(_) => {},
+                | Err(error) => break 'run Err(error),
+            }
+        }
         let next_bindings = next_instance
             .as_ref()
             .map(|instance| instance.bindings())
@@ -509,13 +525,16 @@ pub(crate) fn run_closure(
     // error has no stack yet: cloning a `Vec<String>` on every return was the
     // cheapest thing a tail loop did, and a nested `apply` already attached the
     // same stack on its way out.
+    let mut outcome = crate::try_control::finish_function(outcome, Some(function.span));
+    for contract in return_contracts.into_iter().rev() {
+        outcome = contract.finish(outcome, &mut interp.assumptions);
+    }
     let needs_stack = matches!(
         &outcome,
         Err(error) if error.try_target.is_none() && error.stack.is_empty()
     );
     let stack = needs_stack.then(|| interp.frames.clone());
     interp.frames.pop();
-    let outcome = crate::try_control::finish_function(outcome, Some(function.span));
     outcome.map_err(|error| {
         match stack {
             | Some(stack) => error.with_stack(stack),
@@ -679,9 +698,11 @@ fn eval_call(
     match &call.kind {
         | CallKind::Normal => eval_normal_call(interp, call, frame, env, tail, exit),
         | CallKind::Typed { types } => eval_typed_call(interp, call, types, frame, env, tail, exit),
-        | CallKind::Rssn { name } => {
+        | CallKind::Rssn { site } => {
             let values = eval_call_args(interp, call, frame, env, false)?;
-            Ok(Flow::Value(interp.call_rssn(name, call.span, values)?))
+            Ok(Flow::Value(
+                interp.call_pinned_rssn(&site.key, call.span, values)?,
+            ))
         },
         | CallKind::Dictionary { method, .. } => {
             eval_dictionary_call(interp, call, method, frame, env, tail)
@@ -1083,17 +1104,23 @@ fn eval_rhs(
     match rhs {
         | Rhs::Atom(atom) => eval_atom(interp, atom, frame, env, span),
         | Rhs::Binary { op, left, right } => {
+            let proposition = interp.is_proposition_comparison(*op, span);
             // Operands that are frame slots or literals are read in place;
             // cloning them (a `BigInt` allocation each) to feed an operator
             // that only reads them was most of an arithmetic step.
-            if let (Some(a), Some(b)) = (scalar_view(left, frame), scalar_view(right, frame))
+            if !proposition
+                && let (Some(a), Some(b)) = (scalar_view(left, frame), scalar_view(right, frame))
                 && let Some(value) = plain_scalar_binary(*op, a, b)
             {
                 return Ok(value);
             }
             let left = eval_atom(interp, left, frame, env, span)?;
             let right = eval_atom(interp, right, frame, env, span)?;
-            interp.binary(*op, left, right, span)
+            if proposition {
+                Interp::compare_proposition(*op, left, right, span)
+            } else {
+                interp.binary(*op, left, right, span)
+            }
         },
         | Rhs::Call(call) => {
             match eval_call(interp, call, frame, env, false, false)? {
@@ -1150,13 +1177,8 @@ fn eval_rhs_rest(
         },
         | Rhs::AndOr { op, left, right } => {
             let left = eval_atom(interp, left, frame, env, span)?;
-            let short_circuit = match (op, &left) {
-                | (BinOp::And, Value::Bool(false)) => Some(false),
-                | (BinOp::Or, Value::Bool(true)) => Some(true),
-                | _ => None,
-            };
-            if let Some(value) = short_circuit {
-                return Ok(Value::Bool(value));
+            if logical_short_circuit(*op, &left) {
+                return Ok(left);
             }
             let produced = eval_block(interp, right, frame, env)?;
             let right = force(interp, produced)?;

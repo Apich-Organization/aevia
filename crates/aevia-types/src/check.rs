@@ -335,6 +335,15 @@ pub struct RssnCall {
     pub overload: usize,
 }
 
+impl RssnCall {
+    /// Semantic requirements and guarantees of this pinned call. Subsequent
+    /// stages use the same overload key to look up the statement.
+    #[must_use]
+    pub fn operator_contract(&self) -> Option<&'static aevia_rssn::contract::OperatorContract> {
+        aevia_rssn::registry().operator_contract(&self.key)
+    }
+}
+
 /// What a class-method call site should execute (round-2 decision 1c).
 #[derive(
     Clone,
@@ -556,6 +565,10 @@ pub struct FunctionEvidence {
     pub identity: CallableId,
     /// The checked type scheme for instantiating the function.
     pub scheme: Scheme,
+    /// Semantics written on the original callable, retained by aliases and
+    /// by each generic function proof.
+    #[serde(default)]
+    pub contract: Option<std::sync::Arc<aevia_rssn::contract::OperatorContract>>,
     /// Explicit binders in declaration order.
     pub binders: Vec<GenericBinder>,
     /// Types whose concrete representation is needed by the body.
@@ -997,7 +1010,6 @@ pub enum Stability {
 /// Which host extension a [`HostRegistration`] is (§13.5.2).
 #[derive(
     Clone,
-    Copy,
     Debug,
     PartialEq,
     Eq,
@@ -1012,6 +1024,29 @@ pub enum HostRegistrationKind {
     Op,
     /// `@rule("name")`: an Aevia function exposed as a rewrite rule.
     Rule,
+    /// A closed source quotation published as a checked theorem candidate.
+    VerifiedRule(VerifiedTheoremQuotation),
+}
+
+/// The literal schema of a verified source rule.
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize,
+    bincode_next::Encode,
+    bincode_next::Decode,
+    bincode_next::Fingerprint,
+)]
+pub struct VerifiedTheoremQuotation {
+    /// Kernel term syntax for the matched pattern.
+    pub left: String,
+    /// Kernel term syntax for the proposed result.
+    pub right: String,
+    /// Optional kernel term syntax for an exact side condition.
+    pub condition: Option<String>,
 }
 
 /// One accepted `@op`/`@rule` registration.
@@ -1045,6 +1080,9 @@ pub struct HostRegistration {
     /// operator's dimension signature: dimension variables of a polymorphic
     /// function stay variables, which the kernel solves at each use.
     pub result: Dim,
+    /// The published callable's checked semantic schema, when declared.
+    #[serde(default)]
+    pub contract: Option<std::sync::Arc<aevia_rssn::contract::OperatorContract>>,
 }
 
 /// The interface of a checked module.
@@ -3006,6 +3044,16 @@ impl Checker {
         for decl in &module.decls {
             let owner = declaration_name(decl);
             for attr in &decl.attrs {
+                if attr.name == "contract" {
+                    if !matches!(decl.kind, DeclKind::Fn { .. }) {
+                        self.error(
+                            "E0210",
+                            "a contract requires a function declaration",
+                            attr.span,
+                        );
+                    }
+                    continue;
+                }
                 // §2.2.7: attribute arguments must be compile-time constants.
                 // Literals, quantity literals, constant arithmetic, constant
                 // aggregates and identifiers/qualified names (which may name a
@@ -3159,28 +3207,39 @@ impl Checker {
                         let Some(function) = owner.clone() else {
                             continue;
                         };
-                        let name_arg = match attr.args.as_slice() {
-                            | [arg] => {
-                                match string_constant(&arg.value) {
-                                    | Some(text) => text,
-                                    | None => {
-                                        self.error(
-                                            "E0210",
-                                            format!("`@{}` takes a string name", attr.name),
-                                            arg.value.span,
-                                        );
-                                        continue;
-                                    },
-                                }
+                        let (name_arg, verified) = match attr.args.as_slice() {
+                            | [arg] => (string_constant(&arg.value), false),
+                            | [arg, flag]
+                                if attr.name == "rule"
+                                    && flag.name.as_deref() == Some("verified") =>
+                            {
+                                let ExprKind::Bool(verified) = &flag.value.kind else {
+                                    self.error(
+                                        "E0210",
+                                        "the verified flag of @rule takes a Boolean literal",
+                                        flag.value.span,
+                                    );
+                                    continue;
+                                };
+                                (string_constant(&arg.value), *verified)
                             },
                             | _ => {
-                                self.error(
-                                    "E0210",
-                                    format!("`@{}` takes exactly one string name", attr.name),
-                                    attr.span,
-                                );
+                                let message = if attr.name == "rule" {
+                                    "@rule takes one string name and an optional verified = true flag"
+                                } else {
+                                    "@op takes exactly one string name"
+                                };
+                                self.error("E0210", message, attr.span);
                                 continue;
                             },
+                        };
+                        let Some(name_arg) = name_arg else {
+                            self.error(
+                                "E0210",
+                                format!("@{} takes a string name", attr.name),
+                                attr.span,
+                            );
+                            continue;
                         };
                         // §13.5.2: `@op` wraps an Aevia function as a kernel
                         // host callback and `@rule` publishes a rewrite rule —
@@ -3197,6 +3256,21 @@ impl Checker {
                             );
                             continue;
                         }
+                        let kind = if attr.name == "op" {
+                            HostRegistrationKind::Op
+                        } else if verified {
+                            let Some(quotation) = verified_theorem_quotation(&decl.kind) else {
+                                self.error(
+                                    "E0210",
+                                    "a verified @rule needs a zero-argument function returning a literal (lhs, rhs) or (lhs, rhs, condition) of strings",
+                                    decl.span,
+                                );
+                                continue;
+                            };
+                            HostRegistrationKind::VerifiedRule(quotation)
+                        } else {
+                            HostRegistrationKind::Rule
+                        };
                         let params = match &decl.kind {
                             | DeclKind::Fn { args, .. } => {
                                 args.iter()
@@ -3214,15 +3288,12 @@ impl Checker {
                         };
                         self.registrations.push(HostRegistration {
                             span: attr.span,
-                            kind: if attr.name == "op" {
-                                HostRegistrationKind::Op
-                            } else {
-                                HostRegistrationKind::Rule
-                            },
+                            kind,
                             name: name_arg,
                             function,
                             params,
                             result: Dim::one(),
+                            contract: None,
                         });
                     },
                     // `@bench` (§9.12) and `@compile_fail` (§9.12) are read by
@@ -3278,6 +3349,9 @@ impl Checker {
         let lexical = self.lexical_quantifiers();
         self.default_function_evidence(&lexical);
         self.publish_expression_evidence(&lexical);
+        for declaration in &module.decls {
+            self.finalize_callable_contract(declaration);
+        }
         self.publish_callable_evidence(&signatures.pending);
         self.publish_module_interface(module);
         self.finalize_registrations(module);
@@ -3408,6 +3482,7 @@ impl Checker {
                         arguments: generics.binders.clone(),
                         selected: false,
                         forwarded_parameter: forwarded_parameter(args, body),
+                        semantic_contract: None,
                     };
                     function_signatures.insert(
                         decl.span,
@@ -4076,7 +4151,10 @@ impl Checker {
             let completed = function
                 .identity
                 .with_contract(&crate::callable::contract(function));
-            completed_origins.insert(function.identity.clone(), completed.clone());
+            completed_origins.insert(
+                function.identity.clone(),
+                (completed.clone(), function.contract.clone()),
+            );
             function.identity = completed;
         }
         for projection in self
@@ -4085,8 +4163,9 @@ impl Checker {
             .values_mut()
             .chain(self.global_callables.values_mut())
         {
-            if let Some(completed) = completed_origins.get(&projection.origin) {
+            if let Some((completed, contract)) = completed_origins.get(&projection.origin) {
                 projection.origin = completed.clone();
+                projection.semantic_contract.clone_from(contract);
             }
         }
         for target in self.checked.try_targets.values_mut() {
@@ -4248,6 +4327,7 @@ impl Checker {
             if let Some(function) = function
                 && let Type::Fn(params, result) = self.infer.resolve(&function.scheme.ty)
             {
+                registration.contract.clone_from(&function.contract);
                 for ((_, dim), ty) in registration.params.iter_mut().zip(params.iter()) {
                     if let Type::Scalar(_, found) = self.infer.resolve(ty) {
                         *dim = self.infer.resolve_dim(&found);
@@ -4259,6 +4339,33 @@ impl Checker {
             }
         }
         self.checked.registrations = registrations;
+    }
+
+    fn finalize_callable_contract(
+        &mut self,
+        declaration: &Decl,
+    ) {
+        if !declaration.has_attribute("contract")
+            || !matches!(declaration.kind, DeclKind::Fn { .. })
+        {
+            return;
+        }
+        let Some(function) = self.checked.functions.get(&declaration.span) else {
+            return;
+        };
+        let Some(signature) =
+            crate::contracts::signature_for(&self.infer.resolve(&function.scheme.ty))
+        else {
+            return;
+        };
+        match crate::contracts::compile(declaration, &signature) {
+            | Ok(contract) => {
+                if let Some(function) = self.checked.functions.get_mut(&declaration.span) {
+                    function.contract = contract.map(std::sync::Arc::new);
+                }
+            },
+            | Err(error) => self.error("E0210", error.message, error.span),
+        }
     }
 
     /// Records the type of the expression or binder at `span`.
@@ -4628,6 +4735,7 @@ impl Checker {
                 FunctionEvidence {
                     site: instance_method.span,
                     identity,
+                    contract: None,
                     numeric_literals: Vec::new(),
                     scheme,
                     binders: Vec::new(),
@@ -5532,6 +5640,7 @@ impl Checker {
                 arguments: binders.clone(),
                 selected: false,
                 forwarded_parameter: forwarded,
+                semantic_contract: None,
             },
         );
         self.generic_bindings
@@ -5542,6 +5651,7 @@ impl Checker {
             FunctionEvidence {
                 site,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme: generalised.clone(),
                 binders,
@@ -5997,6 +6107,7 @@ impl Checker {
                         arguments,
                         selected: false,
                         forwarded_parameter: None,
+                        semantic_contract: function.contract.clone(),
                     }
                 });
         }
@@ -6358,6 +6469,7 @@ impl Checker {
             FunctionEvidence {
                 site: expr.span,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme,
                 binders: Vec::new(),
@@ -6636,6 +6748,7 @@ impl Checker {
             arguments: generics.binders.clone(),
             selected: false,
             forwarded_parameter: forwarded_parameter(args, body),
+            semantic_contract: None,
         };
         self.local_callables
             .insert((self.scopes.len(), name.clone()), projection.clone());
@@ -6646,6 +6759,7 @@ impl Checker {
         let saved_header = self.generic_bindings.get(name).cloned();
         self.define_local(name, Scheme::mono(ty), decl.span);
         self.check_fn_body(name, args, body, decl.span);
+        self.finalize_callable_contract(decl);
         let scheme = self
             .globals
             .get(name)
@@ -6929,7 +7043,11 @@ impl Checker {
                     | Type::Bool => Type::Bool,
                     | Type::Prop => Type::Prop,
                     | other => {
-                        self.error("E0302", format!("`!` expects Bool, found {other}"), span);
+                        self.error(
+                            "E0302",
+                            format!("`!` expects Bool or Prop, found {other}"),
+                            span,
+                        );
                         Type::Error
                     },
                 }
@@ -7257,7 +7375,14 @@ impl Checker {
                         // §3.8.6: comparing exact reals yields a proposition.
                         Type::Prop
                     },
-                    | Type::Prop => Type::Prop,
+                    | Type::Prop if !matches!(op, BinOp::Eq | BinOp::Ne) => {
+                        self.error(
+                            "E0302",
+                            format!("`{}` is not defined for Prop", op.as_str()),
+                            span,
+                        );
+                        Type::Error
+                    },
                     | _ => Type::Bool,
                 }
             },
@@ -9004,6 +9129,7 @@ impl Checker {
             FunctionEvidence {
                 site: span,
                 identity,
+                contract: None,
                 numeric_literals: Vec::new(),
                 scheme: self.infer.generalize(&ty),
                 binders: Vec::new(),
@@ -11904,6 +12030,35 @@ fn string_constant(expr: &Expr) -> Option<String> {
         }
     }
     Some(text)
+}
+
+#[expect(
+    clippy::single_call_fn,
+    reason = "check and store a verified quotation without evaluating its source function"
+)]
+fn verified_theorem_quotation(decl: &DeclKind) -> Option<VerifiedTheoremQuotation> {
+    let DeclKind::Fn {
+        params, args, body, ..
+    } = decl
+    else {
+        return None;
+    };
+    if !args.is_empty() || !params.is_empty() {
+        return None;
+    }
+    let ExprKind::Tuple(items) = &body.kind else {
+        return None;
+    };
+    let (left, right, condition) = match items.as_slice() {
+        | [left, right] => (left, right, None),
+        | [left, right, condition] => (left, right, Some(string_constant(condition)?)),
+        | _ => return None,
+    };
+    Some(VerifiedTheoremQuotation {
+        left: string_constant(left)?,
+        right: string_constant(right)?,
+        condition,
+    })
 }
 
 /// The class methods of §3.8.4 that the prelude declares.

@@ -16,7 +16,8 @@
 //! on its arguments through control flow (`if x > 0`, a `match` on a value),
 //! or that does IO, does not trace to a term, and registering it is `E1006`
 //! with the reason. A rule function returns the pair `(lhs, rhs)`; its
-//! parameters are the rule's pattern variables.
+//! parameters are the rule's pattern variables. Verified rules use a
+//! literal theorem quotation and are published without tracing a callback.
 //!
 //! One plugin is registered per loaded module, named `aevia/<module>#n`, in
 //! the current thread's kernel session.
@@ -64,9 +65,12 @@ fn trace(
 ) -> Result<String, String> {
     // The kernel renders symbol names verbatim. Give rule symbols their `?`
     // here so an argument cannot rewrite parts of another symbol or operator.
-    let prefix = match registration.kind {
+    let prefix = match &registration.kind {
         | HostRegistrationKind::Op => "aevia_arg",
         | HostRegistrationKind::Rule => "?aevia_arg",
+        | HostRegistrationKind::VerifiedRule(_) => {
+            return Err("verified rule quotations do not use callback tracing".to_owned());
+        },
     };
     let names: Vec<String> = (0..registration.params.len())
         .map(|index| format!("{prefix}{index}"))
@@ -90,10 +94,10 @@ fn trace(
                  expression from its parameters without branching on them or doing IO",
                 error.code,
                 error.message,
-                kind_name(registration.kind)
+                kind_name(&registration.kind)
             )
         })?;
-    match registration.kind {
+    match &registration.kind {
         | HostRegistrationKind::Op => {
             let body = kernel_text(&result)?;
             Ok(format!(
@@ -120,13 +124,16 @@ fn trace(
             let rhs = kernel_text(rhs)?;
             Ok(format!("{}: {lhs} => {rhs}", registration.name))
         },
+        | HostRegistrationKind::VerifiedRule(_) => {
+            Err("verified rule quotations do not use callback tracing".to_owned())
+        },
     }
 }
 
-const fn kind_name(kind: HostRegistrationKind) -> &'static str {
+const fn kind_name(kind: &HostRegistrationKind) -> &'static str {
     match kind {
         | HostRegistrationKind::Op => "op",
-        | HostRegistrationKind::Rule => "rule",
+        | HostRegistrationKind::Rule | HostRegistrationKind::VerifiedRule(_) => "rule",
     }
 }
 
@@ -192,6 +199,7 @@ impl Interp {
         }
         let mut definitions = Vec::new();
         let mut signatures = Vec::new();
+        let mut contracts = Vec::new();
         let mut rewrites = Vec::new();
         let mut published = Vec::new();
         let mut replaced: Vec<(String, aevia_syntax::Span, Value)> = Vec::new();
@@ -201,7 +209,7 @@ impl Interp {
                     "E1006",
                     format!(
                         "`@{}(\"{}\")` cannot be published: {reason}",
-                        kind_name(registration.kind),
+                        kind_name(&registration.kind),
                         registration.name
                     ),
                     registration.span,
@@ -243,6 +251,9 @@ impl Interp {
             match trace(self, registration, function.clone()) {
                 | Ok(text) => {
                     definitions.push(text);
+                    if let Some(contract) = &registration.contract {
+                        contracts.push((registration.name.clone(), contract.as_ref().clone()));
+                    }
                     signatures.push(aevia_rssn::SourceOpSignature {
                         name: registration.name.clone(),
                         params: registration
@@ -275,7 +286,7 @@ impl Interp {
                         "E1006",
                         format!(
                             "the kernel refused `@{}(\"{}\")`: {reason}",
-                            kind_name(registration.kind),
+                            kind_name(&registration.kind),
                             registration.name
                         ),
                         registration.span,
@@ -283,12 +294,13 @@ impl Interp {
                 }
             };
         if !definitions.is_empty()
-            && let Err(reason) = aevia_rssn::kernel().register_source_plugin_with(
+            && let Err(reason) = aevia_rssn::kernel().register_source_plugin_with_contracts(
                 &name,
                 "0.1.0",
                 definitions,
                 Vec::new(),
                 signatures,
+                contracts,
             )
         {
             // The kernel has no such operators: calls must keep running the
@@ -331,6 +343,21 @@ impl Interp {
             )
         {
             refuse(&mut diagnostics, &rule_registrations, &reason);
+        }
+        for (index, registration) in registrations.iter().enumerate() {
+            if let HostRegistrationKind::VerifiedRule(quotation) = &registration.kind {
+                let schema = aevia_rssn::kernel::SourceTheorem {
+                    name: registration.name.clone(),
+                    left: quotation.left.clone(),
+                    right: quotation.right.clone(),
+                    condition: quotation.condition.clone(),
+                };
+                if let Err(reason) = aevia_rssn::kernel()
+                    .register_source_theorem(&format!("{name}/theorem/{index}"), schema)
+                {
+                    fail(&mut diagnostics, registration, reason);
+                }
+            }
         }
         diagnostics
     }
@@ -381,6 +408,7 @@ fn operator_wrapper(
         .map(|(_, dim)| dim.clone())
         .collect();
     let result = registration.result.clone();
+    let contract = registration.contract.clone();
     Value::Native(Rc::new(crate::value::NativeFn(Box::new(
         move |interp: &mut Interp, args: Vec<Value>, span| {
             let mut symbolic = false;
@@ -391,6 +419,17 @@ fn operator_wrapper(
             if !symbolic {
                 return interp.apply(original.clone(), args, span);
             }
+            let contract_check = contract
+                .as_ref()
+                .map(|contract| {
+                    crate::call_contract::ContractCall::for_statement(
+                        std::sync::Arc::clone(contract),
+                        &args,
+                        &interp.assumptions,
+                        span,
+                    )
+                })
+                .transpose()?;
             let mut unifier = aevia_dim::DimUnifier::new();
             let mut kernel_args = Vec::with_capacity(args.len());
             for (index, arg) in args.iter().enumerate() {
@@ -421,7 +460,12 @@ fn operator_wrapper(
                 )
                 .at(span)
             })?;
-            Ok(Value::Num(NumVal::symbolic(term, unifier.resolve(&result))))
+            let value = Value::Num(NumVal::symbolic(term, unifier.resolve(&result)));
+            if let Some(contract) = contract_check {
+                contract.finish(Ok(value), &mut interp.assumptions)
+            } else {
+                Ok(value)
+            }
         },
     ))))
 }

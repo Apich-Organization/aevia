@@ -383,16 +383,20 @@ fn a_non_tail_call_is_not_marked_as_one() {
 
 #[test]
 fn a_pinned_rssn_call_carries_its_overload() {
-    let module = lower("let y = Rssn.sin(0.0)\n");
+    let module = lower("let y = Rssn.asin(0.0)\n");
     let decl = &module.lets[0];
     let Tail::Call(call) = &decl.block.tail else {
         panic!("expected a tail call, found {:?}", decl.block.tail);
     };
-    assert!(
-        matches!(call.kind, CallKind::Rssn { .. }),
-        "the checker pinned `Rssn.sin`, found {:?}",
-        call.kind
-    );
+    let CallKind::Rssn { site } = &call.kind else {
+        panic!("the checker pinned Rssn.asin, found {:?}", call.kind);
+    };
+    assert_eq!(site.key.name, "asin");
+    let contract = site
+        .operator_contract()
+        .expect("semantic contract survived lowering");
+    let domain = contract.unary_binary64_domain();
+    assert!(!domain.is_empty());
 }
 
 #[test]

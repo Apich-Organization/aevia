@@ -731,6 +731,7 @@ pub struct Registry {
     canonical: Vec<OpEntry>,
     /// Canonical entry indices in stable name order.
     name_order: Vec<usize>,
+    contracts: BTreeMap<rssn::kernel::OpKey, crate::contract::OperatorContract>,
     /// Every base dimension the kernel knows.
     pub base_dimensions: Vec<String>,
     /// Units, sorted by name.
@@ -835,6 +836,7 @@ impl Registry {
             ops,
             canonical,
             name_order,
+            contracts: BTreeMap::new(),
             base_dimensions: manifest
                 .base_dimensions
                 .iter()
@@ -877,6 +879,62 @@ impl Registry {
                 })
                 .collect(),
         }
+    }
+
+    /// Index a manifest and its independently versioned contract catalog.
+    /// Contract entries must match the type and key of an installed overload.
+    #[must_use]
+    pub fn from_kernel(kernel: &crate::Kernel) -> Self {
+        let mut registry = Self::from_manifest(&kernel.manifest());
+        let catalog = kernel.operator_contracts();
+        if catalog.version == crate::contract::CONTRACT_VERSION {
+            for (key, contract) in catalog.entries {
+                if registry.op(&key.name).is_some_and(|op| {
+                    op.keys
+                        .iter()
+                        .zip(&op.raw)
+                        .any(|(candidate, sig)| candidate == &key && contract.validates(sig))
+                }) {
+                    registry.contracts.insert(key, contract);
+                }
+            }
+        }
+        registry
+    }
+
+    /// Semantic metadata for the exact overload selected by the checker.
+    #[must_use]
+    pub fn operator_contract(
+        &self,
+        key: &rssn::kernel::OpKey,
+    ) -> Option<&crate::contract::OperatorContract> {
+        self.contracts.get(key)
+    }
+
+    /// Machine domain established by a unary scalar overload's requirements.
+    #[must_use]
+    pub fn unary_binary64_domain(
+        &self,
+        name: &str,
+    ) -> Option<rssn::deduction::FloatClasses> {
+        let entry = self.op(name)?;
+        entry
+            .keys
+            .iter()
+            .zip(&entry.raw)
+            .find_map(|(key, signature)| {
+                if !matches!(
+                    (signature.params.as_slice(), &signature.ret),
+                    (
+                        [TypeExpr::Real | TypeExpr::Float],
+                        TypeExpr::Real | TypeExpr::Float
+                    )
+                ) {
+                    return None;
+                }
+                let contract = self.operator_contract(key)?;
+                (!contract.requires.is_empty()).then(|| contract.unary_binary64_domain())
+            })
     }
 
     /// The operator called `name` (or one of its aliases).
@@ -981,10 +1039,7 @@ static REGISTRY: OnceLock<Registry> = OnceLock::new();
 /// The registry of the current build.
 #[must_use]
 pub fn registry() -> &'static Registry {
-    REGISTRY.get_or_init(|| {
-        let manifest = crate::kernel::kernel().manifest();
-        Registry::from_manifest(&manifest)
-    })
+    REGISTRY.get_or_init(|| Registry::from_kernel(&crate::kernel::kernel()))
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {

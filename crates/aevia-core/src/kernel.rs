@@ -225,6 +225,7 @@ pub fn to_val(value: &Value) -> Result<Val, EvalError> {
         },
         | Value::Closure(_)
         | Value::Native(_)
+        | Value::SymFun2(_)
         | Value::Ctor { .. }
         | Value::Io(_)
         | Value::TypeRep(_)
@@ -297,7 +298,7 @@ pub fn to_expr(term: &Term) -> Expr {
 /// produce it, so both are respelt; internal symbol suffixes are dropped.
 #[must_use]
 pub fn foreign_text(text: &str) -> String {
-    respell_square_roots(&respell_euler(&clean_internal_names(text)))
+    clean_internal_names(&respell_square_roots(&respell_euler(text)))
 }
 
 fn is_ident_char(c: char) -> bool {
@@ -436,7 +437,7 @@ fn respell_square_roots(text: &str) -> String {
     out
 }
 
-/// Removes the disambiguating suffix from internal symbol names.
+/// Removes generated coordinate suffixes and decodes literal symbol names.
 ///
 /// `symbol("x")` allocates `x`, `x#2`, ... so that two calls denote different
 /// symbols (§6.3.6). The suffix must not reach the user: `show` strips it, and
@@ -444,20 +445,19 @@ fn respell_square_roots(text: &str) -> String {
 #[must_use]
 pub fn clean_internal_names(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some((prefix, tail)) = rest.split_once("#diff") {
-        out.push_str(prefix);
-        // Preserve user names where `#diff` is followed by more identifier text.
-        let suffix = tail.trim_start_matches(|c: char| c.is_ascii_digit());
-        if suffix.len() < tail.len() || !tail.starts_with(|c: char| c.is_alphanumeric() || c == '_')
-        {
-            rest = suffix;
-        } else {
-            out.push_str("#diff");
-            rest = tail;
+    let mut start = 0;
+    for (index, ch) in text.char_indices() {
+        if !is_ident_char(ch) {
+            if let Some(word) = text.get(start..index) {
+                out.push_str(&crate::symbol_identity::display(word, true));
+            }
+            out.push(ch);
+            start = index.saturating_add(ch.len_utf8());
         }
     }
-    out.push_str(rest);
+    if let Some(word) = text.get(start..) {
+        out.push_str(&crate::symbol_identity::display(word, true));
+    }
     out
 }
 
@@ -776,6 +776,110 @@ pub fn call_term(
             format!("`{name}` answered with a value that has no term form"),
         )
     })
+}
+
+/// Run a built scalar request through the interpreter's proof scope. The
+/// original request stays available as the authoritative fallback.
+pub(crate) fn call_scoped(
+    name: &str,
+    args: &[Value],
+    dim: Dim,
+    scope: &crate::assumptions::Scope,
+) -> Result<Value, EvalError> {
+    if scope.context().is_none() {
+        return call(name, args, dim);
+    }
+    let term = build_scalar_request(name, args)?;
+    compute_with_scope(term, dim, scope, false)
+}
+
+/// Build a nested symbolic request before any equivalence reduction.
+pub(crate) fn build_scalar_request(
+    name: &str,
+    args: &[Value],
+) -> Result<Term, EvalError> {
+    let args = args.iter().map(to_val).collect::<Result<Vec<_>, _>>()?;
+    let kernel = aevia_rssn::kernel();
+    let request = kernel
+        .apply_node(name, &args)
+        .map_err(|failure| error(&failure))?;
+    term_of(&request)
+        .ok_or_else(|| EvalError::new("E1003", format!("`{name}` did not build a scalar request")))
+}
+
+/// Keep the result of a scalar request in the symbolic term language.
+pub(crate) fn call_scoped_term(
+    name: &str,
+    args: &[Value],
+    dim: Dim,
+    scope: &crate::assumptions::Scope,
+) -> Result<Term, EvalError> {
+    if scope.context().is_none() {
+        return call_term(name, args, dim);
+    }
+    let value = call_scoped(name, args, dim, scope)?;
+    crate::builtins::value_to_term(&value)
+}
+
+/// Run the exact symbolic kernel and package the result with its premises.
+pub(crate) fn compute_scoped_term(
+    term: Term,
+    dim: Dim,
+    scope: &crate::assumptions::Scope,
+) -> Result<Value, EvalError> {
+    compute_with_scope(term, dim, scope, true)
+}
+
+fn compute_with_scope(
+    term: Term,
+    dim: Dim,
+    scope: &crate::assumptions::Scope,
+    preserve_input: bool,
+) -> Result<Value, EvalError> {
+    let Val::Term(handle) = term_val(&term)? else {
+        return Ok(Value::Num(NumVal::symbolic(term, dim)));
+    };
+    let kernel = aevia_rssn::kernel();
+    let opts = aevia_rssn::Opts::symbolic();
+    let compute_ordinary = || {
+        kernel
+            .compute(handle, &opts)
+            .map_err(|failure| error(&failure))
+    };
+    let Some(context) = scope.context() else {
+        let ordinary = compute_ordinary()?;
+        return Ok(from_val(&ordinary.val, dim));
+    };
+    let (computed, support) = kernel
+        .compute_under_with_support(handle, &opts, context)
+        .map_err(|failure| error(&failure))?;
+    if support
+        .as_ref()
+        .is_some_and(|support| support.premises.is_empty() && support.real_inputs.is_empty())
+        && computed.val != Val::Term(handle)
+        && !matches!(computed.val, Val::Num(Num::Float(_)))
+    {
+        return Ok(from_val(&computed.val, dim));
+    }
+    let ordinary = compute_ordinary()?;
+    if computed.val == ordinary.val
+        || computed.val == Val::Term(handle)
+        || matches!(computed.val, Val::Num(Num::Float(_)))
+    {
+        return Ok(from_val(&ordinary.val, dim));
+    }
+    let Some(candidate) = term_of(&computed.val) else {
+        return Ok(from_val(&ordinary.val, dim));
+    };
+    // A calculus function substitutes its argument into the computed body.
+    // Its fallback must already have passed the original calculus operator.
+    let fallback = if preserve_input {
+        term
+    } else {
+        term_of(&ordinary.val).unwrap_or(term)
+    };
+    let guarded = scope.carry_conditions(candidate, fallback, support.as_ref());
+    Ok(Value::Num(NumVal::symbolic(guarded, dim)))
 }
 
 /// A free symbol owned by the kernel.

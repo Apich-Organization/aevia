@@ -113,6 +113,8 @@ pub struct Function {
     pub name: Rc<str>,
     /// Whether the source requested JIT compilation.
     pub jit: bool,
+    /// Calls to this function have a checked semantic contract boundary.
+    pub contract_boundary: bool,
     /// Warm-up count for automatic native execution on this thread.
     pub native_calls: std::cell::Cell<u16>,
     /// The parameter patterns, in order.
@@ -274,8 +276,8 @@ pub enum Rhs {
         /// Right operand.
         right: Atom,
     },
-    /// `&&` / `||`: the right operand is only evaluated when the left one does
-    /// not decide the answer, so it stays a block rather than an atom.
+    /// `&&` / `||`: the right operand stays a block so evaluation can return
+    /// an absorbing Boolean or an unconditionally decided proposition early.
     AndOr {
         /// The operator.
         op: BinOp,
@@ -429,10 +431,10 @@ pub struct Call {
 pub enum CallKind {
     /// Evaluate the callee and apply it.
     Normal,
-    /// `Rssn.<op>(…)` with the overload pinned at `Call::span`.
+    /// `Rssn.<op>(…)` with the overload and its semantic identity pinned.
     Rssn {
-        /// The operator name, for the `E1005` message.
-        name: String,
+        /// Checked call site shared by the type checker and execution.
+        site: aevia_types::RssnCall,
     },
     /// A class method with the instance the checker recorded at `Call::span`.
     Dictionary {

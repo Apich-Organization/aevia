@@ -235,6 +235,12 @@ impl FunctionProof {
             // are copied merely because its Fn shape is compatible.
             return Ok(Rc::new(self.clone()));
         }
+        if projection.semantic_contract != self.definition.contract {
+            return Err(EvalError::new(
+                "E0809",
+                "checked callable semantics differ from the defining contract",
+            ));
+        }
         if projection.arguments.len() != self.definition.binders.len() {
             if projection.selected {
                 return Err(EvalError::new(

@@ -54,6 +54,7 @@ pub mod adt;
 pub mod builtins;
 pub mod callable;
 pub mod check;
+pub mod contracts;
 pub use callable::CallableId;
 pub use callable::CallableProjection;
 pub mod class;
