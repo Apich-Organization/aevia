@@ -29,7 +29,6 @@ use aevia_syntax::ast::SliceAst;
 use aevia_syntax::ast::UnOp;
 use num_bigint::Sign;
 use num_traits::ToPrimitive;
-use std::collections::HashSet;
 
 // A small update can walk the row without allocating a field index.
 const INDEXED_UPDATE_THRESHOLD: usize = 16;
@@ -40,17 +39,6 @@ impl Checker {
         base: Option<&Expr>,
         fields: &[(String, Expr)],
     ) -> Type {
-        let mut seen = HashSet::with_capacity(fields.len());
-        for (name, value) in fields {
-            if !seen.insert(name.as_str()) {
-                self.error_help(
-                    "E0208",
-                    format!("duplicate field `{name}`"),
-                    value.span,
-                    "delete one of the two fields",
-                );
-            }
-        }
         let Some(base) = base else {
             return Type::record(
                 fields

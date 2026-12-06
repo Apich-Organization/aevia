@@ -2380,7 +2380,7 @@ impl Interp {
         span: Span,
     ) -> Result<Value, EvalError> {
         match env.lookup_at(name, span) {
-            | Ok(Some(value)) => return Ok(value),
+            | Ok(Some(value)) => return Ok(self.unit_value_if_expected(name, value, span)),
             | Err(value::SourceLookupFailure::Uninitialized) => {
                 return Err(EvalError::new(
                     "E0301",
@@ -2391,6 +2391,29 @@ impl Interp {
             | Ok(None) | Err(value::SourceLookupFailure::Prelude) => {},
         }
         self.lookup_global(name, Some(env), span)
+    }
+
+    fn unit_value_if_expected(
+        &self,
+        name: &str,
+        value: Value,
+        span: Span,
+    ) -> Value {
+        if !matches!(value, Value::UnitOf(_))
+            && matches!(
+                self.resolved_expr_type(span),
+                Some(aevia_types::Type::UnitOf(_))
+            )
+            && let Some(unit) = self
+                .context
+                .evidence
+                .units
+                .lookup(name)
+                .or_else(|| self.units.lookup(name))
+        {
+            return Value::UnitOf(Rc::new(unit));
+        }
+        value
     }
 
     /// Binds (or rebinds) a top-level name, invalidating cached lookups.
@@ -2481,6 +2504,16 @@ impl Interp {
     /// the order the AST path uses. The IR passes the module scope explicitly
     /// because its lexical chain is a slot vector rather than a `Scope`.
     pub(crate) fn lookup_global(
+        &mut self,
+        name: &str,
+        scope: Option<&Rc<Scope>>,
+        span: Span,
+    ) -> Result<Value, EvalError> {
+        let value = self.lookup_global_raw(name, scope, span)?;
+        Ok(self.unit_value_if_expected(name, value, span))
+    }
+
+    fn lookup_global_raw(
         &mut self,
         name: &str,
         scope: Option<&Rc<Scope>>,
@@ -3299,6 +3332,7 @@ impl Interp {
                         result.display = None;
                         Ok(Value::Num(result))
                     },
+                    | BinOp::Pow => pow_unit(unit, num, span).map(|u| Value::UnitOf(Rc::new(u))),
                     | _ => Err(EvalError::new("E0302", "invalid unit arithmetic").at(span)),
                 }
             },
@@ -6271,6 +6305,51 @@ fn combine_units(
         format!("{}*{}", left.display, right.display)
     } else {
         format!("{}/{}", left.display, right.display)
+    };
+    Ok(UnitDef {
+        name: name.clone(),
+        aliases: Vec::new(),
+        dim,
+        scale,
+        offset: None,
+        prefixable: false,
+        affine: false,
+        display: name,
+        category: "composed".to_string(),
+    })
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates unit value power calculation"
+)]
+fn pow_unit(
+    unit: &UnitDef,
+    exponent: &NumVal,
+    span: Span,
+) -> Result<UnitDef, EvalError> {
+    if unit.affine {
+        return Err(EvalError::new("E0508", "an affine unit cannot be composed").at(span));
+    }
+    if !exponent.dim.is_one() {
+        return Err(EvalError::new("E0404", "unit exponent must be dimensionless").at(span));
+    }
+    let exp = exponent.to_rational().ok_or_else(|| {
+        EvalError::new("E0302", "a unit exponent must be a rational number").at(span)
+    })?;
+    let scale = unit.scale.pow(&exp).ok_or_else(|| {
+        EvalError::new("E0506", "the powered unit scale cannot be represented").at(span)
+    })?;
+    let dim = unit.dim.pow(&exp);
+    let base = if unit.display.contains(['*', '/', '^']) {
+        format!("({})", unit.display)
+    } else {
+        unit.display.clone()
+    };
+    let name = if exp.denom().is_one() {
+        format!("{base}^{}", exp.numer())
+    } else {
+        format!("{base}^({}/{})", exp.numer(), exp.denom())
     };
     Ok(UnitDef {
         name: name.clone(),
