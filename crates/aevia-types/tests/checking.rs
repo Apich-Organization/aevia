@@ -305,6 +305,20 @@ fn difference(a: Point[Θ], b: Point[Θ]): Float[Θ] = a - b
 }
 
 #[test]
+fn point_min_max_and_base_typecheck() {
+    expect_ok(
+        r#"fn cooler(a: Point[Θ], b: Point[Θ]): Point[Θ] = min(a, b)
+fn warmer(a: Point[Θ], b: Point[Θ]): Point[Θ] = max(a, b)
+fn kelvin_delta(p: Point[Θ]): Float[Θ] = base(p)
+"#,
+    );
+    expect_error(
+        "fn bad_min(a: Point[Θ], b: Float[Θ]): Point[Θ] = min(a, b)\n",
+        "E0302",
+    );
+}
+
+#[test]
 fn tensors_track_rank() {
     expect_ok(
         r#"fn dot3(a: Tensor<1, Float>, b: Tensor<1, Float>): Float = a @ b
