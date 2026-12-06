@@ -1057,7 +1057,7 @@ impl<'a> Lexer<'a> {
             let span = self.span(open, self.mark());
             self.diagnostics.push(
                 Diagnostic::error("E0104", "empty interpolation `{}` in a string", span).with_help(
-                    "write an expression inside the braces, `\\{` for a literal brace, \\
+                    "write an expression inside the braces, `\\{` for a literal brace, \
                      or a raw string r\"…\" (no interpolation) for a `format` template",
                 ),
             );
