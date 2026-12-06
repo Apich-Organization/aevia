@@ -305,6 +305,20 @@ fn difference(a: Point[Θ], b: Point[Θ]): Float[Θ] = a - b
 }
 
 #[test]
+fn point_min_max_and_base_typecheck() {
+    expect_ok(
+        r#"fn cooler(a: Point[Θ], b: Point[Θ]): Point[Θ] = min(a, b)
+fn warmer(a: Point[Θ], b: Point[Θ]): Point[Θ] = max(a, b)
+fn kelvin_delta(p: Point[Θ]): Float[Θ] = base(p)
+"#,
+    );
+    expect_error(
+        "fn bad_min(a: Point[Θ], b: Float[Θ]): Point[Θ] = min(a, b)\n",
+        "E0302",
+    );
+}
+
+#[test]
 fn tensors_track_rank() {
     expect_ok(
         r#"fn dot3(a: Tensor<1, Float>, b: Tensor<1, Float>): Float = a @ b
@@ -1522,6 +1536,39 @@ let row_x: forall r: Row. { x: Int, ...r } -> Int = fn p => p.x
 }
 
 #[test]
+fn min_unit_works_in_unit_positions_while_min_function_still_works() {
+    let module = expect_ok(
+        r#"fn convert(u: Unit[T], t: Float[T]): Float = value_in(u, t)
+let u: Unit[T] = min
+let formatted = to(min, 90.0 s)
+let extracted = value_in(min, 90.0 s)
+let via_fn = convert(min, 90.0 s)
+let p = point(1.0, min)
+let smaller = min(3, 5)
+"#,
+    );
+    let time_dim = aevia_dim::UnitTable::si()
+        .lookup("min")
+        .expect("builtin min unit")
+        .dim;
+    assert_eq!(scheme_of(&module, "u").ty, Type::UnitOf(time_dim.clone()));
+    assert_eq!(
+        scheme_of(&module, "formatted").ty,
+        Type::float(time_dim.clone())
+    );
+    assert_eq!(
+        scheme_of(&module, "extracted").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+    assert_eq!(
+        scheme_of(&module, "via_fn").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+    assert_eq!(scheme_of(&module, "p").ty, Type::Point(time_dim));
+    assert_eq!(scheme_of(&module, "smaller").ty, Type::int());
+}
+
+#[test]
 fn set_and_axis_sum_are_rank_polymorphic() {
     // §3.5.5/§8.4: `set : (Tensor<n,a>, Tensor<1,Int>, a) -> Tensor<n,a>` and
     // `sum(a, axis)` keeps the rank (keepdims).
@@ -2736,3 +2783,10 @@ fn decimal_body_arithmetic_promotes_an_int_input_without_changing_literal_domain
     );
     expect_error("fn f(x) = x + 1.0\nlet impossible: Int = f(1)\n", "E0302");
 }
+
+#[test]
+fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
+    expect_ok("let a: Unit[L^2] = m^2\nlet b: Unit[1/T] = s^-1\nlet c: Unit[L^(1/2)] = m^(1/2)\n");
+    expect_error("fn f(n: Int) = m^n\n", "E0302");
+}
+
