@@ -10,6 +10,7 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17322/badge)](https://www.bestpractices.dev/projects/17322)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Apich-Organization/aevia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Apich-Organization/aevia)
 [![CodeScene Average Code Health](https://codescene.io/projects/88793/status-badges/average-code-health)](https://codescene.io/projects/88793)
+[![CodeFactor](https://www.codefactor.io/repository/github/apich-organization/aevia/badge)](https://www.codefactor.io/repository/github/apich-organization/aevia)
 
 Aevia is a functional language for scientific computing. Differentiating a potential energy with respect to displacement gives a gradient in newtons. Its negative is the restoring force. Aevia tracks those dimensions through symbolic differentiation, numerical solvers and tensor operations. The [RSSN kernel](https://github.com/Apich-Organization/rssn) supplies the algebra and numerical algorithms.
 
