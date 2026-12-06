@@ -389,6 +389,41 @@ let other = other_seed()
     assert!((0.0..1.0).contains(&first));
 }
 
+/// `rng(0)` must not emit `0.0` then replay `rng(1)` shifted by one step, and
+/// adjacent seeds `0..5` must not form a constant step progression mod 1.
+#[test]
+fn rng_decorrelates_zero_and_adjacent_seeds() {
+    let source = r#"let a = rng(0)
+let b = rng(1)
+let a0 = a()
+let a1 = a()
+let a2 = a()
+let b0 = b()
+let b1 = b()
+let s0 = rng(0)()
+let s1 = rng(1)()
+let s2 = rng(2)()
+let s3 = rng(3)()
+"#;
+    let a0 = float_of(&value(source, "a0"));
+    let a1 = float_of(&value(source, "a1"));
+    let a2 = float_of(&value(source, "a2"));
+    let b0 = float_of(&value(source, "b0"));
+    let b1 = float_of(&value(source, "b1"));
+    assert_ne!(a0, 0.0, "rng(0) first draw must not stick at 0.0");
+    assert_ne!(a1, b0, "rng(0) stream must not replay rng(1) shifted by 1");
+    assert_ne!(a2, b1, "rng(0) stream must remain distinct from rng(1)");
+
+    let s0 = float_of(&value(source, "s0"));
+    let s1 = float_of(&value(source, "s1"));
+    let s2 = float_of(&value(source, "s2"));
+    let s3 = float_of(&value(source, "s3"));
+    let d01 = (s1 - s0).rem_euclid(1.0);
+    let d12 = (s2 - s1).rem_euclid(1.0);
+    let d23 = (s3 - s2).rem_euclid(1.0);
+    assert!((d01 - d12).abs() > 1e-6 || (d12 - d23).abs() > 1e-6);
+}
+
 /// `par_map(f, xs)` applies `f` to every element and preserves the input order
 /// (§6.10); the result has the input's length and the mapped element values.
 #[test]
