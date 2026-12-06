@@ -816,10 +816,13 @@ impl Interp {
             // `fn main(): IO Unit = do let x = parse_int("abc")? …` exit 0
             // without running a single statement.
             | Value::Unit => Ok(Some(Value::Unit)),
-            | Value::Variant(_) => {
+            | Value::Variant(ref variant)
+                if (variant.adt == aevia_types::adt::RESULT_ID && variant.name == "Err")
+                    || (variant.adt == aevia_types::adt::OPTION_ID && variant.name == "None") =>
+            {
                 Err(EvalError::new(
                     "E0702",
-                    "`?` in `main` tried to return an error from a function that does not                  return a `Result`",
+                    "`?` in `main` tried to return an error from a function that does not return a `Result`",
                 ))
             },
             | other => Ok(Some(other)),
