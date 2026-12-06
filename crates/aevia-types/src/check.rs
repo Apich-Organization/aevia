@@ -2962,6 +2962,8 @@ impl Checker {
                 self.globals.insert(alias.clone(), Scheme::mono(ty.clone()));
             }
         }
+        self.globals
+            .insert("%".to_string(), Scheme::mono(Type::UnitOf(Dim::one())));
         // `None`, `Ok`, ... are in the prelude, so every module can see them
         // without an import. They are *not* part of any module's interface:
         // exporting them would make two `open`s look like a name clash.
@@ -4956,7 +4958,11 @@ impl Checker {
             return None;
         };
         let unit_name = unit_name_of(unit_expr)?;
+        if self.is_locally_defined(&unit_name) {
+            return None;
+        }
         let unit = self.units.lookup(&unit_name)?;
+        self.note_type(unit_expr.span, &Type::UnitOf(unit.dim.clone()));
         let synth_value = self.synth(value);
         let value_ty = self.infer.resolve(&synth_value);
         match value_ty {
@@ -5832,6 +5838,9 @@ impl Checker {
             self.warn("W0301", "unresolved dimension defaulted to 1", span);
         }
         if let PatKind::Var(name) = &pattern.kind {
+            if !name.starts_with('_') {
+                self.local_binders.push((name.clone(), pattern.span));
+            }
             if let Some(headers) = self.checked.generic_refs.get(&value_span).cloned() {
                 quantify_binders(&mut scheme, &headers, &self.infer);
                 self.local_headers
@@ -6729,6 +6738,21 @@ impl Checker {
         if matches!(&expr.kind, ExprKind::Tensor(items) if items.is_empty())
             && matches!(resolved_expected, Type::Tensor { .. })
         {
+            return;
+        }
+        if matches!(resolved_expected, Type::UnitOf(_))
+            && let Some(name) = unit_name_of(expr)
+            && !self.is_locally_defined(&name)
+            && !matches!(
+                self.globals.get(&name).map(|scheme| &scheme.ty),
+                Some(Type::UnitOf(_))
+            )
+            && let Some(unit) = self.units.lookup(&name)
+        {
+            let actual = Type::UnitOf(unit.dim);
+            if let Err(error) = self.infer.unify(&actual, expected) {
+                self.report_unify(error, expr.span);
+            }
             return;
         }
         match (&expr.kind, &resolved_expected) {
@@ -7956,6 +7980,15 @@ impl Checker {
                     );
                     Type::Error
                 },
+                | Type::UnitOf(_) => {
+                    self.error_help(
+                        "E0302",
+                        "a unit exponent must be a literal integer or rational",
+                        span,
+                        "write a literal exponent such as `m^2`, `s^-1`, or `m^(1/2)`",
+                    );
+                    Type::Error
+                },
                 | other => other.clone(),
             };
         };
@@ -7976,6 +8009,7 @@ impl Checker {
                     elem: Box::new(self.pow_type(elem, exponent, span)),
                 }
             },
+            | Type::UnitOf(dim) => Type::UnitOf(dim.pow(&exponent_value)),
             | other => {
                 self.error("E0302", format!("`^` is not defined for {other}"), span);
                 Type::Error
@@ -8322,6 +8356,7 @@ impl Checker {
                 | "min_all"
                 | "max_all"
                 | "transpose"
+                | "flatten"
         );
         if !has_special_typing
             && let Some(scheme) = self.globals.get(name)
@@ -8378,6 +8413,9 @@ impl Checker {
         if name == "transpose" {
             return self.transpose_call(args, span);
         }
+        if name == "flatten" {
+            return self.flatten_call(args, span);
+        }
         // §6.10: explicit parallelism needs `Parallel a` (§3.8.4).
         if name == "par_map" {
             return self.par_map_call(args, span);
@@ -8397,11 +8435,23 @@ impl Checker {
                         || self.infer.unify_dim(&resolved, &Dim::one()).is_err())
                 {
                     let formatted = self.dims.format(&resolved);
+                    let unit_hint = resolved.to_display_si_string();
+                    let help = if resolved.is_concrete()
+                        && !unit_hint.is_empty()
+                        && !unit_hint.contains(['*', '/', '^'])
+                        && self.units.lookup_si(&unit_hint).is_some()
+                    {
+                        format!(
+                            "divide by a unit of `{formatted}` first, for example `x / 1 {unit_hint}`"
+                        )
+                    } else {
+                        format!("divide by a unit of `{formatted}` first")
+                    };
                     self.error_help(
                         "E0403",
                         format!("`{name}` requires a dimensionless argument, found {formatted}"),
                         arg.span,
-                        "divide by a unit first, for example `x / 1 m`",
+                        &help,
                     );
                     return Type::Error;
                 }
@@ -8800,6 +8850,61 @@ impl Checker {
                     format!("`transpose` expects a tensor of rank 2 or more, found {other}"),
                     argument.span,
                     "transpose a matrix (`Tensor<2, τ>`) or any higher-rank tensor, which reverses its axes; a vector is its own transpose",
+                );
+                Type::Error
+            },
+        }
+    }
+
+    #[allow(
+        clippy::single_call_fn,
+        reason = "supports both ravel and nested Tensor<n, Tensor<m, a>> flatten forms"
+    )]
+    fn flatten_call(
+        &mut self,
+        args: &[Expr],
+        span: Span,
+    ) -> Type {
+        let [argument] = args else {
+            self.error(
+                "E0315",
+                format!("`flatten` takes 1 argument, found {}", args.len()),
+                span,
+            );
+            for arg in args {
+                self.synth(arg);
+            }
+            return Type::Error;
+        };
+        let arg_ty = self.synth(argument);
+        match self.infer.resolve(&arg_ty) {
+            | Type::Tensor { elem, .. } => {
+                let elem_resolved = self.infer.resolve(&elem);
+                if let Type::Tensor {
+                    elem: inner_elem, ..
+                } = elem_resolved
+                {
+                    Type::tensor(Shape::Rank(1), self.infer.resolve(&inner_elem))
+                } else {
+                    Type::tensor(Shape::Rank(1), elem_resolved)
+                }
+            },
+            | arg @ Type::Var(_) => {
+                let elem = self.infer.fresh_type();
+                let tensor_ty = Type::tensor(Shape::Rank(2), elem.clone());
+                if let Err(error) = self.infer.unify(&arg, &tensor_ty) {
+                    self.report_unify(error, argument.span);
+                    return Type::Error;
+                }
+                Type::tensor(Shape::Rank(1), self.infer.resolve(&elem))
+            },
+            | Type::Error => Type::Error,
+            | other => {
+                self.error_help(
+                    "E0302",
+                    format!("`flatten` expects a tensor, found {other}"),
+                    argument.span,
+                    "pass a tensor such as `[[1, 2], [3, 4]]` or a tensor of tensors",
                 );
                 Type::Error
             },
@@ -10516,7 +10621,7 @@ impl Checker {
     /// A pattern that matches every value of its type.
     fn pattern_catch_all(pattern: &Pat) -> bool {
         match &pattern.kind {
-            | PatKind::Wildcard | PatKind::Var(_) | PatKind::Error => true,
+            | PatKind::Wildcard | PatKind::Var(_) => true,
             | PatKind::As { pattern, .. } | PatKind::Annot { pattern, .. } => {
                 Self::pattern_catch_all(pattern)
             },

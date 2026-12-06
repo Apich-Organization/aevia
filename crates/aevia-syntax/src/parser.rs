@@ -308,7 +308,12 @@ impl<'a> Parser<'a> {
         if self.eat_punct(punct) {
             return true;
         }
-        self.expectation(format!("expected `{punct}`, found {}", self.describe()));
+        let code = if matches!(punct, Punct::RParen | Punct::RBracket | Punct::RBrace) {
+            "E0104"
+        } else {
+            "E0202"
+        };
+        self.expectation_code(code, format!("expected `{punct}`, found {}", self.describe()));
         false
     }
 
@@ -383,11 +388,34 @@ impl<'a> Parser<'a> {
         self.expectation(format!("expected {expected}, found {found}"));
     }
 
+    fn unexpected_decl_name(
+        &mut self,
+        expected: &str,
+    ) {
+        if matches!(self.kind(), TokenKind::Keyword(_)) {
+            let found = self.describe();
+            self.error_here(
+                "E0206",
+                format!("{found} is a reserved word and cannot be a binding"),
+            );
+        } else {
+            self.unexpected(expected);
+        }
+    }
+
     /// Nested parsers often fail at the same unconsumed separator. The first
     /// expectation explains the missing operand; repeated closers/line-end
     /// expectations at that very cursor are consequences of that error.
     fn expectation(
         &mut self,
+        message: impl Into<String>,
+    ) {
+        self.expectation_code("E0202", message);
+    }
+
+    fn expectation_code(
+        &mut self,
+        code: &str,
         message: impl Into<String>,
     ) {
         let span = self.span();
@@ -399,7 +427,7 @@ impl<'a> Parser<'a> {
         {
             return;
         }
-        self.error("E0202", message, span);
+        self.error(code, message, span);
     }
 
     /// These tokens belong to the caller of an operand/type/pattern parser.
@@ -535,6 +563,21 @@ impl<'a> Parser<'a> {
         Some(text)
     }
 
+    fn previous_lexical_end(&self) -> u32 {
+        self.tokens
+            .get(..self.pos.min(self.tokens.len()))
+            .unwrap_or(self.tokens)
+            .iter()
+            .rev()
+            .find(|tok| {
+                !matches!(
+                    tok.kind,
+                    TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent | TokenKind::Eof
+                )
+            })
+            .map_or(0, |tok| tok.span.end)
+    }
+
     // ----- module and declarations --------------------------------------
 
     fn module(&mut self) -> Module {
@@ -595,9 +638,27 @@ impl<'a> Parser<'a> {
             }
             let before = self.pos;
             match self.top_decl() {
-                | Some(decl) => decls.push(decl),
+                | Some(decl) => {
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
+                    decls.push(decl);
+                },
                 | None => {
                     self.recover();
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
                 },
             }
             if self.pos == before {
@@ -1021,7 +1082,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a type name");
+                self.unexpected_decl_name("a type name");
                 return None;
             },
         };
@@ -1090,7 +1151,7 @@ impl<'a> Parser<'a> {
             if self.at_dedent() || self.at_eof() {
                 break;
             }
-            if self.eat_punct(Punct::Pipe) {
+            if self.eat_punct(Punct::Pipe) || matches!(self.kind(), TokenKind::UpperIdent(_)) {
                 variants.push(self.constructor());
                 self.expect_newline();
             } else {
@@ -1377,7 +1438,7 @@ impl<'a> Parser<'a> {
                 name
             },
             | _ => {
-                self.unexpected("a function name");
+                self.unexpected_decl_name("a function name");
                 return None;
             },
         };
@@ -2593,6 +2654,10 @@ impl<'a> Parser<'a> {
                 }
             },
             | TokenKind::Punct(Punct::LParen) => self.paren_expr(),
+            | TokenKind::Punct(Punct::Percent) => {
+                self.bump();
+                Expr::new(ExprKind::Var("%".to_string()), start)
+            },
             | TokenKind::Punct(Punct::LBrace) => self.record_expr(),
             | TokenKind::Punct(Punct::LBracket) => {
                 self.bump();
@@ -2709,7 +2774,10 @@ impl<'a> Parser<'a> {
                         );
                     },
                 }
-                None
+                self.bump();
+                self.recover_group();
+                self.eat_punct(Punct::RParen);
+                return Expr::new(ExprKind::Error, start.join(self.previous_span()));
             }
         } else {
             None
@@ -2802,6 +2870,39 @@ impl<'a> Parser<'a> {
         } else {
             first
         }
+        let percent_is_remainder = self.at_punct(Punct::Percent)
+            && matches!(
+                self.kind_at(1),
+                TokenKind::Int(_)
+                    | TokenKind::Float(_)
+                    | TokenKind::Ident(_)
+                    | TokenKind::UpperIdent(_)
+            );
+        if !failed
+            && !percent_is_remainder
+            && self.starts_unit_atom()
+            && let Some(has_decimal) = numeric_factor_shape(&first)
+        {
+            let unit_start = self.span();
+            if let Some(unit) = self.unit_expr() {
+                let unit_span = unit_start.join(self.previous_span());
+                let one = if has_decimal {
+                    NumberLit::Decimal("1.0".to_string())
+                } else {
+                    NumberLit::Int(1_u8.into())
+                };
+                let rhs = Expr::new(ExprKind::Quantity { value: one, unit }, unit_span);
+                return Expr::new(
+                    ExprKind::Binary {
+                        op: BinOp::Mul,
+                        left: Box::new(first),
+                        right: Box::new(rhs),
+                    },
+                    start.join(self.previous_span()),
+                );
+            }
+        }
+        first
     }
 
     fn record_expr(&mut self) -> Expr {
@@ -3193,11 +3294,13 @@ impl<'a> Parser<'a> {
     }
 
     fn looks_like_forall(&self) -> bool {
-        // `forall d. ...` versus the standard-library function `forall(...)`.
+        // `forall d. ...` / `forall d: Dim. ...` versus the standard-library function `forall(...)`.
         matches!(
             self.kind_at(1),
             TokenKind::Ident(_) | TokenKind::UpperIdent(_)
-        ) && (self.punct_at(2, Punct::Dot) || self.punct_at(2, Punct::Comma))
+        ) && (self.punct_at(2, Punct::Dot)
+            || self.punct_at(2, Punct::Comma)
+            || self.punct_at(2, Punct::Colon))
     }
 
     fn ty_atom(&mut self) -> Ty {
@@ -3884,6 +3987,31 @@ fn decl_span(kind: &DeclKind) -> Span {
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "classifies parenthesised numeric factors eligible for a trailing unit"
+)]
+fn numeric_factor_shape(expr: &Expr) -> Option<bool> {
+    match &expr.kind {
+        | ExprKind::Int(_) => Some(false),
+        | ExprKind::Float(_) => Some(true),
+        | ExprKind::Unary {
+            op: UnOp::Neg | UnOp::Pos,
+            operand,
+        } => numeric_factor_shape(operand),
+        | ExprKind::Binary {
+            op: BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow,
+            left,
+            right,
+        } => {
+            let left_dec = numeric_factor_shape(left)?;
+            let right_dec = numeric_factor_shape(right)?;
+            Some(left_dec || right_dec)
+        },
+        | _ => None,
+    }
+}
+
 const fn operator_name(punct: Punct) -> Option<&'static str> {
     Some(match punct {
         | Punct::Plus => "+",
@@ -4263,7 +4391,7 @@ mod tests {
             ("3 m*x", "m*x"),
             ("9.81 m/s^2", "m/s^2"),
             ("1.5 kg*m^2/s^3", "kg*m^2/s^3"),
-            ("2 kg·m", "kg·m"),
+            ("2 kg·m", "kg*m"),
         ] {
             let expr = parse_expr_source(source);
             let ExprKind::Quantity { unit: parsed, .. } = &expr.kind else {
@@ -4299,6 +4427,33 @@ mod tests {
                 expr.kind
             );
         }
+    }
+
+    #[test]
+    fn parenthesised_numeric_factor_accepts_unit_suffix() {
+        for (source, want_unit) in [("(1/2) m", "m"), ("(2 + 3) m/s^2", "m/s^2")] {
+            let expr = parse_expr_source(source);
+            let ExprKind::Binary {
+                op: BinOp::Mul,
+                right,
+                ..
+            } = &expr.kind
+            else {
+                panic!("{source}: expected scaled unit, got {:?}", expr.kind);
+            };
+            let ExprKind::Quantity { unit, .. } = &right.kind else {
+                panic!("{source}: expected quantity rhs, got {:?}", right.kind);
+            };
+            assert_eq!(unit.to_source(), want_unit, "{source}");
+        }
+        // Remainder after a parenthesised integer still reports the remainder error rather than parsing `%` as a unit.
+        let rem_lexed = lex(0, "let r = (7) % 2\n").unwrap();
+        let (_, rem_diags) = parse_module(0, "let r = (7) % 2\n", &rem_lexed);
+        assert!(rem_diags.has_errors());
+        // Non-numeric identifier juxtaposition stays a syntax error.
+        let lexed = lex(0, "let z = (a) b\n").unwrap();
+        let (_, diagnostics) = parse_module(0, "let z = (a) b\n", &lexed);
+        assert!(diagnostics.has_errors());
     }
 
     #[test]
