@@ -548,6 +548,21 @@ impl<'a> Parser<'a> {
         Some(text)
     }
 
+    fn previous_lexical_end(&self) -> u32 {
+        self.tokens
+            .get(..self.pos.min(self.tokens.len()))
+            .unwrap_or(self.tokens)
+            .iter()
+            .rev()
+            .find(|tok| {
+                !matches!(
+                    tok.kind,
+                    TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent | TokenKind::Eof
+                )
+            })
+            .map_or(0, |tok| tok.span.end)
+    }
+
     // ----- module and declarations --------------------------------------
 
     fn module(&mut self) -> Module {
@@ -608,9 +623,27 @@ impl<'a> Parser<'a> {
             }
             let before = self.pos;
             match self.top_decl() {
-                | Some(decl) => decls.push(decl),
+                | Some(decl) => {
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
+                    decls.push(decl);
+                },
                 | None => {
                     self.recover();
+                    let boundary = self.previous_lexical_end();
+                    while self
+                        .docs
+                        .get(self.doc_cursor)
+                        .is_some_and(|doc| doc.span.end <= boundary)
+                    {
+                        self.doc_cursor = self.doc_cursor.saturating_add(1);
+                    }
                 },
             }
             if self.pos == before {
