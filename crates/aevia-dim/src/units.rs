@@ -1069,7 +1069,23 @@ impl UnitTable {
         // so the path selects nothing further; it must still name a units
         // module, otherwise `3 p.x` would be a unit literal.
         let local = match name.rsplit_once('.') {
-            | Some((module, unit)) if module == "Units" || module.starts_with("Units.") => unit,
+            | Some((module, unit))
+                if matches!(
+                    module,
+                    "Units"
+                        | "Units.Astronomy"
+                        | "Units.Atomic"
+                        | "Units.CGS"
+                        | "Units.Constants"
+                        | "Units.Geometrized"
+                        | "Units.Imperial"
+                        | "Units.Natural"
+                        | "Units.Planck"
+                        | "Units.SI"
+                ) =>
+            {
+                unit
+            },
             | _ => name,
         };
         let unit = self
@@ -1274,6 +1290,11 @@ mod tests {
             table.resolve_name("p.x"),
             Err(UnitError::Unknown(name)) if name == "p.x"
         ));
+        assert!(matches!(
+            table.resolve_name("Units.Nosuch.km"),
+            Err(UnitError::Unknown(name)) if name == "Units.Nosuch.km"
+        ));
+        assert!(table.resolve_name("Units.SI.Extra.km").is_err());
         assert!(table.resolve_name("Physics.m").is_err());
     }
 

@@ -1187,3 +1187,25 @@ fn scalar_classification_and_decimal_rounding_handle_extremes() {
     let large = num("let n = round(1e308, 20)", "n");
     assert!(matches!(large.kind, NumKind::Float(value) if value == 1e308));
 }
+
+#[test]
+fn duplicate_record_field_is_reported_once_per_duplicate() {
+    let pair = aevia_core::compile("pair.aev", "let r = { x = 1, x = 2 }\n");
+    let pair_codes: Vec<&str> = pair
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(pair_codes, ["E0208"]);
+
+    let triple = aevia_core::compile("triple.aev", "let r = { x = 1, x = 2, x = 3 }\n");
+    let triple_codes: Vec<&str> = triple
+        .diagnostics
+        .items
+        .iter()
+        .map(|d| d.code.as_str())
+        .collect();
+    assert_eq!(triple_codes, ["E0208", "E0208"]);
+}
+

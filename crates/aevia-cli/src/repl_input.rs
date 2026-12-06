@@ -840,7 +840,12 @@ fn trailing_comments(source: &mut String) -> String {
     let Some(newline) = source[end..].find('\n') else {
         return String::new();
     };
-    source.split_off(end.saturating_add(newline).saturating_add(1))
+    let tail = source.split_off(end.saturating_add(newline).saturating_add(1));
+    if tail.trim().is_empty() {
+        String::new()
+    } else {
+        tail
+    }
 }
 
 /// Splits an unbracketed input stream into submissions. Adjacent declarations
@@ -1237,5 +1242,17 @@ mod tests {
             split_submissions(":paste\nlet x = 1\n:cancel\n:quit"),
             vec![":quit"]
         );
+    }
+
+    #[test]
+    fn piped_blank_lines_and_comments_preserve_submissions() {
+        let units = split_submissions("1 + 1\n\n2 + 2\n");
+        assert_eq!(units, vec!["1 + 1\n", "2 + 2\n"]);
+
+        let after_decl = split_submissions("let x = 1\n\nx + 1\n");
+        assert_eq!(after_decl, vec!["let x = 1\n", "x + 1\n"]);
+
+        let with_comment = split_submissions("let x = 1\n# note\nx + 1\n");
+        assert_eq!(with_comment, vec!["let x = 1\n", "# note\nx + 1\n"]);
     }
 }
