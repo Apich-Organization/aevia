@@ -2512,13 +2512,16 @@ impl<'a> Parser<'a> {
             self.bump();
             return self.slice_step(None, None);
         }
-        if self.at_punct(Punct::DotDot) {
-            self.bump();
+        if self.at_punct(Punct::DotDot) || self.at_punct(Punct::DotDotEq) {
+            let inclusive = self.eat_punct(Punct::DotDotEq);
+            if !inclusive {
+                self.bump();
+            }
             if self.at_punct(Punct::RBracket) || self.at_punct(Punct::Comma) {
                 return SliceAst::Range {
                     start: None,
                     end: None,
-                    inclusive: false,
+                    inclusive,
                     step: None,
                 };
             }
@@ -2526,7 +2529,7 @@ impl<'a> Parser<'a> {
             return SliceAst::Range {
                 start: None,
                 end: Some(end),
-                inclusive: false,
+                inclusive,
                 step: None,
             };
         }
@@ -2537,12 +2540,16 @@ impl<'a> Parser<'a> {
         if self.eat_punct(Punct::Colon) {
             return self.slice_tail(Some(start));
         }
-        if self.eat_punct(Punct::DotDot) {
+        if self.at_punct(Punct::DotDot) || self.at_punct(Punct::DotDotEq) {
+            let inclusive = self.eat_punct(Punct::DotDotEq);
+            if !inclusive {
+                self.bump();
+            }
             if self.at_punct(Punct::RBracket) || self.at_punct(Punct::Comma) {
                 return SliceAst::Range {
                     start: Some(start),
                     end: None,
-                    inclusive: false,
+                    inclusive,
                     step: None,
                 };
             }
@@ -2550,16 +2557,7 @@ impl<'a> Parser<'a> {
             return SliceAst::Range {
                 start: Some(start),
                 end: Some(end),
-                inclusive: false,
-                step: None,
-            };
-        }
-        if self.eat_punct(Punct::DotDotEq) {
-            let end = self.expr();
-            return SliceAst::Range {
-                start: Some(start),
-                end: Some(end),
-                inclusive: true,
+                inclusive,
                 step: None,
             };
         }
@@ -4632,6 +4630,42 @@ mod tests {
             panic!("expected index");
         };
         assert_eq!(indices.len(), 2);
+    }
+
+    #[test]
+    fn closed_range_slices_allow_omitted_bounds() {
+        let expr = parse_expr_source("m[1..=, ..=2, ..=]");
+        let ExprKind::Index { indices, .. } = &expr.kind else {
+            panic!("expected index");
+        };
+        assert_eq!(indices.len(), 3);
+        assert!(matches!(
+            &indices[0],
+            SliceAst::Range {
+                start: Some(_),
+                end: None,
+                inclusive: true,
+                step: None,
+            }
+        ));
+        assert!(matches!(
+            &indices[1],
+            SliceAst::Range {
+                start: None,
+                end: Some(_),
+                inclusive: true,
+                step: None,
+            }
+        ));
+        assert!(matches!(
+            &indices[2],
+            SliceAst::Range {
+                start: None,
+                end: None,
+                inclusive: true,
+                step: None,
+            }
+        ));
     }
 
     #[test]
