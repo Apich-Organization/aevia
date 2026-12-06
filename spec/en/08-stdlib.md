@@ -60,7 +60,7 @@ explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
 explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` can select `x` under its guard.
+`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` can select `x` under its guard.
 
 With a `Bool` condition, `assuming` runs its closure when the condition is true and raises `E0804` when it is false. `by_cases` runs the closure selected by the Boolean. Scalar closures eligible for native execution can use checked floating-point conditions within the selected branch.
 
@@ -68,12 +68,12 @@ With a `Bool` condition, `assuming` runs its closure when the condition is true 
 
 `prove_report(formula, context?, mapping?)` takes the same arguments. It returns a record `{status, sources}` with status `"Proven"`, `"Budget"`, or `"Unresolved"`. The optional sources record contains the premises and theorems used after independent replay. Open goals can combine universal elimination, implication elimination, conjunction projection, and equality substitution.
 
-A symbol mapping can relate a proof parameter to an exact sum, product, or square in the symbolic graph. Each free scalar in the expression needs its own bare mapping entry. For example, with four `Real` parameters declared in `context`, the following query checks a symbolic equality using the active lexical premise.
+Inside an `assuming` scope, `prove_report` directly uses the active lexical premises to check a typed equality.
 
 ```aevia
-assuming(a == b, fn () =>
-    prove_report("selected == endpoint", context,
-        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
 ```
 
 The report records the checked symbolic equality and the premises it used. A symbol with the same display name has its own identity.

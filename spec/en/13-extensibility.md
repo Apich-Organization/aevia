@@ -275,20 +275,16 @@ Dimensionless scalar conditions can use addition, subtraction, multiplication, a
 
 A checked scalar postcondition can also supply an input guard when the same binary64 value reaches another native call through an alias or generic callback. The machine verifier checks the emitted guard before an intrinsic may omit its own check. If the guard fails, evaluation continues through the ordinary evaluator.
 
-#### Verified rules with binders
+#### Verified rewrite rules
 
-`@rule("name", verified = true)` publishes a checked theorem candidate. Its nullary function body is a literal tuple of strings `(pattern, template)` or `(pattern, template, condition)`. The strings use RSSN term syntax. A `meta(f, j, i)` in a pattern captures an expression abstracted over the distinct variables `j` and `i` bound at that position. Use `meta(a)` for a capture without bound parameters. A template can apply a capture to arbitrary terms.
+`@rule("name", verified = true)` publishes a checked rewrite theorem. Its function body must be a typed equality `lhs == rhs`, optionally guarded by `where` preconditions.
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points() = (
-  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
-  "meta(f,meta(a),meta(a))",
-  "eq(meta(a),meta(b))"
-)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
 ```
 
-The checker reads these quotations when it checks the module. Publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and the optional condition independently. The example uses equality of the two evaluation points to justify a smaller result. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
+The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
 
 ### 13.5.3 Security
 

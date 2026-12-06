@@ -64,7 +64,7 @@ explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
 `by_cases(p, yes, no)` 在 `p` 可判定时选分支，其余情况构造符号分段项 `exact_ite`。数值求值按精确命题选分支。当前绑定仍不足以判定命题时，分段项未定。各分支可以使用对应的前提。`assuming` 支持精确实数的仿射比较、受支持的平方项，以及通过 `&&`、`||`、`!` 构造的复合命题。
-例如 `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` 可在守卫成立时选用 `x`。
+例如 `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` 可在守卫成立时选用 `x`。
 
 条件为 `Bool` 时，`assuming` 在条件为真时执行闭包，为假时报 `E0804`。`by_cases` 只执行该布尔值选中的闭包。适合本机编译的标量闭包可以在选定分支中使用已验证的浮点条件。
 
@@ -72,12 +72,12 @@ explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 
 `prove_report(formula, context?, mapping?)` 接受相同的参数。它返回记录 `{status, sources}`，其中 `status` 为 `"Proven"`、`"Budget"` 或 `"Unresolved"`。只有独立重放成功时，`sources` 才包含前提及定理来源。开放目标可组合全称消去、蕴含消去、合取投影和等式代换。
 
-映射可将证明参数关联到符号图中的精确和、积或平方。表达式里的每个自由标量都要有一条单独的符号映射。例如，若 `context` 声明了四个 `Real` 参数，下面的查询会使用当前词法前提来检查符号等式。
+在 `assuming` 作用域中，证明查询会直接使用当前词法前提来检查类型化等式。
 
 ```aevia
-assuming(a == b, fn () =>
-    prove_report("selected == endpoint", context,
-        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
 ```
 
 报告列出已核验的符号等式和实际用到的前提。显示名称相同的符号仍拥有独立身份。

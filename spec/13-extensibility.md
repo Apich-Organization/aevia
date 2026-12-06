@@ -312,20 +312,16 @@ fn nonnegative_root(x: Real): Real = sqrt(x)
 同一个 binary64 值经别名或泛型回调进入另一次原生调用时，已检查的标量后置条件可提供入口守卫。机器验证器先检查生成的守卫，再允许数学内建函数省去对应检查。守卫未通过时，使用普通求值器。
 
 
-#### 带绑定变量的可校验规则
+#### 可校验重写规则
 
-`@rule("name", verified = true)` 发布待校验的定理。其零参函数体必须是字符串字面元组 `(pattern, template)` 或 `(pattern, template, condition)`，字符串使用 RSSN 项语法。模式中的 `meta(f, j, i)` 捕获对该位置可见且彼此不同的绑定变量 `j`、`i` 做抽象后的表达式。用 `meta(a)` 表示没有绑定参数的捕获。模板可将捕获应用于任意项。
+`@rule("name", verified = true)` 发布待校验的重写定理。其函数体必须是类型化等式 `lhs == rhs`，并可通过 `where` 附加前提条件。
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points() = (
-  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
-  "meta(f,meta(a),meta(a))",
-  "eq(meta(a),meta(b))"
-)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
 ```
 
-模块检查阶段读取这些字面式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。例中的两个求值点相等才足以推出较小形式。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
+模块检查阶段读取这些类型化等式模式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
 
 ### 13.5.3 安全
 
