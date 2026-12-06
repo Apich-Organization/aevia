@@ -90,6 +90,10 @@ pub fn expression<'a>(
                 expression(argument, visit);
             }
         },
+        | ExprKind::Assuming { condition, body } => {
+            expression(condition, visit);
+            expression(body, visit);
+        },
         | ExprKind::If {
             cond,
             then_branch,

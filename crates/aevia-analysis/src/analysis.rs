@@ -1470,6 +1470,31 @@ impl<'a> Analysis<'a> {
                         text.push_str("\n\n");
                         text.push_str(&doc);
                     }
+                    if let Some(thm) = checked.theorems.get(name) {
+                        text.push_str("\n\n**@theorem** `");
+                        text.push_str(&thm.body);
+                        text.push('`');
+                    }
+                    if let Some(pred) = checked.predicates.get(name) {
+                        text.push_str("\n\n**@predicate** `");
+                        text.push_str(&pred.name);
+                        text.push('`');
+                    }
+                    if let Some(budget) = checked.budgets.get(name) {
+                        text.push_str(&format!(
+                            "\n\n**@budget** nodes={:?}, time_ms={:?}",
+                            budget.nodes, budget.time_ms
+                        ));
+                    }
+                    if let Some(proj) = checked.callable_exports.get(name)
+                        && let Some(contract) = &proj.semantic_contract
+                    {
+                        text.push_str(&format!(
+                            "\n\n**@contract** requires={}, ensures={}",
+                            contract.requires.len(),
+                            contract.ensures.len()
+                        ));
+                    }
                     return Some(text);
                 }
                 // A name an `open` brought in from another module.
@@ -1500,6 +1525,31 @@ impl<'a> Analysis<'a> {
                     if let Some(doc) = self.local_doc(name) {
                         text.push_str("\n\n");
                         text.push_str(&doc);
+                    }
+                    if let Some(thm) = checked.theorems.get(name) {
+                        text.push_str("\n\n**@theorem** `");
+                        text.push_str(&thm.body);
+                        text.push('`');
+                    }
+                    if let Some(pred) = checked.predicates.get(name) {
+                        text.push_str("\n\n**@predicate** `");
+                        text.push_str(&pred.name);
+                        text.push('`');
+                    }
+                    if let Some(budget) = checked.budgets.get(name) {
+                        text.push_str(&format!(
+                            "\n\n**@budget** nodes={:?}, time_ms={:?}",
+                            budget.nodes, budget.time_ms
+                        ));
+                    }
+                    if let Some(proj) = checked.callable_exports.get(name)
+                        && let Some(contract) = &proj.semantic_contract
+                    {
+                        text.push_str(&format!(
+                            "\n\n**@contract** requires={}, ensures={}",
+                            contract.requires.len(),
+                            contract.ensures.len()
+                        ));
                     }
                     return Some(text);
                 }
