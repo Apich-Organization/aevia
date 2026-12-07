@@ -750,6 +750,10 @@ pub struct Interp {
     /// are bound ([`Interp::publish_registrations_in`]): definitions with
     /// dimension signatures first, then the rules.
     pub registrations: Vec<aevia_types::check::HostRegistration>,
+    /// Exported `@predicate` definitions registered into RSSN's `OpTable`.
+    pub predicates: IndexMap<String, aevia_types::check::PredicateDef>,
+    /// Exported `@theorem` lemmas available to `prove` / `prove_report`.
+    pub theorems: IndexMap<String, aevia_types::check::VerifiedTheorem>,
     /// The representation the checker instantiated for every numeric literal,
     /// keyed by the literal's span (§3.10.1, §6.3.2).
     ///
@@ -1037,7 +1041,7 @@ impl Interp {
             let calls = dictionaries.entry(use_site.span).or_default();
             calls.push(use_site);
         }
-        Self {
+        let interp = Self {
             session,
             context,
             active_scope: None,
@@ -1100,6 +1104,8 @@ impl Interp {
                 .map(|call| (call.span, call.dim.clone()))
                 .collect(),
             registrations: checked.registrations.clone(),
+            predicates: checked.predicates.clone(),
+            theorems: checked.theorems.clone(),
             literal_reps: checked.literal_reps.clone(),
             constant_regions: checked.constant_regions.clone(),
             module_units: HashMap::from([(checked.anonymous_file, checked.units.clone())]),
@@ -1128,7 +1134,11 @@ impl Interp {
                 .iter()
                 .map(|(name, ty)| (name.clone(), ty.clone()))
                 .collect(),
+        };
+        for def in checked.predicates.values() {
+            let _ = aevia_rssn::kernel().register_custom_predicate(&def.name, def.params.len());
         }
+        interp
     }
 
     /// Sets the arguments `args()` returns (§9.12).
@@ -1265,6 +1275,11 @@ impl Interp {
         );
         self.module_units.insert(file, checked.units.clone());
         self.registrations.clone_from(&checked.registrations);
+        self.predicates.extend(checked.predicates.clone());
+        self.theorems.extend(checked.theorems.clone());
+        for def in checked.predicates.values() {
+            let _ = aevia_rssn::kernel().register_custom_predicate(&def.name, def.params.len());
+        }
         self.current_module = checked.module_path();
         self.current_constructors.clone_from(&checked.constructors);
         self.instance_exports = checked
