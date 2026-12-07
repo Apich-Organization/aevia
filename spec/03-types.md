@@ -466,7 +466,7 @@ rule），所以用户不能给 `Int` 添加 `Show`。这保证单独编译时�
 |---|---|---|
 | `Eq a` | `==` `!=` | 具体结构相等；函数、`Real` 无实例 |
 | `Ord a` | `compare`、`<` 等 | 偏序；`compare : Option<Ordering>`（NaN 为 `None`） |
-| `TotalOrd a` | `total_compare` | `Set`/`Map`/`sort` 所需的全序；`Float` 无实例 |
+| `TotalOrd a` | `total_compare` | `Set`/`sort` 所需的全序；`Float` 无实例 |
 | `Show a` | `show` | 可读表示；字符串插值使用 |
 | `Hash a` | `hash` | 哈希容器 |
 | `Num a` `Fractional a` `Floating a` | 算术/`from_int`/`sqrt` 等 | **仅无量纲**用户数值类型 |
@@ -480,7 +480,7 @@ rule），所以用户不能给 `Int` 添加 `Show`。这保证单独编译时�
   `approx_eq`。`==` 对 `Real` 解析为 `sym_eq`，不经 `Eq`，所以 `Eq a` 约束的泛型代码不会
   实例化 `Real`。
 - `Float` 是 `Eq`（`NaN != NaN`）但不是 `TotalOrd`，`Set<Float>` 不合法；排序用
-  `sort_float`（NaN 最后）。`Set<a>` 与 `Map<a,b>` 要求 `TotalOrd a`。
+  `sort_float`（NaN 最后）。`Set<a>` 要求 `TotalOrd a`。
 - `solve` 返回 `Solutions<Real,d>`（§8.6），不是 `Set`（符号根没有全序）。
 
 标准库的 `Show`/`Eq`/`Ord`/`Hash` 实例头必须用量纲多态形式（`Float[d]`），否则 `20.0 m`
