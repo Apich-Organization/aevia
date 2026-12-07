@@ -134,6 +134,8 @@ struct Parser<'a> {
     /// Whether the pattern being parsed is in a binding position (`let`,
     /// parameters, `<-`), where a bare capitalised name binds a variable.
     binding_pattern: bool,
+    /// Nesting depth inside the value expression of `let <pat> = <val> in <body>`.
+    in_let_value: u32,
 }
 
 const MAX_DEPTH: usize = 96;
@@ -156,6 +158,7 @@ impl<'a> Parser<'a> {
             depth: 0,
             diagnostics: Diagnostics::new(),
             binding_pattern: false,
+            in_let_value: 0,
         }
     }
 
@@ -1690,10 +1693,39 @@ impl<'a> Parser<'a> {
                 | TokenKind::Newline | TokenKind::Dedent | TokenKind::Eof => return false,
                 | TokenKind::Keyword(Keyword::Let) => pending = pending.saturating_add(1),
                 | TokenKind::Keyword(Keyword::In) => {
-                    if pending == 0 {
-                        return true;
+                    let tight_unit_chain = offset >= 2
+                        && matches!(
+                            self.kind_at(offset.saturating_sub(1)),
+                            TokenKind::Punct(Punct::Star | Punct::Slash)
+                        )
+                        && self.tight_unit_operator_at(offset.saturating_sub(1));
+                    let paren_unit = offset >= 1
+                        && matches!(
+                            self.kind_at(offset.saturating_sub(1)),
+                            TokenKind::Punct(Punct::LParen)
+                        )
+                        && (matches!(
+                            self.kind_at(offset.saturating_add(1)),
+                            TokenKind::Punct(Punct::RParen | Punct::Caret)
+                                | TokenKind::Superscript(_)
+                        ) || (matches!(
+                            self.kind_at(offset.saturating_add(1)),
+                            TokenKind::Punct(Punct::Star | Punct::Slash)
+                        ) && self.tight_unit_operator_at(offset.saturating_add(1))));
+                    let numeric_unit = offset >= 1
+                        && matches!(
+                            self.kind_at(offset.saturating_sub(1)),
+                            TokenKind::Int(_)
+                                | TokenKind::Float(_)
+                                | TokenKind::Punct(Punct::RParen)
+                        )
+                        && self.in_token_is_unit_at(offset);
+                    if !tight_unit_chain && !paren_unit && !numeric_unit {
+                        if pending == 0 {
+                            return true;
+                        }
+                        pending = pending.saturating_sub(1);
                     }
-                    pending = pending.saturating_sub(1);
                 },
                 | _ => {},
             }
@@ -1739,7 +1771,9 @@ impl<'a> Parser<'a> {
             None
         };
         self.expect_punct(Punct::Equals);
+        self.in_let_value = self.in_let_value.saturating_add(1);
         let value = self.expr();
+        self.in_let_value = self.in_let_value.saturating_sub(1);
         if !self.expect_kw(Keyword::In) {
             return Expr::new(ExprKind::Error, start);
         }
@@ -4017,7 +4051,8 @@ impl<'a> Parser<'a> {
         matches!(
             self.kind(),
             TokenKind::Ident(_) | TokenKind::UpperIdent(_) | TokenKind::Punct(Punct::Percent)
-        )
+        ) || (self.at_kw(Keyword::In)
+            && (self.in_let_value == 0 || self.in_token_is_unit_at(0)))
     }
 
     fn unit_expr(&mut self) -> Option<UnitExpr> {
@@ -4046,11 +4081,88 @@ impl<'a> Parser<'a> {
 
     /// Whether the current token touches both its neighbours.
     fn tight_unit_operator(&self) -> bool {
-        let current = self.span();
-        let Some(next) = self.tokens.get(self.pos.saturating_add(1)) else {
+        self.tight_unit_operator_at(0)
+    }
+
+    /// Whether the token at `offset` touches both its neighbours.
+    fn tight_unit_operator_at(
+        &self,
+        offset: usize,
+    ) -> bool {
+        let index = self.pos.saturating_add(offset);
+        if index == 0 {
+            return false;
+        }
+        let (Some(prev), Some(current), Some(next)) = (
+            self.tokens.get(index.saturating_sub(1)),
+            self.tokens.get(index),
+            self.tokens.get(index.saturating_add(1)),
+        ) else {
             return false;
         };
-        self.pos > 0 && self.previous_span().end == current.start && current.end == next.span.start
+        prev.span.end == current.span.start && current.span.end == next.span.start
+    }
+
+    /// Whether an `in` keyword at `offset` acts as the inch unit rather than
+    /// the delimiter of a `let ... in <body>` expression.
+    fn in_token_is_unit_at(
+        &self,
+        offset: usize,
+    ) -> bool {
+        if !matches!(self.kind_at(offset), TokenKind::Keyword(Keyword::In)) {
+            return false;
+        }
+        let next = offset.saturating_add(1);
+        match self.kind_at(next) {
+            | TokenKind::Punct(Punct::Star | Punct::Slash)
+                if self.tight_unit_operator_at(next)
+                    && self.starts_unit_atom_at(offset.saturating_add(2)) =>
+            {
+                true
+            },
+            | TokenKind::Newline
+            | TokenKind::Dedent
+            | TokenKind::Eof
+            | TokenKind::Superscript(_)
+            | TokenKind::Keyword(
+                Keyword::In | Keyword::Then | Keyword::Else | Keyword::With | Keyword::Where,
+            )
+            | TokenKind::Punct(
+                Punct::Caret
+                | Punct::RParen
+                | Punct::RBracket
+                | Punct::RBrace
+                | Punct::Comma
+                | Punct::Semicolon
+                | Punct::Colon
+                | Punct::Equals
+                | Punct::FatArrow
+                | Punct::Arrow
+                | Punct::LArrow
+                | Punct::Pipe
+                | Punct::PipeGt
+                | Punct::LtPipe
+                | Punct::Plus
+                | Punct::Star
+                | Punct::Slash
+                | Punct::At
+                | Punct::Percent
+                | Punct::EqEq
+                | Punct::NotEq
+                | Punct::Lt
+                | Punct::Le
+                | Punct::Gt
+                | Punct::Ge
+                | Punct::AndAnd
+                | Punct::OrOr
+                | Punct::DotDot
+                | Punct::DotDotEq
+                | Punct::Ellipsis
+                | Punct::ColonColon
+                | Punct::Question,
+            ) => true,
+            | _ => false,
+        }
     }
 
     fn starts_unit_atom_at(
@@ -4059,7 +4171,10 @@ impl<'a> Parser<'a> {
     ) -> bool {
         matches!(
             self.kind_at(offset),
-            TokenKind::Ident(_) | TokenKind::UpperIdent(_) | TokenKind::Punct(Punct::Percent)
+            TokenKind::Ident(_)
+                | TokenKind::UpperIdent(_)
+                | TokenKind::Punct(Punct::Percent)
+                | TokenKind::Keyword(Keyword::In)
         )
     }
 
@@ -4106,17 +4221,21 @@ impl<'a> Parser<'a> {
                 self.bump();
                 let mut path = name;
                 while self.at_punct(Punct::Dot) {
-                    match self.kind_at(1).clone() {
-                        | TokenKind::Ident(part) | TokenKind::UpperIdent(part) => {
-                            self.bump();
-                            self.bump();
-                            path.push('.');
-                            path.push_str(&part);
-                        },
+                    let part = match self.kind_at(1).clone() {
+                        | TokenKind::Ident(part) | TokenKind::UpperIdent(part) => part,
+                        | TokenKind::Keyword(Keyword::In) => "in".to_string(),
                         | _ => break,
-                    }
+                    };
+                    self.bump();
+                    self.bump();
+                    path.push('.');
+                    path.push_str(&part);
                 }
                 Some(UnitExpr::Name(path))
+            },
+            | TokenKind::Keyword(Keyword::In) => {
+                self.bump();
+                Some(UnitExpr::Name("in".to_string()))
             },
             | _ => {
                 self.unexpected("a unit");
