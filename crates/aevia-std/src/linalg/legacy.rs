@@ -50,8 +50,8 @@ pub fn inv(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    let (_, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
-    super::check_lu_nonsingular(rows, a, &u)?;
+    let (p, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
+    super::check_lu_nonsingular(rows, a, &p, &u)?;
     let out = reference::inv(rows, cols, a).map_err(super::dense_error)?;
     if out.iter().any(|v| !v.is_finite()) {
         return Err(NumericError::Singular);
@@ -72,8 +72,9 @@ pub fn solve(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    let (_, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
-    super::check_lu_nonsingular(rows, a, &u)?;
+    super::check_float_input(rows, 1, b)?;
+    let (p, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
+    super::check_lu_nonsingular(rows, a, &p, &u)?;
     let x = reference::solve(rows, cols, a, b).map_err(super::dense_error)?;
     if x.iter().any(|v| !v.is_finite()) {
         return Err(NumericError::Singular);
