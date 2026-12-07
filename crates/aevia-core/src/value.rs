@@ -2109,6 +2109,25 @@ fn rational_in_display_unit(
     }
 }
 
+/// Approximates a rational value in a pi-bearing unit when exact rational
+/// conversion is impossible and the float representation neither overflows nor
+/// underflows nonzero values to `0.0`.
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps display_exact readable and isolates pi-unit float fallback"
+)]
+fn pi_display_float(value: &BigRational, unit: &UnitDef) -> Option<String> {
+    if unit.scale.pi == 0 || !unit.dim.is_one() {
+        return None;
+    }
+    let converted = float_in_display_unit(aevia_dim::rat::to_f64(value), unit);
+    let underflowed = converted == 0.0 && !value.is_zero();
+    if !converted.is_finite() || underflowed {
+        return None;
+    }
+    Some(format_float(converted))
+}
+
 /// Converts an exact coefficient when the display unit can represent it
 /// rationally. Otherwise keep its coherent value and coherent unit together.
 fn display_exact<'a>(
@@ -2117,16 +2136,10 @@ fn display_exact<'a>(
     repr: bool,
 ) -> (String, Option<&'a UnitDef>) {
     let shown = unit.and_then(|unit| rational_in_display_unit(value, unit));
-    if let Some(u) = unit
-        && !repr
-        && shown.is_none()
-        && u.scale.pi != 0
-        && u.dim.is_one()
+    if let Some(u) = unit.filter(|_| !repr && shown.is_none())
+        && let Some(text) = pi_display_float(value, u)
     {
-        let converted = float_in_display_unit(aevia_dim::rat::to_f64(value), u);
-        if converted.is_finite() {
-            return (format_float(converted), Some(u));
-        }
+        return (text, Some(u));
     }
     let shown_unit = unit.filter(|_| shown.is_some());
     let coefficient = shown.as_ref().unwrap_or(value);

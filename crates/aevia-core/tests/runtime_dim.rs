@@ -794,4 +794,10 @@ fn to_converts_exact_and_symbolic_pi_units() {
         | other => panic!("expected a string, found {}", other.type_name()),
     };
     assert_eq!(one_deg_repr, "1");
+    let tiny_deg = match value("let x = show(to(deg, 1 / 10^325))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_ne!(tiny_deg, "0 °");
+    assert!(!tiny_deg.ends_with(" °"), "unexpected deg fallback `{tiny_deg}`");
 }
