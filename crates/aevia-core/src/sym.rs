@@ -1094,6 +1094,12 @@ impl Term {
                     | None => Ok(f64::NAN),
                 }
             },
+            | Self::Fun(Fun::Other("atan2"), args) if args.len() == 2 => {
+                let Some((y_arg, x_arg)) = args.first().zip(args.get(1)) else {
+                    return Ok(f64::NAN);
+                };
+                Ok(y_arg.eval(bindings)?.atan2(x_arg.eval(bindings)?))
+            },
             | Self::Fun(function, args) => {
                 let value = args
                     .first()

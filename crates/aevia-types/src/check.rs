@@ -4286,7 +4286,7 @@ impl Checker {
                         .literal_representation(*rep)
                         .unwrap_or_else(|| Rep::default_for_literal(*kind));
                     let constrained_kind = self.infer.rep_literal_kind(*rep);
-                    let chosen = [preferred, Rep::Int, Rep::Float, Rep::Real, Rep::Complex]
+                    let chosen = [preferred, Rep::Int, Rep::Real, Rep::Float, Rep::Complex]
                         .into_iter()
                         .find(|candidate| {
                             kind.accepts_rep(*candidate)
@@ -5488,8 +5488,8 @@ impl Checker {
             for candidate in [
                 Rep::default_for_literal(preferred),
                 Rep::Int,
-                Rep::Float,
                 Rep::Real,
+                Rep::Float,
                 Rep::Complex,
             ] {
                 if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {

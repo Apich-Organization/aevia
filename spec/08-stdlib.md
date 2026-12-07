@@ -347,10 +347,10 @@ log2     : Scalar<ρ,1> -> Scalar<ρ,1>
 log10    : Scalar<ρ,1> -> Scalar<ρ,1>
 sin cos tan          : Scalar<ρ,1> -> Scalar<ρ,1>
 asin acos atan        : Scalar<ρ,1> -> Scalar<ρ,1>
-atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>
+atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>     # ρ ∈ {Real,Float}
 sinh cosh tanh        : Scalar<ρ,1> -> Scalar<ρ,1>
 asinh acosh atanh     : Scalar<ρ,1> -> Scalar<ρ,1>
-hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>
+hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>     # ρ ∈ {Real,Float}
 ```
 
 ### 8.2.2 特殊函数
