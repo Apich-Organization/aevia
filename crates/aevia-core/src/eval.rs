@@ -3371,6 +3371,14 @@ impl Interp {
                     };
                     elements.push(Value::Num(result));
                 }
+                if elements.is_empty() {
+                    return Ok(empty_tensor_scalar_result(
+                        op,
+                        tensor.as_ref(),
+                        num,
+                        flipped,
+                    ));
+                }
                 let dim = elements
                     .first()
                     .map_or_else(|| tensor.dim.clone(), value::value_dim);
@@ -6834,6 +6842,60 @@ pub(crate) fn empty_tensor_like(
         display: tensor.display.clone(),
     }));
     crate::host_witness::preserve_tensor_schema(result, tensor)
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps arithmetic under the line limit by isolating empty-tensor dimension and display propagation"
+)]
+fn empty_tensor_scalar_result(
+    op: BinOp,
+    tensor: &TensorData,
+    num: &NumVal,
+    flipped: bool,
+) -> Value {
+    let dim = match op {
+        | BinOp::Add | BinOp::Sub => {
+            if flipped {
+                num.dim.clone()
+            } else {
+                tensor.dim.clone()
+            }
+        },
+        | BinOp::Mul => tensor.dim.mul(&num.dim),
+        | BinOp::Div => {
+            if flipped {
+                num.dim.div(&tensor.dim)
+            } else {
+                tensor.dim.div(&num.dim)
+            }
+        },
+        | BinOp::Pow if !flipped => {
+            num.to_rational()
+                .map_or_else(|| tensor.dim.clone(), |exp| tensor.dim.pow(&exp))
+        },
+        | _ => tensor.dim.clone(),
+    };
+    let display = if op == BinOp::Mul && tensor.dim.is_one() && tensor.display.is_none() {
+        num.display.clone()
+    } else if op == BinOp::Mul && num.dim.is_one() && num.display.is_none() {
+        tensor.display.clone()
+    } else {
+        None
+    };
+    let storage =
+        if tensor.storage.is_dense() && matches!(num.kind, NumKind::Float(_) | NumKind::Int(_)) {
+            Storage::Dense(Rc::new(Vec::new()))
+        } else {
+            Storage::Boxed(Vec::new())
+        };
+    Value::Tensor(Rc::new(TensorData {
+        verified_element: None,
+        shape: tensor.shape.clone(),
+        storage,
+        dim,
+        display,
+    }))
 }
 
 /// Builds a tensor from elements, choosing the narrowest storage.
