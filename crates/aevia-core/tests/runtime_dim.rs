@@ -764,3 +764,32 @@ let smaller = min(3, 5)
     };
     assert_eq!(smaller.to_f64().expect("float"), 3.0);
 }
+
+#[test]
+fn do_let_generalized_bindings_run_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let id = fn (x) => x
+    let add = fn (x, y) => x + y
+    println(id(1))
+    println(id(true))
+    println(id("hi"))
+    println(add(1 m, 2 m))
+    println(add(1 s, 2 s))
+"#;
+    let compilation = aevia_core::compile("do_let.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(interp.captured(), "1\ntrue\nhi\n3 m\n3 s\n");
+    }
+}
+
