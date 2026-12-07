@@ -2051,6 +2051,22 @@ fn call_inner(
             bridge::compute_scoped_term(term, dim, &interp.assumptions)
         },
         | B::Approx => {
+            if args.is_empty() || args.len() > 2 {
+                return Err(arity(name, 1, args.len(), span));
+            }
+            let tol = if args.len() == 2 {
+                let tolerance = expect_num(args, 1, name, span)?;
+                match tolerance.to_f64() {
+                    | Some(value) if value.is_finite() && value > 0.0 => value,
+                    | _ => {
+                        return Ok(err(Value::string(
+                            "E0806: tolerance must be a finite positive number",
+                        )));
+                    },
+                }
+            } else {
+                1e-12
+            };
             let value = args
                 .first()
                 .cloned()
@@ -2086,7 +2102,7 @@ fn call_inner(
             let aevia_rssn::Val::Term(handle) = sym else {
                 return Ok(err(Value::string("not numeric")));
             };
-            match aevia_rssn::kernel().compute(handle, &aevia_rssn::Opts::numeric(1e-12)) {
+            match aevia_rssn::kernel().compute(handle, &aevia_rssn::Opts::numeric(tol)) {
                 | Ok(computed) => {
                     match computed.numeric {
                         // §6.3.4: a *formal* expression outside its domain — the
