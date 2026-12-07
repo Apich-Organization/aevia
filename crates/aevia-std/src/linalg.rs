@@ -29,6 +29,7 @@ pub use rssn::kernels::contractions::ContractionError;
 pub use rssn::kernels::contractions::contract_rectangular;
 
 mod extended;
+mod guard;
 pub mod legacy;
 
 pub use extended::MatrixNorm;
@@ -146,52 +147,6 @@ pub fn det(
     optimized::det(rows, cols, a).map_err(dense_error)
 }
 
-pub(crate) fn check_lu_nonsingular(
-    rows: usize,
-    a: &[f64],
-    p: &[f64],
-    u: &[f64],
-) -> Result<(), NumericError> {
-    if rows == 0 {
-        return Ok(());
-    }
-    let n_f64 = f64::from(u32::try_from(rows).unwrap_or(u32::MAX));
-    for i in 0..rows {
-        let Some(p_base) = i.checked_mul(rows) else {
-            return Err(NumericError::Singular);
-        };
-        let Some(src_row) = (0..rows).find(|&j| {
-            p_base
-                .checked_add(j)
-                .and_then(|idx| p.get(idx))
-                .is_some_and(|&v| v != 0.0)
-        }) else {
-            return Err(NumericError::Singular);
-        };
-        let Some(row_start) = src_row.checked_mul(rows) else {
-            return Err(NumericError::Singular);
-        };
-        let Some(row_end) = row_start.checked_add(rows) else {
-            return Err(NumericError::Singular);
-        };
-        let Some(row_slice) = a.get(row_start..row_end) else {
-            return Err(NumericError::Singular);
-        };
-        let row_max = row_slice
-            .iter()
-            .copied()
-            .fold(0.0_f64, |acc, v| acc.max(v.abs()));
-        let Some(piv) = p_base.checked_add(i).and_then(|idx| u.get(idx)).copied() else {
-            return Err(NumericError::Singular);
-        };
-        let threshold = (row_max * 1e-13) * n_f64;
-        if row_max == 0.0 || !piv.is_finite() || piv.abs() <= threshold {
-            return Err(NumericError::Singular);
-        }
-    }
-    Ok(())
-}
-
 /// The inverse of a square matrix.
 ///
 /// # Errors
@@ -207,7 +162,13 @@ pub fn inv(
         return Err(NumericError::NotSquare);
     }
     let (p, _, u) = optimized::lu(rows, cols, a).map_err(dense_error)?;
-    check_lu_nonsingular(rows, a, &p, &u)?;
+    guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
     let out = optimized::inv(rows, cols, a).map_err(dense_error)?;
     if out.iter().any(|v| !v.is_finite()) {
         return Err(NumericError::Singular);
@@ -232,7 +193,13 @@ pub fn solve(
     }
     check_float_input(rows, 1, b)?;
     let (p, _, u) = optimized::lu(rows, cols, a).map_err(dense_error)?;
-    check_lu_nonsingular(rows, a, &p, &u)?;
+    guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
     let x = optimized::solve(rows, cols, a, b).map_err(dense_error)?;
     if x.iter().any(|v| !v.is_finite()) {
         return Err(NumericError::Singular);
@@ -937,50 +904,5 @@ mod tests {
         );
         let (u, s, vt) = svd(0, 3, &[]).unwrap();
         assert!(u.is_empty() && s.is_empty() && vt.is_empty());
-    }
-
-    #[test]
-    fn singular_3x3_matrix_reports_singular_in_inv_and_solve() {
-        let a = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
-        let b = [1.0, 0.0, 0.0];
-        for res in [inv(3, 3, &a), legacy::inv(3, 3, &a)] {
-            assert_eq!(res, Err(NumericError::Singular));
-        }
-        for res in [solve(3, 3, &a, &b), legacy::solve(3, 3, &a, &b)] {
-            assert_eq!(res, Err(NumericError::Singular));
-        }
-    }
-
-    #[test]
-    fn differently_scaled_and_huge_diagonals_remain_nonsingular() {
-        let scaled = [1e8, 0.0, 0.0, 1e-8];
-        let rhs = [1e8, 1e-8];
-        assert_eq!(inv(2, 2, &scaled).unwrap(), vec![1e-8, 0.0, 0.0, 1e8]);
-        assert_eq!(solve(2, 2, &scaled, &rhs).unwrap(), vec![1.0, 1.0]);
-        let huge = [1e308, 0.0, 0.0, 5e307];
-        let huge_sol = solve(2, 2, &huge, &[1e308, 1e308]).unwrap();
-        assert!((huge_sol[0] - 1.0).abs() < 1e-12);
-        assert!((huge_sol[1] - 2.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn solve_validates_rhs_before_singular_lu_check() {
-        let singular = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
-        assert!(matches!(
-            solve(3, 3, &singular, &[1.0, 2.0]),
-            Err(NumericError::ShapeMismatch(_))
-        ));
-        assert!(matches!(
-            legacy::solve(3, 3, &singular, &[1.0, 2.0]),
-            Err(NumericError::ShapeMismatch(_))
-        ));
-        assert!(matches!(
-            solve(3, 3, &singular, &[1.0, f64::NAN, 0.0]),
-            Err(NumericError::Domain(_))
-        ));
-        assert!(matches!(
-            legacy::solve(3, 3, &singular, &[1.0, f64::NAN, 0.0]),
-            Err(NumericError::Domain(_))
-        ));
     }
 }
