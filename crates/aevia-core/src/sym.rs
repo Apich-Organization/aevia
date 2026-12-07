@@ -281,6 +281,8 @@ impl Fun {
             | Self::Other("ceil") => x.ceil(),
             | Self::Other("round") => x.round(),
             | Self::Other("trunc") => x.trunc(),
+            | Self::Other("log2") => x.log2(),
+            | Self::Other("log10") => x.log10(),
             // A conditional needs its branches as well as the condition.
             | Self::Ite | Self::ExactIte | Self::Guarded | Self::Other(_) => f64::NAN,
         }
@@ -957,6 +959,20 @@ impl Term {
                     | Fun::Ln => {
                         Self::pow(arg.clone(), BigRational::from_integer(BigInt::from(-1)))
                     },
+                    | Fun::Other("log2") => {
+                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(2)]);
+                        Self::pow(
+                            Self::mul(arg.clone(), base_ln),
+                            BigRational::from_integer(BigInt::from(-1)),
+                        )
+                    },
+                    | Fun::Other("log10") => {
+                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(10)]);
+                        Self::pow(
+                            Self::mul(arg.clone(), base_ln),
+                            BigRational::from_integer(BigInt::from(-1)),
+                        )
+                    },
                     | Fun::Sqrt => {
                         // d/du sqrt(u) = 1 / (2 sqrt(u))
                         let two = Self::Num(BigRational::from_integer(BigInt::from(2)));
@@ -1133,8 +1149,49 @@ fn exact_function(
         | Fun::Other("trunc") => Some(value.trunc()),
         | Fun::Exp if value.is_zero() => Some(BigRational::one()),
         | Fun::Ln if value.is_one() => Some(BigRational::zero()),
+        | Fun::Other("log2") => exact_log_base(value, 2),
+        | Fun::Other("log10") => exact_log_base(value, 10),
         | _ => None,
     }
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact base-2 and base-10 logarithm of positive integer powers"
+)]
+fn exact_log_base(
+    value: &BigRational,
+    base: u32,
+) -> Option<BigRational> {
+    if !value.is_positive() {
+        return None;
+    }
+    let base_big = BigInt::from(base);
+    if value.is_integer() {
+        let mut rest = value.numer().clone();
+        let mut k: i64 = 0;
+        while rest > BigInt::one() {
+            if &rest % &base_big != BigInt::zero() {
+                return None;
+            }
+            rest /= &base_big;
+            k = k.checked_add(1)?;
+        }
+        return (rest == BigInt::one()).then(|| BigRational::from_integer(BigInt::from(k)));
+    }
+    if value.numer().is_one() {
+        let mut rest = value.denom().clone();
+        let mut k: i64 = 0;
+        while rest > BigInt::one() {
+            if &rest % &base_big != BigInt::zero() {
+                return None;
+            }
+            rest /= &base_big;
+            k = k.checked_sub(1)?;
+        }
+        return (rest == BigInt::one()).then(|| BigRational::from_integer(BigInt::from(k)));
+    }
+    None
 }
 
 #[cfg_attr(
@@ -2544,4 +2601,45 @@ mod tests {
         );
         assert_eq!(div_neg.to_string(), "y/(-x)");
     }
+
+    #[test]
+    fn log2_and_log10_folding_eval_and_diff() {
+        assert_eq!(
+            Term::fun(Fun::Other("log10"), vec![Term::int(1000)]),
+            Term::int(3)
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log10"),
+                vec![Term::Num(BigRational::new(BigInt::one(), BigInt::from(100)))],
+            ),
+            Term::int(-2)
+        );
+        assert_eq!(
+            Term::fun(Fun::Other("log2"), vec![Term::int(1024)]),
+            Term::int(10)
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log2"),
+                vec![Term::Num(BigRational::new(BigInt::one(), BigInt::from(8)))],
+            ),
+            Term::int(-3)
+        );
+        assert_eq!(
+            Term::fun(Fun::Other("log2"), vec![Term::int(1)]),
+            Term::int(0)
+        );
+        let log10_two = Term::fun(Fun::Other("log10"), vec![Term::int(2)]);
+        assert!((log10_two.eval(&HashMap::new()).expect("eval") - 2.0_f64.log10()).abs() < 1e-12);
+        let log2_x = Term::fun(Fun::Other("log2"), vec![x()]);
+        let d_log2_x = log2_x.diff("x").expect("differentiates log2");
+        let val_at_4 = d_log2_x
+            .substitute("x", &Term::int(4))
+            .expect("subst")
+            .eval(&HashMap::new())
+            .expect("eval");
+        assert!((val_at_4 - 1.0 / (4.0 * 2.0_f64.ln())).abs() < 1e-12);
+    }
 }
+
