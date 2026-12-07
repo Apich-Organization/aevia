@@ -2748,6 +2748,9 @@ impl Interp {
                 {
                     return Ok(Some(rep));
                 },
+                | aevia_types::Type::Point(_) if kind == aevia_types::LiteralKind::QuantityInt => {
+                    return Ok(Some(Rep::Real));
+                },
                 | aevia_types::Type::Point(_) if kind.is_quantity() => return Ok(Some(Rep::Float)),
                 | _ => {
                     return Err(EvalError::new(
@@ -2900,8 +2903,22 @@ impl Interp {
             })
         });
         if resolved.affine {
-            let coefficient = value.as_f64();
-            let coherent = resolved.to_coherent(coefficient);
+            if !as_float
+                && let Some(coherent) = value
+                    .as_rational()
+                    .and_then(|coeff| resolved.to_coherent_rational(&coeff))
+            {
+                let mut num = NumVal::exact(coherent, resolved.dim);
+                num.display = display;
+                return Ok(Value::Num(num));
+            }
+            let coherent = value
+                .as_rational()
+                .and_then(|coeff| resolved.to_coherent_rational(&coeff))
+                .map_or_else(
+                    || resolved.to_coherent(value.as_f64()),
+                    |exact| aevia_dim::rat::to_f64(&exact),
+                );
             let mut num = NumVal::float(coherent, resolved.dim);
             num.display = display;
             return Ok(Value::Num(num));

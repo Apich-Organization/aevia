@@ -764,3 +764,56 @@ let smaller = min(3, 5)
     };
     assert_eq!(smaller.to_f64().expect("float"), 3.0);
 }
+
+#[test]
+fn affine_temperature_conversions_stay_exact_on_ast_and_ir() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    println(show(to(degF, 100 degC)))\n",
+        "    println(show(to(degC, 212 degF)))\n",
+        "    println(show(to(degF, 0 degC)))\n",
+        "    println(show(to(degC, 32 degF)))\n",
+        "    println(show(to(degF, 37 degC)))\n",
+        "    println(show(to(K, 100 degC)))\n",
+        "    println(show(to(degC, 32 degF) == 0 degC))\n",
+        "    println(show(to(degC, 32.0 degF) == 0.0 degC))\n",
+        "    println(show(value_in(degC, 32 degF) == 0.0))\n",
+        "    println(show(value_in(degF, 100 degC) == 212.0))\n",
+        "    println(show(to(degC, point(32.0, degF))))\n",
+    );
+    let expected = [
+        "212 °F",
+        "100 °C",
+        "32 °F",
+        "0 °C",
+        "98.6 °F",
+        "373.15 K",
+        "true",
+        "true",
+        "true",
+        "true",
+        "0.0 °C",
+    ];
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let compilation = compile("runtime_dim.aev", source);
+        assert!(
+            !compilation.diagnostics.has_errors(),
+            "compile errors: {:?}",
+            compilation.diagnostics.items
+        );
+        let module = compilation.module.expect("module");
+        let mut interpreter = Interp::new(&compilation.checked)
+            .with_mode(mode)
+            .with_buffer();
+        let load_diags = interpreter.load(&module);
+        assert!(
+            !load_diags.has_errors(),
+            "load errors: {:?}",
+            load_diags.items
+        );
+        interpreter.run_main().expect("main runs");
+        let out = interpreter.captured();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines, expected, "mode {mode:?}");
+    }
+}

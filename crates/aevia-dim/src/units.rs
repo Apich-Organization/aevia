@@ -401,12 +401,45 @@ impl UnitDef {
         self
     }
 
+    /// The exact coherent-SI value of `amount` of this unit, when both scale
+    /// and offset are rational (no factor of `pi`).
+    #[must_use]
+    pub fn to_coherent_rational(
+        &self,
+        amount: &BigRational,
+    ) -> Option<BigRational> {
+        if self.scale.pi != 0 || self.scale.rat.denom().is_zero() || amount.denom().is_zero() {
+            return None;
+        }
+        #[allow(
+            clippy::arithmetic_side_effects,
+            reason = "arbitrary-precision rational unit conversion"
+        )]
+        let scaled = amount * &self.scale.rat;
+        match &self.offset {
+            | None => Some(scaled),
+            | Some(offset) if offset.pi == 0 && !offset.rat.denom().is_zero() => {
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "arbitrary-precision rational affine unit offset"
+                )]
+                Some(scaled + &offset.rat)
+            },
+            | Some(_) => None,
+        }
+    }
+
     /// The coherent-SI value of `amount` of this unit.
     #[must_use]
     pub fn to_coherent(
         &self,
         amount: f64,
     ) -> f64 {
+        if let Some(exact) =
+            BigRational::from_float(amount).and_then(|rat| self.to_coherent_rational(&rat))
+        {
+            return crate::rat::to_f64(&exact);
+        }
         let scaled = amount * self.scale.to_f64();
         match &self.offset {
             | Some(offset) => scaled + offset.to_f64(),
@@ -472,12 +505,45 @@ pub struct ResolvedUnit {
 }
 
 impl ResolvedUnit {
+    /// Converts a rational coefficient in this unit to coherent SI exactly,
+    /// when both scale and offset are rational (no factor of `pi`).
+    #[must_use]
+    pub fn to_coherent_rational(
+        &self,
+        amount: &BigRational,
+    ) -> Option<BigRational> {
+        if self.scale.pi != 0 || self.scale.rat.denom().is_zero() || amount.denom().is_zero() {
+            return None;
+        }
+        #[allow(
+            clippy::arithmetic_side_effects,
+            reason = "arbitrary-precision rational unit conversion"
+        )]
+        let scaled = amount * &self.scale.rat;
+        match &self.offset {
+            | None => Some(scaled),
+            | Some(offset) if offset.pi == 0 && !offset.rat.denom().is_zero() => {
+                #[allow(
+                    clippy::arithmetic_side_effects,
+                    reason = "arbitrary-precision rational affine unit offset"
+                )]
+                Some(scaled + &offset.rat)
+            },
+            | Some(_) => None,
+        }
+    }
+
     /// Converts a numeric coefficient in this unit to coherent SI.
     #[must_use]
     pub fn to_coherent(
         &self,
         amount: f64,
     ) -> f64 {
+        if let Some(exact) =
+            BigRational::from_float(amount).and_then(|rat| self.to_coherent_rational(&rat))
+        {
+            return crate::rat::to_f64(&exact);
+        }
         let scaled = amount * self.scale.to_f64();
         match &self.offset {
             | Some(offset) => scaled + offset.to_f64(),
@@ -891,7 +957,7 @@ impl UnitTable {
         add(UnitDef::linear("°F", dim("Θ"), scale("5/9"))
             .with_alias("degF")
             .with_alias("fahrenheit")
-            .affine(scale("255.3722222222222"))
+            .affine(scale("45967/180"))
             .category("temperature"));
 
         drop(add);
@@ -1368,6 +1434,24 @@ mod tests {
         let fahrenheit = table.lookup("°F").unwrap();
         assert!((fahrenheit.to_coherent(32.0) - 273.15).abs() < 1e-6);
         assert!((fahrenheit.to_coherent(212.0) - 373.15).abs() < 1e-6);
+        assert_eq!(
+            fahrenheit.to_coherent_rational(&BigRational::from_integer(32.into())),
+            Some(ratio(5463, 20))
+        );
+        assert_eq!(
+            fahrenheit.to_coherent_rational(&BigRational::from_integer(32.into())),
+            celsius.to_coherent_rational(&BigRational::zero())
+        );
+        assert_eq!(
+            fahrenheit.to_coherent_rational(&BigRational::from_integer(212.into())),
+            Some(ratio(7463, 20))
+        );
+        assert_eq!(
+            fahrenheit.to_coherent_rational(&BigRational::from_integer(212.into())),
+            celsius.to_coherent_rational(&BigRational::from_integer(100.into()))
+        );
+        assert_eq!(fahrenheit.to_coherent(32.0), celsius.to_coherent(0.0));
+        assert_eq!(fahrenheit.to_coherent(212.0), celsius.to_coherent(100.0));
     }
 
     #[test]
