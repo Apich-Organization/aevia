@@ -2862,3 +2862,38 @@ fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
     expect_ok("let a: Unit[L^2] = m^2\nlet b: Unit[1/T] = s^-1\nlet c: Unit[L^(1/2)] = m^(1/2)\n");
     expect_error("fn f(n: Int) = m^n\n", "E0302");
 }
+
+#[test]
+fn decimal_literal_meeting_exact_operand_in_function_is_real_without_warning() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    println(1/3 + 0.1)\n",
+        "    let x: Real = 1/3\n",
+        "    println(x + 0.1)\n",
+    );
+    expect_ok(source);
+    assert!(
+        !warnings(source).iter().any(|code| code == "W0302"),
+        "expected no W0302 in do block, got {:?}",
+        warnings(source)
+    );
+
+    let float_div = "fn f() = 1.0 / 3.0 + 0.1\nlet rf = f()\n";
+    let float_mod = expect_ok(float_div);
+    assert_eq!(
+        scheme_of(&float_mod, "rf").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+    assert!(
+        !warnings(float_div).iter().any(|code| code == "W0302"),
+        "expected no W0302 on Float division, got {:?}",
+        warnings(float_div)
+    );
+
+    let int_plus_dec = "fn g() = 1 + 0.1\nlet rg = g()\n";
+    let g_mod = expect_ok(int_plus_dec);
+    assert_eq!(
+        scheme_of(&g_mod, "rg").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+}

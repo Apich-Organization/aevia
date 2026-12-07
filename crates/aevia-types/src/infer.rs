@@ -897,13 +897,20 @@ impl Infer {
                         continue;
                     };
                     let preferred = self.rep_literal_kind(Rep::Var(id)).unwrap_or(kind);
+                    let exact_partner = self.meets_exact(id) && preferred.accepts_rep(Rep::Real);
+                    let first = if exact_partner {
+                        Rep::Real
+                    } else {
+                        Rep::default_for_literal(preferred)
+                    };
                     let contextual = inputs
                         .iter()
                         .copied()
-                        .reduce(|a, b| a.join_concrete(b).unwrap_or(Rep::Complex));
+                        .reduce(|a, b| a.join_concrete(b).unwrap_or(Rep::Complex))
+                        .filter(|candidate| !exact_partner || matches!(candidate, Rep::Real | Rep::Complex));
                     let mut selected = None;
                     for candidate in contextual.into_iter().chain([
-                        Rep::default_for_literal(preferred),
+                        first,
                         Rep::Int,
                         Rep::Float,
                         Rep::Real,
@@ -1034,9 +1041,9 @@ impl Infer {
     }
 
     /// Whether the variable `id` is an operand of a `join` whose other
-    /// operand is exact: already `Real`, or an integer division's result
-    /// (which is `Real` whatever its input, §3.4.2).
-    fn meets_exact(
+    /// operand is exact: already `Real`, an exact division's result (§3.4.2),
+    /// or a join that contains an exact operand.
+    pub(crate) fn meets_exact(
         &self,
         id: u32,
     ) -> bool {
@@ -1050,12 +1057,61 @@ impl Infer {
             } else {
                 return false;
             };
-            match other {
-                | Rep::Real => true,
-                | Rep::Var(other) => self.division_inputs.contains_key(&other),
-                | _ => false,
-            }
+            self.is_exact_rep(other, &mut HashSet::new())
         })
+    }
+
+    fn is_exact_rep(
+        &self,
+        rep: Rep,
+        visited: &mut HashSet<u32>,
+    ) -> bool {
+        match self.resolve_rep(rep) {
+            | Rep::Real => true,
+            | Rep::Int | Rep::Float | Rep::Complex => false,
+            | Rep::Var(other) => {
+                if !visited.insert(other) {
+                    return false;
+                }
+                if let Some(&input) = self.division_inputs.get(&other) {
+                    return self.is_int_or_exact_for_div(input, visited);
+                }
+                if let Some(&(left, right)) = self.join_inputs.get(&other) {
+                    return self.is_exact_rep(left, &mut visited.clone())
+                        || self.is_exact_rep(right, &mut visited.clone());
+                }
+                false
+            },
+        }
+    }
+
+    fn is_int_or_exact_for_div(
+        &self,
+        rep: Rep,
+        visited: &mut HashSet<u32>,
+    ) -> bool {
+        match self.resolve_rep(rep) {
+            | Rep::Int | Rep::Real => true,
+            | Rep::Float | Rep::Complex => false,
+            | Rep::Var(var) => {
+                if !visited.insert(var) {
+                    return false;
+                }
+                if let Some(&input) = self.division_inputs.get(&var) {
+                    return self.is_int_or_exact_for_div(input, visited);
+                }
+                if let Some(&(left, right)) = self.join_inputs.get(&var) {
+                    return self.is_exact_rep(left, &mut visited.clone())
+                        || self.is_exact_rep(right, &mut visited.clone())
+                        || (self.is_int_or_exact_for_div(left, &mut visited.clone())
+                            && self.is_int_or_exact_for_div(right, &mut visited.clone()));
+                }
+                matches!(
+                    self.rep_literals.get(&var),
+                    Some(LiteralKind::Int | LiteralKind::QuantityInt)
+                )
+            },
+        }
     }
 
     /// Whether some resolved arithmetic `join` met `Real` and `Float`
