@@ -517,6 +517,8 @@ type badType = Int
 type MySum = | badCtor(badType)
 class lowerClass a where
     method: a -> Int
+instance lowerClass for Int where
+    method(x) = 0
 let BadVar: badType = 1
 "#;
     let config = LintConfig {
