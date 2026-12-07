@@ -2116,16 +2116,38 @@ fn rational_in_display_unit(
     clippy::single_call_fn,
     reason = "keeps display_exact readable and isolates pi-unit float fallback"
 )]
-fn pi_display_float(value: &BigRational, unit: &UnitDef) -> Option<String> {
-    if unit.scale.pi == 0 || !unit.dim.is_one() {
+fn pi_display_float<'a>(
+    value: &BigRational,
+    unit: Option<&'a UnitDef>,
+    repr: bool,
+    has_rational: bool,
+) -> Option<(String, &'a UnitDef)> {
+    if repr {
+        return None;
+    }
+    if has_rational {
+        return None;
+    }
+    let unit = unit?;
+    if unit.scale.pi == 0 {
+        return None;
+    }
+    if !unit.dim.is_one() {
         return None;
     }
     let converted = float_in_display_unit(aevia_dim::rat::to_f64(value), unit);
-    let underflowed = converted == 0.0 && !value.is_zero();
-    if !converted.is_finite() || underflowed {
+    if !converted.is_finite() {
         return None;
     }
-    Some(format_float(converted))
+    let underflowed = if value.is_zero() {
+        false
+    } else {
+        converted == 0.0
+    };
+    if underflowed {
+        return None;
+    }
+    Some((format_float(converted), unit))
 }
 
 /// Converts an exact coefficient when the display unit can represent it
@@ -2136,10 +2158,8 @@ fn display_exact<'a>(
     repr: bool,
 ) -> (String, Option<&'a UnitDef>) {
     let shown = unit.and_then(|unit| rational_in_display_unit(value, unit));
-    if let Some(u) = unit.filter(|_| !repr && shown.is_none())
-        && let Some(text) = pi_display_float(value, u)
-    {
-        return (text, Some(u));
+    if let Some((text, display_unit)) = pi_display_float(value, unit, repr, shown.is_some()) {
+        return (text, Some(display_unit));
     }
     let shown_unit = unit.filter(|_| shown.is_some());
     let coefficient = shown.as_ref().unwrap_or(value);
