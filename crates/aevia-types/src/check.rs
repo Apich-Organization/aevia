@@ -8878,17 +8878,19 @@ impl Checker {
         {
             let ty = self.synth(arg);
             if let Type::Tensor { elem, .. } = self.infer.resolve(&ty)
-                && let Type::Record { fields, .. } = self.infer.resolve(&elem)
-                && let (Some((_, key_ty)), Some((_, val_ty))) = (
+                && let Type::Record(row) = self.infer.resolve(&elem)
+            {
+                let fields = row.fields();
+                if let (Some((_, key_ty)), Some((_, val_ty))) = (
                     fields.iter().find(|(field, _)| field == "0"),
                     fields.iter().find(|(field, _)| field == "1"),
-                )
-            {
-                self.require_instance("TotalOrd", key_ty, span);
-                return Type::Adt(
-                    adt::map_id(),
-                    vec![self.infer.resolve(key_ty), self.infer.resolve(val_ty)],
-                );
+                ) {
+                    self.require_instance("TotalOrd", key_ty, span);
+                    return Type::Adt(
+                        adt::map_id(),
+                        vec![self.infer.resolve(key_ty), self.infer.resolve(val_ty)],
+                    );
+                }
             }
         }
         // §3.8.4: `sort` needs a total order.
