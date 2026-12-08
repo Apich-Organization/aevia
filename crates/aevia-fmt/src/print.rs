@@ -662,8 +662,7 @@ impl Printer {
                 self.end_line();
                 self.indent = self.indent.saturating_sub(1);
             },
-            | _ if self
-                .has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
+            | _ if self.has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
                 || self.branch_has_leading_comment(expr) =>
             {
                 self.end_line();
@@ -1376,6 +1375,13 @@ impl Printer {
             | TyKind::Set(inner) => {
                 self.push("Set<");
                 self.ty(inner, false);
+                self.push(">");
+            },
+            | TyKind::Map(key, value) => {
+                self.push("Map<");
+                self.ty(key, false);
+                self.push(", ");
+                self.ty(value, false);
                 self.push(">");
             },
             | TyKind::Table(row) => {

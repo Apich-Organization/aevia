@@ -393,7 +393,7 @@ pub fn walk_ty<'ast, V: Visitor<'ast>>(
         | TyKind::DiffusionOf(elem)
         | TyKind::Io(elem)
         | TyKind::Forall(_, elem) => visitor.visit_ty(elem),
-        | TyKind::Result(ok, err) => {
+        | TyKind::Result(ok, err) | TyKind::Map(ok, err) => {
             visitor.visit_ty(ok);
             visitor.visit_ty(err);
         },

@@ -598,6 +598,8 @@ pub enum TyKind {
     Result(Box<Ty>, Box<Ty>),
     /// `Set<τ>`
     Set(Box<Ty>),
+    /// `Map<κ, ν>`
+    Map(Box<Ty>, Box<Ty>),
     /// `Table<ρ>`
     Table(Box<Ty>),
     /// `Dyn<ρ>`

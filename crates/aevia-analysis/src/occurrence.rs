@@ -916,7 +916,7 @@ impl Collector<'_> {
                 let _ = (rows, cols);
                 self.ty(elem);
             },
-            | TyKind::Result(ok, err) => {
+            | TyKind::Result(ok, err) | TyKind::Map(ok, err) => {
                 self.ty(ok);
                 self.ty(err);
             },

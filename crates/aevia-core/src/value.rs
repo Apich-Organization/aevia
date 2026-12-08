@@ -2292,6 +2292,44 @@ fn render_at(
             };
             render_sequence(&items, repr, next_depth, start, end)
         },
+        | Value::Variant(variant) if variant.adt == aevia_types::adt::map_id() => {
+            let items = match variant.fields.first() {
+                | Some(Value::Tensor(tensor)) if renderable_tensor_shape(tensor) => {
+                    tensor.elements()
+                },
+                | Some(Value::Tensor(_)) => return "...".to_string(),
+                | _ => Vec::new(),
+            };
+            if repr {
+                if items.is_empty() {
+                    return "map_empty()".to_string();
+                }
+                return render_sequence(&items, true, next_depth, "map_of([", "])");
+            }
+            if items.is_empty() {
+                return "Map {}".to_string();
+            }
+            let mut out = String::from("Map { ");
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                if let Value::Record(record) = item
+                    && let (Some(k), Some(v)) = (record.fields.get("0"), record.fields.get("1"))
+                {
+                    let _ = write!(
+                        out,
+                        "{} => {}",
+                        render_at(k, false, next_depth),
+                        render_at(v, false, next_depth)
+                    );
+                } else {
+                    out.push_str(&render_at(item, false, next_depth));
+                }
+            }
+            out.push_str(" }");
+            out
+        },
         | Value::Variant(variant) if variant.fields.is_empty() => variant.name.clone(),
         | Value::Variant(variant) => {
             render_sequence(
@@ -3340,4 +3378,3 @@ mod tests {
         assert_eq!(repr(&zero_two_meters), "zeros(0, 2) * 1 m");
     }
 }
-

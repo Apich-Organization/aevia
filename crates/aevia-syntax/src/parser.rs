@@ -3713,16 +3713,18 @@ impl<'a> Parser<'a> {
                     start.join(self.previous_span()),
                 );
             },
-            | "Result" => {
+            | "Result" | "Map" => {
                 self.expect_punct(Punct::Lt);
-                let ok = self.ty();
+                let first = self.ty();
                 self.expect_punct(Punct::Comma);
-                let err = self.ty();
+                let second = self.ty();
                 self.expect_punct(Punct::Gt);
-                return Ty::new(
-                    TyKind::Result(Box::new(ok), Box::new(err)),
-                    start.join(self.previous_span()),
-                );
+                let kind = if name == "Map" {
+                    TyKind::Map(Box::new(first), Box::new(second))
+                } else {
+                    TyKind::Result(Box::new(first), Box::new(second))
+                };
+                return Ty::new(kind, start.join(self.previous_span()));
             },
             | "Solutions" => {
                 self.expect_punct(Punct::Lt);
