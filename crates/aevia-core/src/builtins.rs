@@ -539,25 +539,49 @@ fn call_inner(
         | B::Round if args.len() == 2 => {
             let num = expect_num(args, 0, name, span)?;
             let digits = expect_int(args, 1, name, span)?;
-            let value = num.to_f64().unwrap_or(f64::NAN);
-            let power = 10f64.powi(i32::try_from(digits.unsigned_abs()).unwrap_or(i32::MAX));
-            let rounded = if !value.is_finite() {
-                value
-            } else if digits < 0 {
-                if power.is_infinite() {
-                    0.0_f64.copysign(value)
-                } else {
-                    (value / power).round() * power
-                }
-            } else {
-                let scaled = value * power;
-                if scaled.is_finite() {
-                    scaled.round() / power
-                } else {
-                    value
-                }
+            let rounded = match &num.kind {
+                | NumKind::Int(_) => {
+                    if digits >= 0 {
+                        return Ok(Value::Num(num));
+                    }
+                    let rational = num
+                        .to_rational()
+                        .ok_or_else(|| domain_error(name, &num, span))?;
+                    let exact = crate::sym::round_rational_digits(&rational, digits).ok_or_else(
+                        || {
+                            EvalError::new("E0806", "`round` decimal precision exceeds limit")
+                                .at(span)
+                        },
+                    )?;
+                    let mut result = NumVal::int(exact.to_integer());
+                    result.dim = num.dim;
+                    result
+                },
+                | NumKind::Exact(value) => {
+                    let exact = crate::sym::round_rational_digits(value, digits).ok_or_else(
+                        || {
+                            EvalError::new("E0806", "`round` decimal precision exceeds limit")
+                                .at(span)
+                        },
+                    )?;
+                    NumVal::exact(exact, num.dim)
+                },
+                | NumKind::Float(value) => {
+                    NumVal::float(crate::sym::round_f64_digits(*value, digits), num.dim)
+                },
+                | NumKind::Sym(_) if infinity_sign(&num).is_some() => return Ok(Value::Num(num)),
+                | NumKind::Sym(term) => {
+                    NumVal::symbolic(
+                        Term::fun(
+                            Fun::Other("round"),
+                            vec![(**term).clone(), Term::int(digits)],
+                        ),
+                        num.dim,
+                    )
+                },
+                | NumKind::Complex(..) => return Err(domain_error(name, &num, span)),
             };
-            Ok(Value::Num(NumVal::float(rounded, num.dim)))
+            Ok(Value::Num(rounded))
         },
         | B::Floor | B::Ceil | B::Round | B::Trunc => {
             let num = expect_num(args, 0, name, span)?;

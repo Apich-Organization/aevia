@@ -559,11 +559,30 @@ fn the_codec_round_trips_checked_modules_with_fresh_adt_ids() {
 fn aevi_cache_roundtrip_fuzz_smoke() {
     use aevia_core::compile;
     use aevia_core::disk_cache::decode_untrusted_bytes;
+    use aevia_core::disk_cache::encode_entry_bytes;
     use aevia_core::disk_cache::interface_digest;
+    use aevia_core::disk_cache::rehash_aevi_envelope;
+    use aevia_types::persist;
 
     let scratch = Scratch::new("fuzz-smoke");
-    let source = "type Pair = Pair(Int, Int)\nfn add_pair(p: Pair): Int = match p with | Pair(a, b) -> a + b\n";
+    let source = "\
+type Pair = | Pair(Int, Int)
+type Tree = | Leaf(Int) | Node(Tree, Tree)
+@predicate
+fn smooth(k: Real): Prop = k > 0
+@theorem
+@budget(nodes = 512, time_ms = 50)
+fn sq_nonneg(x: Real): Prop = x^2 >= 0
+@contract(requires = x > 0)
+fn inv_pos(x: Real): Real = 1 / x
+fn add_pair(p: Pair): Int = match p with | Pair(a, b) -> a + b
+";
     let compiled = compile("fuzz_smoke.aev", source);
+    assert!(
+        !compiled.diagnostics.has_errors(),
+        "{:?}",
+        compiled.diagnostics.items
+    );
     let iface_digest = interface_digest(&compiled.checked.interface()).expect("iface digest");
     let cache = scratch.cache();
     let key = cache
@@ -588,10 +607,29 @@ fn aevi_cache_roundtrip_fuzz_smoke() {
     let aevi_path = scratch.aevi_files().into_iter().next().expect("aevi file");
     let raw = std::fs::read(&aevi_path).expect("read aevi");
 
-    // Verify valid roundtrip from raw bytes.
-    assert!(decode_untrusted_bytes(&raw, key.digest(), 0).is_some());
+    // Verify valid roundtrip, deterministic re-encode, FileId check, and decode_fresh ADT remapping.
+    let decoded = decode_untrusted_bytes(&raw, key.digest(), 0).expect("valid decode");
+    assert_eq!(decoded.interface, iface_digest);
+    let reencoded = encode_entry_bytes(
+        &key,
+        0,
+        decoded.interface,
+        &decoded.diagnostics,
+        &decoded.module,
+    )
+    .expect("reencode");
+    assert_eq!(raw, reencoded);
+    assert!(decode_untrusted_bytes(&raw, key.digest(), 1).is_none());
+    let fresh = persist::decode_fresh::<aevia_types::check::CheckedModule>(
+        &persist::encode(&compiled.checked).expect("persist encode"),
+    )
+    .expect("decode_fresh");
+    assert_eq!(
+        persist::encode(&fresh).expect("reencode fresh"),
+        persist::encode(&compiled.checked).expect("encode orig")
+    );
 
-    // Deterministic xorshift fuzzing over truncated, mutated, and synthetic inputs.
+    // Deterministic xorshift fuzzing over raw + checksum-valid body mutations.
     let mut state = 0x9e37_79b9_7f4a_7c15_u64;
     let mut next_u64 = || {
         state ^= state << 13;
@@ -602,18 +640,28 @@ fn aevi_cache_roundtrip_fuzz_smoke() {
     for iter in 0..500 {
         let mut mutated = raw.clone();
         let len = mutated.len();
-        match iter % 4 {
+        match iter % 5 {
             | 0 => {
+                // Header/body raw bitflip (rejected by checksum or header).
                 let idx = usize::try_from(next_u64()).unwrap_or(0) % len;
                 mutated[idx] ^= u8::try_from((next_u64() & 0xff).max(1)).unwrap_or(1);
                 assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
             },
             | 1 => {
-                let cut = usize::try_from(next_u64()).unwrap_or(0) % len;
-                mutated.truncate(cut);
-                assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
+                // Checksum-valid body bitflip: reaches deep into persist::decode / bincode_next.
+                let body_idx = 40 + (usize::try_from(next_u64()).unwrap_or(0) % (len - 40));
+                mutated[body_idx] ^= u8::try_from((next_u64() & 0xff).max(1)).unwrap_or(1);
+                let rehashed = rehash_aevi_envelope(mutated);
+                let _ = decode_untrusted_bytes(&rehashed, key.digest(), 0);
             },
             | 2 => {
+                // Checksum-valid body truncation.
+                let cut = 40 + (usize::try_from(next_u64()).unwrap_or(0) % (len - 40));
+                mutated.truncate(cut);
+                let rehashed = rehash_aevi_envelope(mutated);
+                let _ = decode_untrusted_bytes(&rehashed, key.digest(), 0);
+            },
+            | 3 => {
                 mutated.push(u8::try_from(next_u64() & 0xff).unwrap_or(0));
                 assert!(decode_untrusted_bytes(&mutated, key.digest(), 0).is_none());
             },

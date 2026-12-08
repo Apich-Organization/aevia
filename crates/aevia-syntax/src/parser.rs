@@ -313,7 +313,10 @@ impl<'a> Parser<'a> {
         } else {
             "E0202"
         };
-        self.expectation_code(code, format!("expected `{punct}`, found {}", self.describe()));
+        self.expectation_code(
+            code,
+            format!("expected `{punct}`, found {}", self.describe()),
+        );
         false
     }
 

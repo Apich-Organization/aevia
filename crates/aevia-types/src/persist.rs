@@ -93,13 +93,13 @@ pub mod codec {
     use bincode_next::error::EncodeError;
 
     /// Stable codec identifier recorded in `.aevi` headers.
-    pub const CODEC_ID: &str = "bincode-next/3.2.0/standard-deterministic-fingerprint";
+    pub const CODEC_ID: &str = "bincode-next/3.2.0/standard-deterministic-fingerprint-limit16m";
 
-    /// The pinned `bincode-next` configuration: standard varint + deterministic + 64-bit schema fingerprint.
+    /// The pinned `bincode-next` configuration: standard varint + deterministic + 64-bit schema fingerprint + 16 MiB decode limit.
     pub type CodecConfig = config::Configuration<
         config::LittleEndian,
         config::Varint,
-        config::NoLimit,
+        config::Limit<16_777_216>,
         config::SkipBitPacking,
         config::LsbFirst,
         config::FingerprintEnabled<0>,
@@ -110,6 +110,7 @@ pub mod codec {
     #[must_use]
     pub const fn config() -> CodecConfig {
         config::standard()
+            .with_limit::<16_777_216>()
             .with_deterministic_bincode()
             .with_fingerprint()
     }

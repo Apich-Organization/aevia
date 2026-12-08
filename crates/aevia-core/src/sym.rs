@@ -702,6 +702,14 @@ impl Term {
             }
             return Self::Fun(function, args);
         }
+        if function == Fun::Other("round")
+            && let [Self::Num(value), Self::Num(digits)] = args.as_slice()
+            && digits.is_integer()
+            && let Some(digits) = digits.numer().to_i64()
+            && let Some(rounded) = round_rational_digits(value, digits)
+        {
+            return rational(rounded);
+        }
         if let [arg] = args.as_slice() {
             if let Self::Num(value) = arg {
                 if let Some(result) = exact_function(function, value) {
@@ -1110,6 +1118,17 @@ impl Term {
                     | None => Ok(f64::NAN),
                 }
             },
+            | Self::Fun(Fun::Other("round"), args) if args.len() == 2 => {
+                let value = args
+                    .first()
+                    .map_or(Ok(f64::NAN), |arg| arg.eval(bindings))?;
+                let digits = args.get(1).map_or(Ok(0.0), |arg| arg.eval(bindings))?;
+                Ok(digits
+                    .is_finite()
+                    .then(|| digits.trunc().to_i64())
+                    .flatten()
+                    .map_or(f64::NAN, |digits| round_f64_digits(value, digits)))
+            },
             | Self::Fun(function, args) => {
                 let value = args
                     .first()
@@ -1192,6 +1211,67 @@ fn exact_log_base(
         return (rest == BigInt::one()).then(|| BigRational::from_integer(BigInt::from(k)));
     }
     None
+}
+
+/// Exact half-away-from-zero decimal rounding of a rational number to `digits`
+/// places (`digits < 0` rounds to tens, hundreds, ...).
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact arbitrary-precision decimal rounding with a bounded power of ten"
+)]
+pub(crate) fn round_rational_digits(
+    value: &BigRational,
+    digits: i64,
+) -> Option<BigRational> {
+    const MAX_ROUND_DIGITS: u32 = 100_000;
+    if digits == 0 {
+        return Some(value.round());
+    }
+    if digits < 0 {
+        let exp = digits.unsigned_abs();
+        if value.is_zero() || exp > value.numer().bits().saturating_add(1) {
+            return Some(BigRational::zero());
+        }
+        let k = u32::try_from(exp).ok().filter(|&k| k <= MAX_ROUND_DIGITS)?;
+        let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
+        return Some((value / &scale).round() * scale);
+    }
+    if value.is_integer() {
+        return Some(value.clone());
+    }
+    let k = u32::try_from(digits).ok().filter(|&k| k <= MAX_ROUND_DIGITS)?;
+    let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
+    Some((value * &scale).round() / scale)
+}
+
+/// Binary64 decimal rounding used by `Float` and symbolic evaluation.
+#[must_use]
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "floating-point scaling for decimal rounding"
+)]
+pub(crate) fn round_f64_digits(
+    value: f64,
+    digits: i64,
+) -> f64 {
+    if !value.is_finite() {
+        return value;
+    }
+    let power = 10_f64.powi(i32::try_from(digits.unsigned_abs()).unwrap_or(i32::MAX));
+    if digits < 0 {
+        if power.is_infinite() {
+            0.0_f64.copysign(value)
+        } else {
+            (value / power).round() * power
+        }
+    } else {
+        let scaled = value * power;
+        if scaled.is_finite() {
+            scaled.round() / power
+        } else {
+            value
+        }
+    }
 }
 
 #[cfg_attr(
@@ -2640,6 +2720,43 @@ mod tests {
             .eval(&HashMap::new())
             .expect("eval");
         assert!((val_at_4 - 1.0 / (4.0 * 2.0_f64.ln())).abs() < 1e-12);
+}
+  
+    #[test]
+    fn two_arg_round_folding_and_evaluation() {
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![
+                    Term::Num(BigRational::new(BigInt::from(201), BigInt::from(200))),
+                    Term::int(2),
+                ],
+            ),
+            Term::Num(BigRational::new(BigInt::from(101), BigInt::from(100)))
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![
+                    Term::Num(BigRational::new(BigInt::from(-1), BigInt::from(3))),
+                    Term::int(2),
+                ],
+            ),
+            Term::Num(BigRational::new(BigInt::from(-33), BigInt::from(100)))
+        );
+        assert_eq!(
+            Term::fun(Fun::Other("round"), vec![Term::int(1250), Term::int(-2)]),
+            Term::int(1300)
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![Term::int(12345), Term::int(-1_000_000)],
+            ),
+            Term::int(0)
+        );
+        let pi_rounded = Term::fun(Fun::Other("round"), vec![sym("pi"), Term::int(2)]);
+        assert_eq!(pi_rounded.eval(&HashMap::new()).expect("evaluates"), 3.14);
     }
 }
 
