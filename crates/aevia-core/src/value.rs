@@ -2445,6 +2445,28 @@ fn show_tensor_in(
             | None => "[]".to_string(),
         };
     }
+    if repr
+        && tensor
+            .shape
+            .split_last()
+            .is_some_and(|(_, prefix)| !prefix.is_empty() && prefix.contains(&0))
+    {
+        let dims = tensor
+            .shape
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let suffix = tensor
+            .display
+            .as_deref()
+            .map_or_else(|| si_unit_text(&tensor.dim), |unit| unit.display.clone());
+        return if suffix.is_empty() {
+            format!("zeros({dims})")
+        } else {
+            format!("zeros({dims}) * 1 {suffix}")
+        };
+    }
     let mut result = String::new();
     write_axes(tensor, &tensor.shape, &mut 0, &mut result, repr, depth);
     result
@@ -3270,4 +3292,52 @@ mod tests {
         assert_eq!(repr(&Value::int(3)), "3");
         assert_eq!(repr(&Value::string("a\nb")), "\"a\\nb\"");
     }
+
+    #[test]
+    fn repr_preserves_multi_rank_zero_sized_tensor_shapes() {
+        let zero_two = Value::Tensor(Rc::new(TensorData::new(
+            vec![0, 2],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::one(),
+            None,
+        )));
+        let zero_zero = Value::Tensor(Rc::new(TensorData::new(
+            vec![0, 0],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::one(),
+            None,
+        )));
+        let two_zero = Value::Tensor(Rc::new(TensorData::new(
+            vec![2, 0],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::one(),
+            None,
+        )));
+        let rank3_mid_zero = Value::Tensor(Rc::new(TensorData::new(
+            vec![2, 0, 3],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::one(),
+            None,
+        )));
+        let rank1_zero = Value::Tensor(Rc::new(TensorData::new(
+            vec![0],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::one(),
+            None,
+        )));
+        let zero_two_meters = Value::Tensor(Rc::new(TensorData::new(
+            vec![0, 2],
+            Storage::Dense(Rc::new(Vec::new())),
+            Dim::base("Length"),
+            None,
+        )));
+        assert_eq!(repr(&zero_two), "zeros(0, 2)");
+        assert_eq!(repr(&zero_zero), "zeros(0, 0)");
+        assert_eq!(show(&zero_two), "[]");
+        assert_eq!(repr(&two_zero), "[[], []]");
+        assert_eq!(repr(&rank3_mid_zero), "zeros(2, 0, 3)");
+        assert_eq!(repr(&rank1_zero), "[]");
+        assert_eq!(repr(&zero_two_meters), "zeros(0, 2) * 1 m");
+    }
 }
+

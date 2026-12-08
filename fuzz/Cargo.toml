@@ -10,9 +10,11 @@ cargo-fuzz = true
 [workspace]
 
 [dependencies]
+arbitrary = { version = "1", features = ["derive"] }
 libfuzzer-sys = "0.4"
 aevia-core = { path = "../crates/aevia-core" }
 aevia-syntax = { path = "../crates/aevia-syntax" }
+aevia-types = { path = "../crates/aevia-types" }
 
 [[bin]]
 name = "aevi_cache_roundtrip"
