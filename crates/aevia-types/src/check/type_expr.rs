@@ -398,6 +398,17 @@ impl Checker {
 
     #[allow(
         clippy::single_call_fn,
+        reason = "keeps convert_type_variable free of compound naming checks"
+    )]
+    fn is_declared_type_name(&self, name: &str) -> bool {
+        if self.declaring_alias.as_deref() == Some(name) {
+            return true;
+        }
+        self.aliases.contains_key(name) || self.adts.contains_key(name)
+    }
+
+    #[allow(
+        clippy::single_call_fn,
         reason = "resolves a written variable through its lexical or implicit binder"
     )]
     fn convert_type_variable(
@@ -408,6 +419,9 @@ impl Checker {
     ) -> Type {
         if let Some(ty) = self.lexical_type_parameter(name, prefix_len) {
             return ty;
+        }
+        if self.is_declared_type_name(name) {
+            return self.convert_named(&[name.to_string()], &[], prefix_len, span);
         }
         if self.implicit_params {
             // Reuse an implicit variable introduced earlier in this head.
