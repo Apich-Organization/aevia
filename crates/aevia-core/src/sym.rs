@@ -967,15 +967,9 @@ impl Term {
                     | Fun::Ln => {
                         Self::pow(arg.clone(), BigRational::from_integer(BigInt::from(-1)))
                     },
-                    | Fun::Other("log2") => {
-                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(2)]);
-                        Self::pow(
-                            Self::mul(arg.clone(), base_ln),
-                            BigRational::from_integer(BigInt::from(-1)),
-                        )
-                    },
-                    | Fun::Other("log10") => {
-                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(10)]);
+                    | Fun::Other(name @ ("log2" | "log10")) => {
+                        let base = if *name == "log2" { 2 } else { 10 };
+                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(base)]);
                         Self::pow(
                             Self::mul(arg.clone(), base_ln),
                             BigRational::from_integer(BigInt::from(-1)),
@@ -1185,32 +1179,52 @@ fn exact_log_base(
     if !value.is_positive() {
         return None;
     }
-    let base_big = BigInt::from(base);
     if value.is_integer() {
-        let mut rest = value.numer().clone();
-        let mut k: i64 = 0;
-        while rest > BigInt::one() {
-            if &rest % &base_big != BigInt::zero() {
-                return None;
-            }
-            rest /= &base_big;
-            k = k.checked_add(1)?;
-        }
-        return (rest == BigInt::one()).then(|| BigRational::from_integer(BigInt::from(k)));
+        let exp = exact_int_log_base(value.numer(), base)?;
+        let k = i64::try_from(exp).ok()?;
+        return Some(BigRational::from_integer(BigInt::from(k)));
     }
     if value.numer().is_one() {
-        let mut rest = value.denom().clone();
-        let mut k: i64 = 0;
-        while rest > BigInt::one() {
-            if &rest % &base_big != BigInt::zero() {
-                return None;
-            }
-            rest /= &base_big;
-            k = k.checked_sub(1)?;
-        }
-        return (rest == BigInt::one()).then(|| BigRational::from_integer(BigInt::from(k)));
+        let exp = exact_int_log_base(value.denom(), base)?;
+        let k = i64::try_from(exp).ok()?.checked_neg()?;
+        return Some(BigRational::from_integer(BigInt::from(k)));
     }
     None
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::cast_precision_loss,
+    clippy::single_call_fn,
+    reason = "bit-based exact power-of-two and power-of-ten checks"
+)]
+fn exact_int_log_base(
+    n: &BigInt,
+    base: u32,
+) -> Option<u64> {
+    if !n.is_positive() {
+        return None;
+    }
+    if n.is_one() {
+        return Some(0);
+    }
+    let tz = n.trailing_zeros()?;
+    match base {
+        | 2 => (n.bits().checked_sub(1) == Some(tz)).then_some(tz),
+        | 10 => {
+            if tz == 0 {
+                return None;
+            }
+            let exp = u32::try_from(tz).ok()?;
+            let odd = n >> tz;
+            let expected_bits = (tz as f64) * 5.0_f64.log2();
+            if ((odd.bits() as f64) - 1.0 - expected_bits).abs() > 2.0 {
+                return None;
+            }
+            (BigInt::from(5_u8).pow(exp) == odd).then_some(tz)
+        },
+        | _ => None,
+    }
 }
 
 /// Exact half-away-from-zero decimal rounding of a rational number to `digits`
@@ -1239,7 +1253,9 @@ pub(crate) fn round_rational_digits(
     if value.is_integer() {
         return Some(value.clone());
     }
-    let k = u32::try_from(digits).ok().filter(|&k| k <= MAX_ROUND_DIGITS)?;
+    let k = u32::try_from(digits)
+        .ok()
+        .filter(|&k| k <= MAX_ROUND_DIGITS)?;
     let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
     Some((value * &scale).round() / scale)
 }
@@ -2684,32 +2700,23 @@ mod tests {
 
     #[test]
     fn log2_and_log10_folding_eval_and_diff() {
-        assert_eq!(
-            Term::fun(Fun::Other("log10"), vec![Term::int(1000)]),
-            Term::int(3)
-        );
-        assert_eq!(
-            Term::fun(
-                Fun::Other("log10"),
-                vec![Term::Num(BigRational::new(BigInt::one(), BigInt::from(100)))],
+        let exact_cases = [
+            ("log10", BigRational::from_integer(BigInt::from(1000)), 3),
+            (
+                "log10",
+                BigRational::new(BigInt::one(), BigInt::from(100)),
+                -2,
             ),
-            Term::int(-2)
-        );
-        assert_eq!(
-            Term::fun(Fun::Other("log2"), vec![Term::int(1024)]),
-            Term::int(10)
-        );
-        assert_eq!(
-            Term::fun(
-                Fun::Other("log2"),
-                vec![Term::Num(BigRational::new(BigInt::one(), BigInt::from(8)))],
-            ),
-            Term::int(-3)
-        );
-        assert_eq!(
-            Term::fun(Fun::Other("log2"), vec![Term::int(1)]),
-            Term::int(0)
-        );
+            ("log2", BigRational::from_integer(BigInt::from(1024)), 10),
+            ("log2", BigRational::new(BigInt::one(), BigInt::from(8)), -3),
+            ("log2", BigRational::from_integer(BigInt::one()), 0),
+        ];
+        for (name, arg, expected) in exact_cases {
+            assert_eq!(
+                Term::fun(Fun::Other(name), vec![Term::Num(arg)]),
+                Term::int(expected)
+            );
+        }
         let log10_two = Term::fun(Fun::Other("log10"), vec![Term::int(2)]);
         assert!((log10_two.eval(&HashMap::new()).expect("eval") - 2.0_f64.log10()).abs() < 1e-12);
         let log2_x = Term::fun(Fun::Other("log2"), vec![x()]);
@@ -2720,8 +2727,35 @@ mod tests {
             .eval(&HashMap::new())
             .expect("eval");
         assert!((val_at_4 - 1.0 / (4.0 * 2.0_f64.ln())).abs() < 1e-12);
-}
-  
+    }
+
+    #[test]
+    fn log2_and_log10_large_powers_fold_quickly() {
+        let big_pow2 = BigInt::one() << 1_000_000_usize;
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log2"),
+                vec![Term::Num(BigRational::from_integer(big_pow2.clone()))],
+            ),
+            Term::int(1_000_000)
+        );
+        assert!(matches!(
+            Term::fun(
+                Fun::Other("log10"),
+                vec![Term::Num(BigRational::from_integer(big_pow2))],
+            ),
+            Term::Fun(Fun::Other("log10"), _)
+        ));
+        let big_pow10 = BigInt::from(10_u8).pow(10_000_u32);
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log10"),
+                vec![Term::Num(BigRational::from_integer(big_pow10))],
+            ),
+            Term::int(10_000)
+        );
+    }
+
     #[test]
     fn two_arg_round_folding_and_evaluation() {
         assert_eq!(
@@ -2759,4 +2793,3 @@ mod tests {
         assert_eq!(pi_rounded.eval(&HashMap::new()).expect("evaluates"), 3.14);
     }
 }
-
