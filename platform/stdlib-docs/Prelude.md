@@ -457,9 +457,9 @@ let enumerate = enumerate
 
 Pairs each element with its position as a record { index, value }, starting at 0.
 
-**Signature:** `enumerate : Tensor<1, a> -> Tensor<1, (Int, a)>`
+**Signature:** `enumerate : Tensor<1, a> -> Tensor<1, { index: Int, value: a }>`
 
-**Signature:** `enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>`
+**Signature:** `enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>`
 
 **Examples:**
 ```text
