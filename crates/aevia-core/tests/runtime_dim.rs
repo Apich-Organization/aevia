@@ -771,7 +771,6 @@ let smaller = min(3, 5)
     };
     assert_eq!(smaller.to_f64().expect("float"), 3.0);
 }
-
 #[test]
 fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
     let source = concat!(
@@ -812,6 +811,88 @@ fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
             lines[4].contains('.'),
             "expected Float repr with decimal point in mode {mode:?}, got `{}`",
             lines[4]
+        );
+    }
+}
+
+#[test]
+fn approx_float_and_tolerance_work_on_ast_and_ir() {
+    let source = r#"fn g(x: Float): Float = x
+fn gm(x: Float[L]): Float[L] = x
+fn main(): IO Unit = do
+    println(approx(g(1.0)))
+    println(approx(1/3, 1e-6))
+    println(approx(sqrt(2), 1e-6))
+    println(approx(1/3, sqrt(2) / 1000000))
+    println(approx(gm(2.5 m), 1e-6))
+    println(approx(sqrt(2), 0.0))
+    println(approx(sqrt(2), -1.0))
+"#;
+    let compilation = aevia_core::compile("approx_tol.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        let lines: Vec<String> = interp.captured().lines().map(ToString::to_string).collect();
+        assert_eq!(lines.len(), 7, "lines = {lines:?}");
+        assert_eq!(lines[0], "Ok(1.0)");
+        assert!(lines[1].starts_with("Ok(0.333333"), "{}", lines[1]);
+        assert!(lines[2].starts_with("Ok(1.414213"), "{}", lines[2]);
+        assert!(lines[3].starts_with("Ok(0.333333"), "{}", lines[3]);
+        assert_eq!(lines[4], "Ok(2.5 m)");
+        assert!(lines[5].starts_with("Err("), "{}", lines[5]);
+        assert!(lines[6].starts_with("Err("), "{}", lines[6]);
+    }
+}
+
+#[test]
+fn log2_and_log10_exact_folding_and_approx_work_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(log10(1000)))
+    println(repr(log10(1/100)))
+    println(approx(log10(1000)))
+    println(repr(log2(1024)))
+    println(approx(log2(1024)))
+    println(log10(0))
+    println(log2(0))
+    println(log10(1000.0))
+    let a = approx(log10(2))
+    let b = approx(log2(3))
+    match a with
+    | Ok(v) -> println(approx_eq(v, 0.3010299956639812, 1e-11))
+    | Err(e) -> println("err: {e}")
+    match b with
+    | Ok(v) -> println(approx_eq(v, 1.584962500721156, 1e-11))
+    | Err(e) -> println("err: {e}")
+    let neg = approx(log10(-1))
+    match neg with
+    | Ok(v) -> println("unexpected ok: {v}")
+    | Err(_) -> println("domain err")
+"#;
+    let compilation = aevia_core::compile("log_exact.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "3\n-2\nOk(3.0)\n10\nOk(10.0)\n-oo\n-oo\n3.0\ntrue\ntrue\ndomain err\n"
         );
     }
 }
