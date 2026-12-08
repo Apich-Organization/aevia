@@ -2870,6 +2870,73 @@ fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
 }
 
 #[test]
+fn atan2_and_hypot_require_real_or_float_while_mod_rem_keep_int() {
+    let source = r#"let a_real = atan2(3, 4)
+let h_real = hypot(3, 4)
+let h_dim = hypot(3 m, 4 m)
+let h_float = hypot(3.0, 4.0)
+let m_int = mod(7, 3)
+let r_int = rem(7, 3)
+"#;
+    let module = expect_ok(source);
+    let one = aevia_dim::Dim::one();
+    let length = aevia_dim::Dim::base("Length");
+    assert_eq!(scheme_of(&module, "a_real").ty, Type::real(one.clone()));
+    assert_eq!(scheme_of(&module, "h_real").ty, Type::real(one.clone()));
+    assert_eq!(scheme_of(&module, "h_dim").ty, Type::real(length));
+    assert_eq!(scheme_of(&module, "h_float").ty, Type::float(one));
+    assert_eq!(scheme_of(&module, "m_int").ty, Type::int());
+    assert_eq!(scheme_of(&module, "r_int").ty, Type::int());
+
+    expect_error("let a: Int = atan2(3, 4)\n", "E0302");
+    expect_error("let h: Int = hypot(3, 4)\n", "E0302");
+    expect_error("fn fa(y: Int, x: Int) = atan2(y, x)\n", "E0302");
+    expect_error("fn fh(a: Int, b: Int) = hypot(a, b)\n", "E0302");
+}
+
+#[test]
+fn do_let_bindings_are_generalized_across_types_and_dimensions() {
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let id = fn (x) => x
+    println(id(1))
+    println(id(true))
+    println(id("hi"))
+"#,
+    );
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let add = fn (x, y) => x + y
+    let len: Real[L] = add(1 m, 2 m)
+    let dur: Real[T] = add(1 s, 2 s)
+    println(len)
+    println(dur)
+"#,
+    );
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let n: Int = 1
+    println(n)
+"#,
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let bad: Int = true
+    println(bad)
+"#,
+        "E0302",
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let mono: Int -> Int = fn (x) => x
+    println(mono(1))
+    println(mono(true))
+"#,
+        "E0302",
+    );
+}
+
+#[test]
 fn decimal_literal_meeting_exact_operand_in_function_is_real_without_warning() {
     let source = concat!(
         "fn main(): IO Unit = do\n",

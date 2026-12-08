@@ -4286,7 +4286,7 @@ impl Checker {
                         .literal_representation(*rep)
                         .unwrap_or_else(|| Rep::default_for_literal(*kind));
                     let constrained_kind = self.infer.rep_literal_kind(*rep);
-                    let chosen = [preferred, Rep::Int, Rep::Float, Rep::Real, Rep::Complex]
+                    let chosen = [preferred, Rep::Int, Rep::Real, Rep::Float, Rep::Complex]
                         .into_iter()
                         .find(|candidate| {
                             kind.accepts_rep(*candidate)
@@ -5496,7 +5496,13 @@ impl Checker {
             } else {
                 Rep::default_for_literal(preferred)
             };
-            for candidate in [first, Rep::Int, Rep::Float, Rep::Real, Rep::Complex] {
+            for candidate in [
+                first,
+                Rep::Int,
+                Rep::Real,
+                Rep::Float,
+                Rep::Complex,
+            ] {
                 if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {
                     continue;
                 }
@@ -10858,20 +10864,33 @@ impl Checker {
             let is_last = position == stmts.len().saturating_sub(1);
             match stmt {
                 | DoStmt::Let {
-                    pattern, ty, value, ..
+                    pattern,
+                    ty,
+                    value,
+                    span,
                 } => {
                     let recovered_error = matches!(value.kind, ExprKind::Error);
                     let value_ty = if recovered_error {
                         Type::Error
                     } else {
-                        match ty {
-                            | Some(ty) => {
-                                let ty = self.convert_type(ty);
-                                self.check(value, &ty);
-                                ty
+                        self.infer.enter_level();
+                        let target = self.infer.fresh_type();
+                        let value_ty = match ty {
+                            | Some(annotation) => {
+                                let annotated = self.convert_type(annotation);
+                                if let Err(error) = self.infer.unify(&target, &annotated) {
+                                    self.report_unify(error, annotation.span);
+                                }
+                                self.check(value, &annotated);
+                                annotated
                             },
-                            | None => self.synth(value),
-                        }
+                            | None => {
+                                self.check(value, &target);
+                                target
+                            },
+                        };
+                        self.infer.leave_level();
+                        value_ty
                     };
                     if self.relax_result
                         && matches!(pattern.kind, PatKind::Wildcard)
@@ -10883,9 +10902,11 @@ impl Checker {
                         self.warn("W0204", "discarded `Result` value", value.span);
                     }
                     let before_binders = self.local_binders.len();
-                    self.bind_pattern(pattern, &value_ty);
                     if recovered_error {
+                        self.bind_pattern(pattern, &value_ty);
                         self.local_binders.truncate(before_binders);
+                    } else {
+                        self.bind_local(pattern, &value_ty, *span, value.span);
                     }
                     last_ty = Type::Unit;
                 },

@@ -50,7 +50,19 @@ pub fn inv(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    reference::inv(rows, cols, a).map_err(super::dense_error)
+    let (p, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
+    super::guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
+    let out = reference::inv(rows, cols, a).map_err(super::dense_error)?;
+    if out.iter().any(|v| !v.is_finite()) {
+        return Err(NumericError::Singular);
+    }
+    Ok(out)
 }
 
 /// Compatibility `solve` through RSSN's reference algebra.
@@ -66,7 +78,20 @@ pub fn solve(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    reference::solve(rows, cols, a, b).map_err(super::dense_error)
+    super::check_float_input(rows, 1, b)?;
+    let (p, _, u) = reference::lu(rows, cols, a).map_err(super::dense_error)?;
+    super::guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
+    let x = reference::solve(rows, cols, a, b).map_err(super::dense_error)?;
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err(NumericError::Singular);
+    }
+    Ok(x)
 }
 
 /// Compatibility `lu` through RSSN's reference algebra.

@@ -1996,13 +1996,18 @@ fn format_scalar_in(
             )
         },
         | NumKind::Sym(term) => {
+            let (shown, shown_unit) =
+                match unit.and_then(|u| sym_in_display_unit(term.as_ref(), u).map(|t| (t, u))) {
+                    | Some((converted, u)) => (converted, Some(u)),
+                    | None => ((**term).clone(), None),
+                };
             (
                 if repr {
-                    term.to_string_repr()
+                    shown.to_string_repr()
                 } else {
-                    term.to_string()
+                    shown.to_string()
                 },
-                unit,
+                shown_unit,
             )
         },
     };
@@ -2014,13 +2019,49 @@ fn format_scalar_in(
     }
 }
 
+#[allow(
+    clippy::single_call_fn,
+    reason = "isolates symbolic display-unit conversion (including pi-bearing angle scales)"
+)]
+fn sym_in_display_unit(
+    term: &Term,
+    unit: &UnitDef,
+) -> Option<Term> {
+    if unit.scale.rat.is_zero() || unit.scale.rat.denom().is_zero() {
+        return None;
+    }
+    let shifted = match &unit.offset {
+        | Some(offset) => {
+            let offset_term = if offset.pi == 0 {
+                Term::Num(offset.rat.clone())
+            } else {
+                let pi_pow = Term::pow(
+                    Term::Sym("pi".to_string()),
+                    BigRational::from_integer(num_bigint::BigInt::from(offset.pi)),
+                );
+                Term::mul(Term::Num(offset.rat.clone()), pi_pow)
+            };
+            Term::sub(term.clone(), offset_term)
+        },
+        | None => term.clone(),
+    };
+    let inv_rat = unit.scale.rat.recip();
+    let inv_scale = if unit.scale.pi == 0 {
+        Term::Num(inv_rat)
+    } else {
+        let neg_pi = unit.scale.pi.checked_neg()?;
+        let pi_pow = Term::pow(
+            Term::Sym("pi".to_string()),
+            BigRational::from_integer(num_bigint::BigInt::from(neg_pi)),
+        );
+        Term::mul(Term::Num(inv_rat), pi_pow)
+    };
+    Some(Term::mul(shifted, inv_scale))
+}
+
 /// A coherent `Float` expressed in a display unit. Choose the shorter of IEEE
 /// conversion and exact rational conversion rounded once. The two paths
 /// preserve both a literal's spelling (25 °C) and a computed point (300 K).
-#[allow(
-    clippy::single_call_fn,
-    reason = "isolates the floating-point display rounding policy"
-)]
 fn float_in_display_unit(
     value: f64,
     unit: &UnitDef,
@@ -2050,7 +2091,13 @@ fn rational_in_display_unit(
     use num_traits::CheckedSub;
 
     let scale = &unit.scale;
-    if scale.pi != 0 || scale.rat.denom().is_zero() || value.denom().is_zero() {
+    if scale.rat.denom().is_zero() || value.denom().is_zero() {
+        return None;
+    }
+    if value.is_zero() && unit.offset.is_none() && !scale.rat.is_zero() {
+        return Some(BigRational::zero());
+    }
+    if scale.pi != 0 {
         return None;
     }
     match &unit.offset {
@@ -2062,6 +2109,47 @@ fn rational_in_display_unit(
     }
 }
 
+/// Approximates a rational value in a pi-bearing unit when exact rational
+/// conversion is impossible and the float representation neither overflows nor
+/// underflows nonzero values to `0.0`.
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps display_exact readable and isolates pi-unit float fallback"
+)]
+fn pi_display_float<'a>(
+    value: &BigRational,
+    unit: Option<&'a UnitDef>,
+    repr: bool,
+    has_rational: bool,
+) -> Option<(String, &'a UnitDef)> {
+    if repr {
+        return None;
+    }
+    if has_rational {
+        return None;
+    }
+    let unit = unit?;
+    if unit.scale.pi == 0 {
+        return None;
+    }
+    if !unit.dim.is_one() {
+        return None;
+    }
+    let converted = float_in_display_unit(aevia_dim::rat::to_f64(value), unit);
+    if !converted.is_finite() {
+        return None;
+    }
+    let underflowed = if value.is_zero() {
+        false
+    } else {
+        converted == 0.0
+    };
+    if underflowed {
+        return None;
+    }
+    Some((format_float(converted), unit))
+}
+
 /// Converts an exact coefficient when the display unit can represent it
 /// rationally. Otherwise keep its coherent value and coherent unit together.
 fn display_exact<'a>(
@@ -2070,6 +2158,9 @@ fn display_exact<'a>(
     repr: bool,
 ) -> (String, Option<&'a UnitDef>) {
     let shown = unit.and_then(|unit| rational_in_display_unit(value, unit));
+    if let Some((text, display_unit)) = pi_display_float(value, unit, repr, shown.is_some()) {
+        return (text, Some(display_unit));
+    }
     let shown_unit = unit.filter(|_| shown.is_some());
     let coefficient = shown.as_ref().unwrap_or(value);
     let text = if repr {

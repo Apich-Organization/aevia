@@ -816,6 +816,182 @@ fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
 }
 
 #[test]
+fn atan2_and_hypot_exact_symbolic_and_float_work_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(hypot(9007199254740993, 0)))
+    println(repr(hypot(3, 4)))
+    println(hypot(3 m, 4 m))
+    println(repr(hypot(1, 1)))
+    println(repr(hypot(3.0, 4.0)))
+    println(decide(atan2(1, 1) == pi / 4))
+    println(decide(atan2(-1, -1) == -3 * pi / 4))
+    match approx(hypot(1, 1)) with
+    | Ok(v) -> println(approx_eq(v, sqrt(2.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+    match approx(atan2(3, 4)) with
+    | Ok(v) -> println(approx_eq(v, atan2(3.0, 4.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+    println(approx_eq(atan2(3.0, 4.0), 0.6435011087932844, 1e-12))
+    match approx(hypot(10^200, 1)) with
+    | Ok(v) -> println(approx_eq(v, 1e200, 1e188))
+    | Err(e) -> println("err: {e}")
+    match approx(hypot(1 / 10^200, 1 / 10^200)) with
+    | Ok(v) -> println(approx_eq(v, sqrt(2.0) * 1e-200, 1e-212))
+    | Err(e) -> println("err: {e}")
+    match approx(atan2(10^400, 2 * 10^400)) with
+    | Ok(v) -> println(approx_eq(v, atan2(1.0, 2.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+"#;
+    let compilation = aevia_core::compile("atan2_hypot.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "9007199254740993\n5\n5 m\nsqrt(2)\n5.0\nSome(true)\nSome(true)\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+        );
+    }
+}
+
+#[test]
+fn affine_temperature_conversions_stay_exact_on_ast_and_ir() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    println(show(to(degF, 100 degC)))\n",
+        "    println(show(to(degC, 212 degF)))\n",
+        "    println(show(to(degF, 0 degC)))\n",
+        "    println(show(to(degC, 32 degF)))\n",
+        "    println(show(to(degF, 37 degC)))\n",
+        "    println(show(to(K, 100 degC)))\n",
+        "    println(show(to(degC, 32 degF) == 0 degC))\n",
+        "    println(show(to(degC, 32.0 degF) == 0.0 degC))\n",
+        "    println(show(value_in(degC, 32 degF) == 0.0))\n",
+        "    println(show(value_in(degF, 100 degC) == 212.0))\n",
+        "    println(show(to(degC, point(32.0, degF))))\n",
+        "    println(show(9007199254740993.0 degC == point(9007199254740993.0, degC)))\n",
+    );
+    let expected = [
+        "212 °F", "100 °C", "32 °F", "0 °C", "98.6 °F", "373.15 K", "true", "true", "true", "true",
+        "0.0 °C", "true",
+    ];
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let compilation = compile("runtime_dim.aev", source);
+        assert!(
+            !compilation.diagnostics.has_errors(),
+            "compile errors: {:?}",
+            compilation.diagnostics.items
+        );
+        let module = compilation.module.expect("module");
+        let mut interpreter = Interp::new(&compilation.checked)
+            .with_mode(mode)
+            .with_buffer();
+        let load_diags = interpreter.load(&module);
+        assert!(
+            !load_diags.has_errors(),
+            "load errors: {:?}",
+            load_diags.items
+        );
+        interpreter.run_main().expect("main runs");
+        let out = interpreter.captured();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines, expected, "mode {mode:?}");
+    }
+}
+
+#[test]
+fn to_converts_exact_and_symbolic_pi_units() {
+    let cases = [
+        ("let a = show(to(deg, pi / 6))\n", "a", "30 °"),
+        ("let b = show(to(deg, 30 deg))\n", "b", "30 °"),
+        ("let c = show(to(arcmin, 1 deg))\n", "c", "60 arcmin"),
+        ("let d = show(to(arcsec, 1 arcmin))\n", "d", "60 arcsec"),
+        ("let z = show(to(deg, 0))\n", "z", "0 °"),
+    ];
+    for (src, name, expected) in cases {
+        let got = match value(src, name) {
+            | Value::Str(text) => text.to_string(),
+            | other => panic!("expected a string, found {}", other.type_name()),
+        };
+        assert_eq!(got, expected, "for `{src}`");
+    }
+    let one_deg = match value("let x = show(to(deg, 1))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert!(
+        one_deg.starts_with("57.2957795") && one_deg.ends_with(" °"),
+        "expected converted float with degree unit, got `{one_deg}`"
+    );
+    let one_deg_repr = match value("let x = repr(to(deg, 1))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_eq!(one_deg_repr, "1");
+    let tiny_deg = match value("let x = show(to(deg, 1 / 10^325))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_ne!(tiny_deg, "0 °");
+    assert!(
+        !tiny_deg.ends_with(" °"),
+        "unexpected deg fallback `{tiny_deg}`"
+    );
+}
+
+#[test]
+fn inch_unit_in_works_end_to_end_on_ast_and_ir() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    let len = 1.0 in\n",
+        "    let foot = 12 in\n",
+        "    let two_ft = 24 in\n",
+        "    let let_in = let x = 1.0 in in x\n",
+        "    let sub_in = let x = 3.0 in - 1.0 in in x\n",
+        "    let neg_body = let x = 2 in -1\n",
+        "    let qual_in = let x = 1.0 Units.SI.in in x\n",
+        "    println(show(value_in(cm, len)))\n",
+        "    println(show(foot == 1 ft))\n",
+        "    println(show(value_in(ft, two_ft)))\n",
+        "    println(show(value_in(cm, let_in)))\n",
+        "    println(show(value_in(cm, sub_in)))\n",
+        "    println(show(neg_body))\n",
+        "    println(show(value_in(cm, qual_in)))\n",
+    );
+    let expected = ["2.54", "true", "2.0", "2.54", "5.08", "-1", "2.54"];
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let compilation = compile("runtime_dim.aev", source);
+        assert!(
+            !compilation.diagnostics.has_errors(),
+            "compile errors: {:?}",
+            compilation.diagnostics.items
+        );
+        let module = compilation.module.expect("module");
+        let mut interpreter = Interp::new(&compilation.checked)
+            .with_mode(mode)
+            .with_buffer();
+        let load_diags = interpreter.load(&module);
+        assert!(
+            !load_diags.has_errors(),
+            "load errors: {:?}",
+            load_diags.items
+        );
+        interpreter.run_main().expect("main runs");
+        let out = interpreter.captured();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines, expected, "mode {mode:?}");
+    }
+}
+
+#[test]
 fn approx_float_and_tolerance_work_on_ast_and_ir() {
     let source = r#"fn g(x: Float): Float = x
 fn gm(x: Float[L]): Float[L] = x
@@ -894,6 +1070,34 @@ fn log2_and_log10_exact_folding_and_approx_work_on_ast_and_ir() {
             interp.captured(),
             "3\n-2\nOk(3.0)\n10\nOk(10.0)\n-oo\n-oo\n3.0\ntrue\ntrue\ndomain err\n"
         );
+    }
+}
+
+#[test]
+fn do_let_generalized_bindings_run_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let id = fn (x) => x
+    let add = fn (x, y) => x + y
+    println(id(1))
+    println(id(true))
+    println(id("hi"))
+    println(add(1 m, 2 m))
+    println(add(1 s, 2 s))
+"#;
+    let compilation = aevia_core::compile("do_let.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(interp.captured(), "1\ntrue\nhi\n3 m\n3 s\n");
     }
 }
 
