@@ -771,6 +771,49 @@ let smaller = min(3, 5)
     };
     assert_eq!(smaller.to_f64().expect("float"), 3.0);
 }
+#[test]
+fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    println(1/3 + 0.1)\n",
+        "    println(0.1 + 1/3)\n",
+        "    let x: Real = 1/3\n",
+        "    println(x + 0.1)\n",
+        "    println((1/3 + 0.1) + 0.2)\n",
+        "    println(repr(1.0 / 3.0 + 0.1))\n",
+    );
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let compilation = compile("runtime_dim.aev", source);
+        assert!(!compilation.diagnostics.has_errors());
+        assert!(
+            !compilation
+                .diagnostics
+                .items
+                .iter()
+                .any(|item| item.code == "W0302"),
+            "unexpected W0302 warning in mode {mode:?}"
+        );
+        let module = compilation.module.expect("module");
+        let mut interpreter = Interp::new(&compilation.checked)
+            .with_mode(mode)
+            .with_buffer();
+        let load_diags = interpreter.load(&module);
+        assert!(!load_diags.has_errors());
+        interpreter.run_main().expect("main runs");
+        let out = interpreter.captured();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines.len(), 5, "mode {mode:?} output:\n{out}");
+        assert_eq!(lines[0], "13/30", "mode {mode:?}");
+        assert_eq!(lines[1], "13/30", "mode {mode:?}");
+        assert_eq!(lines[2], "13/30", "mode {mode:?}");
+        assert_eq!(lines[3], "19/30", "mode {mode:?}");
+        assert!(
+            lines[4].contains('.'),
+            "expected Float repr with decimal point in mode {mode:?}, got `{}`",
+            lines[4]
+        );
+    }
+}
 
 #[test]
 fn approx_float_and_tolerance_work_on_ast_and_ir() {
