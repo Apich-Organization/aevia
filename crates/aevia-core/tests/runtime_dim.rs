@@ -908,6 +908,46 @@ fn affine_temperature_conversions_stay_exact_on_ast_and_ir() {
 }
 
 #[test]
+fn to_converts_exact_and_symbolic_pi_units() {
+    let cases = [
+        ("let a = show(to(deg, pi / 6))\n", "a", "30 °"),
+        ("let b = show(to(deg, 30 deg))\n", "b", "30 °"),
+        ("let c = show(to(arcmin, 1 deg))\n", "c", "60 arcmin"),
+        ("let d = show(to(arcsec, 1 arcmin))\n", "d", "60 arcsec"),
+        ("let z = show(to(deg, 0))\n", "z", "0 °"),
+    ];
+    for (src, name, expected) in cases {
+        let got = match value(src, name) {
+            | Value::Str(text) => text.to_string(),
+            | other => panic!("expected a string, found {}", other.type_name()),
+        };
+        assert_eq!(got, expected, "for `{src}`");
+    }
+    let one_deg = match value("let x = show(to(deg, 1))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert!(
+        one_deg.starts_with("57.2957795") && one_deg.ends_with(" °"),
+        "expected converted float with degree unit, got `{one_deg}`"
+    );
+    let one_deg_repr = match value("let x = repr(to(deg, 1))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_eq!(one_deg_repr, "1");
+    let tiny_deg = match value("let x = show(to(deg, 1 / 10^325))\n", "x") {
+        | Value::Str(text) => text.to_string(),
+        | other => panic!("expected a string, found {}", other.type_name()),
+    };
+    assert_ne!(tiny_deg, "0 °");
+    assert!(
+        !tiny_deg.ends_with(" °"),
+        "unexpected deg fallback `{tiny_deg}`"
+    );
+}
+
+#[test]
 fn approx_float_and_tolerance_work_on_ast_and_ir() {
     let source = r#"fn g(x: Float): Float = x
 fn gm(x: Float[L]): Float[L] = x
