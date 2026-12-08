@@ -146,7 +146,12 @@ fn run(
         }
     }
 
-    // 3. Report structured abductive diagnostic when unresolved or refuted.
+    // 3. Check user-declared `@theorem` lemmas retained on `Interp`.
+    if let Some(outcome) = try_declared_theorem(interp, prop) {
+        return outcome;
+    }
+
+    // 4. Report structured abductive diagnostic when unresolved or refuted.
     let goal_str = format!("{:?}", prop.proposition);
     let diag = poly_diag.unwrap_or_else(|| {
         ProofDiagnostic::new(goal_str).with_attempted_all([
@@ -161,11 +166,43 @@ fn run(
             diagnostic: diag.with_counterexample("Proposition is refuted in current scope"),
         };
     }
-    let _ = interp;
     Outcome::Unknown {
         reason: UnknownReason::Unresolved,
         diagnostic: diag,
     }
+}
+
+fn normalize_prop_text(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn try_declared_theorem(
+    interp: &Interp,
+    prop: &PropValue,
+) -> Option<Outcome> {
+    let target = normalize_prop_text(&prop.text);
+    let active_sources: Vec<String> = interp
+        .assumptions
+        .source_conditions()
+        .iter()
+        .map(|s| normalize_prop_text(&s.to_string()))
+        .collect();
+    for thm in interp.theorems.values() {
+        if normalize_prop_text(&thm.body) != target {
+            continue;
+        }
+        if let Some(cond) = &thm.condition {
+            let norm_cond = normalize_prop_text(cond);
+            if !active_sources.iter().any(|src| src == &norm_cond) {
+                continue;
+            }
+        }
+        return Some(Outcome::Proven {
+            premises: thm.condition.clone().unwrap_or_default(),
+            theorems: format!("@theorem {}", thm.name),
+        });
+    }
+    None
 }
 
 #[derive(Clone, Default)]

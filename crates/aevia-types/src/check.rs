@@ -5485,8 +5485,19 @@ impl Checker {
                 | Type::Scalar(rep, _) => self.infer.rep_literal_kind(*rep).unwrap_or(kind),
                 | _ => self.infer.literal_kind(&ty).unwrap_or(kind),
             };
+            // §3.10.1 / §3.10.4: a decimal literal that meets an exact operand
+            // inside a function or `do` block is read as its exact decimal.
+            let exact_partner = match &ty {
+                | Type::Scalar(Rep::Var(id), _) | Type::Var(id) => self.infer.meets_exact(*id),
+                | _ => false,
+            };
+            let first = if exact_partner && preferred.accepts_rep(Rep::Real) {
+                Rep::Real
+            } else {
+                Rep::default_for_literal(preferred)
+            };
             for candidate in [
-                Rep::default_for_literal(preferred),
+                first,
                 Rep::Int,
                 Rep::Float,
                 Rep::Real,

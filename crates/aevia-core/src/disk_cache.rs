@@ -448,25 +448,9 @@ impl DiskCache {
     ) -> bool {
         static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 
-        let Ok(body) = persist::encode(&EntryRef {
-            file,
-            interface,
-            diagnostics,
-            module,
-        }) else {
+        let Some(bytes) = encode_entry_bytes(key, file, interface, diagnostics, module) else {
             return false;
         };
-        let mut header = [0; HEADER_LEN];
-        let fields = MAGIC
-            .iter()
-            .copied()
-            .chain(FORMAT_VERSION.to_le_bytes())
-            .chain(key.digest)
-            .chain((body.len() as u64).to_le_bytes())
-            .chain(fnv64(&body).to_le_bytes());
-        for (dest, byte) in header.iter_mut().zip(fields) {
-            *dest = byte;
-        }
         if std::fs::create_dir_all(&*self.dir).is_err() {
             return false;
         }
@@ -479,9 +463,7 @@ impl DiskCache {
         let Ok(mut cache_file) = std::fs::File::create_new(&temporary) else {
             return false;
         };
-        let written = cache_file
-            .write_all(&header)
-            .and_then(|()| cache_file.write_all(&body));
+        let written = cache_file.write_all(&bytes);
         drop(cache_file);
         if written.is_err() {
             let _ = std::fs::remove_file(&temporary);
@@ -583,6 +565,51 @@ pub fn decode_untrusted_bytes(
         return None;
     }
     decode_verified_body(body, u64::from_le_bytes(*checksum), file)
+}
+
+/// Encodes a checked module entry into an in-memory `.aevi` binary envelope
+/// (40-byte header + FNV-64 checksum + `persist::encode` body).
+#[must_use]
+pub fn encode_entry_bytes(
+    key: &Key,
+    file: FileId,
+    interface: Digest,
+    diagnostics: &Diagnostics,
+    module: &CheckedModule,
+) -> Option<Vec<u8>> {
+    let body = persist::encode(&EntryRef {
+        file,
+        interface,
+        diagnostics,
+        module,
+    })
+    .ok()?;
+    let mut out = Vec::with_capacity(HEADER_LEN + body.len());
+    out.extend_from_slice(MAGIC);
+    out.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
+    out.extend_from_slice(&key.digest);
+    out.extend_from_slice(&(body.len() as u64).to_le_bytes());
+    out.extend_from_slice(&fnv64(&body).to_le_bytes());
+    out.extend_from_slice(&body);
+    Some(out)
+}
+
+/// Recomputes the `.aevi` header's `body_len` (`24..32`) and `fnv64` checksum
+/// (`32..40`) after mutating the body, allowing fuzzers to reach deep into
+/// `persist::decode` past the envelope checksum barrier.
+#[must_use]
+pub fn rehash_aevi_envelope(mut bytes: Vec<u8>) -> Vec<u8> {
+    if let Some(body) = bytes.get(HEADER_LEN..) {
+        let len_bytes = (body.len() as u64).to_le_bytes();
+        let sum_bytes = fnv64(body).to_le_bytes();
+        if let Some(slot) = bytes.get_mut(24..32) {
+            slot.copy_from_slice(&len_bytes);
+        }
+        if let Some(slot) = bytes.get_mut(32..40) {
+            slot.copy_from_slice(&sum_bytes);
+        }
+    }
+    bytes
 }
 
 #[cfg(test)]

@@ -201,7 +201,7 @@
           "kind": "let",
           "name": "enumerate",
           "signature": "let enumerate = enumerate",
-          "doc": "Pairs each element with its position as a record { index, value }, starting at 0.\n\n**Signature:** `enumerate : Tensor<1, a> -> Tensor<1, (Int, a)>`\n\n**Signature:** `enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>`\n\n**Examples:**\n```text\nenumerate([5, 6, 7])\n```\n\n*Source: Aevia standard library guide.*",
+          "doc": "Pairs each element with its position as a record { index, value }, starting at 0.\n\n**Signature:** `enumerate : Tensor<1, a> -> Tensor<1, { index: Int, value: a }>`\n\n**Signature:** `enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>`\n\n**Examples:**\n```text\nenumerate([5, 6, 7])\n```\n\n*Source: Aevia standard library guide.*",
           "private": false,
           "doc_hidden": false
         },
@@ -74261,7 +74261,7 @@
           "kind": "let",
           "name": "enumerate",
           "signature": "let enumerate = enumerate",
-          "doc": "把每个元素和它的位置包装成含 `index` 与 `value` 两个字段的记录。位置从零开始。\n\n**签名** `enumerate : Tensor<1, a> -> Tensor<1, (Int, a)>`\n\n**签名** `enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>`\n\n**示例**\n\n```text\nenumerate([5, 6, 7])\n```",
+          "doc": "把每个元素和它的位置包装成含 `index` 与 `value` 两个字段的记录。位置从零开始。\n\n**签名** `enumerate : Tensor<1, a> -> Tensor<1, { index: Int, value: a }>`\n\n**签名** `enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>`\n\n**示例**\n\n```text\nenumerate([5, 6, 7])\n```",
           "private": false,
           "doc_hidden": false
         },

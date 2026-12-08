@@ -123,3 +123,35 @@ let contracted = inv_pos(2.0)
         let _ = interp.eval_toplevel("contracted").unwrap();
     }
 }
+
+#[test]
+fn declared_predicate_and_theorem_participate_in_kernel_and_prove_report() {
+    let source = r#"
+@predicate
+fn smooth_kernel(k: Real): Prop = k > 0
+
+@theorem
+fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
+
+let x = symbol("x")
+let via_thm = assuming x >= 0 { prove_report(x + 1 >= 1) }
+"#;
+    for mode in [Mode::Ast, Mode::Ir] {
+        let mut interp = load(source, mode);
+        assert!(interp.predicates.contains_key("smooth_kernel"));
+        assert!(interp.theorems.contains_key("pos_step"));
+        assert!(
+            aevia_rssn::kernel()
+                .manifest()
+                .op("smooth_kernel")
+                .is_some(),
+            "{mode:?}: @predicate should be registered in RSSN OpTable"
+        );
+        let (status, sources, _) = unwrap_report(interp.eval_toplevel("via_thm").unwrap());
+        assert_eq!(
+            status, "Proven",
+            "{mode:?}: @theorem should prove x + 1 >= 1 under x >= 0"
+        );
+        assert!(sources.is_some());
+    }
+}

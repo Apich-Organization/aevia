@@ -1339,6 +1339,58 @@ impl Kernel {
             .map_err(|error| error.to_string())
     }
 
+    /// Registers a custom `@predicate` operator (`OpFlags::PREDICATE`) in the
+    /// underlying RSSN session's `OpTable`.
+    ///
+    /// # Errors
+    /// Returns an error string if the operator registration fails.
+    pub fn register_custom_predicate(
+        &self,
+        name: &str,
+        arity: usize,
+    ) -> Result<(), String> {
+        let spec = rssn::api::OperatorSpec {
+            name: name.to_owned(),
+            arity: Some(arity),
+            flags: vec!["predicate".to_owned()],
+            doc: Some(format!("Aevia @predicate {name}")),
+            ..rssn::api::OperatorSpec::default()
+        };
+        self.session
+            .register_operator_spec(&spec, None)
+            .map(|_| ())
+            .map_err(|err| err.to_string())
+    }
+
+    /// Registers an open [`OperatorSpec`](rssn::api::OperatorSpec) in the
+    /// underlying RSSN session.
+    ///
+    /// # Errors
+    /// Returns an error string if registration fails.
+    pub fn register_operator_spec(
+        &self,
+        spec: &rssn::api::OperatorSpec,
+    ) -> Result<(), String> {
+        self.session
+            .register_operator_spec(spec, None)
+            .map(|_| ())
+            .map_err(|err| err.to_string())
+    }
+
+    /// Installs a TPK-certified [`CustomCommutativityAxiom`](rssn::deduction::CustomCommutativityAxiom)
+    /// into the underlying RSSN session's CERG.
+    ///
+    /// # Errors
+    /// Returns an error string if installation fails.
+    pub fn register_commutativity_axiom(
+        &self,
+        axiom: rssn::deduction::CustomCommutativityAxiom,
+    ) -> Result<(), String> {
+        self.session
+            .register_commutativity_axiom(axiom)
+            .map_err(|err| err.to_string())
+    }
+
     /// Builds the operator application `name(args…)` as a term without
     /// reducing it: the node a source operator call denotes on symbolic
     /// arguments (§13.5.2). Unlike [`Kernel::call`] it never resolves an

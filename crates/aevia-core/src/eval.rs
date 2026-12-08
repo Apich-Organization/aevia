@@ -750,6 +750,10 @@ pub struct Interp {
     /// are bound ([`Interp::publish_registrations_in`]): definitions with
     /// dimension signatures first, then the rules.
     pub registrations: Vec<aevia_types::check::HostRegistration>,
+    /// Exported `@predicate` definitions registered into RSSN's `OpTable`.
+    pub predicates: IndexMap<String, aevia_types::check::PredicateDef>,
+    /// Exported `@theorem` lemmas available to `prove` / `prove_report`.
+    pub theorems: IndexMap<String, aevia_types::check::VerifiedTheorem>,
     /// The representation the checker instantiated for every numeric literal,
     /// keyed by the literal's span (§3.10.1, §6.3.2).
     ///
@@ -1037,7 +1041,7 @@ impl Interp {
             let calls = dictionaries.entry(use_site.span).or_default();
             calls.push(use_site);
         }
-        Self {
+        let interp = Self {
             session,
             context,
             active_scope: None,
@@ -1100,6 +1104,8 @@ impl Interp {
                 .map(|call| (call.span, call.dim.clone()))
                 .collect(),
             registrations: checked.registrations.clone(),
+            predicates: checked.predicates.clone(),
+            theorems: checked.theorems.clone(),
             literal_reps: checked.literal_reps.clone(),
             constant_regions: checked.constant_regions.clone(),
             module_units: HashMap::from([(checked.anonymous_file, checked.units.clone())]),
@@ -1128,7 +1134,11 @@ impl Interp {
                 .iter()
                 .map(|(name, ty)| (name.clone(), ty.clone()))
                 .collect(),
+        };
+        for def in checked.predicates.values() {
+            let _ = aevia_rssn::kernel().register_custom_predicate(&def.name, def.params.len());
         }
+        interp
     }
 
     /// Sets the arguments `args()` returns (§9.12).
@@ -1265,6 +1275,11 @@ impl Interp {
         );
         self.module_units.insert(file, checked.units.clone());
         self.registrations.clone_from(&checked.registrations);
+        self.predicates.extend(checked.predicates.clone());
+        self.theorems.extend(checked.theorems.clone());
+        for def in checked.predicates.values() {
+            let _ = aevia_rssn::kernel().register_custom_predicate(&def.name, def.params.len());
+        }
         self.current_module = checked.module_path();
         self.current_constructors.clone_from(&checked.constructors);
         self.instance_exports = checked
@@ -3370,6 +3385,14 @@ impl Interp {
                         self.scalar_arithmetic(op, element, num.clone(), span)?
                     };
                     elements.push(Value::Num(result));
+                }
+                if elements.is_empty() {
+                    return Ok(empty_tensor_scalar_result(
+                        op,
+                        tensor.as_ref(),
+                        num,
+                        flipped,
+                    ));
                 }
                 let dim = elements
                     .first()
@@ -6834,6 +6857,60 @@ pub(crate) fn empty_tensor_like(
         display: tensor.display.clone(),
     }));
     crate::host_witness::preserve_tensor_schema(result, tensor)
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps arithmetic under the line limit by isolating empty-tensor dimension and display propagation"
+)]
+fn empty_tensor_scalar_result(
+    op: BinOp,
+    tensor: &TensorData,
+    num: &NumVal,
+    flipped: bool,
+) -> Value {
+    let dim = match op {
+        | BinOp::Add | BinOp::Sub => {
+            if flipped {
+                num.dim.clone()
+            } else {
+                tensor.dim.clone()
+            }
+        },
+        | BinOp::Mul => tensor.dim.mul(&num.dim),
+        | BinOp::Div => {
+            if flipped {
+                num.dim.div(&tensor.dim)
+            } else {
+                tensor.dim.div(&num.dim)
+            }
+        },
+        | BinOp::Pow if !flipped => {
+            num.to_rational()
+                .map_or_else(|| tensor.dim.clone(), |exp| tensor.dim.pow(&exp))
+        },
+        | _ => tensor.dim.clone(),
+    };
+    let display = if op == BinOp::Mul && tensor.dim.is_one() && tensor.display.is_none() {
+        num.display.clone()
+    } else if op == BinOp::Mul && num.dim.is_one() && num.display.is_none() {
+        tensor.display.clone()
+    } else {
+        None
+    };
+    let storage =
+        if tensor.storage.is_dense() && matches!(num.kind, NumKind::Float(_) | NumKind::Int(_)) {
+            Storage::Dense(Rc::new(Vec::new()))
+        } else {
+            Storage::Boxed(Vec::new())
+        };
+    Value::Tensor(Rc::new(TensorData {
+        verified_element: None,
+        shape: tensor.shape.clone(),
+        storage,
+        dim,
+        display,
+    }))
 }
 
 /// Builds a tensor from elements, choosing the narrowest storage.
