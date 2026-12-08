@@ -281,6 +281,8 @@ impl Fun {
             | Self::Other("ceil") => x.ceil(),
             | Self::Other("round") => x.round(),
             | Self::Other("trunc") => x.trunc(),
+            | Self::Other("log2") => x.log2(),
+            | Self::Other("log10") => x.log10(),
             // A conditional needs its branches as well as the condition.
             | Self::Ite | Self::ExactIte | Self::Guarded | Self::Other(_) => f64::NAN,
         }
@@ -700,6 +702,14 @@ impl Term {
             }
             return Self::Fun(function, args);
         }
+        if function == Fun::Other("round")
+            && let [Self::Num(value), Self::Num(digits)] = args.as_slice()
+            && digits.is_integer()
+            && let Some(digits) = digits.numer().to_i64()
+            && let Some(rounded) = round_rational_digits(value, digits)
+        {
+            return rational(rounded);
+        }
         if let [arg] = args.as_slice() {
             if let Self::Num(value) = arg {
                 if let Some(result) = exact_function(function, value) {
@@ -957,6 +967,14 @@ impl Term {
                     | Fun::Ln => {
                         Self::pow(arg.clone(), BigRational::from_integer(BigInt::from(-1)))
                     },
+                    | Fun::Other(name @ ("log2" | "log10")) => {
+                        let base = if *name == "log2" { 2 } else { 10 };
+                        let base_ln = Self::fun(Fun::Ln, vec![Self::int(base)]);
+                        Self::pow(
+                            Self::mul(arg.clone(), base_ln),
+                            BigRational::from_integer(BigInt::from(-1)),
+                        )
+                    },
                     | Fun::Sqrt => {
                         // d/du sqrt(u) = 1 / (2 sqrt(u))
                         let two = Self::Num(BigRational::from_integer(BigInt::from(2)));
@@ -1094,11 +1112,21 @@ impl Term {
                     | None => Ok(f64::NAN),
                 }
             },
-            | Self::Fun(Fun::Other("atan2"), args) if args.len() == 2 => {
-                let Some((y_arg, x_arg)) = args.first().zip(args.get(1)) else {
-                    return Ok(f64::NAN);
-                };
-                Ok(y_arg.eval(bindings)?.atan2(x_arg.eval(bindings)?))
+            | Self::Fun(Fun::Sqrt, args) if args.len() == 1 => {
+                if let Some(Self::Num(value)) = args.first()
+                    && value.is_positive()
+                {
+                    return Ok(eval_scaled_sqrt(value));
+                }
+                let value = args
+                    .first()
+                    .map_or(Ok(f64::NAN), |arg| arg.eval(bindings))?;
+                Ok(value.sqrt())
+            },
+            | Self::Fun(Fun::Other(name @ ("atan2" | "hypot" | "round")), args)
+                if args.len() == 2 =>
+            {
+                eval_binary_other(name, args, bindings)
             },
             | Self::Fun(function, args) => {
                 let value = args
@@ -1110,6 +1138,75 @@ impl Term {
                 crate::kernel::eval_term(self, bindings).ok_or_else(|| "a kernel term".to_string())
             },
         }
+    }
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::single_call_fn,
+    reason = "scales positive rationals by an even power of two before f64::sqrt"
+)]
+fn eval_scaled_sqrt(value: &BigRational) -> f64 {
+    let numer_bits = i64::try_from(value.numer().bits()).unwrap_or(i64::MAX);
+    let denom_bits = i64::try_from(value.denom().bits()).unwrap_or(i64::MAX);
+    let k = (numer_bits - denom_bits) / 2;
+    let shift = u64::try_from(k.unsigned_abs()).unwrap_or(u64::MAX);
+    let scaled = if k >= 0 {
+        BigRational::new(value.numer().clone(), value.denom() << (shift * 2))
+    } else {
+        BigRational::new(value.numer() << (shift * 2), value.denom().clone())
+    };
+    let exp = i32::try_from(k).unwrap_or(if k > 0 { i32::MAX } else { i32::MIN });
+    aevia_dim::rat::to_f64(&scaled).sqrt() * 2.0_f64.powi(exp)
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::single_call_fn,
+    reason = "evaluates binary symbolic functions with overflow-safe rational scaling"
+)]
+fn eval_binary_other(
+    name: &str,
+    args: &[Term],
+    bindings: &HashMap<String, f64>,
+) -> Result<f64, String> {
+    let Some((first, second)) = args.first().zip(args.get(1)) else {
+        return Ok(f64::NAN);
+    };
+    match name {
+        | "atan2" => {
+            if let (Term::Num(ry), Term::Num(rx)) = (first, second) {
+                if ry.is_zero() && rx.is_zero() {
+                    return Ok(0.0_f64.atan2(0.0));
+                }
+                let scale = ry.abs().max(rx.abs());
+                let sy = aevia_dim::rat::to_f64(&(ry / &scale));
+                let sx = aevia_dim::rat::to_f64(&(rx / &scale));
+                return Ok(sy.atan2(sx));
+            }
+            Ok(first.eval(bindings)?.atan2(second.eval(bindings)?))
+        },
+        | "hypot" => {
+            if let (Term::Num(ra), Term::Num(rb)) = (first, second) {
+                let sum_sq = ra * ra + rb * rb;
+                return Ok(if sum_sq.is_zero() {
+                    0.0
+                } else {
+                    eval_scaled_sqrt(&sum_sq)
+                });
+            }
+            Ok(first.eval(bindings)?.hypot(second.eval(bindings)?))
+        },
+        | "round" => {
+            let value = first.eval(bindings)?;
+            let digits = second.eval(bindings)?;
+            Ok(digits
+                .is_finite()
+                .then(|| digits.trunc().to_i64())
+                .flatten()
+                .map_or(f64::NAN, |digits| round_f64_digits(value, digits)))
+        },
+        | _ => Ok(f64::NAN),
     }
 }
 
@@ -1139,7 +1236,131 @@ fn exact_function(
         | Fun::Other("trunc") => Some(value.trunc()),
         | Fun::Exp if value.is_zero() => Some(BigRational::one()),
         | Fun::Ln if value.is_one() => Some(BigRational::zero()),
+        | Fun::Other("log2") => exact_log_base(value, 2),
+        | Fun::Other("log10") => exact_log_base(value, 10),
         | _ => None,
+    }
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact base-2 and base-10 logarithm of positive integer powers"
+)]
+fn exact_log_base(
+    value: &BigRational,
+    base: u32,
+) -> Option<BigRational> {
+    if !value.is_positive() {
+        return None;
+    }
+    if value.is_integer() {
+        let exp = exact_int_log_base(value.numer(), base)?;
+        let k = i64::try_from(exp).ok()?;
+        return Some(BigRational::from_integer(BigInt::from(k)));
+    }
+    if value.numer().is_one() {
+        let exp = exact_int_log_base(value.denom(), base)?;
+        let k = i64::try_from(exp).ok()?.checked_neg()?;
+        return Some(BigRational::from_integer(BigInt::from(k)));
+    }
+    None
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::cast_precision_loss,
+    clippy::single_call_fn,
+    reason = "bit-based exact power-of-two and power-of-ten checks"
+)]
+fn exact_int_log_base(
+    n: &BigInt,
+    base: u32,
+) -> Option<u64> {
+    if !n.is_positive() {
+        return None;
+    }
+    if n.is_one() {
+        return Some(0);
+    }
+    let tz = n.trailing_zeros()?;
+    match base {
+        | 2 => (n.bits().checked_sub(1) == Some(tz)).then_some(tz),
+        | 10 => {
+            if tz == 0 {
+                return None;
+            }
+            let exp = u32::try_from(tz).ok()?;
+            let odd = n >> tz;
+            let expected_bits = (tz as f64) * 5.0_f64.log2();
+            if ((odd.bits() as f64) - 1.0 - expected_bits).abs() > 2.0 {
+                return None;
+            }
+            (BigInt::from(5_u8).pow(exp) == odd).then_some(tz)
+        },
+        | _ => None,
+    }
+}
+
+/// Exact half-away-from-zero decimal rounding of a rational number to `digits`
+/// places (`digits < 0` rounds to tens, hundreds, ...).
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact arbitrary-precision decimal rounding with a bounded power of ten"
+)]
+pub(crate) fn round_rational_digits(
+    value: &BigRational,
+    digits: i64,
+) -> Option<BigRational> {
+    const MAX_ROUND_DIGITS: u32 = 100_000;
+    if digits == 0 {
+        return Some(value.round());
+    }
+    if digits < 0 {
+        let exp = digits.unsigned_abs();
+        if value.is_zero() || exp > value.numer().bits().saturating_add(1) {
+            return Some(BigRational::zero());
+        }
+        let k = u32::try_from(exp).ok().filter(|&k| k <= MAX_ROUND_DIGITS)?;
+        let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
+        return Some((value / &scale).round() * scale);
+    }
+    if value.is_integer() {
+        return Some(value.clone());
+    }
+    let k = u32::try_from(digits)
+        .ok()
+        .filter(|&k| k <= MAX_ROUND_DIGITS)?;
+    let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
+    Some((value * &scale).round() / scale)
+}
+
+/// Binary64 decimal rounding used by `Float` and symbolic evaluation.
+#[must_use]
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "floating-point scaling for decimal rounding"
+)]
+pub(crate) fn round_f64_digits(
+    value: f64,
+    digits: i64,
+) -> f64 {
+    if !value.is_finite() {
+        return value;
+    }
+    let power = 10_f64.powi(i32::try_from(digits.unsigned_abs()).unwrap_or(i32::MAX));
+    if digits < 0 {
+        if power.is_infinite() {
+            0.0_f64.copysign(value)
+        } else {
+            (value / power).round() * power
+        }
+    } else {
+        let scaled = value * power;
+        if scaled.is_finite() {
+            scaled.round() / power
+        } else {
+            value
+        }
     }
 }
 
@@ -2549,5 +2770,100 @@ mod tests {
             ),
         );
         assert_eq!(div_neg.to_string(), "y/(-x)");
+    }
+
+    #[test]
+    fn log2_and_log10_folding_eval_and_diff() {
+        let exact_cases = [
+            ("log10", BigRational::from_integer(BigInt::from(1000)), 3),
+            (
+                "log10",
+                BigRational::new(BigInt::one(), BigInt::from(100)),
+                -2,
+            ),
+            ("log2", BigRational::from_integer(BigInt::from(1024)), 10),
+            ("log2", BigRational::new(BigInt::one(), BigInt::from(8)), -3),
+            ("log2", BigRational::from_integer(BigInt::one()), 0),
+        ];
+        for (name, arg, expected) in exact_cases {
+            assert_eq!(
+                Term::fun(Fun::Other(name), vec![Term::Num(arg)]),
+                Term::int(expected)
+            );
+        }
+        let log10_two = Term::fun(Fun::Other("log10"), vec![Term::int(2)]);
+        assert!((log10_two.eval(&HashMap::new()).expect("eval") - 2.0_f64.log10()).abs() < 1e-12);
+        let log2_x = Term::fun(Fun::Other("log2"), vec![x()]);
+        let d_log2_x = log2_x.diff("x").expect("differentiates log2");
+        let val_at_4 = d_log2_x
+            .substitute("x", &Term::int(4))
+            .expect("subst")
+            .eval(&HashMap::new())
+            .expect("eval");
+        assert!((val_at_4 - 1.0 / (4.0 * 2.0_f64.ln())).abs() < 1e-12);
+    }
+
+    #[test]
+    fn log2_and_log10_large_powers_fold_quickly() {
+        let big_pow2 = BigInt::one() << 1_000_000_usize;
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log2"),
+                vec![Term::Num(BigRational::from_integer(big_pow2.clone()))],
+            ),
+            Term::int(1_000_000)
+        );
+        assert!(matches!(
+            Term::fun(
+                Fun::Other("log10"),
+                vec![Term::Num(BigRational::from_integer(big_pow2))],
+            ),
+            Term::Fun(Fun::Other("log10"), _)
+        ));
+        let big_pow10 = BigInt::from(10_u8).pow(10_000_u32);
+        assert_eq!(
+            Term::fun(
+                Fun::Other("log10"),
+                vec![Term::Num(BigRational::from_integer(big_pow10))],
+            ),
+            Term::int(10_000)
+        );
+    }
+
+    #[test]
+    fn two_arg_round_folding_and_evaluation() {
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![
+                    Term::Num(BigRational::new(BigInt::from(201), BigInt::from(200))),
+                    Term::int(2),
+                ],
+            ),
+            Term::Num(BigRational::new(BigInt::from(101), BigInt::from(100)))
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![
+                    Term::Num(BigRational::new(BigInt::from(-1), BigInt::from(3))),
+                    Term::int(2),
+                ],
+            ),
+            Term::Num(BigRational::new(BigInt::from(-33), BigInt::from(100)))
+        );
+        assert_eq!(
+            Term::fun(Fun::Other("round"), vec![Term::int(1250), Term::int(-2)]),
+            Term::int(1300)
+        );
+        assert_eq!(
+            Term::fun(
+                Fun::Other("round"),
+                vec![Term::int(12345), Term::int(-1_000_000)],
+            ),
+            Term::int(0)
+        );
+        let pi_rounded = Term::fun(Fun::Other("round"), vec![sym("pi"), Term::int(2)]);
+        assert_eq!(pi_rounded.eval(&HashMap::new()).expect("evaluates"), 3.14);
     }
 }

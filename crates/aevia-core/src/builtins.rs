@@ -529,25 +529,47 @@ fn call_inner(
         | B::Round if args.len() == 2 => {
             let num = expect_num(args, 0, name, span)?;
             let digits = expect_int(args, 1, name, span)?;
-            let value = num.to_f64().unwrap_or(f64::NAN);
-            let power = 10f64.powi(i32::try_from(digits.unsigned_abs()).unwrap_or(i32::MAX));
-            let rounded = if !value.is_finite() {
-                value
-            } else if digits < 0 {
-                if power.is_infinite() {
-                    0.0_f64.copysign(value)
-                } else {
-                    (value / power).round() * power
-                }
-            } else {
-                let scaled = value * power;
-                if scaled.is_finite() {
-                    scaled.round() / power
-                } else {
-                    value
-                }
+            let rounded = match &num.kind {
+                | NumKind::Int(_) => {
+                    if digits >= 0 {
+                        return Ok(Value::Num(num));
+                    }
+                    let rational = num
+                        .to_rational()
+                        .ok_or_else(|| domain_error(name, &num, span))?;
+                    let exact =
+                        crate::sym::round_rational_digits(&rational, digits).ok_or_else(|| {
+                            EvalError::new("E0806", "`round` decimal precision exceeds limit")
+                                .at(span)
+                        })?;
+                    let mut result = NumVal::int(exact.to_integer());
+                    result.dim = num.dim;
+                    result
+                },
+                | NumKind::Exact(value) => {
+                    let exact =
+                        crate::sym::round_rational_digits(value, digits).ok_or_else(|| {
+                            EvalError::new("E0806", "`round` decimal precision exceeds limit")
+                                .at(span)
+                        })?;
+                    NumVal::exact(exact, num.dim)
+                },
+                | NumKind::Float(value) => {
+                    NumVal::float(crate::sym::round_f64_digits(*value, digits), num.dim)
+                },
+                | NumKind::Sym(_) if infinity_sign(&num).is_some() => return Ok(Value::Num(num)),
+                | NumKind::Sym(term) => {
+                    NumVal::symbolic(
+                        Term::fun(
+                            Fun::Other("round"),
+                            vec![(**term).clone(), Term::int(digits)],
+                        ),
+                        num.dim,
+                    )
+                },
+                | NumKind::Complex(..) => return Err(domain_error(name, &num, span)),
             };
-            Ok(Value::Num(NumVal::float(rounded, num.dim)))
+            Ok(Value::Num(rounded))
         },
         | B::Floor | B::Ceil | B::Round | B::Trunc => {
             let num = expect_num(args, 0, name, span)?;
@@ -2054,12 +2076,13 @@ fn call_inner(
             {
                 return Ok(ok(Value::Num(NumVal::float(approximate, dim))));
             }
-            let term = value_to_term(&value)?;
+            let term = value_to_term(&value).map_err(|error| error.at(span))?;
             // `pi` and `e` are the mathematical constants, not unknowns: an
             // exact unit scale (`30 deg`, `hbar` in natural units) carries
             // `pi` and is still a number (`Term::is_numeric` agrees).
             let free: Vec<String> = term
-                .try_free_symbols()?
+                .try_free_symbols()
+                .map_err(|error| error.at(span))?
                 .into_iter()
                 .filter(|name| name != "pi" && name != "e")
                 .collect();
@@ -2072,7 +2095,7 @@ fn call_inner(
                     free.join(", ")
                 ))));
             }
-            let sym = bridge::term_val(&term)?;
+            let sym = bridge::term_val(&term).map_err(|error| error.at(span))?;
             let aevia_rssn::Val::Term(handle) = sym else {
                 return Ok(err(Value::string("not numeric")));
             };
@@ -2087,6 +2110,16 @@ fn call_inner(
                             Ok(err(Value::string(
                                 "E0806: the expression has no real value (domain error)",
                             )))
+                        },
+                        | Some(number) if !number.is_finite() => {
+                            Ok(direct_approx(&term, dim)
+                                .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
+                        },
+                        | Some(number)
+                            if number == 0.0 && matches!(term, Term::Fun(Fun::Sqrt, _)) =>
+                        {
+                            Ok(direct_approx(&term, dim)
+                                .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
                         },
                         | Some(number) => Ok(ok(Value::Num(NumVal::float(number, dim)))),
                         | None => {
@@ -6811,8 +6844,11 @@ fn unary_math(
                     let rational = num
                         .to_rational()
                         .ok_or_else(|| domain_error(name, &num, span))?;
-                    let term = if hold && fun == Fun::Ln && !rational.is_positive() {
-                        Term::held_application("ln", vec![Term::Num(rational)])
+                    let term = if hold
+                        && matches!(fun, Fun::Ln | Fun::Other("log2" | "log10"))
+                        && !rational.is_positive()
+                    {
+                        Term::held_application(fun.as_str(), vec![Term::Num(rational)])
                     } else {
                         Term::fun(fun, vec![Term::Num(rational)])
                     };
@@ -6926,7 +6962,7 @@ fn special_value(
     span: Span,
 ) -> Result<Option<Value>, EvalError> {
     match name {
-        | "ln" | "log" => {
+        | "ln" | "log" | "log2" | "log10" => {
             if infinity_sign(num) == Some(1) {
                 return Ok(Some(Value::Num(num.clone())));
             }
@@ -11039,9 +11075,13 @@ fn sample_seed(
             };
             match &seed.kind {
                 | NumKind::Int(value) => {
-                    value.to_u64().map(|raw| Some(splitmix64(raw))).ok_or_else(|| {
-                        EvalError::new("E0302", "the seed of `sample_n` is out of range").at(span)
-                    })
+                    value
+                        .to_u64()
+                        .map(|raw| Some(splitmix64(raw)))
+                        .ok_or_else(|| {
+                            EvalError::new("E0302", "the seed of `sample_n` is out of range")
+                                .at(span)
+                        })
                 },
                 | _ => {
                     Err(EvalError::new("E0302", "the seed of `sample_n` must be an Int").at(span))
@@ -11530,7 +11570,11 @@ fn atan2_value(
             }));
         }
         if rx.is_zero() {
-            let factor = if ry.is_positive() { half } else { -half };
+            let factor = if ry.is_positive() {
+                half
+            } else {
+                -half
+            };
             return Ok(Value::Num(NumVal::symbolic(
                 Term::mul(Term::Num(factor), pi),
                 Dim::one(),

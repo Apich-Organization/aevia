@@ -172,7 +172,7 @@ fold     : ((b, a) -> b, b, Tensor<1, a>) -> b
 fold_left: 同上
 zip      : (Tensor<1, a>, Tensor<1, b>) -> Tensor<1, (a, b)>
 zip_with : ((a, b) -> c, Tensor<n, a>, Tensor<n, b>) -> Tensor<n, c>
-enumerate: Tensor<1, a> -> Tensor<1, (Int, a)>
+enumerate: Tensor<1, a> -> Tensor<1, { index: Int, value: a }>
 range    : (Int, Int) -> Tensor<1, Int>
 range    : (Int, Int, Int) -> Tensor<1, Int>
 take     : (Int, Tensor<1, a>) -> Tensor<1, a>
@@ -201,7 +201,7 @@ sort_axis : TotalOrd a => (Tensor<n, a>, Int) -> Tensor<n, a>   # 沿一个轴�
 argsort  : TotalOrd a => Tensor<n, a> -> Tensor<1, Int>        # 稳定排序的置换（行的下标）
 fold     : ((b, Tensor<n-1, a>) -> b, b, Tensor<n, a>) -> b    # n ≥ 2：累加器看一行
 zip      : (Tensor<n, a>, Tensor<m, b>) -> Tensor<1, (Tensor<n-1, a>, Tensor<m-1, b>)>   # 逐行配对
-enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>    # n ≥ 2：下标与行
+enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>    # n ≥ 2：下标与行
 concat   : (Tensor<1, a>, Tensor<1, a>) -> Tensor<1, a>
 flatten  : Tensor<n, Tensor<m, a>> -> Tensor<n+m, a>   # 仅规则嵌套
 any      : ((a -> Bool), Tensor<1, a>) -> Bool
