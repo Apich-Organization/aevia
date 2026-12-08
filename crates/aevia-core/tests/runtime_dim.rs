@@ -948,6 +948,50 @@ fn to_converts_exact_and_symbolic_pi_units() {
 }
 
 #[test]
+fn inch_unit_in_works_end_to_end_on_ast_and_ir() {
+    let source = concat!(
+        "fn main(): IO Unit = do\n",
+        "    let len = 1.0 in\n",
+        "    let foot = 12 in\n",
+        "    let two_ft = 24 in\n",
+        "    let let_in = let x = 1.0 in in x\n",
+        "    let sub_in = let x = 3.0 in - 1.0 in in x\n",
+        "    let neg_body = let x = 2 in -1\n",
+        "    let qual_in = let x = 1.0 Units.SI.in in x\n",
+        "    println(show(value_in(cm, len)))\n",
+        "    println(show(foot == 1 ft))\n",
+        "    println(show(value_in(ft, two_ft)))\n",
+        "    println(show(value_in(cm, let_in)))\n",
+        "    println(show(value_in(cm, sub_in)))\n",
+        "    println(show(neg_body))\n",
+        "    println(show(value_in(cm, qual_in)))\n",
+    );
+    let expected = ["2.54", "true", "2.0", "2.54", "5.08", "-1", "2.54"];
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let compilation = compile("runtime_dim.aev", source);
+        assert!(
+            !compilation.diagnostics.has_errors(),
+            "compile errors: {:?}",
+            compilation.diagnostics.items
+        );
+        let module = compilation.module.expect("module");
+        let mut interpreter = Interp::new(&compilation.checked)
+            .with_mode(mode)
+            .with_buffer();
+        let load_diags = interpreter.load(&module);
+        assert!(
+            !load_diags.has_errors(),
+            "load errors: {:?}",
+            load_diags.items
+        );
+        interpreter.run_main().expect("main runs");
+        let out = interpreter.captured();
+        let lines: Vec<_> = out.lines().collect();
+        assert_eq!(lines, expected, "mode {mode:?}");
+    }
+}
+
+#[test]
 fn approx_float_and_tolerance_work_on_ast_and_ir() {
     let source = r#"fn g(x: Float): Float = x
 fn gm(x: Float[L]): Float[L] = x

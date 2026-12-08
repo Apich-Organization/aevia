@@ -297,3 +297,62 @@ fn keyword_fn_and_type_names_are_e0206() {
         );
     }
 }
+
+#[test]
+fn inch_unit_in_parses_in_unit_positions_without_breaking_let_in_or_e0206() {
+    for source in [
+        "let x = 1.0 in\n",
+        "let y = 12 in\n",
+        "let a = 1.0 in^2\n",
+        "let v = 1.0 in/s\n",
+        "let t = 1.0 lb*in\n",
+        "let q = 1.0 (in)\n",
+        "let r = 1.0 Units.Imperial.in\n",
+        "let p = (1/2) in\n",
+        "fn f() =\n    let x = 1.0 in\n    x + 2.0 in\n",
+        "fn f() =\n    let x = 1.0 in + 2.0 in\n    x\n",
+        "fn f() =\n    let y = 2 in y + 1\n",
+        "fn f() =\n    let y = (1) in y + 1\n",
+        "fn f() =\n    let y = 1 in -y\n",
+        "fn f() =\n    let a = let b = 1 in b + 1 in a * 2\n",
+        "fn f() =\n    let x = 1.0 in in x\n",
+        "fn f() =\n    let x = 1.0 in^2 in x\n",
+        "fn f() =\n    let x = 1.0 lb*in in x\n",
+        "fn f() =\n    let x = 1.0 in + 2.0 in in x\n",
+        "let r = let x = 1.0 in in x\n",
+    ] {
+        let _ = expect_clean(source);
+    }
+
+    let simple = expect_clean("let x = 1.0 in\n");
+    let DeclKind::Let { value, .. } = &simple.decls[0].kind else {
+        panic!("expected a let");
+    };
+    assert!(matches!(
+        &value.kind,
+        ExprKind::Quantity {
+            unit: aevia_dim::UnitExpr::Name(name),
+            ..
+        } if name == "in"
+    ));
+
+    let in_let = expect_clean("let r = let x = 1.0 in in x\n");
+    let DeclKind::Let { value, .. } = &in_let.decls[0].kind else {
+        panic!("expected a let");
+    };
+    let ExprKind::LetIn { value: inner, .. } = &value.kind else {
+        panic!("expected LetIn, got {:?}", value.kind);
+    };
+    assert!(matches!(
+        &inner.kind,
+        ExprKind::Quantity {
+            unit: aevia_dim::UnitExpr::Name(name),
+            ..
+        } if name == "in"
+    ));
+
+    for bad in ["let in = 1\n", "fn in(x: Int) = x\n"] {
+        let diag = support::expect_error(bad, "E0206");
+        assert_eq!(diag.code, "E0206", "source={bad:?}");
+    }
+}
