@@ -408,25 +408,7 @@ impl UnitDef {
         &self,
         amount: &BigRational,
     ) -> Option<BigRational> {
-        if self.scale.pi != 0 || self.scale.rat.denom().is_zero() || amount.denom().is_zero() {
-            return None;
-        }
-        #[allow(
-            clippy::arithmetic_side_effects,
-            reason = "arbitrary-precision rational unit conversion"
-        )]
-        let scaled = amount * &self.scale.rat;
-        match &self.offset {
-            | None => Some(scaled),
-            | Some(offset) if offset.pi == 0 && !offset.rat.denom().is_zero() => {
-                #[allow(
-                    clippy::arithmetic_side_effects,
-                    reason = "arbitrary-precision rational affine unit offset"
-                )]
-                Some(scaled + &offset.rat)
-            },
-            | Some(_) => None,
-        }
+        affine_to_coherent_rational(&self.scale, self.offset.as_ref(), amount)
     }
 
     /// The coherent-SI value of `amount` of this unit.
@@ -435,16 +417,7 @@ impl UnitDef {
         &self,
         amount: f64,
     ) -> f64 {
-        if let Some(exact) =
-            BigRational::from_float(amount).and_then(|rat| self.to_coherent_rational(&rat))
-        {
-            return crate::rat::to_f64(&exact);
-        }
-        let scaled = amount * self.scale.to_f64();
-        match &self.offset {
-            | Some(offset) => scaled + offset.to_f64(),
-            | None => scaled,
-        }
+        affine_to_coherent_f64(&self.scale, self.offset.as_ref(), amount)
     }
 }
 
@@ -512,25 +485,7 @@ impl ResolvedUnit {
         &self,
         amount: &BigRational,
     ) -> Option<BigRational> {
-        if self.scale.pi != 0 || self.scale.rat.denom().is_zero() || amount.denom().is_zero() {
-            return None;
-        }
-        #[allow(
-            clippy::arithmetic_side_effects,
-            reason = "arbitrary-precision rational unit conversion"
-        )]
-        let scaled = amount * &self.scale.rat;
-        match &self.offset {
-            | None => Some(scaled),
-            | Some(offset) if offset.pi == 0 && !offset.rat.denom().is_zero() => {
-                #[allow(
-                    clippy::arithmetic_side_effects,
-                    reason = "arbitrary-precision rational affine unit offset"
-                )]
-                Some(scaled + &offset.rat)
-            },
-            | Some(_) => None,
-        }
+        affine_to_coherent_rational(&self.scale, self.offset.as_ref(), amount)
     }
 
     /// Converts a numeric coefficient in this unit to coherent SI.
@@ -539,16 +494,55 @@ impl ResolvedUnit {
         &self,
         amount: f64,
     ) -> f64 {
-        if let Some(exact) =
-            BigRational::from_float(amount).and_then(|rat| self.to_coherent_rational(&rat))
+        affine_to_coherent_f64(&self.scale, self.offset.as_ref(), amount)
+    }
+}
+
+fn is_pure_rational_scale(scale: &Scale) -> bool {
+    scale.pi == 0 && !scale.rat.denom().is_zero()
+}
+
+fn affine_to_coherent_rational(
+    scale: &Scale,
+    offset: Option<&Scale>,
+    amount: &BigRational,
+) -> Option<BigRational> {
+    if !is_pure_rational_scale(scale) || amount.denom().is_zero() {
+        return None;
+    }
+    #[allow(
+        clippy::arithmetic_side_effects,
+        reason = "arbitrary-precision rational unit conversion"
+    )]
+    let scaled = amount * &scale.rat;
+    match offset {
+        | None => Some(scaled),
+        | Some(offset) if is_pure_rational_scale(offset) =>
         {
-            return crate::rat::to_f64(&exact);
-        }
-        let scaled = amount * self.scale.to_f64();
-        match &self.offset {
-            | Some(offset) => scaled + offset.to_f64(),
-            | None => scaled,
-        }
+            #[allow(
+                clippy::arithmetic_side_effects,
+                reason = "arbitrary-precision rational affine unit offset"
+            )]
+            Some(scaled + &offset.rat)
+        },
+        | Some(_) => None,
+    }
+}
+
+fn affine_to_coherent_f64(
+    scale: &Scale,
+    offset: Option<&Scale>,
+    amount: f64,
+) -> f64 {
+    if let Some(exact) = BigRational::from_float(amount)
+        .and_then(|rat| affine_to_coherent_rational(scale, offset, &rat))
+    {
+        return crate::rat::to_f64(&exact);
+    }
+    let scaled = amount * scale.to_f64();
+    match offset {
+        | Some(offset) => scaled + offset.to_f64(),
+        | None => scaled,
     }
 }
 
@@ -673,8 +667,7 @@ const BINARY_PREFIXES: [(&str, i32); 4] = [("Ki", 10), ("Mi", 20), ("Gi", 30), (
 static BINARY_PREFIX_SCALES: LazyLock<[(&str, Scale); BINARY_PREFIXES.len()]> =
     LazyLock::new(|| {
         let two = BigRational::from_integer(BigInt::from(2));
-        BINARY_PREFIXES
-            .map(|(prefix, exponent)| (prefix, Scale::rational(pow_int(&two, exponent))))
+        BINARY_PREFIXES.map(|(prefix, exponent)| (prefix, Scale::rational(pow_int(&two, exponent))))
     });
 
 enum UnitMatch<'a> {
