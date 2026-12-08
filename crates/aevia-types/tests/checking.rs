@@ -1583,9 +1583,15 @@ let row_x: forall r: Row. { x: Int, ...r } -> Int = fn p => p.x
         scheme_of(&module, "r").ty,
         Type::real(aevia_dim::UnitTable::si().lookup("m").expect("m unit").dim)
     );
-    assert_eq!(scheme_of(&module, "sized_id").ty, scheme_of(&module, "sized_id").ty);
+    assert_eq!(
+        scheme_of(&module, "sized_id").ty,
+        scheme_of(&module, "sized_id").ty
+    );
     expect_error("let x: forall q. Real[q] = 1 m\nlet y = q\n", "E0301");
-    expect_error("let x: forall q. Real[q] = 1 m\nlet z: Real[q] = 1 m\n", "E0407");
+    expect_error(
+        "let x: forall q. Real[q] = 1 m\nlet z: Real[q] = 1 m\n",
+        "E0407",
+    );
 }
 
 #[test]
@@ -2861,6 +2867,38 @@ fn fn_and_let_rec_in_do_block_report_one_diagnostic() {
 fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
     expect_ok("let a: Unit[L^2] = m^2\nlet b: Unit[1/T] = s^-1\nlet c: Unit[L^(1/2)] = m^(1/2)\n");
     expect_error("fn f(n: Int) = m^n\n", "E0302");
+}
+
+#[test]
+fn approx_accepts_float_overload_and_optional_tolerance() {
+    let eval_error = Type::Adt(
+        aevia_types::adt::intern(aevia_types::adt::Adt {
+            name: "EvalError".to_string(),
+            params: Vec::new(),
+            ctors: Vec::new(),
+        }),
+        Vec::new(),
+    );
+    let source = r#"fn g(x: Float): Float = x
+fn gm(x: Float[L]): Float[L] = x
+let from_float = approx(g(1.0))
+let with_tol = approx(1/3, 1e-6)
+let dim_float = approx(gm(1.0 m), 1e-6)
+let from_literal = approx(9)
+let real_tol = approx(1/3, 1/1000)
+"#;
+    let module = expect_ok(source);
+    assert_eq!(
+        expr_type(&module, source, "approx(g(1.0))", 1),
+        Type::result(Type::float(aevia_dim::Dim::one()), eval_error.clone())
+    );
+    assert_eq!(
+        expr_type(&module, source, "approx(gm(1.0 m), 1e-6)", 1),
+        Type::result(Type::float(aevia_dim::Dim::base("Length")), eval_error,)
+    );
+    expect_error("let bad = approx(1/3, 1e-6 m)\n", "E0401");
+    expect_error("let bad = approx(1, 2, 3)\n", "E1003");
+    expect_error("fn h(n: Int) = approx(n)\n", "E0302");
 }
 
 #[test]

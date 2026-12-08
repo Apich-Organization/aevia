@@ -636,9 +636,11 @@ fn point_minus_difference_cools_without_losing_display_unit() {
 
 #[test]
 fn normalized_unit_display_omits_zero_and_unit_exponents() {
-    let text = |src: &str, name: &str| match value(src, name) {
-        | Value::Str(s) => s.to_string(),
-        | other => panic!("expected string, got {}", other.type_name()),
+    let text = |src: &str, name: &str| {
+        match value(src, name) {
+            | Value::Str(s) => s.to_string(),
+            | other => panic!("expected string, got {}", other.type_name()),
+        }
     };
 
     assert_eq!(text("let s = show(1.0 m^0)\n", "s"), "1.0");
@@ -676,9 +678,11 @@ fn parenthesised_numeric_quantity_literals_work() {
 
 #[test]
 fn percent_unit_value_converts_and_combines_with_units() {
-    let text = |src: &str, name: &str| match value(src, name) {
-        | Value::Str(s) => s.to_string(),
-        | other => panic!("expected string, got {}", other.type_name()),
+    let text = |src: &str, name: &str| {
+        match value(src, name) {
+            | Value::Str(s) => s.to_string(),
+            | other => panic!("expected string, got {}", other.type_name()),
+        }
     };
 
     assert_eq!(text("let s = show(to(%, 0.5))\n", "s"), "50.0 %");
@@ -690,7 +694,10 @@ fn percent_unit_value_converts_and_combines_with_units() {
         panic!("expected num, got {}", rate.type_name());
     };
     assert!((num.to_f64().expect("float") - 0.02).abs() < 1e-12);
-    let out = text("let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n", "out");
+    let out = text(
+        "let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n",
+        "out",
+    );
     assert_eq!(out, "2.0 %/s");
 }
 
@@ -763,6 +770,44 @@ let smaller = min(3, 5)
         panic!("expected a number");
     };
     assert_eq!(smaller.to_f64().expect("float"), 3.0);
+}
+
+#[test]
+fn approx_float_and_tolerance_work_on_ast_and_ir() {
+    let source = r#"fn g(x: Float): Float = x
+fn gm(x: Float[L]): Float[L] = x
+fn main(): IO Unit = do
+    println(approx(g(1.0)))
+    println(approx(1/3, 1e-6))
+    println(approx(sqrt(2), 1e-6))
+    println(approx(1/3, sqrt(2) / 1000000))
+    println(approx(gm(2.5 m), 1e-6))
+    println(approx(sqrt(2), 0.0))
+    println(approx(sqrt(2), -1.0))
+"#;
+    let compilation = aevia_core::compile("approx_tol.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        let lines: Vec<String> = interp.captured().lines().map(ToString::to_string).collect();
+        assert_eq!(lines.len(), 7, "lines = {lines:?}");
+        assert_eq!(lines[0], "Ok(1.0)");
+        assert!(lines[1].starts_with("Ok(0.333333"), "{}", lines[1]);
+        assert!(lines[2].starts_with("Ok(1.414213"), "{}", lines[2]);
+        assert!(lines[3].starts_with("Ok(0.333333"), "{}", lines[3]);
+        assert_eq!(lines[4], "Ok(2.5 m)");
+        assert!(lines[5].starts_with("Err("), "{}", lines[5]);
+        assert!(lines[6].starts_with("Err("), "{}", lines[6]);
+    }
 }
 
 #[test]
@@ -888,11 +933,7 @@ fn repr_preserves_zero_sized_multi_rank_tensor_shape_on_ast_and_ir() {
             .with_mode(mode);
         interp.load(module);
         interp.run_main().expect("main runs");
-        let lines: Vec<String> = interp
-            .captured()
-            .lines()
-            .map(ToString::to_string)
-            .collect();
+        let lines: Vec<String> = interp.captured().lines().map(ToString::to_string).collect();
         let expected_text: Vec<&str> = expected_lines.iter().map(|(text, _, _)| *text).collect();
         assert_eq!(lines, expected_text);
     }
