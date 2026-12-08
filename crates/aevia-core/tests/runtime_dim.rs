@@ -945,6 +945,34 @@ fn log2_and_log10_exact_folding_and_approx_work_on_ast_and_ir() {
 }
 
 #[test]
+fn do_let_generalized_bindings_run_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let id = fn (x) => x
+    let add = fn (x, y) => x + y
+    println(id(1))
+    println(id(true))
+    println(id("hi"))
+    println(add(1 m, 2 m))
+    println(add(1 s, 2 s))
+"#;
+    let compilation = aevia_core::compile("do_let.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(interp.captured(), "1\ntrue\nhi\n3 m\n3 s\n");
+    }
+}
+
+#[test]
 fn two_arg_round_preserves_exact_int_and_real_on_ast_and_ir() {
     let source = r#"fn main(): IO Unit = do
     println(repr(round(12345, 0)))
