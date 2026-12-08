@@ -261,7 +261,7 @@ TensorData {
 ## 6.7 记录、变体与集合
 
 - 记录按字段名排序存储；更新产生新记录，未变字段共享。变体是 `(tag, payload)`。
-- `Set<a>` 是持久有序容器，要求 `TotalOrd a`：按 `total_compare` 排序，迭代确定；
+- `Set<a>` 与 `Map<a,b>` 是持久有序容器，要求 `TotalOrd a`：按 `total_compare` 排序，迭代确定；
   `Set` 的 `==` 是集合相等。`Float` 不是 `TotalOrd`，`Set<Float>` 不合法，需要时用 `TotalFloat`。
 - `Solutions<ρ,d>` = `{ roots: Tensor<1, Scalar<ρ,d>>, multiplicities: Tensor<1, Int>,
   conditions: Tensor<1, Condition> }`，不要求 `Ord`。
@@ -351,7 +351,7 @@ CLI 的 `--budget` 限制 Aevia 的尾调用和 IO 步数（§9.3.4）。符号�
 - 纯求值完全确定（浮点 NaN 规范化）。
 - `par_map(f, xs)` 结果顺序与输入一致，线程数不影响结果；要求 `Parallel a`（仅 `Int`/`Float` 及其张量），
   符号 `Real` 不并行。值不能跨线程时回退为顺序求值，结果不变（§9.7.2）。`compute_all` 的并行只影响速度。
-- `Set` 的迭代顺序由 `TotalOrd` 决定，不依赖哈希种子。`random()` 是 IO，`rng(seed)` 纯且确定。
+- `Set`/`Map` 的迭代顺序由 `TotalOrd` 决定，不依赖哈希种子。`random()` 是 IO，`rng(seed)` 纯且确定。
 
 ## 6.11 模块初始化
 

@@ -526,7 +526,7 @@ that owns the type or the module that owns the class (the orphan rule), so users
 |---|---|---|
 | `Eq a` | `==` `!=` | concrete structural equality; no instance for functions or `Real` |
 | `Ord a` | `compare`, `<`, … | partial order; `compare : Option<Ordering>` (`None` for NaN) |
-| `TotalOrd a` | `total_compare` | total order required by `Set`, `sort`; none for `Float` |
+| `TotalOrd a` | `total_compare` | total order required by `Set`, `Map`, `sort`; none for `Float` |
 | `Show a` | `show` | readable form; used by string interpolation |
 | `Hash a` | `hash` | hashed containers |
 | `Num a` `Fractional a` `Floating a` | arithmetic, `from_int`, `sqrt`, … | **dimensionless** user numeric types only |
@@ -540,7 +540,7 @@ that owns the type or the module that owns the class (the orphan rule), so users
   concrete equality. `==` on `Real` resolves to `sym_eq`, not through `Eq`, so generic code with
   an `Eq a` constraint is never instantiated at `Real`.
 - `Float` is `Eq` (`NaN != NaN`) but not `TotalOrd`, so `Set<Float>` is invalid; sort with
-  `sort_float` (NaN last). `Set<a>` requires `TotalOrd a`.
+  `sort_float` (NaN last). `Set<a>` and `Map<a,b>` require `TotalOrd a`.
 - `solve` returns `Solutions<Real,d>` (§8.6), not a `Set` (symbolic roots have no total order).
 
 Standard-library instance heads for `Show`, `Eq`, `Ord` and `Hash` MUST use the dimension-

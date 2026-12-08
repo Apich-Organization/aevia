@@ -313,7 +313,7 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 
 - Records are stored sorted by field name; an update yields a new record and unchanged fields
   are shared. A variant is `(tag, payload)`.
-- `Set<a>` is a persistent ordered container requiring `TotalOrd a`: elements
+- `Set<a>` and `Map<a,b>` are persistent ordered containers requiring `TotalOrd a`: elements
   are ordered by `total_compare`, so iteration is deterministic, and `Set`'s `==` is set
   equality. `Float` is not `TotalOrd`, so `Set<Float>` is invalid; wrap in `TotalFloat`.
 - `Solutions<ρ,d>` = `{ roots: Tensor<1, Scalar<ρ,d>>, multiplicities: Tensor<1, Int>,
@@ -427,7 +427,7 @@ RSSN's `Config` and `Budget`.
   requires `Parallel a` (only `Int`/`Float` and their tensors), and symbolic `Real` does not
   run in parallel. When a value cannot cross threads it falls back to sequential evaluation
   with the same result (§9.7.2). The parallelism of `compute_all` affects speed only.
-- `Set` iteration order follows `TotalOrd`, not a hash seed. `random()` is IO; `rng(seed)`
+- `Set`/`Map` iteration order follows `TotalOrd`, not a hash seed. `random()` is IO; `rng(seed)`
   is pure and deterministic.
 
 ## 6.11 Module initialisation
