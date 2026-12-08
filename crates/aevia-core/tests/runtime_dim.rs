@@ -813,6 +813,44 @@ fn to_converts_exact_and_symbolic_pi_units() {
 }
 
 #[test]
+fn approx_float_and_tolerance_work_on_ast_and_ir() {
+    let source = r#"fn g(x: Float): Float = x
+fn gm(x: Float[L]): Float[L] = x
+fn main(): IO Unit = do
+    println(approx(g(1.0)))
+    println(approx(1/3, 1e-6))
+    println(approx(sqrt(2), 1e-6))
+    println(approx(1/3, sqrt(2) / 1000000))
+    println(approx(gm(2.5 m), 1e-6))
+    println(approx(sqrt(2), 0.0))
+    println(approx(sqrt(2), -1.0))
+"#;
+    let compilation = aevia_core::compile("approx_tol.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        let lines: Vec<String> = interp.captured().lines().map(ToString::to_string).collect();
+        assert_eq!(lines.len(), 7, "lines = {lines:?}");
+        assert_eq!(lines[0], "Ok(1.0)");
+        assert!(lines[1].starts_with("Ok(0.333333"), "{}", lines[1]);
+        assert!(lines[2].starts_with("Ok(1.414213"), "{}", lines[2]);
+        assert!(lines[3].starts_with("Ok(0.333333"), "{}", lines[3]);
+        assert_eq!(lines[4], "Ok(2.5 m)");
+        assert!(lines[5].starts_with("Err("), "{}", lines[5]);
+        assert!(lines[6].starts_with("Err("), "{}", lines[6]);
+    }
+}
+
+#[test]
 fn log2_and_log10_exact_folding_and_approx_work_on_ast_and_ir() {
     let source = r#"fn main(): IO Unit = do
     println(repr(log10(1000)))
