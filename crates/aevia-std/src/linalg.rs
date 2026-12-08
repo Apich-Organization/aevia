@@ -29,6 +29,7 @@ pub use rssn::kernels::contractions::ContractionError;
 pub use rssn::kernels::contractions::contract_rectangular;
 
 mod extended;
+mod guard;
 pub mod legacy;
 
 pub use extended::MatrixNorm;
@@ -160,7 +161,19 @@ pub fn inv(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    optimized::inv(rows, cols, a).map_err(dense_error)
+    let (p, _, u) = optimized::lu(rows, cols, a).map_err(dense_error)?;
+    guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
+    let out = optimized::inv(rows, cols, a).map_err(dense_error)?;
+    if out.iter().any(|v| !v.is_finite()) {
+        return Err(NumericError::Singular);
+    }
+    Ok(out)
 }
 
 /// Solves `A x = b` for a square `A`.
@@ -178,7 +191,20 @@ pub fn solve(
     if rows != cols {
         return Err(NumericError::NotSquare);
     }
-    optimized::solve(rows, cols, a, b).map_err(dense_error)
+    check_float_input(rows, 1, b)?;
+    let (p, _, u) = optimized::lu(rows, cols, a).map_err(dense_error)?;
+    guard::LuFactors {
+        rows,
+        a,
+        p: &p,
+        u: &u,
+    }
+    .ensure_nonsingular()?;
+    let x = optimized::solve(rows, cols, a, b).map_err(dense_error)?;
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err(NumericError::Singular);
+    }
+    Ok(x)
 }
 
 /// The product of a `rows × inner` matrix and an `inner × cols` one.
