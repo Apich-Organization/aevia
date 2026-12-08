@@ -328,6 +328,28 @@ pub struct UnsolvedNat {
     pub linear: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RepExactness {
+    Complex,
+    ExactReal,
+    Int,
+    Other,
+}
+
+impl RepExactness {
+    const fn join(
+        left: Self,
+        right: Self,
+    ) -> Self {
+        match (left, right) {
+            | (Self::Complex, _) | (_, Self::Complex) => Self::Complex,
+            | (Self::ExactReal, _) | (_, Self::ExactReal) => Self::ExactReal,
+            | (Self::Int, Self::Int) => Self::Int,
+            | _ => Self::Other,
+        }
+    }
+}
+
 /// The inference engine state for one module.
 #[derive(Clone, Debug)]
 pub struct Infer {
@@ -907,7 +929,9 @@ impl Infer {
                         .iter()
                         .copied()
                         .reduce(|a, b| a.join_concrete(b).unwrap_or(Rep::Complex))
-                        .filter(|candidate| !exact_partner || matches!(candidate, Rep::Real | Rep::Complex));
+                        .filter(|candidate| {
+                            !exact_partner || matches!(candidate, Rep::Real | Rep::Complex)
+                        });
                     let mut selected = None;
                     for candidate in contextual.into_iter().chain([
                         first,
@@ -1042,12 +1066,14 @@ impl Infer {
 
     /// Whether the variable `id` is an operand of a `join` whose other
     /// operand is exact: already `Real`, an exact division's result (§3.4.2),
-    /// or a join that contains an exact operand.
+    /// or a join that contains an exact operand without being dominated by `Complex`.
     pub(crate) fn meets_exact(
         &self,
         id: u32,
     ) -> bool {
         let target = self.resolve_rep(Rep::Var(id));
+        let mut memo = HashMap::new();
+        let mut visiting = HashSet::new();
         self.join_inputs.values().any(|(left, right)| {
             let (left, right) = (self.resolve_rep(*left), self.resolve_rep(*right));
             let other = if left == target {
@@ -1057,59 +1083,49 @@ impl Infer {
             } else {
                 return false;
             };
-            self.is_exact_rep(other, &mut HashSet::new())
+            self.classify_rep_exactness(other, &mut memo, &mut visiting) == RepExactness::ExactReal
         })
     }
 
-    fn is_exact_rep(
+    fn classify_rep_exactness(
         &self,
         rep: Rep,
-        visited: &mut HashSet<u32>,
-    ) -> bool {
+        memo: &mut HashMap<u32, RepExactness>,
+        visiting: &mut HashSet<u32>,
+    ) -> RepExactness {
         match self.resolve_rep(rep) {
-            | Rep::Real => true,
-            | Rep::Int | Rep::Float | Rep::Complex => false,
-            | Rep::Var(other) => {
-                if !visited.insert(other) {
-                    return false;
-                }
-                if let Some(&input) = self.division_inputs.get(&other) {
-                    return self.is_int_or_exact_for_div(input, visited);
-                }
-                if let Some(&(left, right)) = self.join_inputs.get(&other) {
-                    return self.is_exact_rep(left, &mut visited.clone())
-                        || self.is_exact_rep(right, &mut visited.clone());
-                }
-                false
-            },
-        }
-    }
-
-    fn is_int_or_exact_for_div(
-        &self,
-        rep: Rep,
-        visited: &mut HashSet<u32>,
-    ) -> bool {
-        match self.resolve_rep(rep) {
-            | Rep::Int | Rep::Real => true,
-            | Rep::Float | Rep::Complex => false,
+            | Rep::Real => RepExactness::ExactReal,
+            | Rep::Int => RepExactness::Int,
+            | Rep::Float => RepExactness::Other,
+            | Rep::Complex => RepExactness::Complex,
             | Rep::Var(var) => {
-                if !visited.insert(var) {
-                    return false;
+                if let Some(&cached) = memo.get(&var) {
+                    return cached;
                 }
-                if let Some(&input) = self.division_inputs.get(&var) {
-                    return self.is_int_or_exact_for_div(input, visited);
+                if !visiting.insert(var) {
+                    return RepExactness::Other;
                 }
-                if let Some(&(left, right)) = self.join_inputs.get(&var) {
-                    return self.is_exact_rep(left, &mut visited.clone())
-                        || self.is_exact_rep(right, &mut visited.clone())
-                        || (self.is_int_or_exact_for_div(left, &mut visited.clone())
-                            && self.is_int_or_exact_for_div(right, &mut visited.clone()));
-                }
-                matches!(
+                let result = if let Some(&input) = self.division_inputs.get(&var) {
+                    match self.classify_rep_exactness(input, memo, visiting) {
+                        | RepExactness::Complex => RepExactness::Complex,
+                        | RepExactness::ExactReal | RepExactness::Int => RepExactness::ExactReal,
+                        | RepExactness::Other => RepExactness::Other,
+                    }
+                } else if let Some(&(left, right)) = self.join_inputs.get(&var) {
+                    let left_ex = self.classify_rep_exactness(left, memo, visiting);
+                    let right_ex = self.classify_rep_exactness(right, memo, visiting);
+                    RepExactness::join(left_ex, right_ex)
+                } else if matches!(
                     self.rep_literals.get(&var),
                     Some(LiteralKind::Int | LiteralKind::QuantityInt)
-                )
+                ) {
+                    RepExactness::Int
+                } else {
+                    RepExactness::Other
+                };
+                visiting.remove(&var);
+                memo.insert(var, result);
+                result
             },
         }
     }

@@ -1583,9 +1583,15 @@ let row_x: forall r: Row. { x: Int, ...r } -> Int = fn p => p.x
         scheme_of(&module, "r").ty,
         Type::real(aevia_dim::UnitTable::si().lookup("m").expect("m unit").dim)
     );
-    assert_eq!(scheme_of(&module, "sized_id").ty, scheme_of(&module, "sized_id").ty);
+    assert_eq!(
+        scheme_of(&module, "sized_id").ty,
+        scheme_of(&module, "sized_id").ty
+    );
     expect_error("let x: forall q. Real[q] = 1 m\nlet y = q\n", "E0301");
-    expect_error("let x: forall q. Real[q] = 1 m\nlet z: Real[q] = 1 m\n", "E0407");
+    expect_error(
+        "let x: forall q. Real[q] = 1 m\nlet z: Real[q] = 1 m\n",
+        "E0407",
+    );
 }
 
 #[test]
@@ -2895,5 +2901,52 @@ fn decimal_literal_meeting_exact_operand_in_function_is_real_without_warning() {
     assert_eq!(
         scheme_of(&g_mod, "rg").ty,
         Type::float(aevia_dim::Dim::one())
+    );
+}
+
+#[test]
+fn real_plus_complex_join_and_shared_subgraph_exactness() {
+    let rc_source = concat!(
+        "fn f(r: Real, c: Complex) = (r + c) + 0.1\n",
+        "fn main(r: Real, c: Complex) = f(r, c)\n",
+    );
+    let rc_mod = expect_ok(rc_source);
+    assert_eq!(
+        scheme_of(&rc_mod, "main").ty,
+        Type::complex(aevia_dim::Dim::one())
+    );
+
+    let mut dag = String::from("fn dag(x0: Real) =\n");
+    for i in 1..=35 {
+        dag.push_str(&format!("    let x{i} = x{} + x{}\n", i - 1, i - 1));
+    }
+    dag.push_str("    x35 + 0.1\n");
+    expect_ok(&dag);
+}
+
+#[test]
+fn enumerate_yields_index_value_records_for_vectors_and_matrices() {
+    let source = r#"let vec_enum = enumerate([5, 6])
+let mat_enum = enumerate([[1, 2], [3, 4]])
+"#;
+    let module = expect_ok(source);
+    let vec_record = Type::record([
+        ("index".to_string(), Type::int()),
+        ("value".to_string(), Type::int()),
+    ]);
+    let mat_record = Type::record([
+        ("index".to_string(), Type::int()),
+        (
+            "value".to_string(),
+            Type::tensor(Shape::Rank(1), Type::int()),
+        ),
+    ]);
+    assert_eq!(
+        scheme_of(&module, "vec_enum").ty,
+        Type::tensor(Shape::Rank(1), vec_record)
+    );
+    assert_eq!(
+        scheme_of(&module, "mat_enum").ty,
+        Type::tensor(Shape::Rank(1), mat_record)
     );
 }

@@ -636,9 +636,11 @@ fn point_minus_difference_cools_without_losing_display_unit() {
 
 #[test]
 fn normalized_unit_display_omits_zero_and_unit_exponents() {
-    let text = |src: &str, name: &str| match value(src, name) {
-        | Value::Str(s) => s.to_string(),
-        | other => panic!("expected string, got {}", other.type_name()),
+    let text = |src: &str, name: &str| {
+        match value(src, name) {
+            | Value::Str(s) => s.to_string(),
+            | other => panic!("expected string, got {}", other.type_name()),
+        }
     };
 
     assert_eq!(text("let s = show(1.0 m^0)\n", "s"), "1.0");
@@ -676,9 +678,11 @@ fn parenthesised_numeric_quantity_literals_work() {
 
 #[test]
 fn percent_unit_value_converts_and_combines_with_units() {
-    let text = |src: &str, name: &str| match value(src, name) {
-        | Value::Str(s) => s.to_string(),
-        | other => panic!("expected string, got {}", other.type_name()),
+    let text = |src: &str, name: &str| {
+        match value(src, name) {
+            | Value::Str(s) => s.to_string(),
+            | other => panic!("expected string, got {}", other.type_name()),
+        }
     };
 
     assert_eq!(text("let s = show(to(%, 0.5))\n", "s"), "50.0 %");
@@ -690,7 +694,10 @@ fn percent_unit_value_converts_and_combines_with_units() {
         panic!("expected num, got {}", rate.type_name());
     };
     assert!((num.to_f64().expect("float") - 0.02).abs() < 1e-12);
-    let out = text("let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n", "out");
+    let out = text(
+        "let rate_unit = % / s\nlet out = show(to(rate_unit, 0.02 / s))\n",
+        "out",
+    );
     assert_eq!(out, "2.0 %/s");
 }
 
@@ -805,6 +812,134 @@ fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
             lines[4].contains('.'),
             "expected Float repr with decimal point in mode {mode:?}, got `{}`",
             lines[4]
+        );
+    }
+}
+
+#[test]
+fn two_arg_round_preserves_exact_int_and_real_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(round(12345, 0)))
+    println(repr(round(25/10, 0)))
+    println(repr(round(201/200, 2)))
+    println(decide(round(201/200, 2) == 101/100))
+    let a: Real = round(1/3, 2)
+    println(decide(a == 33/100))
+    println(repr(a * 300))
+    println(repr(round(1250, -2)))
+    println(repr(round(-1250, -2)))
+    println(repr(round(12345, -1000000)))
+    println(decide(round(-201/200, 2) == -101/100))
+    println(round((25/10) m, 0))
+    println(repr(round(1.5, 0)))
+    let x = symbol("x")
+    let expr: Real = round(x, 2)
+    println(repr(subst(x, 1/3, expr)))
+"#;
+    let compilation = aevia_core::compile("round_exact.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "12345\n3\n101/100\nSome(true)\nSome(true)\n99\n1300\n-1300\n0\nSome(true)\n3 m\n2.0\n33/100\n"
+        );
+    }
+}
+
+#[test]
+fn repr_preserves_zero_sized_multi_rank_tensor_shape_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let a = zeros(0, 2)
+    let c = zeros(0, 0)
+    let row_empty = zeros(2, 0)
+    let mid_zero = zeros(2, 0, 3)
+    let v0 = zeros(0)
+    let adim = zeros(0, 2) * 1 m
+    println(repr(a))
+    println(repr(c))
+    println(repr(a) == repr(c))
+    println(repr(row_empty))
+    println(repr(mid_zero))
+    println(repr(v0))
+    println(repr(adim))
+"#;
+    let compilation = aevia_core::compile("repr_zeros.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    let expected_lines = [
+        ("zeros(0, 2)", vec![0, 2], Dim::one()),
+        ("zeros(0, 0)", vec![0, 0], Dim::one()),
+        ("false", vec![], Dim::one()),
+        ("[[], []]", vec![2, 0], Dim::one()),
+        ("zeros(2, 0, 3)", vec![2, 0, 3], Dim::one()),
+        ("[]", vec![0], Dim::one()),
+        ("zeros(0, 2) * 1 m", vec![0, 2], length()),
+    ];
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        let lines: Vec<String> = interp.captured().lines().map(ToString::to_string).collect();
+        let expected_text: Vec<&str> = expected_lines.iter().map(|(text, _, _)| *text).collect();
+        assert_eq!(lines, expected_text);
+    }
+
+    for (repr_expr, expected_shape, expected_dim) in [
+        ("zeros(0, 2)", vec![0, 2], Dim::one()),
+        ("zeros(0, 0)", vec![0, 0], Dim::one()),
+        ("zeros(2, 0, 3)", vec![2, 0, 3], Dim::one()),
+        ("zeros(0, 2) * 1 m", vec![0, 2], length()),
+    ] {
+        let roundtrip_source = format!("let roundtrip = {repr_expr}\n");
+        let parsed = tensor(&roundtrip_source, "roundtrip");
+        assert_eq!(parsed.shape, expected_shape, "repr = {repr_expr}");
+        assert_eq!(parsed.dim, expected_dim, "repr = {repr_expr}");
+    }
+}
+
+#[test]
+fn enumerate_destructuring_works_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let e = enumerate([5, 6])
+    println(e)
+    match e[0] with
+    | { index = i, value = v } -> println("record ok: {i}, {v}")
+    let rows = enumerate([[1, 2], [3, 4]])
+    match rows[1] with
+    | { index = i, value = row } -> println("row {i}: {row}")
+"#;
+    let compilation = aevia_core::compile("enum_record.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "[{ index = 0, value = 5 }, { index = 1, value = 6 }]\nrecord ok: 0, 5\nrow 1: [3, 4]\n"
         );
     }
 }
