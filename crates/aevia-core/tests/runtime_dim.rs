@@ -826,3 +826,33 @@ fn repr_preserves_zero_sized_multi_rank_tensor_shape_on_ast_and_ir() {
     }
 }
 
+#[test]
+fn enumerate_destructuring_works_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let e = enumerate([5, 6])
+    println(e)
+    match e[0] with
+    | { index = i, value = v } -> println("record ok: {i}, {v}")
+    let rows = enumerate([[1, 2], [3, 4]])
+    match rows[1] with
+    | { index = i, value = row } -> println("row {i}: {row}")
+"#;
+    let compilation = aevia_core::compile("enum_record.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "[{ index = 0, value = 5 }, { index = 1, value = 6 }]\nrecord ok: 0, 5\nrow 1: [3, 4]\n"
+        );
+    }
+}

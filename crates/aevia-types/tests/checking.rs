@@ -2862,3 +2862,30 @@ fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
     expect_ok("let a: Unit[L^2] = m^2\nlet b: Unit[1/T] = s^-1\nlet c: Unit[L^(1/2)] = m^(1/2)\n");
     expect_error("fn f(n: Int) = m^n\n", "E0302");
 }
+
+#[test]
+fn enumerate_yields_index_value_records_for_vectors_and_matrices() {
+    let source = r#"let vec_enum = enumerate([5, 6])
+let mat_enum = enumerate([[1, 2], [3, 4]])
+"#;
+    let module = expect_ok(source);
+    let vec_record = Type::record([
+        ("index".to_string(), Type::int()),
+        ("value".to_string(), Type::int()),
+    ]);
+    let mat_record = Type::record([
+        ("index".to_string(), Type::int()),
+        (
+            "value".to_string(),
+            Type::tensor(Shape::Rank(1), Type::int()),
+        ),
+    ]);
+    assert_eq!(
+        scheme_of(&module, "vec_enum").ty,
+        Type::tensor(Shape::Rank(1), vec_record)
+    );
+    assert_eq!(
+        scheme_of(&module, "mat_enum").ty,
+        Type::tensor(Shape::Rank(1), mat_record)
+    );
+}
