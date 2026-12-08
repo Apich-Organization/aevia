@@ -936,8 +936,8 @@ impl Infer {
                     for candidate in contextual.into_iter().chain([
                         first,
                         Rep::Int,
-                        Rep::Float,
                         Rep::Real,
+                        Rep::Float,
                         Rep::Complex,
                     ]) {
                         if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {
@@ -1358,7 +1358,7 @@ impl Infer {
             } else {
                 Rep::default_for_literal(preferred)
             };
-            for rep in [first, Rep::Int, Rep::Float, Rep::Real, Rep::Complex] {
+            for rep in [first, Rep::Int, Rep::Real, Rep::Float, Rep::Complex] {
                 if !kind.accepts_rep(rep) || !preferred.accepts_rep(rep) {
                     continue;
                 }
@@ -4358,7 +4358,7 @@ impl Infer {
         literal: Option<LiteralKind>,
     ) -> Option<Rep> {
         let preferred = literal.map_or(Rep::Real, Rep::default_for_literal);
-        for candidate in [preferred, Rep::Int, Rep::Float, Rep::Real, Rep::Complex] {
+        for candidate in [preferred, Rep::Int, Rep::Real, Rep::Float, Rep::Complex] {
             if literal.is_some_and(|kind| !kind.accepts_rep(candidate)) {
                 continue;
             }

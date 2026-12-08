@@ -816,6 +816,53 @@ fn closed_decimal_literal_folds_exactly_in_do_block_on_ast_and_ir() {
 }
 
 #[test]
+fn atan2_and_hypot_exact_symbolic_and_float_work_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(hypot(9007199254740993, 0)))
+    println(repr(hypot(3, 4)))
+    println(hypot(3 m, 4 m))
+    println(repr(hypot(1, 1)))
+    println(repr(hypot(3.0, 4.0)))
+    println(decide(atan2(1, 1) == pi / 4))
+    println(decide(atan2(-1, -1) == -3 * pi / 4))
+    match approx(hypot(1, 1)) with
+    | Ok(v) -> println(approx_eq(v, sqrt(2.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+    match approx(atan2(3, 4)) with
+    | Ok(v) -> println(approx_eq(v, atan2(3.0, 4.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+    println(approx_eq(atan2(3.0, 4.0), 0.6435011087932844, 1e-12))
+    match approx(hypot(10^200, 1)) with
+    | Ok(v) -> println(approx_eq(v, 1e200, 1e188))
+    | Err(e) -> println("err: {e}")
+    match approx(hypot(1 / 10^200, 1 / 10^200)) with
+    | Ok(v) -> println(approx_eq(v, sqrt(2.0) * 1e-200, 1e-212))
+    | Err(e) -> println("err: {e}")
+    match approx(atan2(10^400, 2 * 10^400)) with
+    | Ok(v) -> println(approx_eq(v, atan2(1.0, 2.0), 1e-11))
+    | Err(e) -> println("err: {e}")
+"#;
+    let compilation = aevia_core::compile("atan2_hypot.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "9007199254740993\n5\n5 m\nsqrt(2)\n5.0\nSome(true)\nSome(true)\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+        );
+    }
+}
+
+#[test]
 fn approx_float_and_tolerance_work_on_ast_and_ir() {
     let source = r#"fn g(x: Float): Float = x
 fn gm(x: Float[L]): Float[L] = x

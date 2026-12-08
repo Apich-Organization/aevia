@@ -1112,16 +1112,21 @@ impl Term {
                     | None => Ok(f64::NAN),
                 }
             },
-            | Self::Fun(Fun::Other("round"), args) if args.len() == 2 => {
+            | Self::Fun(Fun::Sqrt, args) if args.len() == 1 => {
+                if let Some(Self::Num(value)) = args.first()
+                    && value.is_positive()
+                {
+                    return Ok(eval_scaled_sqrt(value));
+                }
                 let value = args
                     .first()
                     .map_or(Ok(f64::NAN), |arg| arg.eval(bindings))?;
-                let digits = args.get(1).map_or(Ok(0.0), |arg| arg.eval(bindings))?;
-                Ok(digits
-                    .is_finite()
-                    .then(|| digits.trunc().to_i64())
-                    .flatten()
-                    .map_or(f64::NAN, |digits| round_f64_digits(value, digits)))
+                Ok(value.sqrt())
+            },
+            | Self::Fun(Fun::Other(name @ ("atan2" | "hypot" | "round")), args)
+                if args.len() == 2 =>
+            {
+                eval_binary_other(name, args, bindings)
             },
             | Self::Fun(function, args) => {
                 let value = args
@@ -1133,6 +1138,75 @@ impl Term {
                 crate::kernel::eval_term(self, bindings).ok_or_else(|| "a kernel term".to_string())
             },
         }
+    }
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::single_call_fn,
+    reason = "scales positive rationals by an even power of two before f64::sqrt"
+)]
+fn eval_scaled_sqrt(value: &BigRational) -> f64 {
+    let numer_bits = i64::try_from(value.numer().bits()).unwrap_or(i64::MAX);
+    let denom_bits = i64::try_from(value.denom().bits()).unwrap_or(i64::MAX);
+    let k = (numer_bits - denom_bits) / 2;
+    let shift = u64::try_from(k.unsigned_abs()).unwrap_or(u64::MAX);
+    let scaled = if k >= 0 {
+        BigRational::new(value.numer().clone(), value.denom() << (shift * 2))
+    } else {
+        BigRational::new(value.numer() << (shift * 2), value.denom().clone())
+    };
+    let exp = i32::try_from(k).unwrap_or(if k > 0 { i32::MAX } else { i32::MIN });
+    aevia_dim::rat::to_f64(&scaled).sqrt() * 2.0_f64.powi(exp)
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::single_call_fn,
+    reason = "evaluates binary symbolic functions with overflow-safe rational scaling"
+)]
+fn eval_binary_other(
+    name: &str,
+    args: &[Term],
+    bindings: &HashMap<String, f64>,
+) -> Result<f64, String> {
+    let Some((first, second)) = args.first().zip(args.get(1)) else {
+        return Ok(f64::NAN);
+    };
+    match name {
+        | "atan2" => {
+            if let (Term::Num(ry), Term::Num(rx)) = (first, second) {
+                if ry.is_zero() && rx.is_zero() {
+                    return Ok(0.0_f64.atan2(0.0));
+                }
+                let scale = ry.abs().max(rx.abs());
+                let sy = aevia_dim::rat::to_f64(&(ry / &scale));
+                let sx = aevia_dim::rat::to_f64(&(rx / &scale));
+                return Ok(sy.atan2(sx));
+            }
+            Ok(first.eval(bindings)?.atan2(second.eval(bindings)?))
+        },
+        | "hypot" => {
+            if let (Term::Num(ra), Term::Num(rb)) = (first, second) {
+                let sum_sq = ra * ra + rb * rb;
+                return Ok(if sum_sq.is_zero() {
+                    0.0
+                } else {
+                    eval_scaled_sqrt(&sum_sq)
+                });
+            }
+            Ok(first.eval(bindings)?.hypot(second.eval(bindings)?))
+        },
+        | "round" => {
+            let value = first.eval(bindings)?;
+            let digits = second.eval(bindings)?;
+            Ok(digits
+                .is_finite()
+                .then(|| digits.trunc().to_i64())
+                .flatten()
+                .map_or(f64::NAN, |digits| round_f64_digits(value, digits)))
+        },
+        | _ => Ok(f64::NAN),
     }
 }
 

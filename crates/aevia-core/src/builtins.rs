@@ -417,22 +417,12 @@ fn call_inner(
         | B::Atan2 => {
             let y = expect_num(args, 0, name, span)?;
             let x = expect_num(args, 1, name, span)?;
-            Ok(Value::Num(NumVal::float(
-                y.to_f64()
-                    .unwrap_or(f64::NAN)
-                    .atan2(x.to_f64().unwrap_or(f64::NAN)),
-                Dim::one(),
-            )))
+            atan2_value(interp, name, &y, &x, span)
         },
         | B::Hypot => {
             let a = expect_num(args, 0, name, span)?;
             let b = expect_num(args, 1, name, span)?;
-            Ok(Value::Num(NumVal::float(
-                a.to_f64()
-                    .unwrap_or(f64::NAN)
-                    .hypot(b.to_f64().unwrap_or(f64::NAN)),
-                a.dim,
-            )))
+            hypot_value(interp, name, &a, &b, span)
         },
 
         // ----- numeric ----------------------------------------------------
@@ -2136,6 +2126,16 @@ fn call_inner(
                             Ok(err(Value::string(
                                 "E0806: the expression has no real value (domain error)",
                             )))
+                        },
+                        | Some(number) if !number.is_finite() => {
+                            Ok(direct_approx(&term, dim)
+                                .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
+                        },
+                        | Some(number)
+                            if number == 0.0 && matches!(term, Term::Fun(Fun::Sqrt, _)) =>
+                        {
+                            Ok(direct_approx(&term, dim)
+                                .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
                         },
                         | Some(number) => Ok(ok(Value::Num(NumVal::float(number, dim)))),
                         | None => {
@@ -11502,6 +11502,145 @@ fn direct_approx(
     value
         .is_finite()
         .then(|| ok(Value::Num(NumVal::float(value, dim))))
+}
+
+fn num_to_term(num: &NumVal) -> Option<Term> {
+    match &num.kind {
+        | NumKind::Int(_) | NumKind::Exact(_) => num.to_rational().map(Term::Num),
+        | NumKind::Sym(term) => Some((**term).clone()),
+        | NumKind::Float(_) | NumKind::Complex(..) => None,
+    }
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact rational sum of squares for hypot"
+)]
+fn hypot_value(
+    interp: &Interp,
+    name: &str,
+    a: &NumVal,
+    b: &NumVal,
+    span: Span,
+) -> Result<Value, EvalError> {
+    if matches!(a.kind, NumKind::Complex(..)) {
+        return Err(domain_error(name, a, span));
+    }
+    if matches!(b.kind, NumKind::Complex(..)) {
+        return Err(domain_error(name, b, span));
+    }
+    if matches!(a.kind, NumKind::Float(_)) || matches!(b.kind, NumKind::Float(_)) {
+        let va = a.to_f64().unwrap_or(f64::NAN);
+        let vb = b.to_f64().unwrap_or(f64::NAN);
+        return Ok(Value::Num(NumVal::float(va.hypot(vb), a.dim.clone())));
+    }
+    if let (Some(ra), Some(rb)) = (a.to_rational(), b.to_rational()) {
+        if !interp.in_symbolic_callback {
+            if ra.is_zero() {
+                return Ok(Value::Num(NumVal::exact(rb.abs(), a.dim.clone())));
+            }
+            if rb.is_zero() {
+                return Ok(Value::Num(NumVal::exact(ra.abs(), a.dim.clone())));
+            }
+        }
+        let sum_sq = &ra * &ra + &rb * &rb;
+        let term = if interp.in_symbolic_callback {
+            Term::held_application("hypot", vec![Term::Num(ra), Term::Num(rb)])
+        } else {
+            Term::fun(Fun::Sqrt, vec![Term::Num(sum_sq)])
+        };
+        return Ok(Value::Num(match term {
+            | Term::Num(value) => NumVal::exact(value, a.dim.clone()),
+            | other => NumVal::symbolic(other, a.dim.clone()),
+        }));
+    }
+    let Some((ta, tb)) = num_to_term(a).zip(num_to_term(b)) else {
+        return Err(domain_error(name, a, span));
+    };
+    let term = if interp.in_symbolic_callback {
+        Term::held_application("hypot", vec![ta, tb])
+    } else {
+        let two = BigRational::from_integer(BigInt::from(2));
+        Term::fun(
+            Fun::Sqrt,
+            vec![Term::add(Term::pow(ta, two.clone()), Term::pow(tb, two))],
+        )
+    };
+    Ok(Value::Num(match term {
+        | Term::Num(value) => NumVal::exact(value, a.dim.clone()),
+        | other => NumVal::symbolic(other, a.dim.clone()),
+    }))
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "exact rational quadrant multiples of pi for atan2"
+)]
+fn atan2_value(
+    interp: &Interp,
+    name: &str,
+    y: &NumVal,
+    x: &NumVal,
+    span: Span,
+) -> Result<Value, EvalError> {
+    if matches!(y.kind, NumKind::Complex(..)) {
+        return Err(domain_error(name, y, span));
+    }
+    if matches!(x.kind, NumKind::Complex(..)) {
+        return Err(domain_error(name, x, span));
+    }
+    if matches!(y.kind, NumKind::Float(_)) || matches!(x.kind, NumKind::Float(_)) {
+        let vy = y.to_f64().unwrap_or(f64::NAN);
+        let vx = x.to_f64().unwrap_or(f64::NAN);
+        return Ok(Value::Num(NumVal::float(vy.atan2(vx), Dim::one())));
+    }
+    let Some((ty, tx)) = num_to_term(y).zip(num_to_term(x)) else {
+        return Err(domain_error(name, y, span));
+    };
+    if !interp.in_symbolic_callback
+        && let (Term::Num(ry), Term::Num(rx)) = (&ty, &tx)
+    {
+        let pi = Term::Sym("pi".to_string());
+        let quarter = BigRational::new(BigInt::from(1), BigInt::from(4));
+        let half = BigRational::new(BigInt::from(1), BigInt::from(2));
+        let three_quarters = BigRational::new(BigInt::from(3), BigInt::from(4));
+        if ry.is_zero() {
+            return Ok(Value::Num(if rx.is_negative() {
+                NumVal::symbolic(pi, Dim::one())
+            } else {
+                NumVal::exact(BigRational::zero(), Dim::one())
+            }));
+        }
+        if rx.is_zero() {
+            let factor = if ry.is_positive() {
+                half
+            } else {
+                -half
+            };
+            return Ok(Value::Num(NumVal::symbolic(
+                Term::mul(Term::Num(factor), pi),
+                Dim::one(),
+            )));
+        }
+        if ry.abs() == rx.abs() {
+            let factor = match (rx.is_positive(), ry.is_positive()) {
+                | (true, true) => quarter,
+                | (true, false) => -quarter,
+                | (false, true) => three_quarters,
+                | (false, false) => -three_quarters,
+            };
+            return Ok(Value::Num(NumVal::symbolic(
+                Term::mul(Term::Num(factor), pi),
+                Dim::one(),
+            )));
+        }
+    }
+    let term = if interp.in_symbolic_callback {
+        Term::held_application("atan2", vec![ty, tx])
+    } else {
+        Term::fun(Fun::Other("atan2"), vec![ty, tx])
+    };
+    Ok(Value::Num(NumVal::symbolic(term, Dim::one())))
 }
 
 #[cfg(test)]
