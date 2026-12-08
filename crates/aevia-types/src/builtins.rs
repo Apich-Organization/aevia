@@ -2689,15 +2689,36 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
             )]
         },
         | "approx" => {
-            vec![scheme(
-                1,
-                1,
-                0,
-                func(
-                    vec![Type::real(dim_var(0))],
-                    Type::result(Type::float(dim_var(0)), error_type("EvalError")),
+            let eval_error = error_type("EvalError");
+            let ret = || Type::result(Type::float(dim_var(0)), eval_error.clone());
+            vec![
+                scheme(0, 1, 0, func(vec![Type::real(dim_var(0))], ret())),
+                scheme(0, 1, 0, func(vec![Type::float(dim_var(0))], ret())),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::real(dim_var(0)), Type::float(one())], ret()),
                 ),
-            )]
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::float(dim_var(0)), Type::float(one())], ret()),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::real(dim_var(0)), Type::real(one())], ret()),
+                ),
+                scheme(
+                    0,
+                    1,
+                    0,
+                    func(vec![Type::float(dim_var(0)), Type::real(one())], ret()),
+                ),
+            ]
         },
         | "subst" => {
             vec![scheme(
