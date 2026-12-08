@@ -686,14 +686,16 @@ fn call_inner(
                 )
                 .at(span));
             }
-            let raw = num.to_f64().unwrap_or(f64::NAN);
-            let scale = unit.scale.to_f64();
-            let offset = unit.offset.as_ref().map_or(0.0, aevia_dim::Scale::to_f64);
-            let value = if scale == 0.0 {
-                raw
-            } else {
-                (raw - offset) / scale
-            };
+            let value = value_in_exact_f64(&unit, &num).unwrap_or_else(|| {
+                let raw = num.to_f64().unwrap_or(f64::NAN);
+                let scale = unit.scale.to_f64();
+                let offset = unit.offset.as_ref().map_or(0.0, aevia_dim::Scale::to_f64);
+                if scale == 0.0 {
+                    raw
+                } else {
+                    (raw - offset) / scale
+                }
+            });
             Ok(Value::Num(NumVal::float(value, Dim::one())))
         },
         | B::Base => {
@@ -704,9 +706,7 @@ fn call_inner(
         | B::Point => {
             let coefficient = expect_float(args, 0, name, span)?;
             let unit = expect_unit(args, 1, name, span)?;
-            let scale = unit.scale.to_f64();
-            let offset = unit.offset.as_ref().map_or(0.0, aevia_dim::Scale::to_f64);
-            let mut num = NumVal::float(coefficient * scale + offset, unit.dim.clone());
+            let mut num = NumVal::float(unit.to_coherent(coefficient), unit.dim.clone());
             num.display = Some(unit);
             Ok(Value::Num(num))
         },
@@ -6351,6 +6351,39 @@ fn ok(value: Value) -> Value {
 
 fn err(value: Value) -> Value {
     make_variant(adt::RESULT_ID, 1, "Err", vec![value])
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps exact rational value_in conversion out of call_inner"
+)]
+fn value_in_exact_f64(
+    unit: &aevia_dim::UnitDef,
+    num: &NumVal,
+) -> Option<f64> {
+    use num_traits::CheckedDiv;
+    use num_traits::CheckedSub;
+
+    if unit.scale.pi != 0
+        || unit.scale.rat.is_zero()
+        || unit.scale.rat.denom().is_zero()
+        || !unit
+            .offset
+            .as_ref()
+            .is_none_or(|o| o.pi == 0 && !o.rat.denom().is_zero())
+    {
+        return None;
+    }
+    let exact = num.to_rational()?;
+    let converted = match &unit.offset {
+        | None => exact.checked_div(&unit.scale.rat)?,
+        | Some(offset) => {
+            exact
+                .checked_sub(&offset.rat)?
+                .checked_div(&unit.scale.rat)?
+        },
+    };
+    Some(aevia_dim::rat::to_f64(&converted))
 }
 
 fn expect_num(
