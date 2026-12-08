@@ -766,6 +766,50 @@ let smaller = min(3, 5)
 }
 
 #[test]
+fn log2_and_log10_exact_folding_and_approx_work_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(log10(1000)))
+    println(repr(log10(1/100)))
+    println(approx(log10(1000)))
+    println(repr(log2(1024)))
+    println(approx(log2(1024)))
+    println(log10(0))
+    println(log2(0))
+    println(log10(1000.0))
+    let a = approx(log10(2))
+    let b = approx(log2(3))
+    match a with
+    | Ok(v) -> println(approx_eq(v, 0.3010299956639812, 1e-11))
+    | Err(e) -> println("err: {e}")
+    match b with
+    | Ok(v) -> println(approx_eq(v, 1.584962500721156, 1e-11))
+    | Err(e) -> println("err: {e}")
+    let neg = approx(log10(-1))
+    match neg with
+    | Ok(v) -> println("unexpected ok: {v}")
+    | Err(_) -> println("domain err")
+"#;
+    let compilation = aevia_core::compile("log_exact.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "3\n-2\nOk(3.0)\n10\nOk(10.0)\n-oo\n-oo\n3.0\ntrue\ntrue\ndomain err\n"
+        );
+    }
+}
+
+#[test]
 fn two_arg_round_preserves_exact_int_and_real_on_ast_and_ir() {
     let source = r#"fn main(): IO Unit = do
     println(repr(round(12345, 0)))

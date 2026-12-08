@@ -2088,12 +2088,13 @@ fn call_inner(
             {
                 return Ok(ok(Value::Num(NumVal::float(approximate, dim))));
             }
-            let term = value_to_term(&value)?;
+            let term = value_to_term(&value).map_err(|error| error.at(span))?;
             // `pi` and `e` are the mathematical constants, not unknowns: an
             // exact unit scale (`30 deg`, `hbar` in natural units) carries
             // `pi` and is still a number (`Term::is_numeric` agrees).
             let free: Vec<String> = term
-                .try_free_symbols()?
+                .try_free_symbols()
+                .map_err(|error| error.at(span))?
                 .into_iter()
                 .filter(|name| name != "pi" && name != "e")
                 .collect();
@@ -2106,7 +2107,7 @@ fn call_inner(
                     free.join(", ")
                 ))));
             }
-            let sym = bridge::term_val(&term)?;
+            let sym = bridge::term_val(&term).map_err(|error| error.at(span))?;
             let aevia_rssn::Val::Term(handle) = sym else {
                 return Ok(err(Value::string("not numeric")));
             };
@@ -6845,8 +6846,11 @@ fn unary_math(
                     let rational = num
                         .to_rational()
                         .ok_or_else(|| domain_error(name, &num, span))?;
-                    let term = if hold && fun == Fun::Ln && !rational.is_positive() {
-                        Term::held_application("ln", vec![Term::Num(rational)])
+                    let term = if hold
+                        && matches!(fun, Fun::Ln | Fun::Other("log2" | "log10"))
+                        && !rational.is_positive()
+                    {
+                        Term::held_application(fun.as_str(), vec![Term::Num(rational)])
                     } else {
                         Term::fun(fun, vec![Term::Num(rational)])
                     };
@@ -6960,7 +6964,7 @@ fn special_value(
     span: Span,
 ) -> Result<Option<Value>, EvalError> {
     match name {
-        | "ln" | "log" => {
+        | "ln" | "log" | "log2" | "log10" => {
             if infinity_sign(num) == Some(1) {
                 return Ok(Some(Value::Num(num.clone())));
             }
