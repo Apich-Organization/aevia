@@ -766,6 +766,46 @@ let smaller = min(3, 5)
 }
 
 #[test]
+fn two_arg_round_preserves_exact_int_and_real_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    println(repr(round(12345, 0)))
+    println(repr(round(25/10, 0)))
+    println(repr(round(201/200, 2)))
+    println(decide(round(201/200, 2) == 101/100))
+    let a: Real = round(1/3, 2)
+    println(decide(a == 33/100))
+    println(repr(a * 300))
+    println(repr(round(1250, -2)))
+    println(repr(round(-1250, -2)))
+    println(repr(round(12345, -1000000)))
+    println(decide(round(-201/200, 2) == -101/100))
+    println(round((25/10) m, 0))
+    println(repr(round(1.5, 0)))
+    let x = symbol("x")
+    let expr: Real = round(x, 2)
+    println(repr(subst(x, 1/3, expr)))
+"#;
+    let compilation = aevia_core::compile("round_exact.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "12345\n3\n101/100\nSome(true)\nSome(true)\n99\n1300\n-1300\n0\nSome(true)\n3 m\n2.0\n33/100\n"
+        );
+    }
+}
+
+#[test]
 fn repr_preserves_zero_sized_multi_rank_tensor_shape_on_ast_and_ir() {
     let source = r#"fn main(): IO Unit = do
     let a = zeros(0, 2)
