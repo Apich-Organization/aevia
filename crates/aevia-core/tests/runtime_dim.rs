@@ -1024,3 +1024,45 @@ fn enumerate_destructuring_works_on_ast_and_ir() {
         );
     }
 }
+
+#[test]
+fn map_operations_work_on_ast_and_ir() {
+    let source = r#"fn main(): IO Unit = do
+    let empty: Map<String, Int> = map_empty()
+    println(show(empty))
+    println(repr(empty))
+    let m = map_of([("b", 2), ("a", 1), ("b", 20)])
+    println(show(m))
+    println(repr(m))
+    println(length(m))
+    println(map_get("b", m))
+    println(map_get("z", m))
+    println(map_contains("a", m))
+    println(map_keys(m))
+    println(map_values(m))
+    let m2 = map_insert(m, "c", 3)
+    println(length(m))
+    println(length(m2))
+    let m3 = map_remove(m2, "c")
+    println(m == m3)
+    println(map_entries(m3))
+"#;
+    let compilation = aevia_core::compile("map_ops.aev", source);
+    assert!(
+        !compilation.diagnostics.has_errors(),
+        "unexpected diagnostics: {:?}",
+        compilation.diagnostics.items
+    );
+    let module = compilation.module.as_ref().expect("parsed");
+    for mode in [aevia_core::Mode::Ast, aevia_core::Mode::Ir] {
+        let mut interp = Interp::new(&compilation.checked)
+            .with_buffer()
+            .with_mode(mode);
+        interp.load(module);
+        interp.run_main().expect("main runs");
+        assert_eq!(
+            interp.captured(),
+            "Map {}\nmap_empty()\nMap { a => 1, b => 20 }\nmap_of([(\"a\", 1), (\"b\", 20)])\n2\nSome(20)\nNone\ntrue\n[\"a\", \"b\"]\n[1, 20]\n2\n3\ntrue\n[(\"a\", 1), (\"b\", 20)]\n"
+        );
+    }
+}

@@ -659,6 +659,18 @@ pub fn set_id() -> AdtId {
     })
 }
 
+/// The prelude's persistent ordered map, `Map<k, v>` (§6.7, §8.1.9).
+///
+/// Opaque like [`set_id`]; every compilation unit sees the same id.
+#[must_use]
+pub fn map_id() -> AdtId {
+    intern(Adt {
+        name: "Map".to_string(),
+        params: vec!["k".to_string(), "v".to_string()],
+        ctors: Vec::new(),
+    })
+}
+
 /// Returns a registered type.
 ///
 /// The entry is shared: a type is immutable once its constructors are set, and

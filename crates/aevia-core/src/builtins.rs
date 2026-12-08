@@ -785,6 +785,10 @@ fn call_inner(
                     let items = expect_set(args, 0, name, span)?;
                     Ok(Value::Num(NumVal::int(BigInt::from(items.len()))))
                 },
+                | Some(Value::Variant(variant)) if variant.adt == aevia_types::adt::map_id() => {
+                    let entries = expect_map(args, 0, name, span)?;
+                    Ok(Value::Num(NumVal::int(BigInt::from(entries.len()))))
+                },
                 | _ => Err(arity(name, 1, args.len(), span)),
             }
         },
@@ -3057,6 +3061,71 @@ fn call_inner(
                 out.extend(right.cloned());
             }
             Ok(set_value(out))
+        },
+        | B::MapEmpty => Ok(map_value(Vec::new())),
+        | B::MapOf => {
+            let tensor = expect_tensor(args, 0, name, span)?;
+            make_map(tensor.elements(), name, span)
+        },
+        | B::MapGet => {
+            let key = args.first().ok_or_else(|| arity(name, 2, 0, span))?;
+            let entries = expect_map(args, 1, name, span)?;
+            Ok(map_lookup(&entries, key).map_or_else(none, |val| some(val.clone())))
+        },
+        | B::MapContains => {
+            let key = args.first().ok_or_else(|| arity(name, 2, 0, span))?;
+            let entries = expect_map(args, 1, name, span)?;
+            Ok(Value::Bool(map_lookup(&entries, key).is_some()))
+        },
+        | B::MapInsert => {
+            let entries = expect_map(args, 0, name, span)?;
+            let key = args.get(1).ok_or_else(|| arity(name, 3, 1, span))?;
+            let val = args.get(2).ok_or_else(|| arity(name, 3, 2, span))?;
+            let mut next = entries.to_vec();
+            let entry = tuple(vec![key.clone(), val.clone()]);
+            match map_search(&next, key) {
+                | Ok(pos) => {
+                    if let Some(slot) = next.get_mut(pos) {
+                        *slot = entry;
+                    }
+                },
+                | Err(pos) => next.insert(pos, entry),
+            }
+            Ok(map_value(next))
+        },
+        | B::MapRemove => {
+            let entries = expect_map(args, 0, name, span)?;
+            let key = args.get(1).ok_or_else(|| arity(name, 2, 1, span))?;
+            let mut next = entries.to_vec();
+            if let Ok(pos) = map_search(&next, key) {
+                next.remove(pos);
+            }
+            Ok(map_value(next))
+        },
+        | B::MapKeys => {
+            let entries = expect_map(args, 0, name, span)?;
+            let keys: Vec<Value> = entries
+                .iter()
+                .filter_map(|e| map_entry_parts(e).map(|(k, _)| k.clone()))
+                .collect();
+            let dim = keys.first().map_or_else(Dim::one, crate::value::value_dim);
+            let len = keys.len();
+            Ok(build_tensor(keys, vec![len], dim))
+        },
+        | B::MapValues => {
+            let entries = expect_map(args, 0, name, span)?;
+            let vals: Vec<Value> = entries
+                .iter()
+                .filter_map(|e| map_entry_parts(e).map(|(_, v)| v.clone()))
+                .collect();
+            let dim = vals.first().map_or_else(Dim::one, crate::value::value_dim);
+            let len = vals.len();
+            Ok(build_tensor(vals, vec![len], dim))
+        },
+        | B::MapEntries => {
+            let entries = expect_map(args, 0, name, span)?;
+            let len = entries.len();
+            Ok(build_tensor(entries.to_vec(), vec![len], Dim::one()))
         },
         | B::Degree => {
             let value = algebra("degree", args, span, false)?;
@@ -11489,6 +11558,103 @@ fn expect_set<'a>(
     Err(EvalError::new(
         "E0302",
         format!("`{name}` expects a set, found {}", value.type_name()),
+    )
+    .at(span))
+}
+
+fn map_entry_parts(entry: &Value) -> Option<(&Value, &Value)> {
+    let Value::Record(record) = entry else {
+        return None;
+    };
+    Some((record.fields.get("0")?, record.fields.get("1")?))
+}
+
+fn map_value(entries: Vec<Value>) -> Value {
+    let len = entries.len();
+    let tensor = build_tensor(entries, vec![len], Dim::one());
+    crate::value::make_variant(aevia_types::adt::map_id(), 0, "Map", vec![tensor])
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "canonicalizes key-value pairs for map_of with last-wins deduplication"
+)]
+fn make_map(
+    items: Vec<Value>,
+    name: &str,
+    span: Span,
+) -> Result<Value, EvalError> {
+    let mut indexed: Vec<(usize, Value)> = Vec::with_capacity(items.len());
+    for (idx, item) in items.into_iter().enumerate() {
+        let Some((k, v)) = map_entry_parts(&item) else {
+            return Err(EvalError::new(
+                "E0302",
+                format!(
+                    "`{name}` expects `(key, value)` pairs, found {}",
+                    item.type_name()
+                ),
+            )
+            .at(span));
+        };
+        indexed.push((idx, tuple(vec![k.clone(), v.clone()])));
+    }
+    indexed.sort_by(|(ia, a), (ib, b)| {
+        let ka = map_entry_parts(a).map(|(k, _)| k);
+        let kb = map_entry_parts(b).map(|(k, _)| k);
+        match (ka, kb) {
+            | (Some(ka), Some(kb)) => total_order(ka, kb).then_with(|| ib.cmp(ia)),
+            | _ => std::cmp::Ordering::Equal,
+        }
+    });
+    indexed.dedup_by(|(_, a), (_, b)| {
+        matches!(
+            (map_entry_parts(a), map_entry_parts(b)),
+            (Some((ka, _)), Some((kb, _))) if total_order(ka, kb) == std::cmp::Ordering::Equal
+        )
+    });
+    Ok(map_value(indexed.into_iter().map(|(_, v)| v).collect()))
+}
+
+fn map_search(
+    entries: &[Value],
+    key: &Value,
+) -> Result<usize, usize> {
+    entries.binary_search_by(|entry| {
+        map_entry_parts(entry).map_or(std::cmp::Ordering::Equal, |(k, _)| total_order(k, key))
+    })
+}
+
+fn map_lookup<'a>(
+    entries: &'a [Value],
+    key: &Value,
+) -> Option<&'a Value> {
+    let pos = map_search(entries, key).ok()?;
+    entries
+        .get(pos)
+        .and_then(|e| map_entry_parts(e).map(|(_, v)| v))
+}
+
+fn expect_map<'a>(
+    args: &'a [Value],
+    index: usize,
+    name: &str,
+    span: Span,
+) -> Result<std::borrow::Cow<'a, [Value]>, EvalError> {
+    let value = args
+        .get(index)
+        .ok_or_else(|| arity(name, index.saturating_add(1), args.len(), span))?;
+    if let Value::Variant(variant) = value
+        && variant.adt == aevia_types::adt::map_id()
+        && let Some(Value::Tensor(tensor)) = variant.fields.first()
+    {
+        return match &tensor.storage {
+            | Storage::Boxed(items) => Ok(std::borrow::Cow::Borrowed(items.as_slice())),
+            | _ => Ok(std::borrow::Cow::Owned(tensor.elements())),
+        };
+    }
+    Err(EvalError::new(
+        "E0302",
+        format!("`{name}` expects a map, found {}", value.type_name()),
     )
     .at(span))
 }

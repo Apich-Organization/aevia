@@ -285,6 +285,7 @@ impl ClassTable {
             // §6.6: set equality is element equality, whatever the order of
             // insertion — the representation is canonical (sorted, unique).
             Type::Adt(crate::adt::set_id(), vec![Type::Param(0)]),
+            Type::Adt(crate::adt::map_id(), vec![Type::Param(0), Type::Param(1)]),
             Type::result(Type::Param(0), Type::Param(1)),
         ] {
             self.add_prelude("Eq", head);
@@ -320,6 +321,7 @@ impl ClassTable {
             tensor.clone(),
             option,
             Type::Adt(crate::adt::set_id(), vec![Type::Param(0)]),
+            Type::Adt(crate::adt::map_id(), vec![Type::Param(0), Type::Param(1)]),
             // `println(r)` already rendered a `Result`; `show`/`repr` of the
             // same value must be accepted too.
             Type::result(Type::Param(0), Type::Param(1)),

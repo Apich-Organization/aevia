@@ -221,6 +221,13 @@ fn set(elem: Type) -> Type {
     Type::Adt(adt::set_id(), vec![elem])
 }
 
+fn map(
+    key: Type,
+    value: Type,
+) -> Type {
+    Type::Adt(adt::map_id(), vec![key, value])
+}
+
 fn list(elem: Type) -> Type {
     tensor(1, elem)
 }
@@ -1329,6 +1336,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 Scheme::mono(func(vec![Type::string()], Type::int())),
                 scheme(1, 0, 0, func(vec![tensor(1, var(0))], Type::int())),
                 scheme(1, 0, 0, func(vec![set(var(0))], Type::int())),
+                scheme(2, 0, 0, func(vec![map(var(0), var(1))], Type::int())),
             ]
         },
         // ----- §8.1.9 sets -------------------------------------------------
@@ -1364,6 +1372,75 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 0,
                 0,
                 func(vec![set(var(0)), set(var(0))], Type::bool()),
+            )]
+        },
+        // ----- §8.1.9 maps -------------------------------------------------
+        | "map_empty" => vec![scheme(2, 0, 0, func(vec![], map(var(0), var(1))))],
+        | "map_of" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![list(tuple(vec![var(0), var(1)]))], map(var(0), var(1))),
+            )]
+        },
+        | "map_get" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![var(0), map(var(0), var(1))], Type::option(var(1))),
+            )]
+        },
+        | "map_contains" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![var(0), map(var(0), var(1))], Type::bool()),
+            )]
+        },
+        | "map_insert" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(
+                    vec![map(var(0), var(1)), var(0), var(1)],
+                    map(var(0), var(1)),
+                ),
+            )]
+        },
+        | "map_remove" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![map(var(0), var(1)), var(0)], map(var(0), var(1))),
+            )]
+        },
+        | "map_keys" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![map(var(0), var(1))], list(var(0))),
+            )]
+        },
+        | "map_values" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![map(var(0), var(1))], list(var(1))),
+            )]
+        },
+        | "map_entries" => {
+            vec![scheme(
+                2,
+                0,
+                0,
+                func(vec![map(var(0), var(1))], list(tuple(vec![var(0), var(1)]))),
             )]
         },
         | "shape" => vec![scheme(1, 0, 0, func(vec![var(0)], list(Type::int())))],
@@ -4603,6 +4680,15 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "set_of",
     "elements",
     "member",
+    "map_empty",
+    "map_of",
+    "map_get",
+    "map_contains",
+    "map_insert",
+    "map_remove",
+    "map_keys",
+    "map_values",
+    "map_entries",
     "set_insert",
     "set_remove",
     "union",

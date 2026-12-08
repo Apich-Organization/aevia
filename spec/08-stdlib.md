@@ -270,6 +270,26 @@ is_subset    : (Set<a>, Set<a>) -> Bool
 就是集合相等，与插入顺序无关；`show` 打印为 `{1, 2, 3}`，`repr` 打印为
 `set_of([1, 2, 3])`。集合运算是线性归并，`member` 是二分查找。修改不在原处进行：`set_insert` 返回新集合，旧值不变（§0.4 原则三）。
 
+### 8.1.5.2 映射
+
+```
+map_empty    : () -> Map<k, v>
+map_of       : TotalOrd k => Tensor<1, (k, v)> -> Map<k, v>   # 按键去重（后者覆盖），按 total_compare 排序
+length       : Map<k, v> -> Int                               # length 的第四个重载
+map_get      : (k, Map<k, v>) -> Option<v>                    # O(log n)
+map_contains : (k, Map<k, v>) -> Bool                         # O(log n)
+map_insert   : (Map<k, v>, k, v) -> Map<k, v>
+map_remove   : (Map<k, v>, k) -> Map<k, v>
+map_keys     : Map<k, v> -> Tensor<1, k>                      # 按键升序
+map_values   : Map<k, v> -> Tensor<1, v>                      # 按键升序
+map_entries  : Map<k, v> -> Tensor<1, (k, v)>                 # 按键升序
+```
+
+`Map<k, v>`（§3.2、§6.7）是持久有序映射，要求 `TotalOrd k`（`Map<Float, v>` 是
+`E0310`）。表示按键 `total_compare` 升序且唯一——`==` 为键值结构相等，`show` 打印为
+`Map { k1 => v1, k2 => v2 }`（空映射为 `Map {}`），`repr` 打印为
+`map_of([(k1, v1), ...])`（空映射为 `map_empty()`）。`map_get` 与 `map_contains` 是二分查找；修改不在原处进行。
+
 ### 8.1.6 Option / Result
 
 ```

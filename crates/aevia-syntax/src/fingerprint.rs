@@ -890,6 +890,13 @@ fn ty_into(
             ty_into(out, inner);
             out.push('>');
         },
+        | TyKind::Map(key, value) => {
+            out.push_str("Map<");
+            ty_into(out, key);
+            out.push(',');
+            ty_into(out, value);
+            out.push('>');
+        },
         | TyKind::Table(row) => {
             out.push_str("Table<");
             ty_into(out, row);

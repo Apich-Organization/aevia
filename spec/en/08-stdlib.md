@@ -244,6 +244,23 @@ is_subset    : (Set<a>, Set<a>) -> Bool
 
 `Set<a>` (§3.2, §6.6) is a persistent ordered set and requires `TotalOrd a` (`Set<Float>` is `E0310`). The representation is canonical — elements ascending by `total_compare` and unique — so `==` on sets is set equality regardless of insertion order; `show` prints `{1, 2, 3}` and `repr` prints `set_of([1, 2, 3])`. Set operations are linear merges and `member` is a binary search. Nothing is updated in place: `set_insert` returns a new set and the old value is unchanged (§0.4, principle 3).
 
+### 8.1.5.2 Maps
+
+```
+map_empty    : () -> Map<k, v>
+map_of       : TotalOrd k => Tensor<1, (k, v)> -> Map<k, v>   # deduplicated by key (last wins), ordered by total_compare
+length       : Map<k, v> -> Int                               # fourth overload of length
+map_get      : (k, Map<k, v>) -> Option<v>                    # O(log n)
+map_contains : (k, Map<k, v>) -> Bool                         # O(log n)
+map_insert   : (Map<k, v>, k, v) -> Map<k, v>
+map_remove   : (Map<k, v>, k) -> Map<k, v>
+map_keys     : Map<k, v> -> Tensor<1, k>                      # ascending by key
+map_values   : Map<k, v> -> Tensor<1, v>                      # ascending by key
+map_entries  : Map<k, v> -> Tensor<1, (k, v)>                 # ascending by key
+```
+
+`Map<k, v>` (§3.2, §6.7) is a persistent ordered map and requires `TotalOrd k` (`Map<Float, v>` is `E0310`). Entries are stored ascending by `total_compare` on the key with unique keys, so `==` on maps is key-value structural equality; `show` prints `Map { k1 => v1, k2 => v2 }` (`Map {}` when empty) and `repr` prints `map_of([(k1, v1), ...])` (`map_empty()` when empty). `map_get` and `map_contains` are binary searches; nothing is updated in place.
+
 ### 8.1.6 Option / Result
 
 ```

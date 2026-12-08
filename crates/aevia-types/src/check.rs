@@ -2246,7 +2246,7 @@ impl ParamUsage {
             | TyKind::RateOf(inner)
             | TyKind::DiffusionOf(inner)
             | TyKind::Io(inner) => self.scan(inner),
-            | TyKind::Result(ok, error) => {
+            | TyKind::Result(ok, error) | TyKind::Map(ok, error) => {
                 self.scan(ok);
                 self.scan(error);
             },
@@ -5496,13 +5496,7 @@ impl Checker {
             } else {
                 Rep::default_for_literal(preferred)
             };
-            for candidate in [
-                first,
-                Rep::Int,
-                Rep::Float,
-                Rep::Real,
-                Rep::Complex,
-            ] {
+            for candidate in [first, Rep::Int, Rep::Float, Rep::Real, Rep::Complex] {
                 if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {
                     continue;
                 }
@@ -8879,6 +8873,24 @@ impl Checker {
             }
             return Type::Adt(adt::set_id(), vec![self.infer.fresh_type()]);
         }
+        if name == "map_of"
+            && let Some(arg) = args.first()
+        {
+            let ty = self.synth(arg);
+            if let Type::Tensor { elem, .. } = self.infer.resolve(&ty)
+                && let Type::Record { fields, .. } = self.infer.resolve(&elem)
+                && let (Some((_, key_ty)), Some((_, val_ty))) = (
+                    fields.iter().find(|(field, _)| field == "0"),
+                    fields.iter().find(|(field, _)| field == "1"),
+                )
+            {
+                self.require_instance("TotalOrd", key_ty, span);
+                return Type::Adt(
+                    adt::map_id(),
+                    vec![self.infer.resolve(key_ty), self.infer.resolve(val_ty)],
+                );
+            }
+        }
         // §3.8.4: `sort` needs a total order.
         // The ordering family shares that rule: `sort_axis` and `argsort`
         // order the elements, `sort_by_key` the keys the function gives.
@@ -9244,10 +9256,7 @@ impl Checker {
         match self.infer.resolve(&arg_ty) {
             | Type::Tensor { elem, .. } => {
                 let elem_resolved = self.infer.resolve(&elem);
-                if let Type::Tensor {
-                    elem: inner_elem, ..
-                } = elem_resolved
-                {
+                if let Type::Tensor { elem: inner_elem, .. } = elem_resolved {
                     Type::tensor(Shape::Rank(1), self.infer.resolve(&inner_elem))
                 } else {
                     Type::tensor(Shape::Rank(1), elem_resolved)

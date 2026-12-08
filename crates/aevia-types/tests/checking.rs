@@ -2982,3 +2982,37 @@ let mat_enum = enumerate([[1, 2], [3, 4]])
         Type::tensor(Shape::Rank(1), mat_record)
     );
 }
+
+#[test]
+fn map_requires_total_ord_key_and_supports_eq_and_show() {
+    expect_error("type Bad = Map<Float, Int>\n", "E0310");
+    expect_error("let bad = map_of([(1.0, \"a\")])\n", "E0310");
+    let source = r#"type Dict = Map<String, Int>
+let empty: Map<String, Int> = map_empty()
+let m: Dict = map_of([("b", 2), ("a", 1)])
+let m2 = map_insert(m, "c", 3)
+let m3 = map_remove(m2, "a")
+let got = map_get("b", m3)
+let has = map_contains("a", m3)
+let ks = map_keys(m3)
+let vs = map_values(m3)
+let es = map_entries(m3)
+let n = length(m3)
+let eq = m == m3
+let txt = show(m)
+"#;
+    let module = expect_ok(source);
+    assert_eq!(scheme_of(&module, "got").ty, Type::option(Type::int()));
+    assert_eq!(scheme_of(&module, "has").ty, Type::bool());
+    assert_eq!(scheme_of(&module, "n").ty, Type::int());
+    assert_eq!(scheme_of(&module, "eq").ty, Type::bool());
+    assert_eq!(scheme_of(&module, "txt").ty, Type::string());
+    assert_eq!(
+        scheme_of(&module, "ks").ty,
+        Type::tensor(Shape::Rank(1), Type::string())
+    );
+    assert_eq!(
+        scheme_of(&module, "vs").ty,
+        Type::tensor(Shape::Rank(1), Type::int())
+    );
+}

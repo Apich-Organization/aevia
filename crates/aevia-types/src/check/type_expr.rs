@@ -94,6 +94,14 @@ impl Checker {
                 self.require_instance("TotalOrd", &inner, ty.span);
                 Type::Adt(adt::set_id(), vec![inner])
             },
+            | TyKind::Map(key, value) => {
+                let key = self.convert_scoped_type(key, prefix_len);
+                let value = self.convert_scoped_type(value, prefix_len);
+                // §3.8.4: `Map<k, v>` needs `TotalOrd k`; `Map<Float, v>` is not
+                // legal because `Float` has no total order (NaN).
+                self.require_instance("TotalOrd", &key, ty.span);
+                Type::Adt(adt::map_id(), vec![key, value])
+            },
             | TyKind::Table(inner) => {
                 Type::Adt(
                     adt::intern(Adt {

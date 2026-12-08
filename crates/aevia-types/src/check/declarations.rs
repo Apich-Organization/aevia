@@ -310,7 +310,7 @@ impl Checker {
             | TyKind::RateOf(elem)
             | TyKind::DiffusionOf(elem)
             | TyKind::Io(elem) => self.scan_kind_args(elem, usage),
-            | TyKind::Result(ok, error) => {
+            | TyKind::Result(ok, error) | TyKind::Map(ok, error) => {
                 self.scan_kind_args(ok, usage);
                 self.scan_kind_args(error, usage);
             },
