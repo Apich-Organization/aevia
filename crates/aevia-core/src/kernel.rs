@@ -280,6 +280,15 @@ pub fn to_expr(term: &Term) -> Expr {
                 ],
             )
         },
+        | Term::Fun(function @ crate::sym::Fun::Other("log2" | "log10"), args) if args.len() == 1 =>
+        {
+            let base = if *function == crate::sym::Fun::Other("log2") {
+                2
+            } else {
+                10
+            };
+            lower_log_to_ln(args.first().unwrap_or(term), base)
+        },
         | Term::Fun(function, args) => {
             Expr::App(
                 function.as_str().to_string(),
@@ -288,6 +297,32 @@ pub fn to_expr(term: &Term) -> Expr {
         },
         | Term::Foreign { sym, .. } => Expr::Term(*sym),
     }
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "keeps log2/log10 lowering out of to_expr's match arm"
+)]
+fn lower_log_to_ln(
+    arg: &Term,
+    base: i64,
+) -> Expr {
+    Expr::App(
+        "mul".to_string(),
+        vec![
+            Expr::App("ln".to_string(), vec![to_expr(arg)]),
+            Expr::App(
+                "pow".to_string(),
+                vec![
+                    Expr::App(
+                        "ln".to_string(),
+                        vec![Expr::Num(Num::Int(BigInt::from(base)))],
+                    ),
+                    Expr::Num(Num::Int(BigInt::from(-1))),
+                ],
+            ),
+        ],
+    )
 }
 
 /// The kernel's rendering of a term, spelt the way Aevia source spells it.

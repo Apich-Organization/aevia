@@ -158,7 +158,7 @@ fold     : ((b, a) -> b, b, Tensor<1, a>) -> b
 fold_left: same as fold
 zip      : (Tensor<1, a>, Tensor<1, b>) -> Tensor<1, (a, b)>
 zip_with : ((a, b) -> c, Tensor<n, a>, Tensor<n, b>) -> Tensor<n, c>
-enumerate: Tensor<1, a> -> Tensor<1, (Int, a)>
+enumerate: Tensor<1, a> -> Tensor<1, { index: Int, value: a }>
 range    : (Int, Int) -> Tensor<1, Int>
 range    : (Int, Int, Int) -> Tensor<1, Int>
 take     : (Int, Tensor<1, a>) -> Tensor<1, a>
@@ -187,7 +187,7 @@ sort_axis : TotalOrd a => (Tensor<n, a>, Int) -> Tensor<n, a>   # sorts every 1-
 argsort  : TotalOrd a => Tensor<n, a> -> Tensor<1, Int>        # permutation of a stable sort (row indices)
 fold     : ((b, Tensor<n-1, a>) -> b, b, Tensor<n, a>) -> b    # n ≥ 2: the accumulator sees one row
 zip      : (Tensor<n, a>, Tensor<m, b>) -> Tensor<1, (Tensor<n-1, a>, Tensor<m-1, b>)>   # pairs row by row
-enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>    # n ≥ 2: index and row
+enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>    # n ≥ 2: index and row
 concat   : (Tensor<1, a>, Tensor<1, a>) -> Tensor<1, a>
 flatten  : Tensor<n, Tensor<m, a>> -> Tensor<n+m, a>   # regular nesting only
 any      : ((a -> Bool), Tensor<1, a>) -> Bool

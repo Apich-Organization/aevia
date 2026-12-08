@@ -1692,40 +1692,11 @@ impl<'a> Parser<'a> {
             match self.kind_at(offset) {
                 | TokenKind::Newline | TokenKind::Dedent | TokenKind::Eof => return false,
                 | TokenKind::Keyword(Keyword::Let) => pending = pending.saturating_add(1),
-                | TokenKind::Keyword(Keyword::In) => {
-                    let tight_unit_chain = offset >= 2
-                        && matches!(
-                            self.kind_at(offset.saturating_sub(1)),
-                            TokenKind::Punct(Punct::Star | Punct::Slash)
-                        )
-                        && self.tight_unit_operator_at(offset.saturating_sub(1));
-                    let paren_unit = offset >= 1
-                        && matches!(
-                            self.kind_at(offset.saturating_sub(1)),
-                            TokenKind::Punct(Punct::LParen)
-                        )
-                        && (matches!(
-                            self.kind_at(offset.saturating_add(1)),
-                            TokenKind::Punct(Punct::RParen | Punct::Caret)
-                                | TokenKind::Superscript(_)
-                        ) || (matches!(
-                            self.kind_at(offset.saturating_add(1)),
-                            TokenKind::Punct(Punct::Star | Punct::Slash)
-                        ) && self.tight_unit_operator_at(offset.saturating_add(1))));
-                    let numeric_unit = offset >= 1
-                        && matches!(
-                            self.kind_at(offset.saturating_sub(1)),
-                            TokenKind::Int(_)
-                                | TokenKind::Float(_)
-                                | TokenKind::Punct(Punct::RParen)
-                        )
-                        && self.in_token_is_unit_at(offset);
-                    if !tight_unit_chain && !paren_unit && !numeric_unit {
-                        if pending == 0 {
-                            return true;
-                        }
-                        pending = pending.saturating_sub(1);
+                | TokenKind::Keyword(Keyword::In) if !self.is_unit_in_at(offset) => {
+                    if pending == 0 {
+                        return true;
                     }
+                    pending = pending.saturating_sub(1);
                 },
                 | _ => {},
             }
@@ -4051,8 +4022,7 @@ impl<'a> Parser<'a> {
         matches!(
             self.kind(),
             TokenKind::Ident(_) | TokenKind::UpperIdent(_) | TokenKind::Punct(Punct::Percent)
-        ) || (self.at_kw(Keyword::In)
-            && (self.in_let_value == 0 || self.in_token_is_unit_at(0)))
+        ) || (self.at_kw(Keyword::In) && (self.in_let_value == 0 || self.in_token_is_unit_at(0)))
     }
 
     fn unit_expr(&mut self) -> Option<UnitExpr> {
@@ -4105,6 +4075,65 @@ impl<'a> Parser<'a> {
 
     /// Whether an `in` keyword at `offset` acts as the inch unit rather than
     /// the delimiter of a `let ... in <body>` expression.
+    fn is_unit_in_at(
+        &self,
+        offset: usize,
+    ) -> bool {
+        if offset == 0 {
+            return false;
+        }
+        let prev = offset.saturating_sub(1);
+        let tight_unit_chain = offset >= 2
+            && matches!(
+                self.kind_at(prev),
+                TokenKind::Punct(Punct::Star | Punct::Slash)
+            )
+            && self.tight_unit_operator_at(prev);
+        if tight_unit_chain {
+            return true;
+        }
+        if matches!(self.kind_at(prev), TokenKind::Punct(Punct::LParen)) {
+            let next = offset.saturating_add(1);
+            return matches!(
+                self.kind_at(next),
+                TokenKind::Punct(Punct::RParen | Punct::Caret) | TokenKind::Superscript(_)
+            ) || (matches!(
+                self.kind_at(next),
+                TokenKind::Punct(Punct::Star | Punct::Slash)
+            ) && self.tight_unit_operator_at(next));
+        }
+        let preceded_by_value_or_qual = matches!(
+            self.kind_at(prev),
+            TokenKind::Int(_) | TokenKind::Float(_) | TokenKind::Punct(Punct::RParen)
+        ) || (offset >= 2
+            && matches!(self.kind_at(prev), TokenKind::Punct(Punct::Dot))
+            && matches!(
+                self.kind_at(offset.saturating_sub(2)),
+                TokenKind::Ident(_) | TokenKind::UpperIdent(_)
+            ));
+        preceded_by_value_or_qual && self.in_token_is_unit_at(offset)
+    }
+
+    fn is_binary_minus_at(
+        &self,
+        minus_offset: usize,
+    ) -> bool {
+        let index = self.pos.saturating_add(minus_offset);
+        if index == 0 {
+            return false;
+        }
+        let (Some(prev), Some(minus), Some(after)) = (
+            self.tokens.get(index.saturating_sub(1)),
+            self.tokens.get(index),
+            self.tokens.get(index.saturating_add(1)),
+        ) else {
+            return false;
+        };
+        prev.span.end == minus.span.start || minus.span.end < after.span.start
+    }
+
+    /// Whether an `in` keyword at `offset` acts as the inch unit rather than
+    /// the delimiter of a `let ... in <body>` expression.
     fn in_token_is_unit_at(
         &self,
         offset: usize,
@@ -4127,6 +4156,7 @@ impl<'a> Parser<'a> {
             | TokenKind::Keyword(
                 Keyword::In | Keyword::Then | Keyword::Else | Keyword::With | Keyword::Where,
             )
+            | TokenKind::Punct(Punct::Minus) => self.is_binary_minus_at(next),
             | TokenKind::Punct(
                 Punct::Caret
                 | Punct::RParen
