@@ -2870,6 +2870,48 @@ fn unit_exponentiation_checks_literal_exponents_and_rejects_dynamic() {
 }
 
 #[test]
+fn do_let_bindings_are_generalized_across_types_and_dimensions() {
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let id = fn (x) => x
+    println(id(1))
+    println(id(true))
+    println(id("hi"))
+"#,
+    );
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let add = fn (x, y) => x + y
+    let len: Real[L] = add(1 m, 2 m)
+    let dur: Real[T] = add(1 s, 2 s)
+    println(len)
+    println(dur)
+"#,
+    );
+    expect_ok(
+        r#"fn main(): IO Unit = do
+    let n: Int = 1
+    println(n)
+"#,
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let bad: Int = true
+    println(bad)
+"#,
+        "E0302",
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let mono: Int -> Int = fn (x) => x
+    println(mono(1))
+    println(mono(true))
+"#,
+        "E0302",
+    );
+}
+
+#[test]
 fn decimal_literal_meeting_exact_operand_in_function_is_real_without_warning() {
     let source = concat!(
         "fn main(): IO Unit = do\n",
