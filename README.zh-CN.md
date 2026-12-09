@@ -111,14 +111,14 @@ aevia run examples/point_cloud_persistence.aev
 
 ## 安装与运行
 
-安装脚本默认选择最新稳定版。v0.1.0 发布归档可用后，可用对应平台的命令固定安装该版本。
+安装脚本默认选择最新稳定版。你可以运行以下命令将其安装到你的系统中。
 
 ```console
-curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0
+curl -fsSL https://aevia.apich.org/install.sh | sh
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0
+& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1')))
 ```
 
 两个安装脚本都会验证归档校验和。若已安装支持 `gh release verify-asset` 的 GitHub CLI 并完成登录，脚本还会验证发布证明。归档内含 `aevia`、`aevia-lsp`、`aevia-pkg`、示例与语言规范。[手动安装和每日构建](https://aevia.apich.org/cli?lang=zh)

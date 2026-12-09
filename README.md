@@ -113,14 +113,14 @@ aevia run examples/point_cloud_persistence.aev
 
 ## Install and run
 
-The installers select the latest stable release by default. To pin v0.1.0 when its release archive is available, run the command for your system.
+The installers select the latest stable release by default. You can run the following command to install it on your system.
 
 ```console
-curl -fsSL https://aevia.apich.org/install.sh | sh -s -- --version 0.1.0
+curl -fsSL https://aevia.apich.org/install.sh | sh
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1'))) -Version 0.1.0
+& ([scriptblock]::Create((irm 'https://aevia.apich.org/install.ps1')))
 ```
 
 Both installers verify the archive checksum. With an authenticated GitHub CLI that supports `gh release verify-asset`, they also verify the release attestation. The archive contains `aevia`, `aevia-lsp`, `aevia-pkg`, examples and the specification. [Manual installation and nightly builds](https://aevia.apich.org/cli)
