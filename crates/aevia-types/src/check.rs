@@ -11918,8 +11918,8 @@ impl Checker {
                     code(&error),
                     format!(
                         "shape mismatch: expected {}, found {}",
-                        self.infer.render_shape(&left),
-                        self.infer.render_shape(&right)
+                        self.infer.render_shape(&right),
+                        self.infer.render_shape(&left)
                     ),
                     span,
                 );
