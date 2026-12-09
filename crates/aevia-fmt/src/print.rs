@@ -371,6 +371,33 @@ impl Printer {
         }
     }
 
+    /// Attach a one-line trailing comment before terminating the arm's body.
+    #[allow(
+        clippy::single_call_fn,
+        reason = "keeps comment attachment separate from expression printing"
+    )]
+    fn finish_arm_line(
+        &mut self,
+        body: Span,
+    ) {
+        if self.at_line_start {
+            return;
+        }
+        if let Some(comment) = self.comments.get(self.next_comment) {
+            let gap = usize::try_from(body.end).ok().and_then(|end| {
+                self.source.as_deref()?.get(end..comment.start)
+            });
+            if gap.is_some_and(|text| text.trim_matches([' ', '\t']).is_empty())
+                && !comment.text.contains(['\r', '\n'])
+            {
+                let until = comment.start.saturating_add(1);
+                self.push("  ");
+                self.flush_comments(until);
+            }
+        }
+        self.end_line();
+    }
+
     /// Emits every comment that starts before `offset`.
     fn flush_comments(
         &mut self,
@@ -917,21 +944,7 @@ impl Printer {
                     }
                     self.push(" ->");
                     self.body_contents(&arm.body);
-                    // Keep a same-line comment on its arm. Moving it beyond the
-                    // final arm can place it outside the match on the next pass.
-                    if !self.at_line_start
-                        && let Some(comment) = self.comments.get(self.next_comment)
-                        && !comment.block
-                        && let Ok(end) = usize::try_from(arm.body.span.end)
-                        && self.source.as_deref()
-                            .and_then(|source| source.get(end..comment.start))
-                            .is_some_and(|gap| gap.trim_matches([' ', '\t']).is_empty())
-                    {
-                        let until = comment.start.saturating_add(1);
-                        self.push("  ");
-                        self.flush_comments(until);
-                    }
-                    self.end_line();
+                    self.finish_arm_line(arm.body.span);
                 }
                 self.flush_comments(usize::try_from(expr.span.end).unwrap_or(usize::MAX));
             },

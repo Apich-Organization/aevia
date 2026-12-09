@@ -402,9 +402,11 @@ fn final_match_arm_comment_remains_with_the_arm() {
         "fn main(): IO Unit = do\n",
         "    println(\"{f(0)}\")\n",
     );
-    let formatted = round_trip(source);
-    assert!(
-        formatted.contains("| _ -> x + 1  # trailing last\n"),
-        "{formatted}"
-    );
+    for comment in ["# trailing last", "#- trailing last -#"] {
+        let formatted = round_trip(&source.replace("# trailing last", comment));
+        assert!(
+            formatted.contains(&format!("| _ -> x + 1  {comment}\n")),
+            "{formatted}"
+        );
+    }
 }
