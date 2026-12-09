@@ -650,16 +650,23 @@ impl Printer {
         &mut self,
         expr: &Expr,
     ) {
+        self.body_contents(expr);
+        self.end_line();
+    }
+
+    /// Prints the body, leaving a simple expression open for an inline comment.
+    fn body_contents(
+        &mut self,
+        expr: &Expr,
+    ) {
         match &expr.kind {
             | ExprKind::Block { .. } => {
                 self.expr(expr, Ctx::tail());
-                self.end_line();
             },
             | ExprKind::Match { .. } => {
                 self.end_line();
                 self.indent = self.indent.saturating_add(1);
                 self.expr(expr, Ctx::tail());
-                self.end_line();
                 self.indent = self.indent.saturating_sub(1);
             },
             | _ if self.has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
@@ -669,13 +676,11 @@ impl Printer {
                 self.indent = self.indent.saturating_add(1);
                 self.flush_comments(usize::try_from(expr.span.start).unwrap_or(0));
                 self.expr(expr, Ctx::tail());
-                self.end_line();
                 self.indent = self.indent.saturating_sub(1);
             },
             | _ => {
                 self.push(" ");
                 self.expr(expr, Ctx::tail());
-                self.end_line();
             },
         }
     }
@@ -911,7 +916,22 @@ impl Printer {
                         self.expr(guard, Ctx::operand(TAIL));
                     }
                     self.push(" ->");
-                    self.body(&arm.body);
+                    self.body_contents(&arm.body);
+                    // Keep a same-line comment on its arm. Moving it beyond the
+                    // final arm can place it outside the match on the next pass.
+                    if !self.at_line_start
+                        && let Some(comment) = self.comments.get(self.next_comment)
+                        && !comment.block
+                        && let Ok(end) = usize::try_from(arm.body.span.end)
+                        && self.source.as_deref()
+                            .and_then(|source| source.get(end..comment.start))
+                            .is_some_and(|gap| gap.trim_matches([' ', '\t']).is_empty())
+                    {
+                        let until = comment.start.saturating_add(1);
+                        self.push("  ");
+                        self.flush_comments(until);
+                    }
+                    self.end_line();
                 }
                 self.flush_comments(usize::try_from(expr.span.end).unwrap_or(usize::MAX));
             },
