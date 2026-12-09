@@ -371,6 +371,33 @@ impl Printer {
         }
     }
 
+    /// Attach a one-line trailing comment before terminating the arm's body.
+    #[allow(
+        clippy::single_call_fn,
+        reason = "keeps comment attachment separate from expression printing"
+    )]
+    fn finish_arm_line(
+        &mut self,
+        body: Span,
+    ) {
+        if self.at_line_start {
+            return;
+        }
+        if let Some(comment) = self.comments.get(self.next_comment) {
+            let gap = usize::try_from(body.end).ok().and_then(|end| {
+                self.source.as_deref()?.get(end..comment.start)
+            });
+            if gap.is_some_and(|text| text.trim_matches([' ', '\t']).is_empty())
+                && !comment.text.contains(['\r', '\n'])
+            {
+                let until = comment.start.saturating_add(1);
+                self.push("  ");
+                self.flush_comments(until);
+            }
+        }
+        self.end_line();
+    }
+
     /// Emits every comment that starts before `offset`.
     fn flush_comments(
         &mut self,
@@ -650,16 +677,23 @@ impl Printer {
         &mut self,
         expr: &Expr,
     ) {
+        self.body_contents(expr);
+        self.end_line();
+    }
+
+    /// Prints the body, leaving a simple expression open for an inline comment.
+    fn body_contents(
+        &mut self,
+        expr: &Expr,
+    ) {
         match &expr.kind {
             | ExprKind::Block { .. } => {
                 self.expr(expr, Ctx::tail());
-                self.end_line();
             },
             | ExprKind::Match { .. } => {
                 self.end_line();
                 self.indent = self.indent.saturating_add(1);
                 self.expr(expr, Ctx::tail());
-                self.end_line();
                 self.indent = self.indent.saturating_sub(1);
             },
             | _ if self.has_comment_before(usize::try_from(expr.span.start).unwrap_or(0))
@@ -669,13 +703,11 @@ impl Printer {
                 self.indent = self.indent.saturating_add(1);
                 self.flush_comments(usize::try_from(expr.span.start).unwrap_or(0));
                 self.expr(expr, Ctx::tail());
-                self.end_line();
                 self.indent = self.indent.saturating_sub(1);
             },
             | _ => {
                 self.push(" ");
                 self.expr(expr, Ctx::tail());
-                self.end_line();
             },
         }
     }
@@ -911,7 +943,8 @@ impl Printer {
                         self.expr(guard, Ctx::operand(TAIL));
                     }
                     self.push(" ->");
-                    self.body(&arm.body);
+                    self.body_contents(&arm.body);
+                    self.finish_arm_line(arm.body.span);
                 }
                 self.flush_comments(usize::try_from(expr.span.end).unwrap_or(usize::MAX));
             },

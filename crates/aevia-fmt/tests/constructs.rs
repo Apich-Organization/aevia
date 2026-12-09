@@ -391,3 +391,22 @@ fn stochastic_fractional_dimension_powers_round_trip() {
         "fn diffusion(t: Float[Time], y: Float[Length]): Float[Length*Time^(-1/2)] = y / sqrt(t)\n",
     );
 }
+
+#[test]
+fn final_match_arm_comment_remains_with_the_arm() {
+    let source = concat!(
+        "fn f(x: Int): Int =\n",
+        "    match x with\n",
+        "    | 0 -> 1\n",
+        "    | _ -> x + 1  # trailing last\n",
+        "fn main(): IO Unit = do\n",
+        "    println(\"{f(0)}\")\n",
+    );
+    for comment in ["# trailing last", "#- trailing last -#"] {
+        let formatted = round_trip(&source.replace("# trailing last", comment));
+        assert!(
+            formatted.contains(&format!("| _ -> x + 1  {comment}\n")),
+            "{formatted}"
+        );
+    }
+}
