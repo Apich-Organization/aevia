@@ -3088,7 +3088,9 @@ impl<'a> Parser<'a> {
             );
         }
         let base = self.expr();
-        self.expect_kw(Keyword::With);
+        if self.expect_kw(Keyword::With) && self.at_punct(Punct::RBrace) {
+            self.unexpected("a field name");
+        }
         let fields = self.field_inits();
         self.expect_punct(Punct::RBrace);
         Expr::new(
@@ -4800,6 +4802,24 @@ mod tests {
         };
         assert!(base.is_some());
         assert_eq!(fields.len(), 1);
+    }
+
+    #[test]
+    fn record_update_requires_at_least_one_field() {
+        let source = "let q = { p with }\n";
+        let lexed = lex(0, source).unwrap();
+        let (_, diagnostics) = parse_module(0, source, &lexed);
+        assert_eq!(diagnostics.items.len(), 1);
+        let error = &diagnostics.items[0];
+        assert_eq!(error.code, "E0202");
+        assert!(error.message.contains("field name"));
+        assert_eq!(
+            &source[error.span.start as usize..error.span.end as usize],
+            "}"
+        );
+
+        parse_expr_source("{}");
+        parse_expr_source("{ p with x, }");
     }
 
     #[test]
