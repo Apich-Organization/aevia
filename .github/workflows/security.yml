@@ -62,7 +62,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         if: matrix.language == 'java-kotlin'
         with:
-          gradle-version: '9.9.3'
+          gradle-version: '9.9.4'
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
