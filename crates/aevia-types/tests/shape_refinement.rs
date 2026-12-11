@@ -129,6 +129,34 @@ fn shape_mismatch_diagnostics_use_source_names() {
 }
 
 #[test]
+fn shape_mismatch_diagnostics_report_expected_before_found() {
+    fails(
+        "let a: Tensor<[3], Int> = [1, 2]\n",
+        "E0302",
+        "shape mismatch: expected [3], found [2]",
+    );
+}
+
+#[test]
+fn shape_mismatch_diagnostics_report_multidimensional_shapes() {
+    fails(
+        "fn f(x: Tensor<[4, 3], Float>): Tensor<[3, 4], Float> = x\n",
+        "E0302",
+        "shape mismatch: expected [3, 4], found [4, 3]",
+    );
+}
+
+#[test]
+fn shape_mismatch_diagnostics_report_function_arguments() {
+    fails(
+        "fn f(x: Tensor<[3, 1], Float>): Float = 0.0\n\
+         let result = f([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])\n",
+        "E0302",
+        "shape mismatch: expected [3, 1], found [3, 2]",
+    );
+}
+
+#[test]
 fn refine_shape_branches_on_the_shape() {
     ok(
         "fn f(a: Tensor<2, Float>): Float =\n    match refine_shape<[3, 3]>(a) with\n    | Some(sq) -> (sq @ sq)[0, 0]\n    | None -> 0.0\n",
