@@ -1680,15 +1680,15 @@ impl Loader {
             let resolved = self
                 .load_file(&target, import_path, Some(decl.span))
                 .or_else(|| {
-                // Keep a failed lexical dependency edge so only its importers
-                // are stage-blocked; independent modules remain checkable.
-                (self.skip_malformed_checks
-                    && self
-                        .parsed
-                        .get(&target_key)
-                        .is_some_and(|parsed| parsed.syntax_failed))
-                .then_some(target_key)
-            });
+                    // Keep a failed lexical dependency edge so only its importers
+                    // are stage-blocked; independent modules remain checkable.
+                    (self.skip_malformed_checks
+                        && self
+                            .parsed
+                            .get(&target_key)
+                            .is_some_and(|parsed| parsed.syntax_failed))
+                    .then_some(target_key)
+                });
             if let Some(resolved) = resolved {
                 if self
                     .parsed

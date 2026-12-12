@@ -946,7 +946,9 @@ impl Printer {
                     self.body_contents(&arm.body);
                     self.finish_arm_line(arm.body.span);
                 }
-                self.flush_comments(usize::try_from(expr.span.end).unwrap_or(usize::MAX));
+                if let Some(last) = arms.last() {
+                    self.flush_comments(usize::try_from(last.body.span.end).unwrap_or(0));
+                }
             },
             | ExprKind::Assuming { condition, body } => {
                 self.push("assuming ");

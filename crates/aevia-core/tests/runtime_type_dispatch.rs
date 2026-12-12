@@ -62,53 +62,54 @@ let no_string = classify(empty_string)
 }
 
 #[test]
-fn exact_tensor_types_survive_empty_values_slices_and_arithmetic() {
+fn exact_and_float_tensor_types_survive_empty_values_slices_and_arithmetic() {
+    // §3.8.4/§9.2.3: `Tensor<1, Int>` and `Tensor<1, Real>` share the exact
+    // witness, so the distinguishable heads are exact storage and `Float`.
     run(
         r#"class Describe a where
     describe(x: a): String
 instance Describe for Tensor<1, Int> where
-    describe(x) = "integer"
-instance Describe for Tensor<1, Real> where
-    describe(x) = "real"
+    describe(x) = "exact"
+instance Describe for Tensor<1, Float> where
+    describe(x) = "float"
 let classify = fn x => describe(x)
 let ints: Tensor<1, Int> = [1, 2, 3]
-let reals: Tensor<1, Real> = [1, 2, 3]
+let floats: Tensor<1, Float> = [1.0, 2.0, 3.0]
 let a = classify(ints)
-let b = classify(reals)
+let b = classify(floats)
 let c = classify(zeros<Int>(0))
-let d = classify(zeros<Real>(0))
+let d = classify(zeros<Float>(0))
 let e = classify(ints[0:2])
-let f = classify(reals[0:2])
+let f = classify(floats[0:2])
 let g = classify(ints + ints)
-let h = classify(reals + reals)
+let h = classify(floats + floats)
 let empty_int: Tensor<1, Int> = []
-let empty_real: Tensor<1, Real> = []
+let empty_float: Tensor<1, Float> = []
 let i = classify(empty_int)
-let j = classify(empty_real)
+let j = classify(empty_float)
 let k = classify(ints[0:0])
-let l = classify(reals[0:0])
+let l = classify(floats[0:0])
 let m = classify(zeros<Int>(0) + zeros<Int>(0))
-let n = classify(zeros<Real>(0) + zeros<Real>(0))
+let n = classify(zeros<Float>(0) + zeros<Float>(0))
 "#,
         &[
-            ("a", "integer"),
-            ("b", "real"),
-            ("c", "integer"),
-            ("d", "real"),
-            ("e", "integer"),
-            ("f", "real"),
-            ("g", "integer"),
-            ("h", "real"),
-            ("i", "integer"),
-            ("j", "real"),
-            ("k", "integer"),
-            ("l", "real"),
-            ("m", "integer"),
-            ("n", "real"),
+            ("a", "exact"),
+            ("b", "float"),
+            ("c", "exact"),
+            ("d", "float"),
+            ("e", "exact"),
+            ("f", "float"),
+            ("g", "exact"),
+            ("h", "float"),
+            ("i", "exact"),
+            ("j", "float"),
+            ("k", "exact"),
+            ("l", "float"),
+            ("m", "exact"),
+            ("n", "float"),
         ],
     );
 }
-
 #[test]
 fn exact_tensor_elements_keep_representation_when_materialized_and_reshaped() {
     let int_tensor = aevia_core::eval::build_tensor(

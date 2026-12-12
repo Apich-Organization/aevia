@@ -51,7 +51,7 @@ const GLOBAL: &str = "Global options for language commands (before or after the 
   --backend NAME     Execution backend: auto (default), ir, ast, cpu, cpu-parallel, gpu
   --rssn-backend NAME  RSSN expression compiler (see aevia devices)
   --jobs N           Parallel worker limit (AEVIA_JOBS, RAYON_NUM_THREADS, or available CPUs)
-  --max-stack MiB    Interpreter stack size (default: 1024 MiB)
+  --max-stack MiB    Interpreter stack size, min 9 (default: 1024 MiB)
   --budget STEPS     Limit tail calls and IO execution steps (E0805 on exhaustion)
   --caps LIST        Allow only fs,net,env,rand,gpu; --caps= grants none
   --locked           Require an existing, up-to-date package lock file

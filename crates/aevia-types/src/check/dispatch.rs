@@ -556,7 +556,7 @@ impl Checker {
             }
             return DictTarget::Instance(instance.key.clone());
         }
-        if is_structural_show(class, head) {
+        if is_structural_show(&self.classes, class, head) {
             return DictTarget::Builtin(BuiltinDispatch::ShowStructural);
         }
         let instances = self.classes.instances_of(class);

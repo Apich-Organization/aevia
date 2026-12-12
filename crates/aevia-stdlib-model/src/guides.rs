@@ -255,6 +255,11 @@ pub const GUIDES: &[Guide] = &[
         example: "abs(-3)\nabs(-2.5 m)",
     },
     Guide {
+        name: "absolutely_integrable",
+        description: "Declares that a symbolic two-argument function is Borel measurable and absolutely integrable over the plane.",
+        example: "let f = symfun2(\"f\")\nassuming absolutely_integrable(f) { 1 }",
+    },
+    Guide {
         name: "acos",
         description: "Inverse cosine in radians. The argument must be dimensionless and in [-1, 1]; outside that range it is a runtime error (E0806).",
         example: "acos(0.5)",
@@ -445,6 +450,11 @@ pub const GUIDES: &[Guide] = &[
         example: "by_cases(sym_lt(1, 2), fn () => 10, fn () => 20)",
     },
     Guide {
+        name: "c1",
+        description: "Declares that a symbolic two-argument function is jointly continuously differentiable on the real plane.",
+        example: "let f = symfun2(\"f\")\nassuming c1(f) { 1 }",
+    },
+    Guide {
         name: "cancel",
         description: "Cancels common factors between numerator and denominator of a rational expression so the fraction is in lowest terms.",
         example: "let x = symbol(\"x\")\ncancel((x^2 - 1) / (x - 1))",
@@ -605,6 +615,11 @@ pub const GUIDES: &[Guide] = &[
         example: "contains(\"hello\", \"ell\")",
     },
     Guide {
+        name: "continuous",
+        description: "Declares that a symbolic two-argument function is jointly continuous on the real plane.",
+        example: "let f = symfun2(\"f\")\nassuming continuous(f) { 1 }",
+    },
+    Guide {
         name: "contract",
         description: "Contracts two tensors over chosen axes, like tensordot: contract(a, b, axes_a, axes_b) sums products over the paired axes. The axis lists must be written as literal lists. Two sparse arguments give a sparse result; one sparse gives a dense one.",
         example: "contract(speye(2), speye(2), [1], [0])",
@@ -628,6 +643,11 @@ pub const GUIDES: &[Guide] = &[
         name: "cosh",
         description: "Hyperbolic cosine of a dimensionless argument.",
         example: "cosh(0.0)",
+    },
+    Guide {
+        name: "counting_integral",
+        description: "Evaluates or represents the counting-measure integral (summation) over an integer range.",
+        example: "counting_integral(fn (k: Real) => k, 1, 3)",
     },
     Guide {
         name: "cov",
@@ -693,6 +713,11 @@ pub const GUIDES: &[Guide] = &[
         name: "det_unit",
         description: "Determinant of a square matrix whose entries carry a unit. Because the determinant's dimension is the entry dimension to the power n, you supply the unit of the entries and the result is a dynamically typed quantity.",
         example: "det_unit([[1.0 m, 2.0 m], [3.0 m, 4.0 m]], m)",
+    },
+    Guide {
+        name: "device_map",
+        description: "Maps a unary floating-point function elementwise over a rank-1 tensor on the active compute device.",
+        example: "device_map(fn (x: Float) => x * 2.0, [1.0, 2.0, 3.0])",
     },
     Guide {
         name: "device_of",
@@ -828,6 +853,21 @@ pub const GUIDES: &[Guide] = &[
         name: "expand",
         description: "Multiplies out products and powers into a sum of terms: (x + 1)^2 becomes x^2 + 2x + 1. Use it before reading off polynomial coefficients.",
         example: "let x = symbol(\"x\")\nexpand((x + 1)^2)",
+    },
+    Guide {
+        name: "explain_convergence",
+        description: "Checks and explains dominated or monotone convergence for a sequence of integrals under active assumptions.",
+        example: "explain_convergence(fn (n: Real) => n, 0, 1)",
+    },
+    Guide {
+        name: "explain_interchange",
+        description: "Checks and explains whether swapping the order of two nested integrals is justified under active assumptions.",
+        example: "let x: Real = 0\nexplain_interchange(x)",
+    },
+    Guide {
+        name: "explain_series_convergence",
+        description: "Checks and explains term-by-term integration of an infinite series under active assumptions.",
+        example: "explain_series_convergence(fn (x: Real) => x, 0, 1)",
     },
     Guide {
         name: "eye",
@@ -993,6 +1033,11 @@ pub const GUIDES: &[Guide] = &[
         name: "gcd",
         description: "Greatest common divisor of two Ints; the result is never negative, and gcd(0, 0) is 0.",
         example: "gcd(12, 18)",
+    },
+    Guide {
+        name: "geometric_majorant",
+        description: "Declares a geometric upper bound on a two-argument symbolic function over a closed interval for series interchange.",
+        example: "let f = symfun2(\"f\")\nassuming geometric_majorant(f, 0, 0, 1, 1, 1 / 2) { 1 }",
     },
     Guide {
         name: "get",
@@ -1180,6 +1225,11 @@ pub const GUIDES: &[Guide] = &[
         example: "is_infinite(1.0 / 0.0)",
     },
     Guide {
+        name: "is_integer",
+        description: "Checks whether a dimensionless scalar value or symbolic expression is an integer.",
+        example: "is_integer(3)",
+    },
+    Guide {
         name: "is_nan",
         description: "True when a Float is NaN. It is the only reliable test, because NaN is never equal to anything.",
         example: "is_nan(0.0 / 0.0)",
@@ -1198,6 +1248,11 @@ pub const GUIDES: &[Guide] = &[
         name: "is_prime",
         description: "True when an Int is prime. Negative numbers, 0 and 1 are not.",
         example: "is_prime(97)",
+    },
+    Guide {
+        name: "is_real",
+        description: "Checks whether a scalar value or symbolic expression belongs to the finite real numbers.",
+        example: "is_real(1)",
     },
     Guide {
         name: "is_some",
@@ -1223,6 +1278,11 @@ pub const GUIDES: &[Guide] = &[
         name: "join",
         description: "join(sep, parts) joins a vector of strings with sep between them. It is the inverse of split.\n\njoin(left, right, key) joins two tables on a named column in each table. Each pair of matching rows contributes one output row. The left rows keep their order and each left row's matches follow the order of the right table. The output keeps the left columns in order and appends the right non-key columns. A missing key or an ambiguous column name raises E0903.",
         example: "join(\", \", [\"a\", \"b\", \"c\"])\nfn joined(left: Table<{ id: Float, x: Float }>, right: Table<{ id: Float, y: Float }>): Table<{ id: Float, x: Float, y: Float }> = join(left, right, \"id\")",
+    },
+    Guide {
+        name: "joint_measure_integral",
+        description: "Represents an iterated integral over two measures with optional dependent inner bounds.",
+        example: "joint_measure_integral(fn (x: Real, y: Real) => x + y, [(0, measure_lebesgue()), (1, measure_lebesgue())], 0, 1)",
     },
     Guide {
         name: "kron",
@@ -1263,6 +1323,11 @@ pub const GUIDES: &[Guide] = &[
         name: "least_squares",
         description: "least_squares(residuals, x0) finds the parameters x that minimise the sum of squares of the vector-valued residual function, starting from x0. Use it to fit a model to data; for a linear model lstsq is simpler and exact.",
         example: "least_squares(fn p => [p[0] - 1, p[1] - 2], [0, 0])",
+    },
+    Guide {
+        name: "lebesgue_integral",
+        description: "Evaluates or represents the Lebesgue integral of a function over an interval.",
+        example: "lebesgue_integral(fn (x: Real) => x, 0, 1)",
     },
     Guide {
         name: "legendre_p",
@@ -1355,9 +1420,29 @@ pub const GUIDES: &[Guide] = &[
         example: "map2(fn (x, y) => x + y, [1, 2, 3], [10, 20, 30])",
     },
     Guide {
+        name: "map_contains",
+        description: "Returns true if a map contains the given key.",
+        example: "map_contains(\"a\", map_of([(\"a\", 1)]))",
+    },
+    Guide {
+        name: "map_empty",
+        description: "Returns an empty persistent ordered map.",
+        example: "map_empty()",
+    },
+    Guide {
+        name: "map_entries",
+        description: "Returns the key-value pairs of a map in ascending key order as a rank-1 tensor.",
+        example: "map_entries(map_of([(\"a\", 1)]))",
+    },
+    Guide {
         name: "map_err",
         description: "Transforms the error of a Result and leaves an Ok untouched. Useful for converting one error type into another before using ?.",
         example: "map_err(fn e => \"failed: {e}\", parse_int(\"x\"))",
+    },
+    Guide {
+        name: "map_get",
+        description: "Looks up a key in a map, returning Some(value) if present or None otherwise.",
+        example: "map_get(\"a\", map_of([(\"a\", 1)]))",
     },
     Guide {
         name: "map_indexed",
@@ -1365,9 +1450,34 @@ pub const GUIDES: &[Guide] = &[
         example: "map_indexed(fn (i, x) => i * x, [5, 6, 7])",
     },
     Guide {
+        name: "map_insert",
+        description: "Returns a new map with the given key mapped to the given value.",
+        example: "map_insert(map_empty(), \"a\", 1)",
+    },
+    Guide {
+        name: "map_keys",
+        description: "Returns the sorted keys of a map as a rank-1 tensor.",
+        example: "map_keys(map_of([(\"a\", 1), (\"b\", 2)]))",
+    },
+    Guide {
         name: "map_nonzero",
         description: "Applies a function to every stored entry of a sparse tensor, leaving the zeros alone, so the function should map zero to zero.",
         example: "map_nonzero(fn x => 2.0 * x, speye(3))",
+    },
+    Guide {
+        name: "map_of",
+        description: "Builds a persistent ordered map from a rank-1 tensor of key-value pairs.",
+        example: "map_of([(\"a\", 1), (\"b\", 2)])",
+    },
+    Guide {
+        name: "map_remove",
+        description: "Returns a new map with the given key removed if it was present.",
+        example: "map_remove(map_of([(\"a\", 1)]), \"a\")",
+    },
+    Guide {
+        name: "map_values",
+        description: "Returns the values of a map in ascending key order as a rank-1 tensor.",
+        example: "map_values(map_of([(\"a\", 1), (\"b\", 2)]))",
     },
     Guide {
         name: "matmul",
@@ -1400,9 +1510,54 @@ pub const GUIDES: &[Guide] = &[
         example: "mean([1.0, 2.0, 3.0, 6.0])\nmean([1.0 m, 2.0 m, 3.0 m])",
     },
     Guide {
+        name: "measurable",
+        description: "Declares that a symbolic two-argument function is jointly Borel measurable on the real plane.",
+        example: "let f = symfun2(\"f\")\nassuming measurable(f) { 1 }",
+    },
+    Guide {
         name: "measure",
         description: "Construct a measurement record containing a value and an uncertainty with the same physical dimension.",
         example: "measure(3 m, 0.1 m)",
+    },
+    Guide {
+        name: "measure_atomic",
+        description: "Constructs a Dirac atomic measure concentrated at a point with a given weight.",
+        example: "measure_atomic(0, 1)",
+    },
+    Guide {
+        name: "measure_counting",
+        description: "Constructs the counting measure on the real line.",
+        example: "measure_counting()",
+    },
+    Guide {
+        name: "measure_integral",
+        description: "Computes or represents the integral of a function with respect to a measure over an interval.",
+        example: "measure_integral(fn (x: Real) => x, measure_lebesgue(), 0, 1)",
+    },
+    Guide {
+        name: "measure_lebesgue",
+        description: "Constructs the standard Lebesgue measure on the real line.",
+        example: "measure_lebesgue()",
+    },
+    Guide {
+        name: "measure_lebesgue_dominated",
+        description: "Declares that a named measure is dominated by a bounded density with respect to Lebesgue measure.",
+        example: "let mu = symbol(\"mu\")\nassuming measure_lebesgue_dominated(mu, 1) { 1 }",
+    },
+    Guide {
+        name: "measure_mass_at_most",
+        description: "Declares a finite upper bound on the total mass of a named measure within an assuming block.",
+        example: "let mu = symbol(\"mu\")\nassuming measure_mass_at_most(mu, 1) { 1 }",
+    },
+    Guide {
+        name: "measure_named",
+        description: "Constructs an abstract named measure identified by a symbol for measure-theoretic reasoning.",
+        example: "measure_named(symbol(\"mu\"))",
+    },
+    Guide {
+        name: "measure_sigma_finite",
+        description: "Declares that a named measure is sigma-finite within an assuming block.",
+        example: "let mu = symbol(\"mu\")\nassuming measure_sigma_finite(mu) { 1 }",
     },
     Guide {
         name: "median",
@@ -1458,6 +1613,11 @@ pub const GUIDES: &[Guide] = &[
         name: "nnz",
         description: "The number of stored (non-zero) entries of a sparse tensor.",
         example: "nnz(speye(3))",
+    },
+    Guide {
+        name: "nonnegative",
+        description: "Declares that a symbolic two-argument function is nonnegative everywhere on the real plane.",
+        example: "let f = symfun2(\"f\")\nassuming nonnegative(f) { 1 }",
     },
     Guide {
         name: "nonzeros",
@@ -1660,6 +1820,16 @@ pub const GUIDES: &[Guide] = &[
         example: "product_dyn(fn k => k, 1, 5)",
     },
     Guide {
+        name: "prove",
+        description: "Attempts to construct and replay a formal proof certificate for a quoted proposition.",
+        example: "let x = symbol(\"x\")\nprove(x == x)",
+    },
+    Guide {
+        name: "prove_report",
+        description: "Runs a formal proof query and returns a structured report with status, sources, and diagnostics.",
+        example: "let x = symbol(\"x\")\nprove_report(x == x)",
+    },
+    Guide {
         name: "pure",
         description: "Wrap a value in an IO action without performing an effect. Useful as the final expression in a do block.",
         example: "pure(42)",
@@ -1778,6 +1948,11 @@ pub const GUIDES: &[Guide] = &[
         name: "reshape_dyn",
         description: "`reshape_dyn(t, shape)` takes one nonnegative `Int` extent per input axis. It returns `Ok(t)` with the reshaped tensor, or a shape error for invalid extents, rank, or element count.",
         example: "reshape_dyn([[1, 2], [3, 4]], [4, 1])",
+    },
+    Guide {
+        name: "restrict_measure",
+        description: "Restricts a measure to the measurable subset where a predicate holds.",
+        example: "restrict_measure(measure_lebesgue(), fn (x: Real) => x >= 0)",
     },
     Guide {
         name: "reverse",
@@ -2135,6 +2310,11 @@ pub const GUIDES: &[Guide] = &[
         example: "svd([[3.0, 0.0], [0.0, 4.0]])",
     },
     Guide {
+        name: "swap_measure_integrals",
+        description: "Checks Fubini/Tonelli conditions and swaps the order of a joint measure integral.",
+        example: "let x: Real = 0\nswap_measure_integrals(x)",
+    },
+    Guide {
         name: "sym_eq",
         description: "Builds the symbolic proposition that two exact numbers are equal. Real has no Bool equality, because equality of symbolic expressions is not always decidable; use decide to ask for a verdict.",
         example: "sym_eq(1 + 1, 2)",
@@ -2148,6 +2328,11 @@ pub const GUIDES: &[Guide] = &[
         name: "sym_ne",
         description: "Builds the symbolic proposition that two exact numbers are different. Use decide to ask for a verdict.",
         example: "sym_ne(1, 2)",
+    },
+    Guide {
+        name: "symfun2",
+        description: "Creates a fresh two-argument symbolic real function for calculus and interchange proofs.",
+        example: "symfun2(\"f\")",
     },
     Guide {
         name: "take",
@@ -2343,6 +2528,11 @@ pub const GUIDES: &[Guide] = &[
         name: "vecmat",
         description: "Row vector times matrix: for a vector of length n and an n x m matrix, the vector of m column dot-products.",
         example: "vecmat([1.0, 1.0], [[1.0, 2.0], [3.0, 4.0]])",
+    },
+    Guide {
+        name: "weight_measure",
+        description: "Weights a measure by a nonnegative measurable density function.",
+        example: "weight_measure(measure_lebesgue(), fn (x: Real) => 1)",
     },
     Guide {
         name: "wiener",

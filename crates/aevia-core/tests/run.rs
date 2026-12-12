@@ -1226,7 +1226,10 @@ fn flatten_collapses_nested_tensor_of_tensors() {
     let total = fold(fn (acc, x) => acc + x, 0.0 m, flatten(rows))
     println("{total}")
 "#);
-    assert!(dimensioned.contains("4") && dimensioned.contains("m"), "{dimensioned}");
+    assert!(
+        dimensioned.contains("4") && dimensioned.contains("m"),
+        "{dimensioned}"
+    );
 }
 
 #[test]

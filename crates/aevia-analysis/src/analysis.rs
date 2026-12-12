@@ -539,6 +539,24 @@ impl<'a> Analysis<'a> {
             .iter()
             .filter_map(|item| diagnostic::convert(item, self.file, self.document))
             .collect();
+        // An import cycle detected in an imported module (`A -> B` when checking
+        // `B`) prevents `B` from loading cleanly; surface `E0602` on `B` too.
+        if !diagnostics
+            .iter()
+            .any(|d| d.code.as_deref() == Some("E0602"))
+        {
+            for item in &self.compiler_diagnostics().items {
+                if item.code == "E0602" {
+                    let mut anchored = item.clone();
+                    anchored.span = aevia_syntax::Span::new(self.file, 0, 0);
+                    if let Some(converted) =
+                        diagnostic::convert(&anchored, self.file, self.document)
+                    {
+                        diagnostics.push(converted);
+                    }
+                }
+            }
+        }
         // Source order, so two runs over the same text produce the same list.
         diagnostics
             .sort_by_key(|diagnostic| (diagnostic.range.start.line, diagnostic.range.start.column));

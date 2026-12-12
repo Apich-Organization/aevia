@@ -8,29 +8,29 @@
 module Units.Geometrized with units geometrized
 
 ## Faraday constant (SI 2019 definition, exact)
-let f: Real[Current*Time/Amount] = 96485.3321233100184 mol^-1*A*s
+let F: Real[Current*Time/Amount] = 96485.3321233100184 mol^-1*A*s
 ## Newtonian constant of gravitation (CODATA 2022, measured)
-let g: Real[Length^3/(Mass*Time^2)] = 0.000000000066743 m^3*kg^-1*s^-2
+let G: Real[Length^3/(Mass*Time^2)] = 0.000000000066743 m^3*kg^-1*s^-2
 ## conductance quantum (SI 2019 definition, exact)
-let g_0: Real[Current^2*Time^3/(Length^2*Mass)] = 0.00007748091729 A^2*m^-2*kg^-1*s^3
+let G_0: Real[Current^2*Time^3/(Length^2*Mass)] = 0.00007748091729 A^2*m^-2*kg^-1*s^3
 ## Josephson constant (SI 2019 definition, exact)
-let k_J: Real[Current*Time^2/(Length^2*Mass)] = 483597848416984 A*m^-2*kg^-1*s^2
+let K_J: Real[Current*Time^2/(Length^2*Mass)] = 483597848416984 A*m^-2*kg^-1*s^2
 ## luminous efficacy (SI 2019 definition, exact)
-let k_cd: Real[Luminosity*Time^3/(Length^2*Mass)] = 683 m^-2*cd*kg^-1*s^3
+let K_cd: Real[Luminosity*Time^3/(Length^2*Mass)] = 683 m^-2*cd*kg^-1*s^3
 ## molar mass constant (SI 2019 definition, exact)
-let m_u: Real[Mass/Amount] = 0.001 mol^-1*kg
+let M_u: Real[Mass/Amount] = 0.001 mol^-1*kg
 ## Avogadro constant (SI 2019 definition, exact)
-let n_A: Real[1/Amount] = 602214076000000000000000 mol^-1
+let N_A: Real[1/Amount] = 602214076000000000000000 mol^-1
 ## magnetic flux quantum (SI 2019 definition, exact)
-let phi_0: Real[Length^2*Mass/(Current*Time^2)] = 0.000000000000002067833848 A^-1*m^2*kg*s^-2
+let Phi_0: Real[Length^2*Mass/(Current*Time^2)] = 0.000000000000002067833848 A^-1*m^2*kg*s^-2
 ## molar gas constant (SI 2019 definition, exact)
-let r: Real[Length^2*Mass/(Amount*Temperature*Time^2)] = 8.31446261815324 mol^-1*m^2*kg*K^-1*s^-2
+let R: Real[Length^2*Mass/(Amount*Temperature*Time^2)] = 8.31446261815324 mol^-1*m^2*kg*K^-1*s^-2
 ## von Klitzing constant (SI 2019 definition, exact)
-let r_K: Real[Length^2*Mass/(Current^2*Time^3)] = 25812.8074593045 A^-2*m^2*kg*s^-3
+let R_K: Real[Length^2*Mass/(Current^2*Time^3)] = 25812.8074593045 A^-2*m^2*kg*s^-3
 ## Rydberg constant (CODATA 2022, measured)
-let r_inf: Real[1/Length] = 10973731.568157 m^-1
+let R_inf: Real[1/Length] = 10973731.568157 m^-1
 ## triple point of water (CGPM 1954, exact)
-let t_tp: Real[Temperature] = 273.16 K
+let T_tp: Real[Temperature] = 273.16 K
 ## Bohr radius (CODATA 2022, measured)
 let a_0: Real[Length] = 0.0000000000529177210544 m
 ## fine-structure constant (CODATA 2022, measured)
@@ -60,7 +60,7 @@ let m_n: Real[Mass] = 0.00000000000000000000000000167492750056 kg
 ## proton mass (CODATA 2022, measured)
 let m_p: Real[Mass] = 0.00000000000000000000000000167262192595 kg
 ## atomic mass constant (CODATA 2022, measured)
-let m_u_2: Real[Mass] = 0.00000000000000000000000000166053906892 kg
+let m_u: Real[Mass] = 0.00000000000000000000000000166053906892 kg
 ## vacuum magnetic permeability (CODATA 2022, measured)
 let mu_0: Real[Length*Mass/(Current^2*Time^2)] = 0.00000125663706127 A^-2*m*kg*s^-2
 ## Bohr magneton (CODATA 2022, measured)

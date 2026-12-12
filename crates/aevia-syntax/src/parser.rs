@@ -138,7 +138,7 @@ struct Parser<'a> {
     in_let_value: u32,
 }
 
-const MAX_DEPTH: usize = 96;
+const MAX_DEPTH: usize = 256;
 
 impl<'a> Parser<'a> {
     fn new(
@@ -1596,7 +1596,10 @@ impl<'a> Parser<'a> {
         self.depth = self.depth.saturating_add(1);
         if self.depth > MAX_DEPTH {
             self.depth = self.depth.saturating_sub(1);
-            self.error_here("E0202", "expression nesting is too deep");
+            self.error_here(
+                "E0805",
+                format!("expression nesting exceeds parser depth limit ({MAX_DEPTH})"),
+            );
             return Expr::new(ExprKind::Error, self.span());
         }
         let result = self.expr_inner();
@@ -1760,6 +1763,46 @@ impl<'a> Parser<'a> {
         )
     }
 
+    fn is_assuming_block_start(&self) -> bool {
+        if matches!(
+            self.kind_at(1),
+            TokenKind::Punct(
+                Punct::Equals
+                    | Punct::Dot
+                    | Punct::Comma
+                    | Punct::RParen
+                    | Punct::RBrace
+                    | Punct::RBracket
+            ) | TokenKind::Newline
+                | TokenKind::Dedent
+                | TokenKind::Eof
+        ) {
+            return false;
+        }
+        if !matches!(self.kind_at(1), TokenKind::Punct(Punct::LParen)) {
+            return true;
+        }
+        // `assuming(cond, thunk)` is a two-argument call; `assuming (cond) ... { ... }`
+        // is a block form.
+        let mut depth = 0_usize;
+        let mut offset = 1_usize;
+        loop {
+            match self.kind_at(offset) {
+                | TokenKind::Punct(Punct::LParen) => depth += 1,
+                | TokenKind::Punct(Punct::Comma) if depth == 1 => return false,
+                | TokenKind::Punct(Punct::RParen) => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        return true;
+                    }
+                },
+                | TokenKind::Eof => return false,
+                | _ => {},
+            }
+            offset += 1;
+        }
+    }
+
     fn assuming_expr(&mut self) -> Expr {
         let start = self.span();
         self.bump(); // `assuming`
@@ -1832,11 +1875,29 @@ impl<'a> Parser<'a> {
         let start = self.span();
         self.bump();
         let cond = self.expr();
-        self.expect_kw(Keyword::Then);
-        let then_branch = self.expr();
+        if (!matches!(cond.kind, ExprKind::Error)
+            && !self.diagnostics.items.iter().any(|d| d.code == "E0805"))
+            || self.at_kw(Keyword::Then)
+        {
+            self.expect_kw(Keyword::Then);
+        }
+        let then_branch = if self.diagnostics.items.iter().any(|d| d.code == "E0805") {
+            Expr::new(ExprKind::Error, self.span())
+        } else {
+            self.expr()
+        };
         self.skip_newlines();
-        self.expect_kw(Keyword::Else);
-        let else_branch = self.expr();
+        if (!matches!(then_branch.kind, ExprKind::Error)
+            && !self.diagnostics.items.iter().any(|d| d.code == "E0805"))
+            || self.at_kw(Keyword::Else)
+        {
+            self.expect_kw(Keyword::Else);
+        }
+        let else_branch = if self.diagnostics.items.iter().any(|d| d.code == "E0805") {
+            Expr::new(ExprKind::Error, self.span())
+        } else {
+            self.expr()
+        };
         Expr::new(
             ExprKind::If {
                 cond: Box::new(cond),
@@ -2375,7 +2436,10 @@ impl<'a> Parser<'a> {
         self.depth = self.depth.saturating_add(1);
         if self.depth > MAX_DEPTH {
             self.depth = self.depth.saturating_sub(1);
-            self.error_here("E0202", "expression nesting is too deep");
+            self.error_here(
+                "E0805",
+                format!("expression nesting exceeds parser depth limit ({MAX_DEPTH})"),
+            );
             return false;
         }
         true
@@ -2770,22 +2834,7 @@ impl<'a> Parser<'a> {
             | TokenKind::Keyword(Keyword::Let) => self.let_expr(),
             | TokenKind::Keyword(Keyword::Fn) => self.lambda_expr(),
             | TokenKind::Keyword(Keyword::Do) => self.do_expr(),
-            | TokenKind::Ident(name)
-                if name == "assuming"
-                    && !matches!(
-                        self.kind_at(1),
-                        TokenKind::Punct(
-                            Punct::Equals
-                                | Punct::Dot
-                                | Punct::Comma
-                                | Punct::RParen
-                                | Punct::RBrace
-                                | Punct::RBracket
-                        ) | TokenKind::Newline
-                            | TokenKind::Dedent
-                            | TokenKind::Eof
-                    ) =>
-            {
+            | TokenKind::Ident(name) if name == "assuming" && self.is_assuming_block_start() => {
                 self.assuming_expr()
             },
             | TokenKind::Ident(name) => {
@@ -3091,7 +3140,12 @@ impl<'a> Parser<'a> {
         if self.expect_kw(Keyword::With) && self.at_punct(Punct::RBrace) {
             self.unexpected("a field name");
         }
+        let has_with = self.expect_kw(Keyword::With);
+        let before = self.diagnostics.items.len();
         let fields = self.field_inits();
+        if has_with && fields.is_empty() && self.diagnostics.items.len() == before {
+            self.unexpected("a field name");
+        }
         self.expect_punct(Punct::RBrace);
         Expr::new(
             ExprKind::Record {
@@ -3371,7 +3425,10 @@ impl<'a> Parser<'a> {
         self.depth = self.depth.saturating_add(1);
         if self.depth > MAX_DEPTH {
             self.depth = self.depth.saturating_sub(1);
-            self.error_here("E0202", "type nesting is too deep");
+            self.error_here(
+                "E0805",
+                format!("type nesting exceeds parser depth limit ({MAX_DEPTH})"),
+            );
             return Ty::new(TyKind::Unit, self.span());
         }
         let result = self.ty_inner();
@@ -5114,5 +5171,51 @@ instance C for Int where
         };
         assert!(methods[0].private);
         assert!(!methods[1].private);
+    }
+
+    #[test]
+    fn record_update_requires_at_least_one_field() {
+        let source = "let q = { p with }\n";
+        let lexed = lex(0, source).expect("lexes");
+        let (_, diagnostics) = parse_module(0, source, &lexed);
+        assert!(diagnostics.has_errors());
+        assert_eq!(diagnostics.items[0].code, "E0202");
+        assert!(diagnostics.items[0].message.contains("a field name"));
+
+        let empty_ok = "let r = {}\n";
+        let lexed_empty = lex(0, empty_ok).expect("lexes");
+        let (_, diag_empty) = parse_module(0, empty_ok, &lexed_empty);
+        assert!(!diag_empty.has_errors());
+
+        let update_ok = "let q = { p with x = 10 }\n";
+        let lexed_ok = lex(0, update_ok).expect("lexes");
+        let (_, diag_ok) = parse_module(0, update_ok, &lexed_ok);
+        assert!(!diag_ok.has_errors());
+    }
+
+    #[test]
+    fn deep_expression_nesting_reports_e0805_without_cascade() {
+        let mut expr_48 = String::from("1");
+        for _ in 0..48 {
+            expr_48 = format!("({expr_48})");
+        }
+        let ok_src = format!("let z = {expr_48}\n");
+        let lexed_ok = lex(0, &ok_src).expect("lexes");
+        let (_, diag_ok) = parse_module(0, &ok_src, &lexed_ok);
+        assert!(!diag_ok.has_errors(), "48 parens should parse cleanly");
+
+        let mut deep_if = String::from("1");
+        for _ in 0..(MAX_DEPTH + 10) {
+            deep_if = format!("if true then {deep_if} else 0");
+        }
+        let deep_src = format!("let z = {deep_if}\n");
+        let lexed_deep = lex(0, &deep_src).expect("lexes");
+        let (_, diag_deep) = parse_module(0, &deep_src, &lexed_deep);
+        assert!(diag_deep.has_errors());
+        assert!(
+            diag_deep.items.iter().all(|d| d.code == "E0805"),
+            "depth overflow should report E0805 without E0202 cascade, got: {:?}",
+            diag_deep.items
+        );
     }
 }

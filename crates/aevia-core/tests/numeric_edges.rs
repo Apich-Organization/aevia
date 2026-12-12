@@ -252,3 +252,53 @@ fn factorial_rejects_negative_inputs_with_e0806() {
     }
 }
 
+#[test]
+fn approx_preserves_nan_for_undefined_infinity_forms() {
+    for expr in [
+        "approx(oo - oo)",
+        "approx(oo * 0)",
+        "approx(oo / oo)",
+        "approx(oo ^ 0)",
+    ] {
+        let source = format!("let v = {expr}\n");
+        assert_eq!(
+            observe(&source, "v").unwrap(),
+            "Ok(nan)",
+            "{expr} should approximate to Ok(nan)"
+        );
+    }
+    assert_eq!(observe("let v = approx(oo + 1)\n", "v").unwrap(), "Ok(inf)");
+    assert_eq!(observe("let v = approx(-oo)\n", "v").unwrap(), "Ok(-inf)");
+}
+
+#[test]
+fn scalar_times_unit_drops_stale_single_unit_display() {
+    assert_eq!(
+        observe("let x = 3.5 m\nlet v: Real[L^2] = x * m\n", "v").unwrap(),
+        "3.5 m^2"
+    );
+    assert_eq!(
+        observe("let x = 3.5 m\nlet v: Real[L^2] = x * km\n", "v").unwrap(),
+        "3500 m^2"
+    );
+}
+
+#[test]
+fn sum_preserves_summand_runtime_dimension() {
+    assert_eq!(
+        observe(
+            "fn f(k: Real): Real[L] = k * 1 m\nlet v: Real[L] = sum(f, 1, 3)\n",
+            "v"
+        )
+        .unwrap(),
+        "6 m"
+    );
+    assert_eq!(
+        observe(
+            "fn f(k: Real): Real[L] = k * 1 m\nlet s: Real[L] = sum(f, 1, 3)\nlet v = to(m, s)\n",
+            "v"
+        )
+        .unwrap(),
+        "6 m"
+    );
+}

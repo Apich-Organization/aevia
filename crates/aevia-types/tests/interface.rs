@@ -634,14 +634,14 @@ fn an_exact_call_site_pins_the_instance_key() {
 
 #[test]
 fn exact_tensor_instances_can_differ_by_element_representation() {
-    // Exact tensors with known Int/Real provenance are distinguishable.
+    // Int and Float tensors have distinct runtime witnesses.
     parsed(
         r#"class Pretty a where
     pretty(x: a): String
 instance Pretty for Tensor<1, Int> where
     pretty(t) = "int"
-instance Pretty for Tensor<1, Real> where
-    pretty(t) = "real"
+instance Pretty for Tensor<1, Float> where
+    pretty(t) = "float"
 "#,
     );
     // Different ranks are distinguishable, so both are legal.

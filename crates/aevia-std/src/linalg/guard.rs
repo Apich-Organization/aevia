@@ -32,7 +32,11 @@ impl LuFactors<'_> {
         clippy::single_call_fn,
         reason = "isolates per-row LU pivot validation from the loop"
     )]
-    fn check_pivot(&self, i: usize, n_f64: f64) -> Result<(), NumericError> {
+    fn check_pivot(
+        &self,
+        i: usize,
+        n_f64: f64,
+    ) -> Result<(), NumericError> {
         let Some(p_base) = i.checked_mul(self.rows) else {
             return Err(NumericError::Singular);
         };
@@ -61,7 +65,10 @@ impl LuFactors<'_> {
         clippy::single_call_fn,
         reason = "isolates permuted source-row norm lookup"
     )]
-    fn source_row_max(&self, p_base: usize) -> Result<f64, NumericError> {
+    fn source_row_max(
+        &self,
+        p_base: usize,
+    ) -> Result<f64, NumericError> {
         let Some(src_row) = (0..self.rows).find(|&j| {
             p_base
                 .checked_add(j)

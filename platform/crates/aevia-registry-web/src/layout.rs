@@ -39,6 +39,7 @@ const ACCOUNT: Msg = Msg::new("account", "账户");
 const SIGN_OUT: Msg = Msg::new("sign out", "退出");
 const FOOTER_WHAT: Msg = Msg::new("Aevia package registry", "Aevia 包注册中心");
 const FOOTER_TEXT: Msg = Msg::new("Documentation in plain text", "纯文本文档");
+const FOOTER_STATUS: Msg = Msg::new("Status", "服务状态");
 const FOOTER_SITES: Msg = Msg::new("Sibling sites", "相关站点");
 const SWITCH_TO: Msg = Msg::new("switch language", "切换语言");
 const THEME_TOGGLE: Msg = Msg::new("Toggle color theme", "切换明暗主题");
@@ -132,6 +133,7 @@ where
                         <nav aria-label=FOOTER_SITES.of(lang)>
                             <a href="https://docs.apich.org">"docs.apich.org"</a>
                             <a href="https://apich.org">"apich.org"</a>
+                            <a href="https://status.apich.org" rel="noreferrer">{FOOTER_STATUS.of(lang)}</a>
                             <a href=format!("/llms.txt?lang={}", lang.code())>{FOOTER_TEXT.of(lang)}</a>
                         </nav>
                     </div>
@@ -273,6 +275,12 @@ mod tests {
         let html = page(Lang::En, "test", "/", None, view! { <p>"ok"</p> });
         assert!(html.contains("href=\"https://docs.apich.org\""));
         assert!(html.contains("href=\"https://apich.org\""));
+        assert!(html.contains("href=\"https://status.apich.org\""));
+        assert!(html.contains(">Status</a>"));
         assert!(!html.contains("https://rssn.apich.org"));
+
+        let html_zh = page(Lang::Zh, "test", "/", None, view! { <p>"ok"</p> });
+        assert!(html_zh.contains("href=\"https://status.apich.org\""));
+        assert!(html_zh.contains(">服务状态</a>"));
     }
 }

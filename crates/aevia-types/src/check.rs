@@ -48,7 +48,6 @@ use crate::class::Instance;
 use crate::class::InstanceError;
 use crate::class::Origin;
 use crate::class::Resolution;
-use crate::class::is_structural_show_head;
 use crate::class::method_scheme;
 use crate::diagnostic_bridge::code;
 use crate::infer::Infer;
@@ -5222,12 +5221,20 @@ impl Checker {
         };
         let resolved = self.infer.resolve(arg);
         match self.classes.resolve(&constraint.class, &resolved) {
-            | Resolution::Found { .. } => {},
+            | Resolution::Found { .. } => {
+                if constraint.class == "Show"
+                    && let Type::Tensor { elem, .. } = resolved
+                {
+                    self.solve_constraint(&Constraint::new("Show", vec![*elem]), span);
+                }
+            },
             | Resolution::Deferred => {
                 self.deferred_constraints
                     .push((constraint.class.clone(), resolved, span));
             },
-            | Resolution::Missing if is_structural_show(&constraint.class, &resolved) => {
+            | Resolution::Missing
+                if is_structural_show(&self.classes, &constraint.class, &resolved) =>
+            {
                 // §3.8.4/round-2 decision 1e: `Show` is a *guarantee* for the
                 // structural heads; the builtin printer is the instance.
             },
@@ -5347,7 +5354,7 @@ impl Checker {
     ) {
         let resolved = self.infer.resolve(ty);
         match self.classes.resolve(class, &resolved) {
-            | Resolution::Missing if is_structural_show(class, &resolved) => {},
+            | Resolution::Missing if is_structural_show(&self.classes, class, &resolved) => {},
             | Resolution::Missing => {
                 self.error_help(
                     "E0310",
@@ -5371,8 +5378,14 @@ impl Checker {
         for (class, ty, span) in deferred {
             let resolved = self.infer.resolve(&ty);
             match self.classes.resolve(&class, &resolved) {
-                | Resolution::Found { .. } => {},
-                | Resolution::Missing if is_structural_show(&class, &resolved) => {},
+                | Resolution::Found { .. } => {
+                    if class == "Show"
+                        && let Type::Tensor { elem, .. } = resolved
+                    {
+                        self.solve_constraint(&Constraint::new("Show", vec![*elem]), span);
+                    }
+                },
+                | Resolution::Missing if is_structural_show(&self.classes, &class, &resolved) => {},
                 | Resolution::Deferred | Resolution::Missing => {
                     self.error_help(
                         "E0310",
@@ -5491,18 +5504,18 @@ impl Checker {
                 | Type::Scalar(Rep::Var(id), _) | Type::Var(id) => self.infer.meets_exact(*id),
                 | _ => false,
             };
-            let first = if exact_partner && preferred.accepts_rep(Rep::Real) {
+            let first = if exact_partner
+                && matches!(
+                    preferred,
+                    LiteralKind::Decimal | LiteralKind::QuantityDecimal
+                )
+                && preferred.accepts_rep(Rep::Real)
+            {
                 Rep::Real
             } else {
                 Rep::default_for_literal(preferred)
             };
-            for candidate in [
-                first,
-                Rep::Int,
-                Rep::Real,
-                Rep::Float,
-                Rep::Complex,
-            ] {
+            for candidate in [first, Rep::Int, Rep::Real, Rep::Float, Rep::Complex] {
                 if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {
                     continue;
                 }
@@ -6013,15 +6026,15 @@ impl Checker {
             | Some(target) => target,
             | None => self.infer.fresh_type(),
         };
-        let target = match annotation {
+        let (target, wildcard_nats) = match annotation {
             | Some(ty) => {
-                let annotated = self.convert_type(ty);
+                let (annotated, wildcards) = self.convert_let_annotation(ty);
                 if let Err(error) = self.infer.unify(&target, &annotated) {
                     self.report_unify(error, ty.span);
                 }
-                annotated
+                (annotated, wildcards)
             },
-            | None => target,
+            | None => (target, Vec::new()),
         };
         self.note_type(pattern.span, &target);
         if rec {
@@ -6062,6 +6075,9 @@ impl Checker {
                 self.globals.insert(name.clone(), scheme);
             }
         }
+        if let Some(ty) = annotation {
+            self.verify_solved_shape_wildcards(&wildcard_nats, ty.span);
+        }
         // Generalise as soon as the body is checked, so a *later* declaration
         // that uses this one sees the polymorphic type. Defaulting still waits
         // for the end of the module.
@@ -6071,13 +6087,12 @@ impl Checker {
         if let Some(binders) = self.checked.generic_refs.get(&value.span).cloned() {
             quantify_binders(&mut scheme, &binders, &self.infer);
             self.generic_bindings.insert(name.clone(), binders);
-            if let Some(projection) = self.checked.callable_refs.get(&value.span).cloned() {
-                self.global_callables.insert(name.clone(), projection);
-            } else {
-                self.global_callables.remove(name);
-            }
         } else {
             self.generic_bindings.remove(name);
+        }
+        if let Some(projection) = self.checked.callable_refs.get(&value.span).cloned() {
+            self.global_callables.insert(name.clone(), projection);
+        } else {
             self.global_callables.remove(name);
         }
         self.attach_deferred_scheme_constraints(&mut scheme);
@@ -6108,17 +6123,20 @@ impl Checker {
             self.globals
                 .insert(name.clone(), Scheme::mono(target.clone()));
         }
-        let target = match annotation {
+        let (target, wildcard_nats) = match annotation {
             | Some(ty) => {
-                let annotated = self.convert_type(ty);
+                let (annotated, wildcards) = self.convert_let_annotation(ty);
                 if let Err(error) = self.infer.unify(&target, &annotated) {
                     self.report_unify(error, ty.span);
                 }
-                annotated
+                (annotated, wildcards)
             },
-            | None => target,
+            | None => (target, Vec::new()),
         };
         self.check(value, &target);
+        if let Some(ty) = annotation {
+            self.verify_solved_shape_wildcards(&wildcard_nats, ty.span);
+        }
         self.infer.leave_level();
         self.note_type(pattern.span, &target);
         let mut scheme = self.infer.generalize(&target);
@@ -6148,6 +6166,88 @@ impl Checker {
                 self.global_callables.remove(&name);
                 self.generic_bindings.remove(&name);
             }
+        }
+    }
+
+    fn convert_let_annotation(
+        &mut self,
+        ty: &Ty,
+    ) -> (Type, Vec<u32>) {
+        let converted = self.convert_type(ty);
+        let mut wildcard_nats = Vec::new();
+        let resolved = self.replace_shape_wildcards(&converted, &mut wildcard_nats);
+        (resolved, wildcard_nats)
+    }
+
+    fn replace_shape_wildcards(
+        &mut self,
+        ty: &Type,
+        wildcards: &mut Vec<u32>,
+    ) -> Type {
+        match ty {
+            | Type::Tensor { shape, elem } => {
+                let elem = self.replace_shape_wildcards(elem, wildcards);
+                let shape = match shape {
+                    | Shape::Refined(items) => {
+                        Shape::Refined(
+                            items
+                                .iter()
+                                .map(|item| {
+                                    match item {
+                                        | Some(nat) => Some(nat.clone()),
+                                        | None => {
+                                            let nat = self.infer.fresh_nat();
+                                            if let Nat::Var(id) = nat {
+                                                wildcards.push(id);
+                                            }
+                                            Some(nat)
+                                        },
+                                    }
+                                })
+                                .collect(),
+                        )
+                    },
+                    | Shape::Rank(rank) => Shape::Rank(*rank),
+                };
+                Type::tensor(shape, elem)
+            },
+            | Type::Fn(params, ret) => {
+                Type::func(
+                    params
+                        .iter()
+                        .map(|param| self.replace_shape_wildcards(param, wildcards))
+                        .collect(),
+                    self.replace_shape_wildcards(ret, wildcards),
+                )
+            },
+            | Type::Adt(id, args) => {
+                Type::Adt(
+                    *id,
+                    args.iter()
+                        .map(|arg| self.replace_shape_wildcards(arg, wildcards))
+                        .collect(),
+                )
+            },
+            | Type::Io(inner) => Type::io(self.replace_shape_wildcards(inner, wildcards)),
+            | _ => ty.clone(),
+        }
+    }
+
+    fn verify_solved_shape_wildcards(
+        &mut self,
+        wildcard_nats: &[u32],
+        span: Span,
+    ) {
+        if wildcard_nats
+            .iter()
+            .any(|id| matches!(self.infer.resolve_nat(&Nat::Var(*id)), Nat::Var(_)))
+        {
+            self.error_help(
+                "E0304",
+                "cannot infer the shape extent for `?` from this initializer",
+                span,
+                "write an explicit extent, or initialize from a tensor with a statically known shape",
+            );
         }
     }
 
@@ -6559,7 +6659,13 @@ impl Checker {
             | ExprKind::Str(pieces) => {
                 for piece in pieces {
                     if let StrPiece::Expr(inner) = piece {
-                        self.synth(inner);
+                        let inner_ty = self.synth(inner);
+                        if !matches!(self.infer.resolve(&inner_ty), Type::Error) {
+                            self.solve_constraint(
+                                &Constraint::new("Show", vec![inner_ty]),
+                                inner.span,
+                            );
+                        }
                     }
                 }
                 Type::string()
@@ -6785,9 +6891,10 @@ impl Checker {
         self.infer.enter_level();
         let value_ty = match ty {
             | Some(ty) => {
-                let ty = self.convert_type(ty);
-                self.check(value, &ty);
-                ty
+                let (annotated, wildcards) = self.convert_let_annotation(ty);
+                self.check(value, &annotated);
+                self.verify_solved_shape_wildcards(&wildcards, ty.span);
+                annotated
             },
             | None => self.synth(value),
         };
@@ -6928,11 +7035,12 @@ impl Checker {
                     }
                     let value_ty = match ty {
                         | Some(annotation) => {
-                            let annotated = self.convert_type(annotation);
+                            let (annotated, wildcards) = self.convert_let_annotation(annotation);
                             if let Err(error) = self.infer.unify(&target, &annotated) {
                                 self.report_unify(error, annotation.span);
                             }
                             self.check(value, &annotated);
+                            self.verify_solved_shape_wildcards(&wildcards, annotation.span);
                             annotated
                         },
                         | None => {
@@ -7085,8 +7193,14 @@ impl Checker {
         // An empty list has no element to learn its type from; the context
         // supplies it, which is what `let e: Tensor<1, Float> = []` means.
         if matches!(&expr.kind, ExprKind::Tensor(items) if items.is_empty())
-            && matches!(resolved_expected, Type::Tensor { .. })
+            && let Type::Tensor { shape, .. } = &resolved_expected
         {
+            if let Shape::Refined(_) = shape {
+                let empty_shape = Shape::Refined(vec![Some(Nat::lit(0))]);
+                if let Err(error) = self.infer.unify_shape(&empty_shape, shape) {
+                    self.report_unify(error, expr.span);
+                }
+            }
             return;
         }
         if matches!(resolved_expected, Type::UnitOf(_))
@@ -7246,16 +7360,32 @@ impl Checker {
         let Some(Shape::Refined(items)) = self.infer.outer_tensor_shape(expected) else {
             return None;
         };
-        let Some(Shape::Rank(actual_rank)) = self.infer.outer_tensor_shape(actual) else {
-            return None;
-        };
-        let known_extent = items
-            .iter()
-            .any(|item| item.as_ref().and_then(Nat::as_const).is_some());
-        if known_extent && usize::try_from(actual_rank).unwrap_or(usize::MAX) == items.len() {
-            Some("a rank-only tensor cannot satisfy a refined annotation".to_string())
-        } else {
-            None
+        match self.infer.outer_tensor_shape(actual) {
+            | Some(Shape::Rank(actual_rank)) => {
+                let known_extent = items
+                    .iter()
+                    .any(|item| item.as_ref().and_then(Nat::as_const).is_some());
+                if known_extent && usize::try_from(actual_rank).unwrap_or(usize::MAX) == items.len()
+                {
+                    Some("a rank-only tensor cannot satisfy a refined annotation".to_string())
+                } else {
+                    None
+                }
+            },
+            | Some(Shape::Refined(actual_items)) if actual_items.len() == items.len() => {
+                let missing_extent = actual_items.iter().zip(items.iter()).any(|(act, exp)| {
+                    act.is_none() && exp.as_ref().and_then(Nat::as_const).is_some()
+                });
+                if missing_extent {
+                    Some(
+                        "an unknown `?` extent cannot satisfy a refined extent annotation"
+                            .to_string(),
+                    )
+                } else {
+                    None
+                }
+            },
+            | _ => None,
         }
     }
 
@@ -7276,7 +7406,7 @@ impl Checker {
         span: Span,
     ) -> Type {
         let resolved = match op {
-            | UnOp::Neg | UnOp::Pos => self.force_scalar(ty),
+            | UnOp::Neg | UnOp::Pos | UnOp::Sqrt => self.force_scalar(ty),
             | _ => self.infer.resolve(ty),
         };
         match op {
@@ -7329,6 +7459,7 @@ impl Checker {
                     // §4.9.3: `sqrt : Dyn<ρ> -> Dyn<ρ>`, halving the runtime
                     // exponent.
                     | Type::Dyn(rep) => Type::Dyn(self.infer.resolve_rep(rep)),
+                    | Type::Error => Type::Error,
                     | other => {
                         self.error(
                             "E0302",
@@ -7634,9 +7765,28 @@ impl Checker {
                     return Type::Error;
                 }
                 match compared {
-                    | Type::Scalar(rep, _) if matches!(self.infer.resolve_rep(rep), Rep::Real) => {
-                        // §3.8.6: comparing exact reals yields a proposition.
-                        Type::Prop
+                    | Type::Scalar(rep, _dim) => {
+                        let resolved_rep = self.infer.resolve_rep(rep);
+                        let rep = if let Rep::Var(id) = resolved_rep {
+                            let protected = self.lexical_numeric_variables();
+                            self.infer.default_rep_if_unprotected(id, &protected)
+                        } else {
+                            resolved_rep
+                        };
+                        match rep {
+                            // §3.8.6: comparing exact reals yields a proposition.
+                            | Rep::Real => Type::Prop,
+                            | _ => Type::Bool,
+                        }
+                    },
+                    | Type::Var(_) => {
+                        let class = if matches!(op, BinOp::Eq | BinOp::Ne) {
+                            "Eq"
+                        } else {
+                            "Ord"
+                        };
+                        self.solve_constraint(&Constraint::new(class, vec![compared]), span);
+                        Type::Bool
                     },
                     | Type::Prop if !matches!(op, BinOp::Eq | BinOp::Ne) => {
                         self.error(
@@ -10393,6 +10543,7 @@ impl Checker {
         let saved = self.infer.clone();
         let diagnostics_before = self.diagnostics.items.len();
         let types_before = self.expr_types.len();
+        let deferred_before = self.deferred_constraints.len();
         let mut ranks = Vec::new();
         for arg in args {
             if matches!(arg.kind, ExprKind::Lambda { .. }) {
@@ -10409,6 +10560,7 @@ impl Checker {
         self.infer.restore(&saved);
         self.diagnostics.items.truncate(diagnostics_before);
         self.truncate_expr_types(types_before);
+        self.deferred_constraints.truncate(deferred_before);
         ranks
     }
 
@@ -10430,14 +10582,16 @@ impl Checker {
         let saved = self.infer.clone();
         let diagnostics_before = self.diagnostics.items.len();
         let types_before = self.expr_types.len();
+        let deferred_before = self.deferred_constraints.len();
         let mut first_error: Option<UnifyError> = None;
         let mut speculative_failure: Option<&Scheme> = None;
         for candidate in candidates {
             self.infer.restore(&saved);
             self.diagnostics.items.truncate(diagnostics_before);
             // Each candidate is a guess that was rolled back; its recorded
-            // types were rolled back with it.
+            // types and deferred constraints were rolled back with it.
             self.truncate_expr_types(types_before);
+            self.deferred_constraints.truncate(deferred_before);
             let callee = self.infer.instantiate(candidate);
             let Type::Fn(params, ret) = self.infer.resolve(&callee) else {
                 continue;
@@ -10870,18 +11024,26 @@ impl Checker {
                     span,
                 } => {
                     let recovered_error = matches!(value.kind, ExprKind::Error);
+                    let generalize = !matches!(
+                        value.kind,
+                        ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Quantity { .. }
+                    );
                     let value_ty = if recovered_error {
                         Type::Error
                     } else {
-                        self.infer.enter_level();
+                        if generalize {
+                            self.infer.enter_level();
+                        }
                         let target = self.infer.fresh_type();
                         let value_ty = match ty {
                             | Some(annotation) => {
-                                let annotated = self.convert_type(annotation);
+                                let (annotated, wildcards) =
+                                    self.convert_let_annotation(annotation);
                                 if let Err(error) = self.infer.unify(&target, &annotated) {
                                     self.report_unify(error, annotation.span);
                                 }
                                 self.check(value, &annotated);
+                                self.verify_solved_shape_wildcards(&wildcards, annotation.span);
                                 annotated
                             },
                             | None => {
@@ -10889,7 +11051,9 @@ impl Checker {
                                 target
                             },
                         };
-                        self.infer.leave_level();
+                        if generalize {
+                            self.infer.leave_level();
+                        }
                         value_ty
                     };
                     if self.relax_result
@@ -10905,6 +11069,8 @@ impl Checker {
                     if recovered_error {
                         self.bind_pattern(pattern, &value_ty);
                         self.local_binders.truncate(before_binders);
+                    } else if !generalize {
+                        self.bind_pattern(pattern, &value_ty);
                     } else {
                         self.bind_local(pattern, &value_ty, *span, value.span);
                     }
@@ -11745,7 +11911,7 @@ impl Checker {
         if let Some(candidates) = builtins::schemes(name)
             && let Some(candidate) = candidates.first()
         {
-            return self.infer.instantiate(candidate);
+            return self.instantiate_with_headers(candidate, &[], None, span);
         }
         if let Some((adt, index, _)) = adt::find_prelude_ctor(name) {
             let scheme = ctor_scheme(adt, index);
@@ -11832,7 +11998,9 @@ impl Checker {
         span: Span,
     ) {
         if matches!(self.infer.resolve(ty), Type::Var(_)) {
-            let _ = self.infer.unify(ty, &Type::Bool);
+            if let Err(error) = self.infer.unify(ty, &Type::Bool) {
+                self.report_unify(error, span);
+            }
             return;
         }
         match self.infer.resolve(ty) {
@@ -12137,10 +12305,11 @@ fn mentions_any(
 /// explicit instance is not required (round-2 decision 1e). Only `Show` has
 /// this guarantee.
 fn is_structural_show(
+    classes: &ClassTable,
     class: &str,
     ty: &Type,
 ) -> bool {
-    class == "Show" && is_structural_show_head(ty)
+    class == "Show" && classes.has_structural_show(ty)
 }
 
 /// Whether an expression is the bare literal `0` (§4.7).

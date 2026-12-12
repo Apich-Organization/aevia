@@ -26,6 +26,7 @@
     )
 )]
 
+use crate::TypeSubstitution;
 use crate::representation::NumericConstraint;
 use crate::representation::RepDomain;
 use crate::representation::RepRelation;
@@ -919,7 +920,12 @@ impl Infer {
                         continue;
                     };
                     let preferred = self.rep_literal_kind(Rep::Var(id)).unwrap_or(kind);
-                    let exact_partner = self.meets_exact(id) && preferred.accepts_rep(Rep::Real);
+                    let exact_partner = self.meets_exact(id)
+                        && matches!(
+                            preferred,
+                            LiteralKind::Decimal | LiteralKind::QuantityDecimal
+                        )
+                        && preferred.accepts_rep(Rep::Real);
                     let first = if exact_partner {
                         Rep::Real
                     } else {
@@ -1353,7 +1359,13 @@ impl Infer {
                 | Type::Scalar(Rep::Var(id), _) | Type::Var(id) => self.meets_exact(*id),
                 | _ => false,
             };
-            let first = if exact_partner && preferred.accepts_rep(Rep::Real) {
+            let first = if exact_partner
+                && matches!(
+                    preferred,
+                    LiteralKind::Decimal | LiteralKind::QuantityDecimal
+                )
+                && preferred.accepts_rep(Rep::Real)
+            {
                 Rep::Real
             } else {
                 Rep::default_for_literal(preferred)
@@ -1542,10 +1554,9 @@ impl Infer {
                 Type::Scalar(self.resolve_rep_depth(*rep, depth), self.dims.resolve(dim))
             },
             | Type::Tensor { shape, elem } => {
-                Type::Tensor {
-                    shape: self.resolve_shape_depth(shape, depth.saturating_add(1)),
-                    elem: Box::new(self.resolve_depth(elem, depth.saturating_add(1))),
-                }
+                let shape = self.resolve_shape_depth(shape, depth.saturating_add(1));
+                let elem = self.resolve_depth(elem, depth.saturating_add(1));
+                Type::tensor(shape, elem)
             },
             | Type::Fn(params, ret) => {
                 Type::Fn(
@@ -4375,12 +4386,64 @@ impl Infer {
         None
     }
 
+    /// Defaults an unprotected representation variable (e.g. a quantity
+    /// literal's `Rep::Var` before deciding `Prop` vs `Bool` on comparisons).
+    ///
+    /// Variables in `protected` (or arithmetic combinations of them) stay
+    /// polymorphic.
+    pub fn default_rep_if_unprotected(
+        &mut self,
+        id: u32,
+        protected: &TypeSubstitution,
+    ) -> Rep {
+        if self.rep_is_protected(id, protected, 0) {
+            self.resolve_rep(Rep::Var(id))
+        } else {
+            self.default_rep_at(id, 0, false)
+        }
+    }
+
+    fn rep_is_protected(
+        &self,
+        id: u32,
+        protected: &TypeSubstitution,
+        depth: u32,
+    ) -> bool {
+        let Rep::Var(current) = self.resolve_rep(Rep::Var(id)) else {
+            return false;
+        };
+        if protected.representations.contains_key(&current) {
+            return true;
+        }
+        if depth >= 64 {
+            return false;
+        }
+        if let Some((left, right)) = self.join_inputs.get(&current).copied() {
+            let left_protected = matches!(
+                self.resolve_rep(left),
+                Rep::Var(lid) if self.rep_is_protected(lid, protected, depth + 1)
+            );
+            let right_protected = matches!(
+                self.resolve_rep(right),
+                Rep::Var(rid) if self.rep_is_protected(rid, protected, depth + 1)
+            );
+            return left_protected || right_protected;
+        }
+        if let Some(input) = self.division_inputs.get(&current).copied() {
+            return matches!(
+                self.resolve_rep(input),
+                Rep::Var(iid) if self.rep_is_protected(iid, protected, depth + 1)
+            );
+        }
+        false
+    }
+
     /// Default through the same relation graph used by explicit calls.
     fn default_rep(
         &mut self,
         id: u32,
     ) -> Rep {
-        self.default_rep_at(id, 0)
+        self.default_rep_at(id, 0, true)
     }
 
     /// §3.10.2: an arithmetic result is not an independent variable. Its
@@ -4394,10 +4457,11 @@ impl Infer {
         &mut self,
         id: u32,
         depth: u32,
+        check_floor: bool,
     ) -> Rep {
         if let Rep::Var(current) = self.resolve_rep(Rep::Var(id)) {
             let derived = if depth < 4096 {
-                self.derived_default(current, depth)
+                self.derived_default(current, depth, check_floor)
             } else {
                 None
             };
@@ -4425,6 +4489,7 @@ impl Infer {
         &mut self,
         id: u32,
         depth: u32,
+        check_floor: bool,
     ) -> Option<Rep> {
         if let Some((left, right)) = self.join_inputs.get(&id).copied() {
             // Operands that are not direct literal leaves are defaulted
@@ -4455,8 +4520,8 @@ impl Infer {
                     }
                 }
                 let resolved = match self.resolve_rep(operand) {
-                    | Rep::Var(input) if input != id && self.above_floor(input) => {
-                        self.default_rep_at(input, depth.saturating_add(1))
+                    | Rep::Var(input) if input != id && (!check_floor || self.above_floor(input)) => {
+                        self.default_rep_at(input, depth.saturating_add(1), check_floor)
                     },
                     | other => other,
                 };
@@ -4471,8 +4536,10 @@ impl Infer {
         }
         if let Some(input) = self.division_inputs.get(&id).copied() {
             let resolved = match self.resolve_rep(input) {
-                | Rep::Var(operand) if operand != id && self.above_floor(operand) => {
-                    self.default_rep_at(operand, depth.saturating_add(1))
+                | Rep::Var(operand)
+                    if operand != id && (!check_floor || self.above_floor(operand)) =>
+                {
+                    self.default_rep_at(operand, depth.saturating_add(1), check_floor)
                 },
                 | other => other,
             };

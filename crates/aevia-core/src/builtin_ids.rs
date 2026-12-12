@@ -233,6 +233,7 @@ builtin_ids! {
     ToCallback => "to_callback",
     FromValue => "from_value",
     Decide => "decide",
+    Assuming => "assuming",
     ByCases => "by_cases",
     ReadFile => "read_file",
     WriteFile => "write_file",

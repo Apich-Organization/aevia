@@ -197,4 +197,3 @@ type Length = Float[L]
     );
     assert!(rendered.contains("type Length = Float[L]"), "{rendered}");
 }
-

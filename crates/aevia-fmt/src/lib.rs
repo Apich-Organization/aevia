@@ -500,4 +500,21 @@ mod tests {
             formatted_branch
         );
     }
+
+    #[test]
+    fn match_last_arm_trailing_comment_is_idempotent() {
+        let followed_by_decl = "fn f(x: Int): Int =\n    match x with\n    | 0 -> 1\n    | _ -> x + 1  # trailing last\nfn main(): IO Unit = do\n    println(\"{f(0)}\")\n";
+        let formatted = format_source(followed_by_decl).expect("formats");
+        assert!(formatted.contains("# trailing last"), "{formatted}");
+        assert_eq!(format_source(&formatted).expect("idempotent"), formatted);
+
+        let at_eof = "fn f(x: Int): Int =\n    match x with\n    | 0 -> 1  # first arm\n    | _ -> x + 1  # trailing last\n";
+        let formatted_eof = format_source(at_eof).expect("formats eof");
+        assert!(formatted_eof.contains("# first arm"), "{formatted_eof}");
+        assert!(formatted_eof.contains("# trailing last"), "{formatted_eof}");
+        assert_eq!(
+            format_source(&formatted_eof).expect("idempotent eof"),
+            formatted_eof
+        );
+    }
 }

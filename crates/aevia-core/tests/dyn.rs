@@ -254,3 +254,37 @@ fn a_symbolic_payload_keeps_its_symbol() {
     };
     assert!(matches!(num.kind, NumKind::Sym(_)));
 }
+
+#[test]
+fn dyn_with_drops_stale_display_when_dimension_changes() {
+    let second_unit = Rc::new(UnitDef {
+        name: "s".to_string(),
+        aliases: Vec::new(),
+        dim: Dim::base("Time"),
+        scale: Scale::one(),
+        offset: None,
+        prefixable: true,
+        affine: false,
+        display: "s".to_string(),
+        category: "time".to_string(),
+    });
+    let seconds = Value::Num(NumVal {
+        kind: NumKind::Float(3.0),
+        dim: Dim::base("Time"),
+        display: Some(second_unit),
+    });
+    let dynamic = dynamic(call("dyn_with", vec![seconds, record_dim("Length")]));
+    assert_eq!(dynamic.dim, length());
+    assert!(
+        dynamic.display.is_none(),
+        "stale Time display must be cleared when dimension becomes Length"
+    );
+    let rendered = call("show", vec![Value::Dyn(dynamic)]);
+    assert_eq!(
+        match rendered {
+            | Value::Str(text) => text.to_string(),
+            | other => panic!("show answers with a String, found {}", other.type_name()),
+        },
+        "3.0 m"
+    );
+}

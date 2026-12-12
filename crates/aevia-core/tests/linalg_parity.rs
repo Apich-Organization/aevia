@@ -401,4 +401,3 @@ fn a_singular_3x3_float_matrix_reports_singular() {
     assert_eq!(repr(&call("inv", vec![a.clone()])), "Err(Singular)");
     assert_eq!(repr(&call("linsolve", vec![a, b])), "Err(Singular)");
 }
-

@@ -333,7 +333,7 @@ pub fn constants(registry: &Registry) -> String {
         } else {
             format!("Real[{dim}]")
         };
-        let mut binding = value_name(&constant.symbol);
+        let mut binding = sanitise(&constant.symbol);
         if !used.insert(binding.clone()) {
             for suffix in 2.. {
                 let candidate = format!("{binding}_{suffix}");
@@ -397,7 +397,7 @@ pub fn system_constants(
         if has_owned_dimension(&constant.dim) {
             continue;
         }
-        let mut binding = value_name(&constant.symbol);
+        let mut binding = sanitise(&constant.symbol);
         if !used.insert(binding.clone()) {
             for suffix in 2.. {
                 let candidate = format!("{binding}_{suffix}");

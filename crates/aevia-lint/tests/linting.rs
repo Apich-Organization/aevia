@@ -549,4 +549,3 @@ let BadVar: badType = 1
         "expected W0701 for BadVar in {warnings:?}"
     );
 }
-

@@ -3894,11 +3894,7 @@ impl Interp {
                 .at(span));
             },
         };
-        let display = if op == BinOp::Mul {
-            Some(unit.clone())
-        } else {
-            None
-        };
+        let display = (op == BinOp::Mul && tensor.dim.is_one()).then(|| unit.clone());
         // A unit of scale one (`m`, `ohm`, `A`) leaves every coefficient as
         // it is, so the buffer is shared. Any other scale multiplies (or
         // divides) each element, in the element's own phase.
@@ -3957,7 +3953,7 @@ impl Interp {
         };
         if multiply {
             result.dim = num.dim.mul(&unit.dim);
-            result.display = Some(unit.clone());
+            result.display = num.dim.is_one().then(|| unit.clone());
         } else {
             result.dim = num.dim.div(&unit.dim);
             result.display = None;
@@ -4121,6 +4117,29 @@ impl Interp {
                 verified_element: None,
                 shape,
                 storage: Storage::TypedExact(Vec::new(), rep),
+                dim,
+                display: None,
+            })));
+        }
+        if count == 0
+            && matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div)
+            && matches!(left.storage.backing(), Storage::Dense(_) | Storage::View(_))
+            && matches!(
+                right.storage.backing(),
+                Storage::Dense(_) | Storage::View(_)
+            )
+        {
+            // An empty `Float` result keeps its element representation, so its
+            // run-time witness (§9.2.3) is still `Float` rather than unknown.
+            let dim = match op {
+                | BinOp::Mul => left.dim.mul(&right.dim),
+                | BinOp::Div => left.dim.div(&right.dim),
+                | _ => left.dim.clone(),
+            };
+            return Ok(Value::Tensor(Rc::new(TensorData {
+                verified_element: None,
+                shape,
+                storage: Storage::Dense(Rc::new(Vec::new())),
                 dim,
                 display: None,
             })));

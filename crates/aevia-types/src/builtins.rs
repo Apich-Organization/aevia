@@ -89,10 +89,12 @@ fn scheme_real_or_float(
     ty: Type,
 ) -> Scheme {
     let mut built = scheme(vars, dims, rows, ty);
-    built.numeric.push(NumericConstraint::Relation(RepRelation::Domain {
-        rep: rep_var(0),
-        allowed: RepDomain::from_reps([Rep::Real, Rep::Float]),
-    }));
+    built
+        .numeric
+        .push(NumericConstraint::Relation(RepRelation::Domain {
+            rep: rep_var(0),
+            allowed: RepDomain::from_reps([Rep::Real, Rep::Float]),
+        }));
     built
 }
 
@@ -280,7 +282,7 @@ pub fn op_error_type() -> Type {
 }
 
 /// An opaque error type such as `MathError`, interned on first use.
-fn error_type(name: &str) -> Type {
+pub(crate) fn error_type(name: &str) -> Type {
     let id = adt::intern(Adt {
         name: name.to_string(),
         params: Vec::new(),
@@ -928,7 +930,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
         // ----- elementary functions --------------------------------------
         | "sqrt" => {
             vec![
-                scheme(
+                scheme_real_or_float(
                     1,
                     1,
                     0,
@@ -1035,7 +1037,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
             )]
         },
         | "cbrt" => {
-            vec![scheme(
+            vec![scheme_real_or_float(
                 1,
                 1,
                 0,
@@ -2253,7 +2255,11 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
             vec![scheme(1, 0, 0, func(vec![var(0)], Type::string()))]
         },
         | "print" | "println" | "eprintln" => {
-            vec![scheme(1, 0, 0, func(vec![var(0)], io(unit_ty())))]
+            let mut built = scheme(1, 0, 0, func(vec![var(0)], io(unit_ty())));
+            built
+                .constraints
+                .push(Constraint::new("Show", vec![var(0)]));
+            vec![built]
         },
         | "read_file" | "read_svg" => {
             vec![Scheme::mono(func(
@@ -2871,6 +2877,19 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
                 // A comparison on machine numbers is already a `Bool`.
                 Scheme::mono(func(vec![Type::Bool], Type::option(Type::bool()))),
             ]
+        },
+        | "assuming" => {
+            [Type::Prop, Type::Bool]
+                .into_iter()
+                .map(|condition| {
+                    scheme(
+                        1,
+                        0,
+                        0,
+                        func(vec![condition, func(Vec::new(), var(0))], var(0)),
+                    )
+                })
+                .collect()
         },
         | "by_cases" => {
             vec![
@@ -4741,6 +4760,7 @@ pub const PRELUDE_NAMES: &[&str] = &[
     "decide",
     "prove",
     "prove_report",
+    "assuming",
     "by_cases",
     "assert",
     "assert_eq",
@@ -4986,9 +5006,9 @@ mod tests {
 
     #[test]
     fn overloading_is_visible() {
-        // `length` of a string, a rank-1 tensor and a set (§8.1.5.1), and of a
-        // tensor of each rank 2 to 4 (its number of rows).
-        assert_eq!(schemes("length").expect("length").len(), 6);
+        // `length` of a string, a rank-1 tensor, a set, a map (§8.1.5.1), and
+        // of a tensor of each rank 2 to 4 (its number of rows).
+        assert_eq!(schemes("length").expect("length").len(), 7);
         // §8.4 and §8.5 give `sum` the reduction, the keepdims axis form for
         // ranks 1 to 4, the full reduction at ranks 2 to 4, and the calculus
         // summation `sum(f, a, b)`.

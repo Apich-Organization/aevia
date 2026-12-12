@@ -326,6 +326,28 @@ impl ClassTable {
             // same value must be accepted too.
             Type::result(Type::Param(0), Type::Param(1)),
             Type::Adt(crate::adt::ORDERING_ID, Vec::new()),
+            crate::builtins::error_type("MathError"),
+            crate::builtins::error_type("LinAlgError"),
+            crate::builtins::error_type("DataError"),
+            crate::builtins::error_type("SimError"),
+            crate::builtins::error_type("Condition"),
+            crate::builtins::error_type("ShapeError"),
+            crate::builtins::error_type("DimError"),
+            crate::builtins::error_type("EvalError"),
+            crate::builtins::error_type("ParseError"),
+            crate::builtins::error_type("IOError"),
+            crate::builtins::error_type("PdeError"),
+            crate::builtins::op_error_type(),
+            crate::builtins::error_type("Json"),
+            crate::builtins::error_type("Dynamic"),
+            crate::builtins::error_type("SdeError"),
+            crate::builtins::error_type("PluginError"),
+            crate::builtins::error_type("SdeMethod"),
+            crate::builtins::error_type("Callback"),
+            crate::builtins::error_type("Plugin"),
+            crate::builtins::error_type("PluginId"),
+            crate::builtins::error_type("TypeRep"),
+            crate::builtins::dim_value_type(),
         ] {
             self.add_prelude("Show", head);
         }
@@ -851,7 +873,58 @@ impl ClassTable {
         matches!(
             self.resolve(class, &resolved),
             Resolution::Found { .. } | Resolution::Deferred
-        ) || (class == "Show" && is_structural_show_head(&resolved))
+        ) || (class == "Show" && self.has_structural_show(&resolved))
+    }
+
+    /// Whether `ty` has structural `Show`, including records/tensors whose
+    /// fields/elements have `Show` instances in `self`.
+    #[must_use]
+    pub fn has_structural_show(
+        &self,
+        ty: &Type,
+    ) -> bool {
+        match ty {
+            | Type::Scalar(..)
+            | Type::Bool
+            | Type::Prop
+            | Type::Str
+            | Type::Unit
+            | Type::Dyn(_)
+            | Type::UnitOf(_)
+            | Type::Io(_) => true,
+            | Type::Tensor { elem, .. } => self.has_structural_show(elem),
+            | Type::Record(row) => {
+                row.tail_var().is_none()
+                    && row_fields(row).all(|(_, field)| self.has_structural_show(field))
+            },
+            | Type::Adt(_, args) => {
+                if crate::builtins::sparse_parts(ty)
+                    .is_some_and(|(_, dense)| self.has_structural_show(dense))
+                {
+                    return true;
+                }
+                matches!(
+                    self.resolve("Show", ty),
+                    Resolution::Found { .. } | Resolution::Deferred
+                ) && args.iter().all(|arg| self.has_structural_show(arg))
+            },
+            | Type::Point(_) => {
+                matches!(
+                    self.resolve("Show", ty),
+                    Resolution::Found { .. } | Resolution::Deferred
+                )
+            },
+            | Type::Fn(..)
+            | Type::TensorIntrinsic(_)
+            | Type::TypeRepIntrinsic(_)
+            | Type::FromValueIntrinsic(_)
+            | Type::WriteNpyIntrinsic
+            | Type::ReadNpyIntrinsic(_)
+            | Type::ToCallbackIntrinsic
+            | Type::Var(_)
+            | Type::Param(_)
+            | Type::Error => false,
+        }
     }
 }
 
@@ -923,9 +996,15 @@ fn runtime_heads_overlap(
             }
             match (&**ea, &**eb) {
                 | (Type::Scalar(ra, _), Type::Scalar(rb, _)) => {
-                    // Typed exact storage preserves Int versus Real. Untagged
-                    // buffers cannot dispatch either head and are never guessed.
-                    *ra == *rb || is_rep_var(*ra) || is_rep_var(*rb)
+                    // §3.8.4 / §9.2.3: runtime witnesses distinguish exact
+                    // storage from Float/Complex, not `Int` from `Real`.
+                    match (
+                        crate::keys::StorageClass::of(*ra),
+                        crate::keys::StorageClass::of(*rb),
+                    ) {
+                        | (Some(sa), Some(sb)) => sa == sb,
+                        | _ => true,
+                    }
                 },
                 | _ => true,
             }
@@ -1402,10 +1481,21 @@ mod tests {
                 )
                 .expect("a distinct rank is a distinct head");
         }
-        // Exact tensor buffers carry their element representation, so these
-        // two heads are distinguishable even though both store rationals.
+        // Float storage is distinct from exact integer/rational storage, whereas
+        // `Tensor<1, Real>` and `Tensor<1, Int>` share the exact runtime witness.
         table
             .add_instance(
+                &ModulePath::new(["Test"]),
+                "Pretty",
+                Type::tensor(Shape::Rank(1), Type::float(aevia_dim::Dim::one())),
+                HashMap::new(),
+                Origin::User,
+                false,
+                true,
+            )
+            .expect("float tensor has a distinct witness from exact int tensor");
+        assert!(matches!(
+            table.add_instance(
                 &ModulePath::new(["Test"]),
                 "Pretty",
                 Type::tensor(Shape::Rank(1), Type::real(aevia_dim::Dim::one())),
@@ -1413,8 +1503,9 @@ mod tests {
                 Origin::User,
                 false,
                 true,
-            )
-            .expect("typed exact tensors have distinct representations");
+            ),
+            Err(InstanceError::WitnessCollision { .. })
+        ));
     }
 
     #[test]

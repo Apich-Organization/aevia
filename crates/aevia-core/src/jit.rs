@@ -2398,6 +2398,14 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
         );
 
         let consumer = function("@jit\nfn consumer(x: Float): Float = ln(x)\n");
+        let guarded_contract = OperatorContract {
+            requires: vec![ContractPredicate::Compare(
+                ContractTerm::Argument(0),
+                Relation::Gt,
+                ContractTerm::Rational(aevia_rssn::signature::Rational::int(0)),
+            )],
+            ensures: Vec::new(),
+        };
         let lowered = lower_form(
             &consumer,
             &[],
@@ -2406,7 +2414,7 @@ fn pipeline(x: Float): Float = consumer(relay(forward(alias, x)))
             Kind::Float,
             false,
             true,
-            None,
+            Some(&guarded_contract),
         )
         .expect("native caller with a checked argument guard");
         assert!(

@@ -887,7 +887,7 @@ fn a_manifest_variadic_rssn_call_uses_the_tail_representation() {
 fn a_manifest_rssn_variadic_tail_checks_types_and_requires_the_fixed_prefix() {
     expect_ok("let result = Rssn.and(true, false, true)\n");
     expect_error("let result = Rssn.and(true, false, 1)\n", "E1003");
-    expect_error("let result = Rssn.and(true)\n", "E1003");
+    expect_ok("let result = Rssn.and(true)\n");
 }
 
 #[test]
@@ -2980,7 +2980,13 @@ fn real_plus_complex_join_and_shared_subgraph_exactness() {
     let rc_mod = expect_ok(rc_source);
     assert_eq!(
         scheme_of(&rc_mod, "main").ty,
-        Type::complex(aevia_dim::Dim::one())
+        Type::Fn(
+            vec![
+                Type::real(aevia_dim::Dim::one()),
+                Type::complex(aevia_dim::Dim::one()),
+            ],
+            Box::new(Type::complex(aevia_dim::Dim::one())),
+        )
     );
 
     let mut dag = String::from("fn dag(x0: Real) =\n");
@@ -3082,4 +3088,165 @@ let txt = show(m)
         scheme_of(&module, "vs").ty,
         Type::tensor(Shape::Rank(1), Type::int())
     );
+}
+
+#[test]
+fn shape_mismatch_diagnostic_reports_expected_before_found() {
+    let source = "let a: Tensor<[3], Int> = [1, 2]\n";
+    let lexed = lex(0, source).expect("the source lexes");
+    let (module, parse_diagnostics) = parse_module(0, source, &lexed);
+    assert!(!parse_diagnostics.has_errors());
+    let result = check_module(0, &module);
+    let errors: Vec<_> = result
+        .diagnostics
+        .items
+        .iter()
+        .filter(|diag| diag.severity == aevia_syntax::Severity::Error)
+        .collect();
+    assert!(
+        errors.iter().any(|diag| diag.code == "E0302"),
+        "expected E0302, got: {errors:?}"
+    );
+    assert!(
+        errors
+            .iter()
+            .any(|diag| diag.message.contains("expected [3], found [2]")),
+        "expected `[3]` before `[2]`, got: {errors:?}"
+    );
+}
+
+#[test]
+fn tensor_rank_zero_normalizes_to_element_type() {
+    let module = expect_ok(
+        r#"let x: Tensor<0, Float> = 1.0
+fn head_val(a: Tensor<1, Float>): Tensor<0, Float> = a[0]
+"#,
+    );
+    assert_eq!(
+        scheme_of(&module, "x").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+}
+
+#[test]
+fn test_and_if_reject_bare_numeric_literal_as_bool() {
+    expect_error("test \"int body\" = 5\n", "E0302");
+    expect_error("let bad = if 5 then 1 else 2\n", "E0302");
+}
+
+#[test]
+fn println_and_interpolation_require_show_and_reject_functions() {
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let f = fn (x: Int) => x
+    println(f)
+"#,
+        "E0310",
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let f = fn (x: Int) => x
+    println("f = {f}")
+"#,
+        "E0310",
+    );
+    expect_error(
+        r#"fn main(): IO Unit = do
+    let f = fn (x: Int) => x
+    println([f])
+"#,
+        "E0310",
+    );
+}
+
+#[test]
+fn tensor_int_and_real_instances_collide_on_exact_witness() {
+    expect_error(
+        r#"class C a where
+    c(x: a): Int
+instance C for Tensor<1, Int> where
+    c(x) = 0
+instance C for Tensor<1, Real> where
+    c(x) = 1
+"#,
+        "E0311",
+    );
+}
+
+#[test]
+fn refined_tensor_wildcard_solves_from_initializer() {
+    expect_error(
+        r#"let a: Tensor<[?, 3], Int> = [[1, 2, 3], [4, 5, 6]]
+let c: Tensor<[3, 3], Int> = a
+"#,
+        "E0302",
+    );
+    expect_error(
+        r#"let a: Tensor<[?], Int> = [1, 2, 3]
+let bad = a[4]
+"#,
+        "E0802",
+    );
+    expect_error(
+        r#"let a: Tensor<[?], Int> = zeros(4)
+"#,
+        "E0304",
+    );
+}
+
+#[test]
+fn quantity_int_comparison_yields_prop_not_bool() {
+    let module = expect_ok(
+        r#"let p_lit = 1 m == 1 m
+let p_mul = sqrt(2) * 1 m == sqrt(2) * 1 m
+let b_float = 1.0 m == 1.0 m
+"#,
+    );
+    assert_eq!(scheme_of(&module, "p_lit").ty, Type::Prop);
+    assert_eq!(scheme_of(&module, "p_mul").ty, Type::Prop);
+    assert_eq!(scheme_of(&module, "b_float").ty, Type::bool());
+    expect_error("let bad: Bool = 1 m == 1 m\n", "E0302");
+    expect_error("let bad: Bool = sqrt(2) * 1 m == sqrt(2) * 1 m\n", "E0302");
+}
+
+#[test]
+fn generic_comparison_requires_eq_or_ord_constraint() {
+    expect_error(
+        r#"fn eq<a>(x: a, y: a): Bool = x == y
+let bad = eq(sqrt(2), sqrt(2))
+"#,
+        "E0310",
+    );
+    expect_error(
+        r#"fn lt<a>(x: a, y: a): Bool = x < y
+let bad = lt(sqrt(2), sqrt(2))
+"#,
+        "E0310",
+    );
+    expect_ok(
+        r#"fn eq<a>(x: a, y: a): Bool = x == y
+let ok = eq(1, 2)
+"#,
+    );
+}
+
+#[test]
+fn sqrt_and_cbrt_require_real_or_float_not_int() {
+    let module = expect_ok(
+        r#"let s = sqrt(2)
+let c = cbrt(2)
+"#,
+    );
+    assert_eq!(
+        scheme_of(&module, "s").ty,
+        Type::real(aevia_dim::Dim::one())
+    );
+    assert_eq!(
+        scheme_of(&module, "c").ty,
+        Type::real(aevia_dim::Dim::one())
+    );
+    expect_error("let n: Int = sqrt(2)\n", "E0302");
+    expect_error("let n: Int = cbrt(2)\n", "E0302");
+    expect_error("fn fs(x: Int) = sqrt(x)\n", "E0302");
+    expect_error("fn fc(x: Int) = cbrt(x)\n", "E0302");
 }

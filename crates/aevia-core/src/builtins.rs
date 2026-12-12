@@ -2104,7 +2104,7 @@ fn call_inner(
                 .try_free_symbols()
                 .map_err(|error| error.at(span))?
                 .into_iter()
-                .filter(|name| name != "pi" && name != "e")
+                .filter(|name| !matches!(name.as_str(), "pi" | "e" | "oo"))
                 .collect();
             if !free.is_empty() {
                 if let Some(number) = direct_approx(&term, dim) {
@@ -2114,6 +2114,11 @@ fn call_inner(
                     "free symbols: {}",
                     free.join(", ")
                 ))));
+            }
+            if crate::sym::contains_infinity(&term)
+                && let Some(number) = eval_extended_real(&term)
+            {
+                return Ok(ok(Value::Num(NumVal::float(number, dim))));
             }
             let sym = bridge::term_val(&term).map_err(|error| error.at(span))?;
             let aevia_rssn::Val::Term(handle) = sym else {
@@ -2132,18 +2137,18 @@ fn call_inner(
                             )))
                         },
                         | Some(number) if !number.is_finite() => {
-                            Ok(direct_approx(&term, dim)
+                            Ok(direct_approx(&term, dim.clone())
                                 .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
                         },
                         | Some(number)
                             if number == 0.0 && matches!(term, Term::Fun(Fun::Sqrt, _)) =>
                         {
-                            Ok(direct_approx(&term, dim)
+                            Ok(direct_approx(&term, dim.clone())
                                 .unwrap_or_else(|| ok(Value::Num(NumVal::float(number, dim)))))
                         },
                         | Some(number) => Ok(ok(Value::Num(NumVal::float(number, dim)))),
                         | None => {
-                            Ok(direct_approx(&term, dim)
+                            Ok(direct_approx(&term, dim.clone())
                                 .unwrap_or_else(|| err(Value::string("not numeric"))))
                         },
                     }
@@ -2152,8 +2157,14 @@ fn call_inner(
                 // exact rational times a power of `pi` from a unit scale) is
                 // still a number: evaluate it directly.
                 | Err(failure) => {
-                    Ok(direct_approx(&term, dim)
-                        .unwrap_or_else(|| err(Value::string(failure.message))))
+                    Ok(direct_approx(&term, dim).unwrap_or_else(|| {
+                        let message = if failure.message.contains("E0806") {
+                            failure.message
+                        } else {
+                            format!("E0806: {}", failure.message)
+                        };
+                        err(Value::string(message))
+                    }))
                 },
             }
         },
@@ -2270,7 +2281,7 @@ fn call_inner(
         },
         | B::Decide => Ok(decide(args, span)),
         | B::Prove | B::ProveReport => crate::proof_source::call(interp, name, args, span),
-        | B::ByCases => branch_on(interp, name, args, span),
+        | B::Assuming | B::ByCases => branch_on(interp, name, args, span),
 
         // ----- IO ---------------------------------------------------------
         | B::ReadFile => {
@@ -3500,6 +3511,9 @@ fn call_inner(
             let num = expect_num(args, 0, name, span)?;
             let dim = expect_dim_value(args, 1, name, span)?;
             let mut dynamic = DynValue::new(&num);
+            if dynamic.display.as_ref().is_some_and(|unit| unit.dim != dim) {
+                dynamic.display = None;
+            }
             dynamic.dim = dim;
             Ok(Value::Dyn(Rc::new(dynamic)))
         },
@@ -6277,12 +6291,15 @@ fn sum_range(
         // form (`sum(1/k^2, 1, oo) = pi^2/6`) instead of looping.
         return symbolic_range("sum", interp, args, &lower_num, &upper_num, span);
     };
-    let mut total = Value::Num(NumVal::int(BigInt::zero()));
+    let mut total: Option<Value> = None;
     for step in lower..=upper {
         let term = interp.apply(function.clone(), vec![Value::int(step)], span)?;
-        total = interp.apply_binary("+", total, term, span)?;
+        total = Some(match total {
+            | None => term,
+            | Some(acc) => interp.apply_binary("+", acc, term, span)?,
+        });
     }
-    Ok(total)
+    Ok(total.unwrap_or_else(|| Value::Num(NumVal::int(BigInt::zero()))))
 }
 
 /// `sum`/`product` of `f(k)` for `k` from `lower` to `upper` by the kernel.
@@ -6497,7 +6514,7 @@ fn eval_tolerance_f64(tolerance: &NumVal) -> Result<Option<f64>, EvalError> {
     {
         return Ok(Some(number));
     }
-    Ok(term.eval(&HashMap::new()).ok())
+    Ok(term.eval(&std::collections::HashMap::new()).ok())
 }
 
 fn expect_float(
@@ -11701,6 +11718,82 @@ fn direct_approx(
     value
         .is_finite()
         .then(|| ok(Value::Num(NumVal::float(value, dim))))
+}
+
+/// Evaluates a closed extended-real term (containing `oo`) directly to `f64`,
+/// keeping IEEE `nan` for `oo - oo`, `oo * 0`, `oo / oo`, and `oo ^ 0` (§6.3.5).
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "BigInt parity check with a fixed positive divisor"
+)]
+fn eval_extended_real(term: &crate::sym::Term) -> Option<f64> {
+    match term {
+        | Term::Num(value) => Some(aevia_dim::rat::to_f64(value)),
+        | Term::Sym(name) => {
+            match name.as_str() {
+                | "pi" => Some(std::f64::consts::PI),
+                | "e" => Some(std::f64::consts::E),
+                | "oo" => Some(f64::INFINITY),
+                | _ => None,
+            }
+        },
+        | Term::Foreign { text, .. } if text.as_ref() == "oo" => Some(f64::INFINITY),
+        | Term::Foreign { .. } => crate::kernel::eval_term(term, &std::collections::HashMap::new()),
+        | Term::Add(items) => {
+            let mut total = 0.0;
+            for item in items {
+                total += eval_extended_real(item)?;
+            }
+            Some(total)
+        },
+        | Term::Mul(items) => {
+            let mut total = 1.0;
+            for item in items {
+                total *= eval_extended_real(item)?;
+            }
+            Some(total)
+        },
+        | Term::Pow(base, exponent) => {
+            let base = eval_extended_real(base)?;
+            let power = aevia_dim::rat::to_f64(exponent);
+            if !base.is_finite() && power == 0.0 {
+                return Some(f64::NAN);
+            }
+            if base < 0.0 && (exponent.denom() % 2_u8).is_one() {
+                let magnitude = (-base).powf(power);
+                return Some(if (exponent.numer() % 2_u8).is_zero() {
+                    magnitude
+                } else {
+                    -magnitude
+                });
+            }
+            Some(base.powf(power))
+        },
+        | Term::Fun(function, args) if !function.is_conditional() => {
+            if *function == crate::sym::Fun::Sqrt && args.len() == 1 {
+                return Some(eval_extended_real(args.first()?)?.sqrt());
+            }
+            if let crate::sym::Fun::Other(name) = function
+                && matches!(*name, "atan2" | "hypot" | "round")
+                && args.len() == 2
+            {
+                let first = eval_extended_real(args.first()?)?;
+                let second = eval_extended_real(args.get(1)?)?;
+                return Some(match *name {
+                    | "atan2" => first.atan2(second),
+                    | "hypot" => first.hypot(second),
+                    | "round" => {
+                        let scale = 10.0_f64.powi(second as i32);
+                        (first * scale).round() / scale
+                    },
+                    | _ => return None,
+                });
+            }
+            let value = eval_extended_real(args.first()?)?;
+            Some(function.eval(value))
+        },
+        | Term::Fun(..) => None,
+    }
 }
 
 fn num_to_term(num: &NumVal) -> Option<Term> {

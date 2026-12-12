@@ -408,7 +408,10 @@ impl Checker {
         clippy::single_call_fn,
         reason = "keeps convert_type_variable free of compound naming checks"
     )]
-    fn is_declared_type_name(&self, name: &str) -> bool {
+    fn is_declared_type_name(
+        &self,
+        name: &str,
+    ) -> bool {
         if self.declaring_alias.as_deref() == Some(name) {
             return true;
         }

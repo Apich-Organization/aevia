@@ -16,6 +16,17 @@ module Calculus
 ##
 ## *Source: Aevia standard library guide.*
 let antiderivative = antiderivative
+## Extended-real integral with counting measure on the integers in an interval.
+##
+## **Signature:** `counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>`
+##
+## **Kernel signature** (derived):
+## - `counting_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
+##
+## **Dimensions:** kernel rule `SumOver { f: 0, index: 1 }`
+##
+## *Source: rssn operator `calculus.counting_integral`.*
+let counting_integral = counting_integral
 ## The curl of a three-component vector field at a point.
 ##
 ## **Signature:** `curl : ((Tensor<1, Real[L]> -> Tensor<1, Real[d]>), Tensor<1, Real[L]>) -> Tensor<1, Real[d/L]>`
@@ -181,6 +192,17 @@ let jacobian = jacobian
 ##
 ## *Source: Aevia standard library guide.*
 let laplacian = laplacian
+## Extended-real Lebesgue integral over a possibly unbounded closed interval.
+##
+## **Signature:** `lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>`
+##
+## **Kernel signature** (derived):
+## - `lebesgue_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
+##
+## **Dimensions:** argument 1 multiplied by argument 2
+##
+## *Source: rssn operator `calculus.lebesgue_integral`.*
+let lebesgue_integral = lebesgue_integral
 ## limit(f, x) is the limit of f as its argument approaches x, as a Result; use oo or -oo for limits at infinity.
 ##
 ## **Signature:** `limit : (Real[d] -> Real[e], Real[d]) -> Result<Real[e], MathError>`

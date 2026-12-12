@@ -143,13 +143,13 @@ fn reductions_preserve_uneven_blocks_views_exact_values_and_display_units() {
     println(par_reduce(fn (a, b) => a + b, 0.0, harmonic[1:4098]))
     println(par_reduce(fn (a, b) => a + b, 0.0, harmonic[::-2]))
     println(par_reduce(fn (a, b) => if a > b then a else b, 0.0 cm, fill(2.0 cm, 2051)))
-    println(par_reduce(fn (a, b) => if a > b then a else b, 0 cm, fill(2 cm, 2051)))
+    println(par_reduce(fn (a, b) => if a > b then a else b, 0, fill(2, 2051)))
 "#;
     for mode in [Mode::Ast, Mode::Ir] {
         let (mut serial, _) = session(PROGRAM, mode, 1, None);
         serial.run_main().unwrap();
         let output = serial.captured();
-        assert!(output.ends_with("2.0 cm\n2 cm\n"), "{output}");
+        assert!(output.ends_with("2.0 cm\n2\n"), "{output}");
         for jobs in [2, 4] {
             let (mut parallel, builds) = session(PROGRAM, mode, jobs, None);
             parallel.run_main().unwrap();

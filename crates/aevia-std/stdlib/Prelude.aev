@@ -24,6 +24,8 @@ module Prelude
 ##
 ## *Source: Aevia standard library guide.*
 let abs = abs
+## **Signature:** `absolutely_integrable : ((Real, Real) -> Real) -> Prop`
+let absolutely_integrable = absolutely_integrable
 ## True if the predicate holds for every element; true for an empty tensor.
 ##
 ## **Signature:** `all : ((Tensor<n-1, a> -> Bool), Tensor<n, a>) -> Bool`
@@ -121,6 +123,8 @@ let argsort = argsort
 ##
 ## **Signature:** `assuming : (Prop, () -> a) -> a`
 ##
+## **Signature:** `assuming : (Bool, () -> a) -> a`
+##
 ## Only simple predicates such as x > 0 are supported.
 ##
 ## **Examples:**
@@ -134,6 +138,8 @@ let assuming = assuming
 ##
 ## **Signature:** `by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]`
 ##
+## **Signature:** `by_cases : (Bool, () -> a, () -> a) -> a`
+##
 ## Use it for piecewise definitions in symbolic code.
 ##
 ## **Examples:**
@@ -143,6 +149,8 @@ let assuming = assuming
 ##
 ## *Source: Aevia standard library guide.*
 let by_cases = by_cases
+## **Signature:** `c1 : ((Real, Real) -> Real) -> Prop`
+let c1 = c1
 ## Rounds up to the nearest whole number, keeping the type and dimension: ceil(-2.2) is -2.
 ##
 ## **Signature:** `ceil : Scalar<ρ,d> -> Scalar<ρ,d>`
@@ -241,6 +249,8 @@ let const = const
 ##
 ## *Source: Aevia standard library guide.*
 let contains = contains
+## **Signature:** `continuous : ((Real, Real) -> Real) -> Prop`
+let continuous = continuous
 ## Running products of a dimensionless vector: [1, 2, 3] becomes [1, 2, 6].
 ##
 ## **Signature:** `cumprod : Tensor<1, Scalar<ρ,1>> -> Tensor<1, Scalar<ρ,1>>`
@@ -354,6 +364,14 @@ let enumerate = enumerate
 ##
 ## *Source: Aevia standard library guide.*
 let eprintln = eprintln
+## **Signature:** `explain_convergence : Real[d] -> Option<String>`
+##
+## **Signature:** `explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>`
+let explain_convergence = explain_convergence
+## **Signature:** `explain_interchange : Real[d] -> Option<String>`
+let explain_interchange = explain_interchange
+## **Signature:** `explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>`
+let explain_series_convergence = explain_series_convergence
 ## N! for a non-negative Int, computed exactly with no overflow: factorial(25) has all its digits.
 ##
 ## **Signature:** `factorial : Int -> Int`
@@ -521,6 +539,8 @@ let format = format
 ##
 ## *Source: Aevia standard library guide.*
 let gcd = gcd
+## **Signature:** `geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop`
+let geometric_majorant = geometric_majorant
 ## The identity function: returns its argument unchanged.
 ##
 ## **Signature:** `id : a -> a`
@@ -676,6 +696,8 @@ let lcm = lcm
 ##
 ## **Signature:** `length : Set<a> -> Int`
 ##
+## **Signature:** `length : Map<k, v> -> Int`
+##
 ## For strings, count Unicode grapheme clusters rather than UTF-8 bytes.
 ##
 ## **Examples:**
@@ -771,6 +793,8 @@ let max = max
 ##
 ## *Source: Aevia standard library guide.*
 let mean = mean
+## **Signature:** `measurable : ((Real, Real) -> Real) -> Prop`
+let measurable = measurable
 ## The smaller of two numbers of the same dimension.
 ##
 ## **Signature:** `min : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>`
@@ -806,6 +830,8 @@ let min = min
 ##
 ## *Source: Aevia standard library guide.*
 let mod = mod
+## **Signature:** `nonnegative : ((Real, Real) -> Real) -> Prop`
+let nonnegative = nonnegative
 ## Logical negation of a Bool.
 ##
 ## **Signature:** `not : Bool -> Bool`
@@ -1286,6 +1312,8 @@ let sym_lt = sym_lt
 ##
 ## *Source: Aevia standard library guide.*
 let sym_ne = sym_ne
+## **Signature:** `symfun2 : String -> ((Real, Real) -> Real)`
+let symfun2 = symfun2
 ## take(n, xs) keeps the first n elements, or all of them if there are fewer.
 ##
 ## **Signature:** `take : (Int, Tensor<1, a>) -> Tensor<1, a>`

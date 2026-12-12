@@ -125,7 +125,9 @@ fn reduce_phase_minus_pi_4(x: f64) -> (u8, f64) {
     let mut acc = [0_u64; 3];
     for (idx, &word) in TWO_OVER_PI_WORDS.iter().enumerate() {
         let word_idx = i32::try_from(idx).unwrap_or(20).saturating_add(1);
-        let shift = p.saturating_add(128).saturating_sub(64_i32.saturating_mul(word_idx));
+        let shift = p
+            .saturating_add(128)
+            .saturating_sub(64_i32.saturating_mul(word_idx));
         if shift >= 130 {
             continue;
         }

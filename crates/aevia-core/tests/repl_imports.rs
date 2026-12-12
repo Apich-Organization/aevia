@@ -164,7 +164,7 @@ fn dependencies_initialize_once_and_keep_frozen_sources_stable_ids_and_nominal_t
         second.module.as_ref().unwrap().file
     );
     assert_eq!(session.value("second"), "6");
-    assert_eq!(session.interp.symbol_counts["dependency"], 1);
+    assert_eq!(session.interp.symbol_counts["scalar:dependency"], 1);
 }
 
 #[test]
@@ -205,7 +205,7 @@ fn failed_dependency_initialization_rolls_back_and_allows_a_corrected_source() {
         !session
             .interp
             .symbol_counts
-            .contains_key("failed_dependency")
+            .contains_key("scalar:failed_dependency")
     );
     scratch.write(
         "Broken.aev",
@@ -213,7 +213,7 @@ fn failed_dependency_initialization_rolls_back_and_allows_a_corrected_source() {
     );
     session.submit("import Broken\nlet answer = Broken.value\n", None);
     assert_eq!(session.value("answer"), "42");
-    assert_eq!(session.interp.symbol_counts["failed_dependency"], 1);
+    assert_eq!(session.interp.symbol_counts["scalar:failed_dependency"], 1);
 }
 
 #[test]
@@ -263,7 +263,7 @@ fn cancelled_initialization_does_not_commit_import_state() {
     token.reset();
     session.submit("import Values\nlet answer = Values.answer\n", None);
     assert_eq!(session.value("answer"), "42");
-    assert_eq!(session.interp.symbol_counts["cancelled_import"], 1);
+    assert_eq!(session.interp.symbol_counts["scalar:cancelled_import"], 1);
 }
 
 #[test]

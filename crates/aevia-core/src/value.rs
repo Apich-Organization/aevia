@@ -2317,12 +2317,13 @@ fn render_at(
                 if let Value::Record(record) = item
                     && let (Some(k), Some(v)) = (record.fields.get("0"), record.fields.get("1"))
                 {
-                    let _ = write!(
-                        out,
-                        "{} => {}",
-                        render_at(k, false, next_depth),
-                        render_at(v, false, next_depth)
-                    );
+                    // A string key reads as the name it is (`Map { a => 1 }`);
+                    // every other key and every value renders as in a container.
+                    let key = match k {
+                        | Value::Str(text) => text.to_string(),
+                        | other => render_at(other, false, next_depth),
+                    };
+                    let _ = write!(out, "{key} => {}", render_at(v, false, next_depth));
                 } else {
                     out.push_str(&render_at(item, false, next_depth));
                 }

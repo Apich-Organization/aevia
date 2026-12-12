@@ -2065,7 +2065,13 @@ fn run_reports_diagnostics_sorted_by_source_span() {
     );
     let check_out = aevia(
         scratch.path(),
-        &["--color", "never", "check", "--no-cache", &entry.to_string_lossy()],
+        &[
+            "--color",
+            "never",
+            "check",
+            "--no-cache",
+            &entry.to_string_lossy(),
+        ],
     );
     let run_out = aevia(
         scratch.path(),
@@ -2085,28 +2091,69 @@ fn run_reports_diagnostics_sorted_by_source_span() {
 fn non_io_main_is_rejected_by_check_and_run_without_e0702() {
     let scratch = Scratch::new("non-io-main");
     let int_main = scratch.write("int_main.aev", "fn main(): Int = 1\n");
-    let check_int = aevia(scratch.path(), &["--color", "never", "check", &int_main.to_string_lossy()]);
+    let check_int = aevia(
+        scratch.path(),
+        &["--color", "never", "check", &int_main.to_string_lossy()],
+    );
     assert_eq!(code(&check_int), 1, "stdout={}", stdout(&check_int));
-    assert!(stderr(&check_int).contains("E0302"), "{}", stderr(&check_int));
-    assert!(stderr(&check_int).contains("IO Unit"), "{}", stderr(&check_int));
+    assert!(
+        stderr(&check_int).contains("E0302"),
+        "{}",
+        stderr(&check_int)
+    );
+    assert!(
+        stderr(&check_int).contains("IO Unit"),
+        "{}",
+        stderr(&check_int)
+    );
 
-    let run_int = aevia(scratch.path(), &["--color", "never", "run", &int_main.to_string_lossy()]);
+    let run_int = aevia(
+        scratch.path(),
+        &["--color", "never", "run", &int_main.to_string_lossy()],
+    );
     assert_eq!(code(&run_int), 1);
     assert!(stderr(&run_int).contains("E0302"), "{}", stderr(&run_int));
 
-    let res_main = scratch.write("result_main.aev", "fn main(): Result<Unit, String> = Ok(())\n");
-    let check_res = aevia(scratch.path(), &["--color", "never", "check", &res_main.to_string_lossy()]);
+    let res_main = scratch.write(
+        "result_main.aev",
+        "fn main(): Result<Unit, String> = Ok(())\n",
+    );
+    let check_res = aevia(
+        scratch.path(),
+        &["--color", "never", "check", &res_main.to_string_lossy()],
+    );
     assert_eq!(code(&check_res), 1);
-    assert!(stderr(&check_res).contains("E0302"), "{}", stderr(&check_res));
-    assert!(!stderr(&check_res).contains("E0702"), "{}", stderr(&check_res));
+    assert!(
+        stderr(&check_res).contains("E0302"),
+        "{}",
+        stderr(&check_res)
+    );
+    assert!(
+        !stderr(&check_res).contains("E0702"),
+        "{}",
+        stderr(&check_res)
+    );
 
-    let run_res = aevia(scratch.path(), &["--color", "never", "run", &res_main.to_string_lossy()]);
+    let run_res = aevia(
+        scratch.path(),
+        &["--color", "never", "run", &res_main.to_string_lossy()],
+    );
     assert_eq!(code(&run_res), 1);
     assert!(stderr(&run_res).contains("E0302"), "{}", stderr(&run_res));
     assert!(!stderr(&run_res).contains("E0702"), "{}", stderr(&run_res));
 
-    let arg_main = scratch.write("arg_main.aev", "fn main(x: Int): IO Unit = println(\"{x}\")\n");
-    let check_arg = aevia(scratch.path(), &["--color", "never", "check", &arg_main.to_string_lossy()]);
+    let arg_main = scratch.write(
+        "arg_main.aev",
+        "fn main(x: Int): IO Unit = println(\"{x}\")\n",
+    );
+    let check_arg = aevia(
+        scratch.path(),
+        &["--color", "never", "check", &arg_main.to_string_lossy()],
+    );
     assert_eq!(code(&check_arg), 1);
-    assert!(stderr(&check_arg).contains("E0315"), "{}", stderr(&check_arg));
+    assert!(
+        stderr(&check_arg).contains("E0315"),
+        "{}",
+        stderr(&check_arg)
+    );
 }

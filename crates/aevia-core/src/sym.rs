@@ -288,7 +288,7 @@ impl Fun {
         }
     }
 
-    const fn is_conditional(self) -> bool {
+    pub(crate) const fn is_conditional(self) -> bool {
         matches!(self, Self::Ite | Self::ExactIte | Self::Guarded)
     }
 
@@ -1768,13 +1768,7 @@ impl Term {
             // `symbol("x")` allocates `x`, `x#2`, ... so that two calls are
             // different symbols (§6.3.6); only that numeric suffix is hidden.
             // A user's `symbol("a#b")` keeps its name.
-            | Self::Sym(name) => {
-                if repr {
-                    f.write_str(name)
-                } else {
-                    f.write_str(&crate::symbol_identity::display(name, false))
-                }
-            },
+            | Self::Sym(name) => f.write_str(&crate::symbol_identity::display(name, repr)),
             | Self::Add(items) => {
                 // Polynomial terms print by descending degree, the order a
                 // reader expects (`x^3 - 3*x + 1`); terms of equal degree keep

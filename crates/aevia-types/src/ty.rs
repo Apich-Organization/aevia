@@ -1186,11 +1186,16 @@ impl Type {
     }
 
     /// `Tensor<shape, elem>`.
+    ///
+    /// §3.2.2: `Tensor<0, τ>` is by definition `τ`.
     #[must_use]
     pub fn tensor(
         shape: Shape,
         elem: Self,
     ) -> Self {
+        if shape.rank() == 0 {
+            return elem;
+        }
         Self::Tensor {
             shape,
             elem: Box::new(elem),

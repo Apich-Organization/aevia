@@ -222,8 +222,11 @@ impl Options {
                     options.max_stack_mb = raw.parse().map_err(|_| {
                         format!("`--max-stack` expects a number of MiB, found `{raw}`")
                     })?;
-                    if options.max_stack_mb == 0 {
-                        return Err("`--max-stack` must be at least 1 MiB".to_string());
+                    if options.max_stack_mb < 9 {
+                        return Err(
+                            "`--max-stack` must be at least 9 MiB (8 MiB is reserved as safety margin)"
+                                .to_string(),
+                        );
                     }
                 },
                 | "--color" => {
@@ -901,12 +904,14 @@ fn validate_entry_main(
     let Some(entry) = program.entry() else {
         return;
     };
-    let Some(main_decl) = entry.module.decls.iter().rev().find(|decl| match &decl.kind {
-        | DeclKind::Fn { name, .. } => name == "main",
-        | DeclKind::Let { pattern, .. } => {
-            matches!(&pattern.kind, aevia_syntax::ast::PatKind::Var(name) if name == "main")
-        },
-        | _ => false,
+    let Some(main_decl) = entry.module.decls.iter().rev().find(|decl| {
+        match &decl.kind {
+            | DeclKind::Fn { name, .. } => name == "main",
+            | DeclKind::Let { pattern, .. } => {
+                matches!(&pattern.kind, aevia_syntax::ast::PatKind::Var(name) if name == "main")
+            },
+            | _ => false,
+        }
     }) else {
         return;
     };
@@ -964,9 +969,13 @@ fn validate_entry_main(
         return;
     }
     let span = match &main_decl.kind {
-        | DeclKind::Fn { ret: Some(ret_ty), .. } => ret_ty.span,
+        | DeclKind::Fn {
+            ret: Some(ret_ty), ..
+        } => ret_ty.span,
         | DeclKind::Fn { body, .. } => body.span,
-        | DeclKind::Let { ty: Some(ty_expr), .. } => ty_expr.span,
+        | DeclKind::Let {
+            ty: Some(ty_expr), ..
+        } => ty_expr.span,
         | DeclKind::Let { value, .. } => value.span,
         | _ => main_decl.span,
     };
@@ -4063,6 +4072,10 @@ mod tests {
         assert!(Options::parse(&args(&["--budget", "lots", "run"])).is_err());
         assert!(Options::parse(&args(&["--budget"])).is_err());
         assert!(Options::parse(&args(&["--max-stack", "0", "run"])).is_err());
+        assert!(Options::parse(&args(&["--max-stack", "1", "run"])).is_err());
+        assert!(Options::parse(&args(&["--max-stack", "8", "run"])).is_err());
+        let ok_stack = Options::parse(&args(&["--max-stack", "9", "run"])).expect("9 MiB is valid");
+        assert_eq!(ok_stack.0.max_stack_mb, 9);
         assert!(Options::parse(&args(&["--color", "sometimes", "run"])).is_err());
     }
 

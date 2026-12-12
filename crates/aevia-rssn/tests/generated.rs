@@ -532,7 +532,7 @@ fn the_constants_module_declares_each_name_once() {
         duplicates.is_empty(),
         "a module cannot define one name twice: {duplicates:?}"
     );
-    for expected in ["m_u", "m_u_2"] {
+    for expected in ["M_u", "m_u"] {
         assert!(
             names.iter().any(|name| name == expected),
             "`{expected}` is missing; bindings are {names:?}"

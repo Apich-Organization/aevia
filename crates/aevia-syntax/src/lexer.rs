@@ -859,7 +859,12 @@ impl<'a> Lexer<'a> {
                         if last_underscore {
                             let at = self.mark();
                             self.bump();
-                            self.error("E0106", "misplaced `_` in numeric literal", at, self.mark());
+                            self.error(
+                                "E0106",
+                                "misplaced `_` in numeric literal",
+                                at,
+                                self.mark(),
+                            );
                             continue;
                         }
                         last_underscore = true;
@@ -1853,9 +1858,11 @@ mod regression_tests {
         let floats: Vec<f64> = output
             .tokens
             .iter()
-            .filter_map(|token| match token.kind {
-                | TokenKind::Float(v) => Some(v),
-                | _ => None,
+            .filter_map(|token| {
+                match token.kind {
+                    | TokenKind::Float(v) => Some(v),
+                    | _ => None,
+                }
             })
             .collect();
         assert_eq!(floats, vec![1e10, 2.5e-10]);

@@ -141,6 +141,12 @@ let atanh = atanh
 ##
 ## **Signature:** `cbrt : Scalar<ρ,d> -> Scalar<ρ,d^(1/3)>`
 ##
+## **Kernel signature** (derived):
+## - `cbrt : (Real) -> Real`
+## - `cbrt : (Dyn<term>) -> Dyn<term>`
+##
+## **Dimensions:** kernel rule `Root(3)`
+##
 ## The result dimension is the argument's dimension to the power 1/3, so cbrt(8 m^3) is 2 m. Negative arguments give the real cube root.
 ##
 ## **Examples:**

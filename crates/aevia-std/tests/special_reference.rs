@@ -113,9 +113,11 @@ fn bessel_airy_lambert_elliptic_and_inverse_erf_identities() {
         (1e16, 8.661_427_680_921_677_0e-10),
     ] {
         let got = special::bessel_j0(x);
-        assert!(rel(got, expected_j0) < 1e-12, "j0({x})={got} != {expected_j0}");
-        let wronskian = special::bessel_j1(x) * special::bessel_y0(x)
-            - got * special::bessel_y1(x);
+        assert!(
+            rel(got, expected_j0) < 1e-12,
+            "j0({x})={got} != {expected_j0}"
+        );
+        let wronskian = special::bessel_j1(x) * special::bessel_y0(x) - got * special::bessel_y1(x);
         let expected_w = std::f64::consts::FRAC_2_PI / x;
         assert!(rel(wronskian, expected_w) < 1e-12, "Wronskian at {x}");
     }
