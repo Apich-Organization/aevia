@@ -447,7 +447,8 @@ aevia search <query>      aevia info <owner/name>  搜索 registry / 显示包�
 aevia yank <owner/name@version> [--undo]           撤回或恢复一个版本
 aevia verify <owner/name@version>                  对照签名校验下载的版本
 aevia docs [owner/name[@version]] [--lang en|zh] [--open]
-aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open]
+aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open] [--local]
+aevia docs --local .|owner/name[@version] [--open]
 aevia docs --section book|architecture --download [--lang en|zh] [--open]
 aevia pkg <command>                                注册表客户端的全部命令（`key`、`status`、`lock`、…），转发给 aevia-pkg
 aevia --version
@@ -491,6 +492,9 @@ aevia --version
   当标准输出为终端时，`--open` 打开该地址。地址前缀依次取 `--registry`、`AEVIA_REGISTRY`
   或 `https://aevia.apich.org`。`aevia doc --stdlib` 生成指定语言的本地 Markdown，`--json`
   额外生成双语文档包。
+  `--local` 只打印本地路径，不访问注册表。可从安装目录或源码树选择文档章节，
+  在包目录内使用 `.`，或指定项目 `.aevia/registry/src` 下已有的依赖。存在多个版本时须指定版本。
+  缺少源码时报错。包页面保留作者注释的原文。`aevia doc` 在 Markdown 页面旁生成 `index.html`。
 - **调试。** 编辑器通过调试适配器协议启动 `aevia debug --stdio`。启动请求指定已保存的源码文件、
   可选的程序参数和输入行。行断点和单步执行支持查看调用栈及当前可见绑定。
 

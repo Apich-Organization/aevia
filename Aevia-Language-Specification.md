@@ -587,6 +587,7 @@ rational     ::= ["-"] number ["/" ["-"] number]
   `3 * s`。
 - 可带前缀（`km`、`MHz`、`µs`），最长匹配（§5.3）；大小写敏感（`Pa` ≠ `pa`）。
 - 可带限定路径：`3 Units.SI.km` 合法；`3 p.x` 不是（`p` 不是单位）。
+- `in` 在单位位置表示英寸，如 `2 in`、`3 in/s`。在 `let x = 2 in x + 1` 中它分隔绑定与主体。半英寸写作 `(1/2) in`。
 - `%` 是单位，不是取模：`50%` 与 `50 %` 都是 `Real[1]` 的 0.5；`50 % 3` 是语法错误。
   取模用 `mod(a, b)` 或 `rem(a, b)`。
 
@@ -722,7 +723,7 @@ type Result<a, e> = | Ok(a) | Err(e)
 - `type Name = T` 是**透明别名**。
 - `type Name`（无 `=`）是**抽象类型**，构造器与操作由标准库或插件提供。
 - `type Name = | C1(…) | C2(…)` 是**名义变体类型**，构造器是值/函数。单行变体 MUST 以 `|`
-  开头以区别于别名（`type T = A(Int) | B` 是 `E0202`）；缩进形式可省略首个 `|`。
+  开头以区别于别名（`type T = A(Int) | B` 是 `E0202`）；缩进形式中，以大写构造器名开头的每一行均可省略 `|`。
 - 递归类型的递归出现须在函数箭头右侧、记录字段、元组或构造器参数中（正性，§3.6.4）。
 - 构造器名在模块内全局可见；跨模块同名用 `Module.Ctor` 限定。
 
@@ -940,7 +941,7 @@ let last = v[-1]                     # 负索引：末尾
 let ev = v[::2]                      # 步长切片
 ```
 
-- 索引从 0 起，负数从末尾计；`..` 半开、`..=` 闭，省略端点表示到边界；`a[i]` 在 rank 1
+- 索引从 0 起，负数从末尾计。`..` 不含上界，`..=` 包含上界，两端均可省略。令 `v = [10, 20, 30, 40]`，则 `v[..=1]` 和 `v[..2]` 均取 `[10, 20]`，`v[2..=]` 取 `[30, 40]`，`v[..=]` 保留整条轴。`a[i]` 在 rank 1
   取元素，在 rank > 1 取第 i 个切片（rank 减一）。每个选择项对应原张量的一条轴，整数移除该轴，
   范围保留该轴，未指定的末尾轴保持原样。选择项多于轴时报告 `E0802`。下标、端点和步长都是
   无量纲的 `Int`。
@@ -1742,7 +1743,7 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 ### 3.9.4 纯度边界
 
 纯上下文中出现 `IO` 是 `E0313`；`IO` 动作可以捕获纯值，反之不行；没有 `unsafePerformIO`；
-`main : IO Unit` 是唯一入口，库模块导出的 `IO` 动作由调用者执行。
+类型为 `IO Unit` 或 `IO (Result<Unit, E>)` 的 `main` 是唯一入口，库模块导出的 `IO` 动作由调用者执行。
 
 ## 3.10 字面量与默认值
 
@@ -2483,7 +2484,7 @@ type  = Scalar<rep(number), dim(unit_expr)>
 | `oz` / `lb` | `M` | `0.028349523125 kg` / `0.45359237 kg` |
 | `lbf` | `Force` | `4.4482216152605 N` |
 | `°C` | `Θ` | 仿射：`1 K offset 273.15 K` |
-| `°F` | `Θ` | 仿射：`5/9 K offset 255.3722222222222 K` |
+| `°F` | `Θ` | 仿射：`5/9 K offset 45967/180 K` |
 | `bit` / `B` / `KiB` | `1` | 信息：`1` / `8 bit` / `1024 B` |
 
 信息单位是无量纲的，因为大量公式把 bit 当概率/熵用。需要独立的 `Information` 基量纲时，
@@ -3036,8 +3037,7 @@ TensorData {
 
 ### 6.8.1 执行模型
 
-运行时执行 `main : IO Unit`：初始化标准库和模块（纯求值）→ 构造 `main` 的动作 → 执行动作
-（`print` 写标准输出，`read_file` 读文件，`plot` 写 HTML）→ 动作返回 `()`；未捕获的 `panic` 终止并打印调用栈。
+模块完成纯初始化后，运行时构造入口动作并执行一次。`IO Unit` 以 `()` 成功结束，`IO (Result<Unit, E>)` 以 `Ok(())` 成功结束。若返回 `Err(e)`，CLI 将错误写入标准错误流并以状态码 1 退出。这是程序显式返回的结果。未捕获的 `panic` 会终止执行并打印调用栈。入口校验见 §7.5.1。
 
 `do` 构造时保存程序及其词法环境，不执行块内的纯表达式。执行时按源码顺序求值每条语句：一个 IO 动作
 完成后才求值下一条，包括后面的 `let`、动作参数及字符串插值；插入未使用的 `let` 不改变效果顺序。
@@ -3364,7 +3364,7 @@ Dev = { path = "../dev", package = "apich/dev", version = "^0.3" }  # 本地开�
 - `name` 是包名，`version` 是 SemVer 2.0 的 `major.minor.patch`，可带 `-pre-release`；发布版本不得带
   `+build`（两个仅 build 不同的版本优先级相同，registry 无法区分）。
 - 依赖有三种来源：registry、path，或两者并存。registry 是内容寻址 + 签名的。
-- 入口 `entry` 须定义 `main : IO Unit` 才能 `aevia run`；没有 `main` 时 CLI 报 `this program has no main`（无诊断码，退出码 1）；库包只被 `import`。
+- `aevia run` 要求入口模块定义 `main`，库可省略。`check` 和 `run` 均校验已声明的入口。函数 `main` 必须没有参数（`E0315`）。其返回类型或同名值绑定的类型必须是 `IO Unit` 或 `IO (Result<Unit, E>)`（`E0302`）。使用 `args()` 读取命令行参数，退出行为见第 6 章。
 
 #### 7.5.1.1 依赖声明与版本需求
 
@@ -5079,7 +5079,7 @@ device_of : Tensor<n,τ> -> Device
 设备是运行时值，不是张量类型参数；没有 `core.gpu` 时 `to_device`/`on`
 报 `E1001`。分布式用 `Sharded<Mesh, Tensor<n,τ>>` 库类型。
 
-## 8.19 Rssn 动态接口
+## 8.19 RSSN 调用与领域模块
 
 ```
 Rssn.Version       : String
@@ -5110,9 +5110,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 `OpKey` 在 Aevia 侧是 `(rule_set, name, signature_hash)`：`call_key` 收 name + `signature_hash`（32 个 hex 字符，全零表示该算子没有声明重载）；`resolve_overload` 成功时返回
 `"rule_set.name@signature_hash"`；`overloads` 返回渲染后的签名文本。`Rssn.call` 是 `Rssn.dynamic` 的别名（两者都收短名 + `Value` 数组）。
 
-`Rssn` 的成员由 Kernel Manifest 生成（规则见 §13.2.2）：具有精确 `Declared`/`Overlay` 签名、源码可表达且桥接支持的重载生成类型化声明，调用钉死生成时的 `signature_hash`；`Derived`、`None` 及无法认证的签名保留动态入口；别名生成 `Rssn.<alias>`，冲突时用 `Rssn.<rule_set>.<name>`（命名空间，不是运行时键）。生成的声明调用内部形式 `Rssn.invoke(name, signature_hash, args)`（同样钉死 overload，但错误通道不同：
-生成的 `fn` 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 `Err`；它不是固定入口）。manifest 规模由 `aevia rssn` 实测（§10.8）。`Derived` 是由注册信息推出的保守签名，不区分 `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”（§13.2.2）。SDE 的两个噪声原语 `sde_wiener`/`sde_levy_areas`
-与方案元数据 `sde_scheme_info`（`(String) -> Tensor<1, Real>`，只给强阶与 flag）是 overlay 精确签名的 typed 声明；SDE 回调求解器使用受限高阶 ABI（§8.9.1）；噪声原语与方案元数据不是求解器的替代品。
+扁平模块 `Rssn` 与领域模块使用同一份已安装清单。扁平模块生成器按签名哈希固定可表达的精确重载。领域模块还可根据范围较窄的回放证据提供带校验的 `Result` 封装。两项判定相互独立（§10.3.8、§13.2.2）。已知目标重载时用 `Rssn.call_key(name, signature_hash, args)`，在运行时选择时用 `Rssn.dynamic(name, args)`。高阶 ABI 将普通参数与回调分开传入（§8.9.1）。
 
 公开 Rust API 不自动成为清单算子。具体数值函数从源码及逐项量纲策略生成绑定；泛型回调、状态对象和不透明模型需要显式适配。
 清单可达性与原生源码分类分别报告，不据清单覆盖推断全部原生功能已覆盖。
@@ -5194,6 +5192,19 @@ Aevia 把它们归入 `Rssn_Numeric`，其中每个算子都有手写的 typed �
 模型检查格式/版本、字段、形状、下标、有限数据与分配界限；无效定义在调用原生方法前失败。可移植定义不含进程内指针，重复查询可有重建成本。
 行列式返回 `normalized`、`entry_unit`、`order`，表示 `normalized * entry_unit^order`；打包 LU 在规范输入单位下存储混合因子，不能把整个打包数组解释为同一物理量纲。
 会话句柄检查种类、所属会话、存活状态与配额；释放有依赖的对象时先释放依赖句柄，可移植定义不能与会话句柄互换。可运行断言见 `examples/native_algebra_models.aev`；完整入口与当前限制以生成的清单签名和描述为准。
+
+### 8.19.3 领域结果与缺失值
+
+合法请求也可能没有数学结果。转发下列结果时，必须区分 `Ok(None)` 与 `Err(error)`。
+
+| 接口 | 契约 |
+|---|---|
+| `Rssn_Statistics.mode_option` | 返回 `Result<Option<Int>, OpError>`。多个众数并列时返回 `Ok(None)`。 |
+| `Rssn_NumberTheory.primitive_root_option` | 返回 `Result<Option<Int>, OpError>`。例如 8 没有原根。 |
+| `Rssn_Graph.graph_shortest_path_unweighted` | 输入图和从零编号的起点，返回整数矩阵，每行依次为顶点、距离和前驱。源点的前驱为 −1。起点越界是错误。 |
+| `Rssn_Graph.graph_canonical_form` 与 `graph_canonical_labeling` | 两者均返回 `order` 和 `adjacency`。前者返回规范编号，后者给出输入顶点的排列。 |
+| `Rssn_Group.fp_group_words` | 传入生成元和由逐个封装的关系词组成的向量。各词可不同长。有符号下标从一开始，负下标表示逆元。 |
+| `Rssn_Polynomial.rur` | 结果包含 `polynomial`、`derivative`、`numerators` 和 `separator`。复用符号值时须保持所属会话。 |
 
 ## 8.20 库的组织
 
@@ -5710,7 +5721,8 @@ aevia search <query>      aevia info <owner/name>  搜索 registry / 显示包�
 aevia yank <owner/name@version> [--undo]           撤回或恢复一个版本
 aevia verify <owner/name@version>                  对照签名校验下载的版本
 aevia docs [owner/name[@version]] [--lang en|zh] [--open]
-aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open]
+aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open] [--local]
+aevia docs --local .|owner/name[@version] [--open]
 aevia docs --section book|architecture --download [--lang en|zh] [--open]
 aevia pkg <command>                                注册表客户端的全部命令（`key`、`status`、`lock`、…），转发给 aevia-pkg
 aevia --version
@@ -5754,6 +5766,9 @@ aevia --version
   当标准输出为终端时，`--open` 打开该地址。地址前缀依次取 `--registry`、`AEVIA_REGISTRY`
   或 `https://aevia.apich.org`。`aevia doc --stdlib` 生成指定语言的本地 Markdown，`--json`
   额外生成双语文档包。
+  `--local` 只打印本地路径，不访问注册表。可从安装目录或源码树选择文档章节，
+  在包目录内使用 `.`，或指定项目 `.aevia/registry/src` 下已有的依赖。存在多个版本时须指定版本。
+  缺少源码时报错。包页面保留作者注释的原文。`aevia doc` 在 Markdown 页面旁生成 `index.html`。
 - **调试。** 编辑器通过调试适配器协议启动 `aevia debug --stdio`。启动请求指定已保存的源码文件、
   可选的程序参数和输入行。行断点和单步执行支持查看调用栈及当前可见绑定。
 
@@ -5940,37 +5955,14 @@ Aevia 不重新实现计算机代数。rssn 提供项表示、重写引擎、量
 Aevia 提供语法、类型/量纲检查、闭包、记录、张量形状、模块、IO 和标准库编排。本章定义两者的
 契约，包括直接映射的算子、类型化封装及其错误行为。
 
-## 10.0 反射优先：没有手写算子绑定
+## 10.0 清单、生成绑定与运行时校验
 
-Aevia **不维护** `sin -> rssn::sin`、`det -> rssn::det` 这样的绑定表。构建时读取 rssn 的
-**Kernel Manifest**，生成 `Rssn` 模块（契约见 [13 — 可扩展性](#ch-13-extensibility) §13.2）：
+Aevia 读取 RSSN 内核清单并构造绑定目录（§13.2）。同一目录有两种视图。
 
-```aevia,illustrative
-Rssn.sin(0.5)                       # Derived 的数值重载：Real
-Rssn.sin(x)                         # Derived 的符号重载：Dyn<term>
-Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
-Rssn.dynamic("myplugin_softplus", args)  # 插件/叶子：没有签名
-```
+- 扁平模块 `Rssn` 与按规则集划分的模块共享重载选择。类型化声明固定受支持且可表达的签名。源码类型在同一声明内共享量纲变量，保留 `Real[T]` 与 `Real[T^(1/2)]` 等关系。每次调用重新实例化变量。
+- `Rssn_<Domain>` 模块还应用 Aevia 的领域覆盖规则（§10.3.8）。例如图操作可要求名义类型的句柄并通过 `Result` 返回矩阵。仅凭普通内核项无法确定这项契约。
 
-- `signature_source = Declared | Overlay | Derived` → 类型化声明。`Derived` 是“由注册信息推出”的
-  保守签名：`eval` → `(Real,…) -> Real`（谓词 `-> Bool`），非叶子另加 `(Term,…) -> Term`；它不区分
-  `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”。
-- `None`（叶子/无调用）→ `dynamic` 声明。rssn 做**签名级**校验（`check_args`，参数不被任何
-  overload 接受时报 `OpError::Type`），完整的类型/量纲检查由静态检查器或 `Rssn.typed` 负责。
-- 新算子只要在 rssn 注册，下一次构建就出现，不改 Aevia 编译器。
-- 生成源的拼写是精确的：维度参数写成 Aevia 的量纲变量（`Real[T]`、`Real[T^(1/2)]`），变量名在声明内局部
-  并**在参数与返回间共享**——`sde_wiener(a3: Real[T]): Tensor<2, Real[T^(1/2)]>` 里的 `T` 与 `T^(1/2)`
-  是同一个变量。`Dyn<term>` 只保留在确实无法拼写的位置：manifest 自己声明为 `Dyn(rep, any)` 的签名、
-  秩变量张量（`transpose`/`rank`/`dot`/`norm`/`sum`；`Tensor<n, τ>` 是 `E0304`）、类型参数、未知行
-  `Table`、`Device`、变体、host opaque、`Never`。
-- 生成的 `Units.aev`/`Constants.aev`/`Rssn.aev` 经过类型检查且无诊断：生成器对每条声明只发字面量
-  `op` + `key` 的 `Rssn.invoke`，checker 按钉死的 overload 校验这两个字面量并把结果类型定为该 overload 的
-  声明结果（每次调用新维度变量）。非字面量 key 保持动态 `Value`，运行时答 `E1002`/`E1003`/`E1005`。
-  该验收由 `aevia-rssn` 的 `emit_typecheck` 测试断言。
-- 静态重载用 `OpKey { rule_set, name, signature_hash }`；typed 调用经 `Rssn.call_key` 钉死重载；
-  dynamic 调用走 `call_value`，多注册时按 `Match` 格选、并列报 `E1002`（§13.4.1）。
-
-内核侧契约见 rssn 仓库的 `docs/KERNEL.md`。
+动态路径接收 `Value` 参数，失败时返回 `OpError`。缺少后端或能力时，对应功能仍不可用。动态调用和固定重载都无法启用缺失的能力。内核契约见 RSSN 的 `docs/KERNEL.md`。
 
 ## 10.1 rssn 的能力边界
 
@@ -6137,22 +6129,11 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
 平铺的 `Rssn.<op>` 与按 rule set 分组的 `Rssn_<rule_set>` 沿用 kernel 的组织方式，说不出“`invmod` 取一个模数、返回一个
 剩余”。领域模块是 Aevia 一侧的分组，由 **manifest + 一份声明式 overlay**（`crates/aevia-rssn/domains.overlay`）生成：
 
-- **归属。** `domain`/`family` 把算子按 `rule_set:glob` 归到 29 个领域（`NumberTheory`、`Combinatorics`、`Group`、
-  `FiniteField`、`Graph`、`Coding`、`Crypto`、`Topology`、`Numeric` 等），先匹配者胜。每个 rule set 必须被某个
-  family 认领；kernel 新增 rule set 或算子而 overlay 没有归属时覆盖检查失败。
-- **三档暴露加一档见证。** *typed*：`sig` 给出 Aevia 类型（`Result<T, OpError>`），包装器由签名推导；
-  *witnessed*：见下；*dynamic*：自动生成 `Result<Value, OpError>` 包装器，新算子零编辑即可调用；*excluded*：
-  `exclude`，必须写理由。`typed` 模式的领域里既无 `sig`、`dynamic` 也无 `exclude` 的算子是覆盖错误；`sig`
-  的参数个数与 manifest 的 arity 不符、或指向已不存在的算子同样失败。
-- **见证档（自动类型化）。** kernel 的引擎每次运行结束时，请求（`factorint(360)`）与答案（`list(list(2, 3), ...)`）
-  同处一个等价类，这本身是一条类型判断；kernel 把这些判断记为“sort 事实”、按参数种类聚类，再逐条**重放**见证调用，
-  得到 `signatures.witnessed.json`（rssn `docs/KERNEL.md` §3a）。manifest 里每个重载带 `overload_sources`。
-  对没有 `sig`、但有可用 Aevia 类型表达的见证重载，领域模块生成与 typed 档同形的包装器
-  （`fn divisors(n: Int): Result<Tensor<1, Int>, OpError>`）。类型映射：`Int`→`Int`，有理数/符号表达式/符号→`Real`，
-  浮点→`Float`，`Bool`→`Bool`，矩形列表→`Tensor<秩, 元素>`；元组、不透明对象、参差列表留在 dynamic 档。一个算子有
-  多个见证重载时，证据最多的占用算子名，其余以 `_int`/`_real`/`_float` 后缀区分。见证签名是**证据而非全称证明**：
-  参数侧可能比算子实际接受的更窄（`Rssn.dynamic` 始终可用），结果由 `from_value<T>` 校验，越出观测范围得到 `Err`，
-  不会得到类型错误的值。`dynamic op | 理由` 可强制某算子留在 dynamic 档。
+- **归属。** 按首个匹配的 `rule_set:glob` 族分配领域。每个算子均须归属到领域或给出排除理由。覆盖检查拒绝未分类的算子。
+- **人工选定与内核审查接口。** 领域 `sig` 给出源码契约。否则生成器可以使用可表达的内核审查覆盖。报告分别统计这两种来源。
+- **见证接口。** 回放验证记录的调用。封装的参数类型可能比完整算子可接受的范围更窄。解码结果必须满足承诺的类型及量纲，否则返回错误。自动选择见证时，跳过可变参数签名、高阶算子以及输入输出均为不透明值的转换。
+- **动态接口。** 显式接受动态调用或没有可表达的证据时，保留值级调用路径。有理由的排除项不进入领域模块。当前快照的分类见 `tools/rssn-api-audit/RSSN-COVERAGE.md`。
+
 - **转换是泛型的**：参数 `to_value(x)`，结果 `from_value<T>(v)`；丰富类型用 `codec Type to_fn from_fn` 声明一对转换函数
   （每个类型一对）：`Perm`（0 起始，边界上 ±1）、`Graph`/`Group`（包装不透明 `Value` 句柄）、`PermGroup`。
 - **错误通道。** kernel 失败是 `Err(OpError)`；图后端算子参数越出定义域时返回未约化的调用项（`invmod(6, 15)`），
@@ -6829,6 +6810,28 @@ fn main(): IO Unit = do
 
 这个程序把单位、符号、线性代数、张量和绘图串在一起：**一门语言覆盖从公式到图表的整个工作流**，而不是在多个库之间搬运字符串。
 
+## 11.11 入口校验
+
+程序可以通过类型检查，仍在运行时报告失败。将下例的 `2.0 s` 改为 `0.0 s`，两个版本都能通过 `check`。原版正常退出，修改后的版本将错误写入标准错误流并以状态码 1 退出。
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+入口函数带形参会在执行前被拒绝。请用 `args()` 读取程序参数。
+
+```aevia,compile_fail,E0315
+fn main(n: Int): IO Unit = println(n)
+```
+
+入口也不能直接返回数值。要输出数值，可返回类型为 `IO Unit` 的动作 `println(42)`。
+
+```aevia,compile_fail,E0302
+fn main(): Int = 42
+```
+
 下一章解释这些设计选择的理由、替代方案和已知限制。
 
 
@@ -7029,58 +7032,25 @@ KernelManifest
 
 ### 13.2.2 生成规则
 
-构建时：
+生成器先校验清单 API 版本（不兼容时报 `E1004`），再**逐个重载**判定覆盖。判定取决于签名来源、类型可表达性、可用能力、参数与结果的转换。下表描述扁平接口。
 
-1. 读取 manifest，校验 `api_version`（不兼容报 `E1004`）。
-2. 对每个 `OpInfo`：`signature_source = Declared | Overlay | Derived` → 生成 `Rssn.<name>` 类型化声明（**每条 overload 一个**）；`None` → `Rssn.dynamic`；别名 → `Rssn.<alias>`，
-   冲突时用 `Rssn.<rule_set>.<name>`。
-3. typed 声明记住 `OpInfo.keys` 里对应的 `OpKey`，调用钉死该 overload，静态选择与运行时执行不会分歧。公开形式是 `Rssn.call_key(key, …)`；生成器实际生成等价的
-   `Rssn.invoke(name, signature_hash, args)`（同一钉死语义，错误通道不同：生成的 `fn` 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 `Err`）。
-4. 生成 `Rssn.Version`、`Rssn.ManifestHash`、`Rssn.Capabilities`、`Rssn.ValueKinds`、`Rssn.Constants`、`Rssn.Units`。
-5. 生成 LSP 补全、文档、签名存根，并记录每条声明的来源。
-
-运行 `aevia rssn` 可查询当前的覆盖情况和签名来源。
-精度分档（生成器必须区分）：
-
-| 来源 | 精度 | 生成什么 |
+| 内核来源 | 含义 | 扁平绑定 |
 |---|---|---|
-| `Declared` | 精确 | typed |
-| `Overlay` | 精确 | typed |
-| `Derived` | 形态级 | typed，但只有 `Real`/`Bool`/`Term` |
-| `None` | 无（叶子/无调用） | `dynamic` |
+| `Declared` | 算子自身提供签名 | 可参与精确绑定 |
+| `Overlay` | RSSN 人工审查的签名 | 可参与精确绑定 |
+| `Witnessed` | 经回放验证的调用记录 | 保守的动态路径 |
+| `Derived` | 从注册结构推导 | 保守的动态路径 |
+| `None` | 无签名，附原因 | 可调用时走动态路径 |
 
-`Derived` 是“由注册信息推出”，不是猜名字：
+对于精确调用，生成器可发出标识参数为字面量的 `Rssn.invoke(name, signature_hash, args)`。检查器对照已安装清单验证固定重载并实例化结果类型。返回普通值的函数在内核失败时抛出错误。延迟执行的原生或有效应的零元调用使用带校验的结果通道。领域封装另行分类（§10.3.8）。
 
-| 注册信息 | 推出的签名 |
-|---|---|
-| 有 `eval` | `(Real, …) -> Real` |
-| 有 `eval` + `PREDICATE` | `(Real, …) -> Bool` |
-| 非叶子 | 另加 `(Term, …) -> Term` |
-| `Binder` 在第 k 位 | 第 k 个参数是 `Symbol` |
-| `Arity::Variadic` | 尾参数变长 |
-| `OpFlags::LEAF` | 无签名（`DynamicReason::OpaquePayload`） |
-
-因此 `sin` 有两条重载 `(Real) -> Real` 与 `(Term) -> Term`；`det` 是 `HEAVY` 请求、没有 `eval`，没有 overlay 时只有 `(Term) -> Term`，`det(matrix)` 的静态类型会是
-`Dyn<term>`，overlay 把它补成 `(Tensor<[n,n],Real>) -> Real`。所以“100% typed”不等于“100% 精确”：`Derived` 不区分 `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”。
-
-overlay 也是**维度类型参数**的载体：`sde_wiener`/`sde_levy_areas` 用 `T` 这类维度参数把 `sqrt(h)`（`RootOf{degree:2,index:3}`）与 `Tensor<1, Real[T]>` 写进签名，derivation
-推不出这些。生成源的拼写是精确的（§10.0）：`aevia rssn --emit` 产出的 `Rssn.sde_wiener` 是 `(Int, Int, Int, Real[T]) -> Tensor<2, Real[T^(1/2)]>`。`Dyn<term>` 只为确实无法拼写的类型
-保留（§10.0）。
-
-**字面量 pinned key 的结果类型化。** 生成器只发 `Rssn.invoke(op, key, …)` 且 `op`/`key` 都是字面量；checker 按 live manifest 的 pinned overload 校验这两个字符串并给出该 overload 的声明结果类型
-（`Rssn.det` → `Real`），每次调用取新的维度变量。**非字面量、未知或歧义的 key** 保持动态 `Value`，诊断由运行时给出：`E1005`（未知/不匹配的 `signature_hash`）、`E1002`（歧义）、
-`E1003`（动态参数或非函数值）。checker 不重新解析或执行 key。
-
-SDE 求解循环不在 manifest 里（host 回调，kernel CO-03）；宿主侧 `sdeint_*` 不经过 `Rssn` 算子通道，`sde_scheme_info` 是 manifest-only 的元数据查询（只给强阶，弱阶是宿主侧 `sde_order`，§8.9.1）。
-
-**仓库规则。** Aevia 仓库不允许出现按算子名手写的绑定文件，也不保留 `signatures.overlay.json` 的副本（它是 rssn 的构建输入，已并入 `OpInfo.overloads`）。只允许生成器
-（`aevia rssn --emit`，在 `aevia-rssn` 内；标准库的生成视图由 `aevia-stdlib-gen` 写出）。CI 检查：生成器输出与提交的生成文件一致；manifest 快照变化必须显式更新。
+判断精确性时，桥接层将 `Witnessed` 与 `Derived` 归为一类，另存回放信息。RSSN 维护 `signatures.overlay.json` 和 `signatures.witnessed.json`。Aevia 在 `crates/aevia-rssn/domains.overlay` 中维护领域映射和编解码器。清单改变后须重新生成并审计两种视图。
 
 ### 13.2.3 命名空间
 
-- 普通算子：`Rssn.<name>`（`Declared|Overlay|Derived` 都 typed；只有 `None` 与插件算子走 `Rssn.dynamic`）。
-- 规则集限定：`Rssn.<rule_set>.<name>` 只是命名空间；运行时仍按 name/arity。rssn 的 `call_value` 只按 name/alias 查找，**不支持** `rule_set/name`；要钉死重载用
-  `Rssn.call_key(key, args)`，`key` 来自 `Rssn.overloads(name)` 或 `OpInfo.keys`。
+- 普通算子使用 `Rssn.<name>`。参数和错误通道以生成签名为准。
+- 规则集限定属于源码命名空间。在值边界固定重载时，使用 `Rssn.call_key(name, signature_hash, args)`，哈希取自 `Rssn.resolve_overload` 或相应的清单键。
+
 - 插件：`Rssn.<plugin>.<op>`。
 - 领域模块：`import Rssn_NumberTheory`（`Rssn_<Domain>`，CamelCase）给出按数学领域分组、带类型与 `Result` 通道的包装器（§10.3.8）；`Rssn_<rule_set>` 仍按 kernel 分组并保持可用。
 
@@ -7195,14 +7165,7 @@ type Best    = | None | Unique(Int) | Ambiguous(Tensor<1, Int>)
 - `best` 内部并列最高 → `Ambiguous`，不静默取第一个。
 - `score_types`/`best_types` 与 `score`/`best` 共用同一取分折叠：Aevia 在编译期解析一次，得到的数与 kernel 运行时一致。
 
-标准集里每个名字只有 1 个注册，但**每个注册内部有 1–5 条重载**（有 `eval` 的算子同时有数值与符号两条，overlay 再补精确签名）。两件事要分开：
-
-- **注册选择**（`resolve_op`）在 `fitting.len() == 1` 处直接返回，对标准集不评分；跨注册并列只可能由插件触发。
-- **重载选择**（`resolve_overload` → `overload::best`）对注册内的签名真正执行：`sin(0.5)` 选 `(Real) -> Real`，`sin(x)`（`x` 是 `Symbol`）选 `(Term) -> Term`。
-  但实参本身是 `Term`/`Dyn` 时，数值重载也会以 `Generic` 通过，两条同分 → `Ambiguous`；所以 `resolve_overload` 只适合具体类型的实参，符号表达式用 `OpInfo.keys` 的 key。
-
-`call_value` 按 name/arity 选注册，再调 `check_args`：没有任何 overload 接受参数时返回 `OpError::Type`。但符号重载的 `Dyn<term>` 对任何值都是 `Generic`，所以 derived 算子几乎总能通过——
-这条检查只在签名全部具体（`eq`/`lit`/`pow`）时真正拦得住；它不在数值/符号之间做选择（由算子的 `eval` 决定）。
+注册选择与重载选择是两个步骤。注册查找按名字与参数数量筛选算子，重载解析对注册项的签名评分。数量以当前清单为准。通用项可能匹配多个候选，并列最高时存在歧义。值级参数检查仅能说明至少一个签名接受该组参数，无法据此证明重载唯一或确定结果的精确形状。
 
 Aevia 自己的静态解析规则（与 rssn 的格同构，供 Aevia 自己的重载/插件使用）：
 
@@ -7222,16 +7185,9 @@ Aevia 自己的静态解析规则（与 rssn 的格同构，供 Aevia 自己的�
 
 ### 13.4.2 签名覆盖
 
-覆盖率 100%（`aevia rssn` 报 `0 dynamic-only`）。来源优先级从高到低：
+随附算子集中的每项都须具备声明、人工审查覆盖或可回放证据。数值 `num_*` 项必须在源码中声明。无上界的参数数量需要显式审查，因为单凭样本无法确定有效长度。人工审查后的契约优先于旧的观察记录。
 
-1. `Declared`：`OpDescriptor::new(...).signature(...)`，算子自己写；
-2. `Overlay`：`signatures.overlay.json` 里人工写的修正（在 rssn 侧并入 manifest，Aevia 不持有副本）；
-3. `Derived`：`kernel::infer::derive` 从注册信息推出；
-4. `None`：叶子/无调用形式，`dynamic_reason` 说明原因（标准集没有）。
-
-规则：`Derived` 只读 `eval`/`PREDICATE`/`Binder`/`Variadic`/`LEAF`，不读算子名，所以保守但可靠；精度不够时写 overlay，而不是改推导器（overlay 只用于“这条签名必须精确”的算子：
-张量、符号、单位参数）；CI 的 `signature-audit` 报告覆盖率与来源分布，`Derived` 占比高不阻止构建，但阻止把对应算子标成“精确”；插件用 `Registry::register_op` 声明签名，
-`Registry` 拒绝“既无签名又无 `dynamic_reason`”的注册。这让“能力完整”和“类型精度”分开推进，而不会有算子被静默遗忘。
+用 `aevia rssn --manifest-json` 查看已安装内核，用领域覆盖报告查看源码接口。算子和重载应分开计数。清单全部覆盖并不保证每个重载都有精确扁平绑定或类型化领域封装。
 
 ---
 
@@ -7637,22 +7593,25 @@ unit_scale     ::= [ "-" ] number [ "/" number ]
                  | "pi" [ "/" number ]
 unit_name      ::= UNIT_NAME | IDENT | qname
 
-type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
+decl_name      ::= UIDENT | IDENT
+type_decl      ::= "type" decl_name [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
-                 | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+                 | NEWLINE INDENT variant_line { variant_line } DEDENT
+variant_line   ::= ( "|" constructor | UIDENT [ ctor_args ] ) NEWLINE
+ctor_args      ::= "(" [ type { "," type } [ "," ] ] ")"
+constructor    ::= [ "private" ] decl_name [ ctor_args ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
 kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
-class_decl     ::= "class" UIDENT type_param { type_param } "where"
+class_decl     ::= "class" decl_name type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
 method_sig     ::= [ "private" ] IDENT ":" type
                  | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
-instance_decl  ::= "instance" UIDENT "for" type
+instance_decl  ::= "instance" decl_name "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
 method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
@@ -7668,7 +7627,8 @@ let_decl       ::= "let" [ "rec" ] pattern [ ":" type ] "=" expr NEWLINE?
 test_decl      ::= "test" STRING "=" expr NEWLINE?
 ```
 
-- `type_body` 的单行变体 MUST 以 `|` 开头以区别于别名；缩进形式可省略首个 `|`。
+- 类型、类和构造器的声明名均可用大小写字母开头。`aevia lint` 对不符合约定的命名报告 `W0702`。
+- `type_body` 的单行变体 MUST 以 `|` 开头以区别于别名；缩进形式中，以大写构造器名开头的每一行均可省略 `|`。
 - 声明末尾的 `NEWLINE?` 允许表达式是块。
 - `import M` 只绑定限定名；`import M { … }` 与 `open M { … }` 选择性引入名字；`open M` 打开
   全部导出（§7.2）。
@@ -7720,9 +7680,7 @@ postfix        ::= type_app | call | index | field | "?" | "!"
 type_app       ::= LT_APP type_arg { "," type_arg } ">"
 call           ::= "(" [ expr { "," expr } [ "," ] ] ")"
 index          ::= "[" slice { "," slice } "]"
-slice          ::= ".."
-                 | expr ".." [ expr ]
-                 | expr "..=" expr
+slice          ::= [ expr ] ( ".." | "..=" ) [ expr ]
                  | ":" [ expr ] [ ":" [ expr ] ]
                  | expr ":" [ expr [ ":" expr ] ]
                  | expr
@@ -7754,13 +7712,16 @@ operator       ::= "+" | "-" | "*" | "/" | "@" | "^" | "==" | "!="
                  | "<" | "<=" | ">" | ">=" | "&&" | "||" | "::"
 
 literal        ::= INT | FLOAT | STRING | "true" | "false" | "(" ")"
-quantity_lit   ::= ( INT | FLOAT ) unit_expr
+quantity_lit   ::= ( INT | FLOAT | "(" numeric_factor ")" ) unit_expr
+numeric_factor ::= [ "+" | "-" ] numeric_atom
+                   { ( "+" | "-" | "*" | "/" | "^" ) [ "+" | "-" ] numeric_atom }
+numeric_atom   ::= INT | FLOAT | "(" numeric_factor ")"
 ```
 
 **说明**
 
 - `LT_APP` 是紧邻标识符的 `<`（§2.7.2）；`record_body` 用 `with` 区分更新与字面量。
-- `quantity_lit` 只在数值字面量后紧跟单位表达式时产生（§1.8.1）。
+- 括号内的数值因子遵循 §2.6 的表达式优先级，叶节点必须是数值字面量。`(1/2) m` 是长度，`1/2 m` 表示除以一个长度。变量须显式相乘，如 `x * (1 m)`。
 - `"_"` 只在调用实参中合法（§2.3.6）。`(+)` 等括号内的运算符产生 `E0301`（§2.3.7）。
 - `qname` 以 `UIDENT` 开头；`Physics.Ising.run` 解析为 `qname` 加字段 `.run`。
 - 后缀 `!` 必须紧贴操作数末尾（§2.7.5）。
@@ -7972,7 +7933,7 @@ error[E0401]: dimension mismatch
 | `E0312` | non-positive recursive type | 移到箭头右侧 |
 | `E0313` | IO action in a pure context | 用 `do`/返回 `IO` |
 | `E0314` | cannot infer rank/element type（空张量、`read_npy` 未给秩） | 加 `Tensor<n, …>` 标注 / `read_npy<2>` |
-| `E0315` | wrong number of arguments | 补/删参数 |
+| `E0315` | 参数数量不符 | 检查元数，入口声明为无参的 `main()`，用 `args()` 读取参数 |
 | `E0316` | duplicate definition | 改名/删除 |
 | `E0317` | cannot derive instance / unsupported parameter kind | 手写实例 |
 | `E0318` | function is less generic than its declared type parameters | 让函数体对任意选择成立，或把参数换成函数体需要的具体类型 |

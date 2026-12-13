@@ -178,7 +178,7 @@ Dev = { path = "../dev", package = "apich/dev", version = "^0.3" }  # 本地开�
 - `name` 是包名，`version` 是 SemVer 2.0 的 `major.minor.patch`，可带 `-pre-release`；发布版本不得带
   `+build`（两个仅 build 不同的版本优先级相同，registry 无法区分）。
 - 依赖有三种来源：registry、path，或两者并存。registry 是内容寻址 + 签名的。
-- 入口 `entry` 须定义 `main : IO Unit` 才能 `aevia run`；没有 `main` 时 CLI 报 `this program has no main`（无诊断码，退出码 1）；库包只被 `import`。
+- `aevia run` 要求入口模块定义 `main`，库可省略。`check` 和 `run` 均校验已声明的入口。函数 `main` 必须没有参数（`E0315`）。其返回类型或同名值绑定的类型必须是 `IO Unit` 或 `IO (Result<Unit, E>)`（`E0302`）。使用 `args()` 读取命令行参数，退出行为见第 6 章。
 
 #### 7.5.1.1 依赖声明与版本需求
 

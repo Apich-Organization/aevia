@@ -211,7 +211,7 @@ The standard library `Units.SI` provides the following units (excerpt).
 | `oz` / `lb` | `M` | `0.028349523125 kg` / `0.45359237 kg` |
 | `lbf` | `Force` | `4.4482216152605 N` |
 | `°C` | `Θ` | affine: `1 K offset 273.15 K` |
-| `°F` | `Θ` | affine: `5/9 K offset 255.3722222222222 K` |
+| `°F` | `Θ` | affine: `5/9 K offset 45967/180 K` |
 | `bit` / `B` / `KiB` | `1` | information: `1` / `8 bit` / `1024 B` |
 
 Information units are dimensionless because many formulas use bits as probability or entropy.

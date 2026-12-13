@@ -80,7 +80,7 @@ type Result<a, e> = | Ok(a) | Err(e)
   standard library or a plugin.
 - `type Name = | C1(…) | C2(…)` is a **nominal variant type**; constructors are
   values/functions. A one-line variant list MUST start with `|` to distinguish it from an alias
-  (`type T = A(Int) | B` is `E0202`); the indented form may omit the first `|`.
+  (`type T = A(Int) | B` is `E0202`); in an indented list, each line beginning with an uppercase constructor name may omit `|`.
 - A recursive occurrence must be to the right of a function arrow or inside a record field,
   tuple or constructor argument (positivity, §3.6.4).
 - Constructor names are visible module-wide; qualify with `Module.Ctor` when two modules use
@@ -318,8 +318,7 @@ let last = v[-1]                     # negative index: from the end
 let ev = v[::2]                      # strided slice
 ```
 
-- Indices start at 0 and negative ones count from the end. `..` is half-open and `..=` closed;
-  an omitted end means the boundary. `a[i]` takes an element at rank 1 and the i-th slice
+- Indices start at 0 and negative ones count from the end. `..` excludes the upper index and `..=` includes it. Either bound may be omitted. For `v = [10, 20, 30, 40]`, `v[..=1]` and `v[..2]` both select `[10, 20]`, `v[2..=]` selects `[30, 40]`, and `v[..=]` retains the entire axis. `a[i]` takes an element at rank 1 and the i-th slice
   (rank minus one) at rank > 1. Each selector addresses one source axis. An integer removes
   that axis, a range retains it, and unwritten trailing axes are unchanged. More selectors
   than axes is `E0802`. Indices, bounds and steps are dimensionless `Int` values.

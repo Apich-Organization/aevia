@@ -63,22 +63,25 @@ unit_scale     ::= [ "-" ] number [ "/" number ]
                  | "pi" [ "/" number ]
 unit_name      ::= UNIT_NAME | IDENT | qname
 
-type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
+decl_name      ::= UIDENT | IDENT
+type_decl      ::= "type" decl_name [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
-                 | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+                 | NEWLINE INDENT variant_line { variant_line } DEDENT
+variant_line   ::= ( "|" constructor | UIDENT [ ctor_args ] ) NEWLINE
+ctor_args      ::= "(" [ type { "," type } [ "," ] ] ")"
+constructor    ::= [ "private" ] decl_name [ ctor_args ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
 kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
-class_decl     ::= "class" UIDENT type_param { type_param } "where"
+class_decl     ::= "class" decl_name type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
 method_sig     ::= [ "private" ] IDENT ":" type
                  | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
-instance_decl  ::= "instance" UIDENT "for" type
+instance_decl  ::= "instance" decl_name "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
 method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
@@ -94,7 +97,8 @@ let_decl       ::= "let" [ "rec" ] pattern [ ":" type ] "=" expr NEWLINE?
 test_decl      ::= "test" STRING "=" expr NEWLINE?
 ```
 
-- `type_body` 的单行变体 MUST 以 `|` 开头以区别于别名；缩进形式可省略首个 `|`。
+- 类型、类和构造器的声明名均可用大小写字母开头。`aevia lint` 对不符合约定的命名报告 `W0702`。
+- `type_body` 的单行变体 MUST 以 `|` 开头以区别于别名；缩进形式中，以大写构造器名开头的每一行均可省略 `|`。
 - 声明末尾的 `NEWLINE?` 允许表达式是块。
 - `import M` 只绑定限定名；`import M { … }` 与 `open M { … }` 选择性引入名字；`open M` 打开
   全部导出（§7.2）。
@@ -146,9 +150,7 @@ postfix        ::= type_app | call | index | field | "?" | "!"
 type_app       ::= LT_APP type_arg { "," type_arg } ">"
 call           ::= "(" [ expr { "," expr } [ "," ] ] ")"
 index          ::= "[" slice { "," slice } "]"
-slice          ::= ".."
-                 | expr ".." [ expr ]
-                 | expr "..=" expr
+slice          ::= [ expr ] ( ".." | "..=" ) [ expr ]
                  | ":" [ expr ] [ ":" [ expr ] ]
                  | expr ":" [ expr [ ":" expr ] ]
                  | expr
@@ -180,13 +182,16 @@ operator       ::= "+" | "-" | "*" | "/" | "@" | "^" | "==" | "!="
                  | "<" | "<=" | ">" | ">=" | "&&" | "||" | "::"
 
 literal        ::= INT | FLOAT | STRING | "true" | "false" | "(" ")"
-quantity_lit   ::= ( INT | FLOAT ) unit_expr
+quantity_lit   ::= ( INT | FLOAT | "(" numeric_factor ")" ) unit_expr
+numeric_factor ::= [ "+" | "-" ] numeric_atom
+                   { ( "+" | "-" | "*" | "/" | "^" ) [ "+" | "-" ] numeric_atom }
+numeric_atom   ::= INT | FLOAT | "(" numeric_factor ")"
 ```
 
 **说明**
 
 - `LT_APP` 是紧邻标识符的 `<`（§2.7.2）；`record_body` 用 `with` 区分更新与字面量。
-- `quantity_lit` 只在数值字面量后紧跟单位表达式时产生（§1.8.1）。
+- 括号内的数值因子遵循 §2.6 的表达式优先级，叶节点必须是数值字面量。`(1/2) m` 是长度，`1/2 m` 表示除以一个长度。变量须显式相乘，如 `x * (1 m)`。
 - `"_"` 只在调用实参中合法（§2.3.6）。`(+)` 等括号内的运算符产生 `E0301`（§2.3.7）。
 - `qname` 以 `UIDENT` 开头；`Physics.Ising.run` 解析为 `qname` 加字段 `.run`。
 - 后缀 `!` 必须紧贴操作数末尾（§2.7.5）。

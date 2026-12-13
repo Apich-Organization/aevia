@@ -63,22 +63,25 @@ unit_scale     ::= [ "-" ] number [ "/" number ]
                  | "pi" [ "/" number ]
 unit_name      ::= UNIT_NAME | IDENT | qname
 
-type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
+decl_name      ::= UIDENT | IDENT
+type_decl      ::= "type" decl_name [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
-                 | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+                 | NEWLINE INDENT variant_line { variant_line } DEDENT
+variant_line   ::= ( "|" constructor | UIDENT [ ctor_args ] ) NEWLINE
+ctor_args      ::= "(" [ type { "," type } [ "," ] ] ")"
+constructor    ::= [ "private" ] decl_name [ ctor_args ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
 kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
-class_decl     ::= "class" UIDENT type_param { type_param } "where"
+class_decl     ::= "class" decl_name type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
 method_sig     ::= [ "private" ] IDENT ":" type
                  | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
-instance_decl  ::= "instance" UIDENT "for" type
+instance_decl  ::= "instance" decl_name "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
 method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
@@ -94,7 +97,8 @@ let_decl       ::= "let" [ "rec" ] pattern [ ":" type ] "=" expr NEWLINE?
 test_decl      ::= "test" STRING "=" expr NEWLINE?
 ```
 
-- A one-line `type_body` variant list MUST start with `|` to distinguish it from an alias; the indented form may omit the first `|`.
+- Type, class and constructor declarations accept both identifier cases. `aevia lint` reports unconventional spelling as `W0702`.
+- A one-line `type_body` variant list MUST start with `|` to distinguish it from an alias; in an indented list, each line beginning with an uppercase constructor name may omit `|`.
 - The trailing `NEWLINE?` of a declaration allows the expression to be a block.
 - `import M` binds qualified names only; `import M { … }` and `open M { … }` bring in selected names; `open M` opens
   every export (§7.2).
@@ -146,9 +150,7 @@ postfix        ::= type_app | call | index | field | "?" | "!"
 type_app       ::= LT_APP type_arg { "," type_arg } ">"
 call           ::= "(" [ expr { "," expr } [ "," ] ] ")"
 index          ::= "[" slice { "," slice } "]"
-slice          ::= ".."
-                 | expr ".." [ expr ]
-                 | expr "..=" expr
+slice          ::= [ expr ] ( ".." | "..=" ) [ expr ]
                  | ":" [ expr ] [ ":" [ expr ] ]
                  | expr ":" [ expr [ ":" expr ] ]
                  | expr
@@ -180,13 +182,16 @@ operator       ::= "+" | "-" | "*" | "/" | "@" | "^" | "==" | "!="
                  | "<" | "<=" | ">" | ">=" | "&&" | "||" | "::"
 
 literal        ::= INT | FLOAT | STRING | "true" | "false" | "(" ")"
-quantity_lit   ::= ( INT | FLOAT ) unit_expr
+quantity_lit   ::= ( INT | FLOAT | "(" numeric_factor ")" ) unit_expr
+numeric_factor ::= [ "+" | "-" ] numeric_atom
+                   { ( "+" | "-" | "*" | "/" | "^" ) [ "+" | "-" ] numeric_atom }
+numeric_atom   ::= INT | FLOAT | "(" numeric_factor ")"
 ```
 
 **Notes**
 
 - `LT_APP` is a `<` touching the preceding identifier (§2.7.2); `record_body` uses `with` to tell an update from a literal.
-- `quantity_lit` arises only when a numeric literal is immediately followed by a unit expression (§1.8.1).
+- A parenthesized numeric factor follows normal expression precedence (§2.6). Its leaves MUST be numeric literals. `(1/2) m` is a length. `1/2 m` divides by a length. For a variable use explicit multiplication, as in `x * (1 m)`.
 - `"_"` is valid only as a call argument (§2.3.6). A parenthesized operator such as `(+)` produces `E0301` (§2.3.7).
 - A `qname` starts with a `UIDENT`; `Physics.Ising.run` parses as a `qname` plus the field `.run`.
 - Postfix `!` MUST touch the end of its operand (§2.7.5).

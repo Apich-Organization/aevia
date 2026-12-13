@@ -323,10 +323,11 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 
 ### 6.8.1 Execution model
 
-The runtime executes `main : IO Unit`: initialise the standard library and modules (pure
-evaluation) → build `main`'s action → execute it (`print` writes standard output, `read_file`
-reads a file, `plot` writes HTML) → the action returns `()`. An uncaught `panic` terminates
-and prints the call stack.
+After pure module initialization the runtime builds and executes the entry action once. An
+`IO Unit` entry succeeds with `()`. An `IO (Result<Unit, E>)` entry succeeds with `Ok(())`.
+For `Err(e)` the CLI reports the error on standard error and exits with status 1. This is a
+handled program result. An uncaught `panic` terminates execution and prints the call stack.
+See §7.5.1 for entry validation.
 
 A `do` block saves its program and lexical environment when built and does not run the pure
 expressions inside it. On execution each statement is evaluated in source order: the next

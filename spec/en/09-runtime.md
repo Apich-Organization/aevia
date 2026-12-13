@@ -596,7 +596,8 @@ aevia search <query>      aevia info <owner/name>  search the registry / show a 
 aevia yank <owner/name@version> [--undo]           withdraw or restore a version
 aevia verify <owner/name@version>                  check a download against its signature
 aevia docs [owner/name[@version]] [--lang en|zh] [--open]
-aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open]
+aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open] [--local]
+aevia docs --local .|owner/name[@version] [--open]
 aevia docs --section book|architecture --download [--lang en|zh] [--open]
 aevia pkg <command>                                every registry-client command (`key`, `status`, `lock`, …), forwarded to aevia-pkg
 aevia --version
@@ -649,6 +650,11 @@ Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`), `--r
   `AEVIA_REGISTRY`, or `https://aevia.apich.org` in that order.
   `aevia doc --stdlib` writes local Markdown in the selected language and
   `--json` adds a bilingual bundle.
+  With `--local`, the CLI prints a local path without contacting a registry.
+  Select a section from the installed documents or a checkout. Use `.` inside a package
+  or name a dependency in the project's `.aevia/registry/src`. Specify the version
+  when several copies exist. Missing sources are an error. Package pages use the
+  author's comments. `aevia doc` writes `index.html` alongside the Markdown pages.
 - **Debugging.** Editors start `aevia debug --stdio` using the Debug Adapter
   Protocol. A launch supplies a saved source file, optional program arguments,
   and optional input lines. Line breakpoints and stepping expose the call stack

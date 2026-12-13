@@ -51,7 +51,7 @@ pre.code{white-space:pre-wrap;break-inside:avoid}}
 <nav class="side" aria-label="目录">
 <h1>Aevia 语言规范</h1><p class="meta">单文件版 · 修订 1</p>
 <div class="tools"><a href="Aevia-Language-Specification.en.html">English</a><button id="theme" type="button">◐</button></div>
-<details><summary><a data-ch="ch-index" href="#ch-index">Aevia 语言规范</a></summary><a class="sub" href="#index--阅读指南">阅读指南</a><a class="sub" href="#index--规范用语">规范用语</a><a class="sub" href="#index--一致性与查询">一致性与查询</a><a class="sub" href="#index--一句话概括">一句话概括</a><a class="sub" href="#index--快速一瞥">快速一瞥</a></details><details><summary><a data-ch="ch-00-overview" href="#ch-00-overview">00 — 总览</a></summary><a class="sub" href="#00-overview--01-定义">0.1 定义</a><a class="sub" href="#00-overview--02-目标">0.2 目标</a><a class="sub" href="#00-overview--03-非目标">0.3 非目标</a><a class="sub" href="#00-overview--04-设计原则">0.4 设计原则</a><a class="sub" href="#00-overview--05-十分钟导览">0.5 十分钟导览</a><a class="sub" href="#00-overview--06-语言与后端的分层">0.6 语言与后端的分层</a><a class="sub" href="#00-overview--07-文档约定">0.7 文档约定</a></details><details><summary><a data-ch="ch-01-lexical" href="#ch-01-lexical">01 — 词法结构</a></summary><a class="sub" href="#01-lexical--11-源文件与编码">1.1 源文件与编码</a><a class="sub" href="#01-lexical--12-记号">1.2 记号</a><a class="sub" href="#01-lexical--13-注释">1.3 注释</a><a class="sub" href="#01-lexical--14-布局">1.4 布局</a><a class="sub" href="#01-lexical--15-标识符与关键字">1.5 标识符与关键字</a><a class="sub" href="#01-lexical--16-数值字面量">1.6 数值字面量</a><a class="sub" href="#01-lexical--17-字符串字面量">1.7 字符串字面量</a><a class="sub" href="#01-lexical--18-单位字面量">1.8 单位字面量</a><a class="sub" href="#01-lexical--19-运算符与标点">1.9 运算符与标点</a><a class="sub" href="#01-lexical--110-词法错误">1.10 词法错误</a></details><details><summary><a data-ch="ch-02-syntax" href="#ch-02-syntax">02 — 语法</a></summary><a class="sub" href="#02-syntax--21-源文件结构">2.1 源文件结构</a><a class="sub" href="#02-syntax--22-声明">2.2 声明</a><a class="sub" href="#02-syntax--23-表达式">2.3 表达式</a><a class="sub" href="#02-syntax--24-模式">2.4 模式</a><a class="sub" href="#02-syntax--25-类型语法">2.5 类型语法</a><a class="sub" href="#02-syntax--26-运算符优先级与结合性">2.6 运算符优先级与结合性</a><a class="sub" href="#02-syntax--27-歧义与解决">2.7 歧义与解决</a><a class="sub" href="#02-syntax--28-去糖">2.8 去糖</a><a class="sub" href="#02-syntax--29-完整例子">2.9 完整例子</a><a class="sub" href="#02-syntax--29-作用域假设约束与证明属性">2.9 作用域假设、约束与证明属性</a></details><details><summary><a data-ch="ch-03-types" href="#ch-03-types">03 — 类型系统</a></summary><a class="sub" href="#03-types--31-kind">3.1 Kind</a><a class="sub" href="#03-types--32-类型">3.2 类型</a><a class="sub" href="#03-types--33-环境与推断">3.3 环境与推断</a><a class="sub" href="#03-types--34-数值塔与提升">3.4 数值塔与提升</a><a class="sub" href="#03-types--35-张量类型">3.5 张量类型</a><a class="sub" href="#03-types--36-记录行与变体">3.6 记录、行与变体</a><a class="sub" href="#03-types--37-函数闭包与尾调用">3.7 函数、闭包与尾调用</a><a class="sub" href="#03-types--38-类型类">3.8 类型类</a><a class="sub" href="#03-types--39-效果io">3.9 效果：IO</a><a class="sub" href="#03-types--310-字面量与默认值">3.10 字面量与默认值</a><a class="sub" href="#03-types--311-动态量纲-dyn摘要">3.11 动态量纲 Dyn（摘要）</a><a class="sub" href="#03-types--312-类型错误">3.12 类型错误</a><a class="sub" href="#03-types--313-关键推断规则">3.13 关键推断规则</a></details><details><summary><a data-ch="ch-04-dimensions" href="#ch-04-dimensions">04 — 量纲</a></summary><a class="sub" href="#04-dimensions--41-基量纲">4.1 基量纲</a><a class="sub" href="#04-dimensions--42-量纲表达式">4.2 量纲表达式</a><a class="sub" href="#04-dimensions--43-量纲统一">4.3 量纲统一</a><a class="sub" href="#04-dimensions--44-量纲多态">4.4 量纲多态</a><a class="sub" href="#04-dimensions--45-运算符的量纲规则">4.5 运算符的量纲规则</a><a class="sub" href="#04-dimensions--46-单位值的量纲">4.6 单位值的量纲</a><a class="sub" href="#04-dimensions--47-零与无穷">4.7 零与无穷</a><a class="sub" href="#04-dimensions--48-量纲推断">4.8 量纲推断</a><a class="sub" href="#04-dimensions--49-动态量纲-dyn">4.9 动态量纲 Dyn</a><a class="sub" href="#04-dimensions--410-与-rssn-量纲层的关系">4.10 与 rssn 量纲层的关系</a><a class="sub" href="#04-dimensions--411-量纲错误与警告">4.11 量纲错误与警告</a><a class="sub" href="#04-dimensions--412-设计取舍">4.12 设计取舍</a></details><details><summary><a data-ch="ch-05-units" href="#ch-05-units">05 — 单位</a></summary><a class="sub" href="#05-units--51-单位声明">5.1 单位声明</a><a class="sub" href="#05-units--52-单位表达式">5.2 单位表达式</a><a class="sub" href="#05-units--53-单位表">5.3 单位表</a><a class="sub" href="#05-units--54-换算与显示">5.4 换算与显示</a><a class="sub" href="#05-units--55-角度与无量纲单位">5.5 角度与无量纲单位</a><a class="sub" href="#05-units--56-仿射单位与-point">5.6 仿射单位与 Point</a><a class="sub" href="#05-units--57-换算的实现">5.7 换算的实现</a><a class="sub" href="#05-units--58-物理常数">5.8 物理常数</a><a class="sub" href="#05-units--59-单位错误">5.9 单位错误</a><a class="sub" href="#05-units--510-与-rssn-单位层的衔接">5.10 与 rssn 单位层的衔接</a><a class="sub" href="#05-units--511-单位制">5.11 单位制</a></details><details><summary><a data-ch="ch-06-semantics" href="#ch-06-semantics">06 — 求值语义</a></summary><a class="sub" href="#06-semantics--61-求值策略">6.1 求值策略</a><a class="sub" href="#06-semantics--62-值">6.2 值</a><a class="sub" href="#06-semantics--63-精确浮点与符号">6.3 精确、浮点与符号</a><a class="sub" href="#06-semantics--64-微积分与方程的实现语义">6.4 微积分与方程的实现语义</a><a class="sub" href="#06-semantics--65-模式匹配">6.5 模式匹配</a><a class="sub" href="#06-semantics--66-张量运行时">6.6 张量运行时</a><a class="sub" href="#06-semantics--67-记录变体与集合">6.7 记录、变体与集合</a><a class="sub" href="#06-semantics--68-io">6.8 IO</a><a class="sub" href="#06-semantics--69-预算错误与资源">6.9 预算、错误与资源</a><a class="sub" href="#06-semantics--610-确定性与并行">6.10 确定性与并行</a><a class="sub" href="#06-semantics--611-模块初始化">6.11 模块初始化</a><a class="sub" href="#06-semantics--612-相等顺序与显示">6.12 相等、顺序与显示</a><a class="sub" href="#06-semantics--613-一个求值例子">6.13 一个求值例子</a><a class="sub" href="#06-semantics--614-原生-prop-证明与非线性符号判定">6.14 原生 Prop 证明与非线性符号判定</a></details><details><summary><a data-ch="ch-07-modules" href="#ch-07-modules">07 — 模块、包与可见性</a></summary><a class="sub" href="#07-modules--71-模块">7.1 模块</a><a class="sub" href="#07-modules--72-导入与打开">7.2 导入与打开</a><a class="sub" href="#07-modules--73-依赖接口与身份">7.3 依赖、接口与身份</a><a class="sub" href="#07-modules--74-类型类实例与模块">7.4 类型类实例与模块</a><a class="sub" href="#07-modules--75-包">7.5 包</a><a class="sub" href="#07-modules--76-版本与兼容性">7.6 版本与兼容性</a><a class="sub" href="#07-modules--77-模块错误">7.7 模块错误</a></details><details><summary><a data-ch="ch-08-stdlib" href="#ch-08-stdlib">08 — 标准库</a></summary><a class="sub" href="#08-stdlib--81-prelude">8.1 Prelude</a><a class="sub" href="#08-stdlib--82-math">8.2 Math</a><a class="sub" href="#08-stdlib--83-函数工具">8.3 函数工具</a><a class="sub" href="#08-stdlib--84-linearalgebra">8.4 LinearAlgebra</a><a class="sub" href="#08-stdlib--85-calculus">8.5 Calculus</a><a class="sub" href="#08-stdlib--86-solve--optimize">8.6 Solve / Optimize</a><a class="sub" href="#08-stdlib--87-stats">8.7 Stats</a><a class="sub" href="#08-stdlib--88-fft--interpolate">8.8 FFT / Interpolate</a><a class="sub" href="#08-stdlib--89-ode">8.9 ODE</a><a class="sub" href="#08-stdlib--891-sde">8.9.1 SDE</a><a class="sub" href="#08-stdlib--810-pde">8.10 PDE</a><a class="sub" href="#08-stdlib--811-data">8.11 Data</a><a class="sub" href="#08-stdlib--812-plot">8.12 Plot</a><a class="sub" href="#08-stdlib--813-test">8.13 Test</a><a class="sub" href="#08-stdlib--814-measurement">8.14 Measurement</a><a class="sub" href="#08-stdlib--815-complex">8.15 Complex</a><a class="sub" href="#08-stdlib--816-numbertheory--combinatorics--geometry">8.16 NumberTheory / Combinatorics / Geometry</a><a class="sub" href="#08-stdlib--817-physics--simulate">8.17 Physics / Simulate</a><a class="sub" href="#08-stdlib--818-device">8.18 Device</a><a class="sub" href="#08-stdlib--819-rssn-动态接口">8.19 Rssn 动态接口</a><a class="sub" href="#08-stdlib--820-库的组织">8.20 库的组织</a></details><details><summary><a data-ch="ch-09-runtime" href="#ch-09-runtime">09 — 运行时</a></summary><a class="sub" href="#09-runtime--91-组件">9.1 组件</a><a class="sub" href="#09-runtime--92-编译流水线">9.2 编译流水线</a><a class="sub" href="#09-runtime--93-解释器">9.3 解释器</a><a class="sub" href="#09-runtime--94-符号桥">9.4 符号桥</a><a class="sub" href="#09-runtime--95-张量运行时">9.5 张量运行时</a><a class="sub" href="#09-runtime--96-jit">9.6 JIT</a><a class="sub" href="#09-runtime--97-内存与并发">9.7 内存与并发</a><a class="sub" href="#09-runtime--98-repl">9.8 REPL</a><a class="sub" href="#09-runtime--99-cli">9.9 CLI</a><a class="sub" href="#09-runtime--910-lsp">9.10 LSP</a><a class="sub" href="#09-runtime--911-构建与包管理">9.11 构建与包管理</a><a class="sub" href="#09-runtime--912-测试与基准">9.12 测试与基准</a><a class="sub" href="#09-runtime--913-性能目标">9.13 性能目标</a><a class="sub" href="#09-runtime--914-安全与沙箱">9.14 安全与沙箱</a><a class="sub" href="#09-runtime--915-错误报告">9.15 错误报告</a></details><details><summary><a data-ch="ch-10-backend" href="#ch-10-backend">10 — rssn 后端映射</a></summary><a class="sub" href="#10-backend--100-反射优先没有手写算子绑定">10.0 反射优先：没有手写算子绑定</a><a class="sub" href="#10-backend--101-rssn-的能力边界">10.1 rssn 的能力边界</a><a class="sub" href="#10-backend--102-标量映射">10.2 标量映射</a><a class="sub" href="#10-backend--103-算子映射生成的-façade不是手写绑定">10.3 算子映射：生成的 façade，不是手写绑定</a><a class="sub" href="#10-backend--104-量纲桥">10.4 量纲桥</a><a class="sub" href="#10-backend--105-线程与生命周期">10.5 线程与生命周期</a><a class="sub" href="#10-backend--106-性能策略">10.6 性能策略</a><a class="sub" href="#10-backend--107-错误映射">10.7 错误映射</a><a class="sub" href="#10-backend--108-内核边界约定">10.8 内核边界约定</a><a class="sub" href="#10-backend--109-一个端到端的调用链">10.9 一个端到端的调用链</a></details><details><summary><a data-ch="ch-11-examples" href="#ch-11-examples">11 — 完整示例</a></summary><a class="sub" href="#11-examples--111-自由落体单位量纲与-float">11.1 自由落体：单位、量纲与 Float</a><a class="sub" href="#11-examples--112-抛体运动记录ode-与结构化状态">11.2 抛体运动：记录、ODE 与结构化状态</a><a class="sub" href="#11-examples--113-符号微积分精确值与-result">11.3 符号微积分：精确值与 Result</a><a class="sub" href="#11-examples--114-欧姆定律带量纲的线性代数">11.4 欧姆定律：带量纲的线性代数</a><a class="sub" href="#11-examples--115-温度仿射点与温差">11.5 温度：仿射点与温差</a><a class="sub" href="#11-examples--116-数据分析table-与动态列">11.6 数据分析：Table 与动态列</a><a class="sub" href="#11-examples--117-仿真类型化包装器">11.7 仿真：类型化包装器</a><a class="sub" href="#11-examples--118-量纲多态标准化与线性拟合">11.8 量纲多态：标准化与线性拟合</a><a class="sub" href="#11-examples--119-错误示例编译器如何拒绝">11.9 错误示例：编译器如何拒绝</a><a class="sub" href="#11-examples--1110-一个全特性程序">11.10 一个“全特性”程序</a></details><details><summary><a data-ch="ch-12-rationale" href="#ch-12-rationale">12 — 设计取舍与限制</a></summary><a class="sub" href="#12-rationale--121-为什么把量纲做成类型">12.1 为什么把量纲做成类型</a><a class="sub" href="#12-rationale--122-为什么单位不进类型">12.2 为什么单位不进类型</a><a class="sub" href="#12-rationale--123-为什么纯函数">12.3 为什么纯函数</a><a class="sub" href="#12-rationale--124-为什么严格求值">12.4 为什么严格求值</a><a class="sub" href="#12-rationale--125-为什么区分-real-与-float">12.5 为什么区分 Real 与 Float</a><a class="sub" href="#12-rationale--126-为什么用-hm-而不是依赖类型">12.6 为什么用 HM 而不是依赖类型</a><a class="sub" href="#12-rationale--127-与现有方案的比较">12.7 与现有方案的比较</a><a class="sub" href="#12-rationale--128-设计边界不是版本限制">12.8 设计边界（不是版本限制）</a><a class="sub" href="#12-rationale--129-已关闭的设计决策">12.9 已关闭的设计决策</a><a class="sub" href="#12-rationale--1210-成功标准">12.10 成功标准</a></details><details><summary><a data-ch="ch-13-extensibility" href="#ch-13-extensibility">13 — 可扩展性与 RSSN 集成</a></summary><a class="sub" href="#13-extensibility--131-三条公理">13.1 三条公理</a><a class="sub" href="#13-extensibility--132-kernel-manifest-与生成的-rssn-模块">13.2 Kernel Manifest 与生成的 Rssn 模块</a><a class="sub" href="#13-extensibility--133-动态值与动态调用">13.3 动态值与动态调用</a><a class="sub" href="#13-extensibility--134-重载签名与解析">13.4 重载、签名与解析</a><a class="sub" href="#13-extensibility--135-插件与用户扩展">13.5 插件与用户扩展</a><a class="sub" href="#13-extensibility--136-量纲与单位统一到-rssndim">13.6 量纲与单位：统一到 rssn::dim</a><a class="sub" href="#13-extensibility--137-中心包-registry">13.7 中心包 registry</a><a class="sub" href="#13-extensibility--138-稳定性与-capability取代-v1v2">13.8 稳定性与 capability（取代 v1/v2）</a><a class="sub" href="#13-extensibility--139-已决定的扩展设计">13.9 已决定的扩展设计</a><a class="sub" href="#13-extensibility--1310-兼容性与迁移">13.10 兼容性与迁移</a><a class="sub" href="#13-extensibility--1311-错误码">13.11 错误码</a></details><details><summary><a data-ch="ch-appendix-a-grammar" href="#ch-appendix-a-grammar">附录 A — 完整文法</a></summary><a class="sub" href="#appendix-a-grammar--a1-布局">A.1 布局</a><a class="sub" href="#appendix-a-grammar--a2-程序与声明">A.2 程序与声明</a><a class="sub" href="#appendix-a-grammar--a3-表达式">A.3 表达式</a><a class="sub" href="#appendix-a-grammar--a4-模式">A.4 模式</a><a class="sub" href="#appendix-a-grammar--a5-类型">A.5 类型</a><a class="sub" href="#appendix-a-grammar--a6-量纲与单位">A.6 量纲与单位</a><a class="sub" href="#appendix-a-grammar--a7-运算符优先级">A.7 运算符优先级</a><a class="sub" href="#appendix-a-grammar--a8-词法记号摘要">A.8 词法记号（摘要）</a></details><details><summary><a data-ch="ch-appendix-b-diagnostics" href="#ch-appendix-b-diagnostics">附录 B — 诊断目录</a></summary><a class="sub" href="#appendix-b-diagnostics--b1-格式">B.1 格式</a><a class="sub" href="#appendix-b-diagnostics--b2-严重级别">B.2 严重级别</a><a class="sub" href="#appendix-b-diagnostics--b3-词法错误e01xx">B.3 词法错误（E01xx）</a><a class="sub" href="#appendix-b-diagnostics--b4-语法错误e02xx">B.4 语法错误（E02xx）</a><a class="sub" href="#appendix-b-diagnostics--b5-类型错误e03xx">B.5 类型错误（E03xx）</a><a class="sub" href="#appendix-b-diagnostics--b6-量纲错误e04xx">B.6 量纲错误（E04xx）</a><a class="sub" href="#appendix-b-diagnostics--b7-单位错误e05xx">B.7 单位错误（E05xx）</a><a class="sub" href="#appendix-b-diagnostics--b8-模块错误e06xx">B.8 模块错误（E06xx）</a><a class="sub" href="#appendix-b-diagnostics--b9-效果错误e07xx">B.9 效果错误（E07xx）</a><a class="sub" href="#appendix-b-diagnostics--b10-运行时错误e08xx">B.10 运行时错误（E08xx）</a><a class="sub" href="#appendix-b-diagnostics--b11-io-错误e09xx">B.11 IO 错误（E09xx）</a><a class="sub" href="#appendix-b-diagnostics--b12-警告w0xxx">B.12 警告（W0xxx）</a><a class="sub" href="#appendix-b-diagnostics--b13-消息写作规范">B.13 消息写作规范</a><a class="sub" href="#appendix-b-diagnostics--b14-示例类型错误">B.14 示例：类型错误</a><a class="sub" href="#appendix-b-diagnostics--b15-示例单位错误">B.15 示例：单位错误</a><a class="sub" href="#appendix-b-diagnostics--b16-示例运行时形状错误">B.16 示例：运行时形状错误</a><a class="sub" href="#appendix-b-diagnostics--b17-扩展后端错误e10xx">B.17 扩展/后端错误（E10xx）</a></details></nav>
+<details><summary><a data-ch="ch-index" href="#ch-index">Aevia 语言规范</a></summary><a class="sub" href="#index--阅读指南">阅读指南</a><a class="sub" href="#index--规范用语">规范用语</a><a class="sub" href="#index--一致性与查询">一致性与查询</a><a class="sub" href="#index--一句话概括">一句话概括</a><a class="sub" href="#index--快速一瞥">快速一瞥</a></details><details><summary><a data-ch="ch-00-overview" href="#ch-00-overview">00 — 总览</a></summary><a class="sub" href="#00-overview--01-定义">0.1 定义</a><a class="sub" href="#00-overview--02-目标">0.2 目标</a><a class="sub" href="#00-overview--03-非目标">0.3 非目标</a><a class="sub" href="#00-overview--04-设计原则">0.4 设计原则</a><a class="sub" href="#00-overview--05-十分钟导览">0.5 十分钟导览</a><a class="sub" href="#00-overview--06-语言与后端的分层">0.6 语言与后端的分层</a><a class="sub" href="#00-overview--07-文档约定">0.7 文档约定</a></details><details><summary><a data-ch="ch-01-lexical" href="#ch-01-lexical">01 — 词法结构</a></summary><a class="sub" href="#01-lexical--11-源文件与编码">1.1 源文件与编码</a><a class="sub" href="#01-lexical--12-记号">1.2 记号</a><a class="sub" href="#01-lexical--13-注释">1.3 注释</a><a class="sub" href="#01-lexical--14-布局">1.4 布局</a><a class="sub" href="#01-lexical--15-标识符与关键字">1.5 标识符与关键字</a><a class="sub" href="#01-lexical--16-数值字面量">1.6 数值字面量</a><a class="sub" href="#01-lexical--17-字符串字面量">1.7 字符串字面量</a><a class="sub" href="#01-lexical--18-单位字面量">1.8 单位字面量</a><a class="sub" href="#01-lexical--19-运算符与标点">1.9 运算符与标点</a><a class="sub" href="#01-lexical--110-词法错误">1.10 词法错误</a></details><details><summary><a data-ch="ch-02-syntax" href="#ch-02-syntax">02 — 语法</a></summary><a class="sub" href="#02-syntax--21-源文件结构">2.1 源文件结构</a><a class="sub" href="#02-syntax--22-声明">2.2 声明</a><a class="sub" href="#02-syntax--23-表达式">2.3 表达式</a><a class="sub" href="#02-syntax--24-模式">2.4 模式</a><a class="sub" href="#02-syntax--25-类型语法">2.5 类型语法</a><a class="sub" href="#02-syntax--26-运算符优先级与结合性">2.6 运算符优先级与结合性</a><a class="sub" href="#02-syntax--27-歧义与解决">2.7 歧义与解决</a><a class="sub" href="#02-syntax--28-去糖">2.8 去糖</a><a class="sub" href="#02-syntax--29-完整例子">2.9 完整例子</a><a class="sub" href="#02-syntax--29-作用域假设约束与证明属性">2.9 作用域假设、约束与证明属性</a></details><details><summary><a data-ch="ch-03-types" href="#ch-03-types">03 — 类型系统</a></summary><a class="sub" href="#03-types--31-kind">3.1 Kind</a><a class="sub" href="#03-types--32-类型">3.2 类型</a><a class="sub" href="#03-types--33-环境与推断">3.3 环境与推断</a><a class="sub" href="#03-types--34-数值塔与提升">3.4 数值塔与提升</a><a class="sub" href="#03-types--35-张量类型">3.5 张量类型</a><a class="sub" href="#03-types--36-记录行与变体">3.6 记录、行与变体</a><a class="sub" href="#03-types--37-函数闭包与尾调用">3.7 函数、闭包与尾调用</a><a class="sub" href="#03-types--38-类型类">3.8 类型类</a><a class="sub" href="#03-types--39-效果io">3.9 效果：IO</a><a class="sub" href="#03-types--310-字面量与默认值">3.10 字面量与默认值</a><a class="sub" href="#03-types--311-动态量纲-dyn摘要">3.11 动态量纲 Dyn（摘要）</a><a class="sub" href="#03-types--312-类型错误">3.12 类型错误</a><a class="sub" href="#03-types--313-关键推断规则">3.13 关键推断规则</a></details><details><summary><a data-ch="ch-04-dimensions" href="#ch-04-dimensions">04 — 量纲</a></summary><a class="sub" href="#04-dimensions--41-基量纲">4.1 基量纲</a><a class="sub" href="#04-dimensions--42-量纲表达式">4.2 量纲表达式</a><a class="sub" href="#04-dimensions--43-量纲统一">4.3 量纲统一</a><a class="sub" href="#04-dimensions--44-量纲多态">4.4 量纲多态</a><a class="sub" href="#04-dimensions--45-运算符的量纲规则">4.5 运算符的量纲规则</a><a class="sub" href="#04-dimensions--46-单位值的量纲">4.6 单位值的量纲</a><a class="sub" href="#04-dimensions--47-零与无穷">4.7 零与无穷</a><a class="sub" href="#04-dimensions--48-量纲推断">4.8 量纲推断</a><a class="sub" href="#04-dimensions--49-动态量纲-dyn">4.9 动态量纲 Dyn</a><a class="sub" href="#04-dimensions--410-与-rssn-量纲层的关系">4.10 与 rssn 量纲层的关系</a><a class="sub" href="#04-dimensions--411-量纲错误与警告">4.11 量纲错误与警告</a><a class="sub" href="#04-dimensions--412-设计取舍">4.12 设计取舍</a></details><details><summary><a data-ch="ch-05-units" href="#ch-05-units">05 — 单位</a></summary><a class="sub" href="#05-units--51-单位声明">5.1 单位声明</a><a class="sub" href="#05-units--52-单位表达式">5.2 单位表达式</a><a class="sub" href="#05-units--53-单位表">5.3 单位表</a><a class="sub" href="#05-units--54-换算与显示">5.4 换算与显示</a><a class="sub" href="#05-units--55-角度与无量纲单位">5.5 角度与无量纲单位</a><a class="sub" href="#05-units--56-仿射单位与-point">5.6 仿射单位与 Point</a><a class="sub" href="#05-units--57-换算的实现">5.7 换算的实现</a><a class="sub" href="#05-units--58-物理常数">5.8 物理常数</a><a class="sub" href="#05-units--59-单位错误">5.9 单位错误</a><a class="sub" href="#05-units--510-与-rssn-单位层的衔接">5.10 与 rssn 单位层的衔接</a><a class="sub" href="#05-units--511-单位制">5.11 单位制</a></details><details><summary><a data-ch="ch-06-semantics" href="#ch-06-semantics">06 — 求值语义</a></summary><a class="sub" href="#06-semantics--61-求值策略">6.1 求值策略</a><a class="sub" href="#06-semantics--62-值">6.2 值</a><a class="sub" href="#06-semantics--63-精确浮点与符号">6.3 精确、浮点与符号</a><a class="sub" href="#06-semantics--64-微积分与方程的实现语义">6.4 微积分与方程的实现语义</a><a class="sub" href="#06-semantics--65-模式匹配">6.5 模式匹配</a><a class="sub" href="#06-semantics--66-张量运行时">6.6 张量运行时</a><a class="sub" href="#06-semantics--67-记录变体与集合">6.7 记录、变体与集合</a><a class="sub" href="#06-semantics--68-io">6.8 IO</a><a class="sub" href="#06-semantics--69-预算错误与资源">6.9 预算、错误与资源</a><a class="sub" href="#06-semantics--610-确定性与并行">6.10 确定性与并行</a><a class="sub" href="#06-semantics--611-模块初始化">6.11 模块初始化</a><a class="sub" href="#06-semantics--612-相等顺序与显示">6.12 相等、顺序与显示</a><a class="sub" href="#06-semantics--613-一个求值例子">6.13 一个求值例子</a><a class="sub" href="#06-semantics--614-原生-prop-证明与非线性符号判定">6.14 原生 Prop 证明与非线性符号判定</a></details><details><summary><a data-ch="ch-07-modules" href="#ch-07-modules">07 — 模块、包与可见性</a></summary><a class="sub" href="#07-modules--71-模块">7.1 模块</a><a class="sub" href="#07-modules--72-导入与打开">7.2 导入与打开</a><a class="sub" href="#07-modules--73-依赖接口与身份">7.3 依赖、接口与身份</a><a class="sub" href="#07-modules--74-类型类实例与模块">7.4 类型类实例与模块</a><a class="sub" href="#07-modules--75-包">7.5 包</a><a class="sub" href="#07-modules--76-版本与兼容性">7.6 版本与兼容性</a><a class="sub" href="#07-modules--77-模块错误">7.7 模块错误</a></details><details><summary><a data-ch="ch-08-stdlib" href="#ch-08-stdlib">08 — 标准库</a></summary><a class="sub" href="#08-stdlib--81-prelude">8.1 Prelude</a><a class="sub" href="#08-stdlib--82-math">8.2 Math</a><a class="sub" href="#08-stdlib--83-函数工具">8.3 函数工具</a><a class="sub" href="#08-stdlib--84-linearalgebra">8.4 LinearAlgebra</a><a class="sub" href="#08-stdlib--85-calculus">8.5 Calculus</a><a class="sub" href="#08-stdlib--86-solve--optimize">8.6 Solve / Optimize</a><a class="sub" href="#08-stdlib--87-stats">8.7 Stats</a><a class="sub" href="#08-stdlib--88-fft--interpolate">8.8 FFT / Interpolate</a><a class="sub" href="#08-stdlib--89-ode">8.9 ODE</a><a class="sub" href="#08-stdlib--891-sde">8.9.1 SDE</a><a class="sub" href="#08-stdlib--810-pde">8.10 PDE</a><a class="sub" href="#08-stdlib--811-data">8.11 Data</a><a class="sub" href="#08-stdlib--812-plot">8.12 Plot</a><a class="sub" href="#08-stdlib--813-test">8.13 Test</a><a class="sub" href="#08-stdlib--814-measurement">8.14 Measurement</a><a class="sub" href="#08-stdlib--815-complex">8.15 Complex</a><a class="sub" href="#08-stdlib--816-numbertheory--combinatorics--geometry">8.16 NumberTheory / Combinatorics / Geometry</a><a class="sub" href="#08-stdlib--817-physics--simulate">8.17 Physics / Simulate</a><a class="sub" href="#08-stdlib--818-device">8.18 Device</a><a class="sub" href="#08-stdlib--819-rssn-调用与领域模块">8.19 RSSN 调用与领域模块</a><a class="sub" href="#08-stdlib--820-库的组织">8.20 库的组织</a></details><details><summary><a data-ch="ch-09-runtime" href="#ch-09-runtime">09 — 运行时</a></summary><a class="sub" href="#09-runtime--91-组件">9.1 组件</a><a class="sub" href="#09-runtime--92-编译流水线">9.2 编译流水线</a><a class="sub" href="#09-runtime--93-解释器">9.3 解释器</a><a class="sub" href="#09-runtime--94-符号桥">9.4 符号桥</a><a class="sub" href="#09-runtime--95-张量运行时">9.5 张量运行时</a><a class="sub" href="#09-runtime--96-jit">9.6 JIT</a><a class="sub" href="#09-runtime--97-内存与并发">9.7 内存与并发</a><a class="sub" href="#09-runtime--98-repl">9.8 REPL</a><a class="sub" href="#09-runtime--99-cli">9.9 CLI</a><a class="sub" href="#09-runtime--910-lsp">9.10 LSP</a><a class="sub" href="#09-runtime--911-构建与包管理">9.11 构建与包管理</a><a class="sub" href="#09-runtime--912-测试与基准">9.12 测试与基准</a><a class="sub" href="#09-runtime--913-性能目标">9.13 性能目标</a><a class="sub" href="#09-runtime--914-安全与沙箱">9.14 安全与沙箱</a><a class="sub" href="#09-runtime--915-错误报告">9.15 错误报告</a></details><details><summary><a data-ch="ch-10-backend" href="#ch-10-backend">10 — rssn 后端映射</a></summary><a class="sub" href="#10-backend--100-清单生成绑定与运行时校验">10.0 清单、生成绑定与运行时校验</a><a class="sub" href="#10-backend--101-rssn-的能力边界">10.1 rssn 的能力边界</a><a class="sub" href="#10-backend--102-标量映射">10.2 标量映射</a><a class="sub" href="#10-backend--103-算子映射生成的-façade不是手写绑定">10.3 算子映射：生成的 façade，不是手写绑定</a><a class="sub" href="#10-backend--104-量纲桥">10.4 量纲桥</a><a class="sub" href="#10-backend--105-线程与生命周期">10.5 线程与生命周期</a><a class="sub" href="#10-backend--106-性能策略">10.6 性能策略</a><a class="sub" href="#10-backend--107-错误映射">10.7 错误映射</a><a class="sub" href="#10-backend--108-内核边界约定">10.8 内核边界约定</a><a class="sub" href="#10-backend--109-一个端到端的调用链">10.9 一个端到端的调用链</a></details><details><summary><a data-ch="ch-11-examples" href="#ch-11-examples">11 — 完整示例</a></summary><a class="sub" href="#11-examples--111-自由落体单位量纲与-float">11.1 自由落体：单位、量纲与 Float</a><a class="sub" href="#11-examples--112-抛体运动记录ode-与结构化状态">11.2 抛体运动：记录、ODE 与结构化状态</a><a class="sub" href="#11-examples--113-符号微积分精确值与-result">11.3 符号微积分：精确值与 Result</a><a class="sub" href="#11-examples--114-欧姆定律带量纲的线性代数">11.4 欧姆定律：带量纲的线性代数</a><a class="sub" href="#11-examples--115-温度仿射点与温差">11.5 温度：仿射点与温差</a><a class="sub" href="#11-examples--116-数据分析table-与动态列">11.6 数据分析：Table 与动态列</a><a class="sub" href="#11-examples--117-仿真类型化包装器">11.7 仿真：类型化包装器</a><a class="sub" href="#11-examples--118-量纲多态标准化与线性拟合">11.8 量纲多态：标准化与线性拟合</a><a class="sub" href="#11-examples--119-错误示例编译器如何拒绝">11.9 错误示例：编译器如何拒绝</a><a class="sub" href="#11-examples--1110-一个全特性程序">11.10 一个“全特性”程序</a><a class="sub" href="#11-examples--1111-入口校验">11.11 入口校验</a></details><details><summary><a data-ch="ch-12-rationale" href="#ch-12-rationale">12 — 设计取舍与限制</a></summary><a class="sub" href="#12-rationale--121-为什么把量纲做成类型">12.1 为什么把量纲做成类型</a><a class="sub" href="#12-rationale--122-为什么单位不进类型">12.2 为什么单位不进类型</a><a class="sub" href="#12-rationale--123-为什么纯函数">12.3 为什么纯函数</a><a class="sub" href="#12-rationale--124-为什么严格求值">12.4 为什么严格求值</a><a class="sub" href="#12-rationale--125-为什么区分-real-与-float">12.5 为什么区分 Real 与 Float</a><a class="sub" href="#12-rationale--126-为什么用-hm-而不是依赖类型">12.6 为什么用 HM 而不是依赖类型</a><a class="sub" href="#12-rationale--127-与现有方案的比较">12.7 与现有方案的比较</a><a class="sub" href="#12-rationale--128-设计边界不是版本限制">12.8 设计边界（不是版本限制）</a><a class="sub" href="#12-rationale--129-已关闭的设计决策">12.9 已关闭的设计决策</a><a class="sub" href="#12-rationale--1210-成功标准">12.10 成功标准</a></details><details><summary><a data-ch="ch-13-extensibility" href="#ch-13-extensibility">13 — 可扩展性与 RSSN 集成</a></summary><a class="sub" href="#13-extensibility--131-三条公理">13.1 三条公理</a><a class="sub" href="#13-extensibility--132-kernel-manifest-与生成的-rssn-模块">13.2 Kernel Manifest 与生成的 Rssn 模块</a><a class="sub" href="#13-extensibility--133-动态值与动态调用">13.3 动态值与动态调用</a><a class="sub" href="#13-extensibility--134-重载签名与解析">13.4 重载、签名与解析</a><a class="sub" href="#13-extensibility--135-插件与用户扩展">13.5 插件与用户扩展</a><a class="sub" href="#13-extensibility--136-量纲与单位统一到-rssndim">13.6 量纲与单位：统一到 rssn::dim</a><a class="sub" href="#13-extensibility--137-中心包-registry">13.7 中心包 registry</a><a class="sub" href="#13-extensibility--138-稳定性与-capability取代-v1v2">13.8 稳定性与 capability（取代 v1/v2）</a><a class="sub" href="#13-extensibility--139-已决定的扩展设计">13.9 已决定的扩展设计</a><a class="sub" href="#13-extensibility--1310-兼容性与迁移">13.10 兼容性与迁移</a><a class="sub" href="#13-extensibility--1311-错误码">13.11 错误码</a></details><details><summary><a data-ch="ch-appendix-a-grammar" href="#ch-appendix-a-grammar">附录 A — 完整文法</a></summary><a class="sub" href="#appendix-a-grammar--a1-布局">A.1 布局</a><a class="sub" href="#appendix-a-grammar--a2-程序与声明">A.2 程序与声明</a><a class="sub" href="#appendix-a-grammar--a3-表达式">A.3 表达式</a><a class="sub" href="#appendix-a-grammar--a4-模式">A.4 模式</a><a class="sub" href="#appendix-a-grammar--a5-类型">A.5 类型</a><a class="sub" href="#appendix-a-grammar--a6-量纲与单位">A.6 量纲与单位</a><a class="sub" href="#appendix-a-grammar--a7-运算符优先级">A.7 运算符优先级</a><a class="sub" href="#appendix-a-grammar--a8-词法记号摘要">A.8 词法记号（摘要）</a></details><details><summary><a data-ch="ch-appendix-b-diagnostics" href="#ch-appendix-b-diagnostics">附录 B — 诊断目录</a></summary><a class="sub" href="#appendix-b-diagnostics--b1-格式">B.1 格式</a><a class="sub" href="#appendix-b-diagnostics--b2-严重级别">B.2 严重级别</a><a class="sub" href="#appendix-b-diagnostics--b3-词法错误e01xx">B.3 词法错误（E01xx）</a><a class="sub" href="#appendix-b-diagnostics--b4-语法错误e02xx">B.4 语法错误（E02xx）</a><a class="sub" href="#appendix-b-diagnostics--b5-类型错误e03xx">B.5 类型错误（E03xx）</a><a class="sub" href="#appendix-b-diagnostics--b6-量纲错误e04xx">B.6 量纲错误（E04xx）</a><a class="sub" href="#appendix-b-diagnostics--b7-单位错误e05xx">B.7 单位错误（E05xx）</a><a class="sub" href="#appendix-b-diagnostics--b8-模块错误e06xx">B.8 模块错误（E06xx）</a><a class="sub" href="#appendix-b-diagnostics--b9-效果错误e07xx">B.9 效果错误（E07xx）</a><a class="sub" href="#appendix-b-diagnostics--b10-运行时错误e08xx">B.10 运行时错误（E08xx）</a><a class="sub" href="#appendix-b-diagnostics--b11-io-错误e09xx">B.11 IO 错误（E09xx）</a><a class="sub" href="#appendix-b-diagnostics--b12-警告w0xxx">B.12 警告（W0xxx）</a><a class="sub" href="#appendix-b-diagnostics--b13-消息写作规范">B.13 消息写作规范</a><a class="sub" href="#appendix-b-diagnostics--b14-示例类型错误">B.14 示例：类型错误</a><a class="sub" href="#appendix-b-diagnostics--b15-示例单位错误">B.15 示例：单位错误</a><a class="sub" href="#appendix-b-diagnostics--b16-示例运行时形状错误">B.16 示例：运行时形状错误</a><a class="sub" href="#appendix-b-diagnostics--b17-扩展后端错误e10xx">B.17 扩展/后端错误（E10xx）</a></details></nav>
 <main><section class="chapter" id="ch-index"><h1>Aevia 语言规范</h1><p><strong>Aevia — 设计标准</strong></p>
 <p>Aevia 是一门面向科学计算的纯函数式语言，<strong>量纲是类型系统的一部分</strong>。一个量不是带运行时标签的数字，而是类型里记着物理量纲的值。编译器在任何代码运行之前就拒绝 <code>3 m + 2 s</code>、<code>sin(3 kg)</code> 和 <code>exp(1 m)</code>。</p>
 <p>语言建立在 <code>rssn</code> 计算机代数与科学计算引擎之上：符号与数值求值是同一个表达式的两个相位；单位、量纲推断、重写、数值内核、JIT 和物理仿真由后端提供。Aevia 不维护第二份算子表或单位表： 它读取 rssn 的 <strong>Kernel Manifest</strong> 与 <code>rssn::dim</code> 注册表，并由它们生成 <code>Rssn</code> 模块。见 <a href="#ch-13-extensibility">13 — 可扩展性</a> 与 rssn 仓库的 <code>docs/KERNEL.md</code>。</p>
@@ -483,6 +483,7 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <li>单位名在<strong>单位命名空间</strong>解析，与值命名空间分离：<code>let s = 5</code> 不影响 <code>3 s</code>；乘变量写 <code>3 * s</code>。</li>
 <li>可带前缀（<code>km</code>、<code>MHz</code>、<code>µs</code>），最长匹配（§5.3）；大小写敏感（<code>Pa</code> ≠ <code>pa</code>）。</li>
 <li>可带限定路径：<code>3 Units.SI.km</code> 合法；<code>3 p.x</code> 不是（<code>p</code> 不是单位）。</li>
+<li><code>in</code> 在单位位置表示英寸，如 <code>2 in</code>、<code>3 in/s</code>。在 <code>let x = 2 in x + 1</code> 中它分隔绑定与主体。半英寸写作 <code>(1/2) in</code>。</li>
 <li><code>%</code> 是单位，不是取模：<code>50%</code> 与 <code>50 %</code> 都是 <code>Real[1]</code> 的 0.5；<code>50 % 3</code> 是语法错误。 取模用 <code>mod(a, b)</code> 或 <code>rem(a, b)</code>。</li>
 </ul>
 <h3 id="01-lexical--183-上标与特殊字符">1.8.3 上标与特殊字符</h3>
@@ -687,7 +688,7 @@ rational     ::= [&quot;-&quot;] number [&quot;/&quot; [&quot;-&quot;] number]</
 <ul>
 <li><code>type Name = T</code> 是<strong>透明别名</strong>。</li>
 <li><code>type Name</code>（无 <code>=</code>）是<strong>抽象类型</strong>，构造器与操作由标准库或插件提供。</li>
-<li><code>type Name = | C1(…) | C2(…)</code> 是<strong>名义变体类型</strong>，构造器是值/函数。单行变体 MUST 以 <code>|</code> 开头以区别于别名（<code>type T = A(Int) | B</code> 是 <code>E0202</code>）；缩进形式可省略首个 <code>|</code>。</li>
+<li><code>type Name = | C1(…) | C2(…)</code> 是<strong>名义变体类型</strong>，构造器是值/函数。单行变体 MUST 以 <code>|</code> 开头以区别于别名（<code>type T = A(Int) | B</code> 是 <code>E0202</code>）；缩进形式中，以大写构造器名开头的每一行均可省略 <code>|</code>。</li>
 <li>递归类型的递归出现须在函数箭头右侧、记录字段、元组或构造器参数中（正性，§3.6.4）。</li>
 <li>构造器名在模块内全局可见；跨模块同名用 <code>Module.Ctor</code> 限定。</li>
 </ul>
@@ -826,7 +827,7 @@ map(f, _)              <span class="c"># fn ys =&gt; map(f, ys)</span></code></p
 <span class="kw">let</span> last = v[-<span class="n">1</span>]                     <span class="c"># 负索引：末尾</span>
 <span class="kw">let</span> ev = v[::<span class="n">2</span>]                      <span class="c"># 步长切片</span></code></pre>
 <ul>
-<li>索引从 0 起，负数从末尾计；<code>..</code> 半开、<code>..=</code> 闭，省略端点表示到边界；<code>a[i]</code> 在 rank 1 取元素，在 rank &gt; 1 取第 i 个切片（rank 减一）。每个选择项对应原张量的一条轴，整数移除该轴， 范围保留该轴，未指定的末尾轴保持原样。选择项多于轴时报告 <code>E0802</code>。下标、端点和步长都是 无量纲的 <code>Int</code>。</li>
+<li>索引从 0 起，负数从末尾计。<code>..</code> 不含上界，<code>..=</code> 包含上界，两端均可省略。令 <code>v = [10, 20, 30, 40]</code>，则 <code>v[..=1]</code> 和 <code>v[..2]</code> 均取 <code>[10, 20]</code>，<code>v[2..=]</code> 取 <code>[30, 40]</code>，<code>v[..=]</code> 保留整条轴。<code>a[i]</code> 在 rank 1 取元素，在 rank &gt; 1 取第 i 个切片（rank 减一）。每个选择项对应原张量的一条轴，整数移除该轴， 范围保留该轴，未指定的末尾轴保持原样。选择项多于轴时报告 <code>E0802</code>。下标、端点和步长都是 无量纲的 <code>Int</code>。</li>
 <li><code>a[i:j:s]</code> 是带步长的切片，<code>i</code>、<code>j</code>、<code>s</code> 都可省略（<code>s</code> 缺省为 1），<code>a[i:j]</code> 与 <code>a[i..j]</code> 是同一节点。</li>
 <li><code>::</code> 始终是 cons（§2.6），所以 <code>xs[1::2]</code> 是 <code>xs[1 :: 2]</code>；有起点又要步长时写出终点 （<code>xs[1:5:2]</code>），省略终点时必须省略起点（<code>xs[::2]</code>）。<code>[...]</code> 内 <code>:</code> 是切片分隔符， 带类型标注的下标要加括号：<code>xs[(i : Int)]</code>。</li>
 <li>越界是运行时 <code>E0802</code>；索引是字面量时编译器可静态检查。切片产生不可变值，运行时可以共享 缓冲区（§6.6.3.1）。</li>
@@ -1639,7 +1640,7 @@ by_cases : (Prop, () -&gt; Real[d], () -&gt; Real[d]) -&gt; Real[d]</code></pre>
 <h3 id="03-types--393-错误">3.9.3 错误</h3>
 <p>可恢复错误用 <code>Result&lt;T, E&gt;</code> 与 <code>?</code>；可能缺失用 <code>Option&lt;T&gt;</code>（<code>?</code> 也适用）；IO 失败通过 <code>Result</code> 返回（如 <code>read_file</code>）。没有 <code>try/catch</code>，也没有用户可调用的 <code>panic</code>；不可恢复 的运行时错误终止程序并打印调用栈（§6.9）。</p>
 <h3 id="03-types--394-纯度边界">3.9.4 纯度边界</h3>
-<p>纯上下文中出现 <code>IO</code> 是 <code>E0313</code>；<code>IO</code> 动作可以捕获纯值，反之不行；没有 <code>unsafePerformIO</code>； <code>main : IO Unit</code> 是唯一入口，库模块导出的 <code>IO</code> 动作由调用者执行。</p>
+<p>纯上下文中出现 <code>IO</code> 是 <code>E0313</code>；<code>IO</code> 动作可以捕获纯值，反之不行；没有 <code>unsafePerformIO</code>； 类型为 <code>IO Unit</code> 或 <code>IO (Result&lt;Unit, E&gt;)</code> 的 <code>main</code> 是唯一入口，库模块导出的 <code>IO</code> 动作由调用者执行。</p>
 <h2 id="03-types--310-字面量与默认值">3.10 字面量与默认值</h2>
 <h3 id="03-types--3101-字面量类型">3.10.1 字面量类型</h3>
 <p>字面量是<strong>表示多态</strong>的：带 <code>Literal</code> 约束，在期望类型处实例化，在声明结束处默认化。</p>
@@ -2701,7 +2702,7 @@ type  = Scalar&lt;rep(number), dim(unit_expr)&gt;</code></pre>
 <tr>
 <td><code>°F</code></td>
 <td><code>Θ</code></td>
-<td>仿射：<code>5/9 K offset 255.3722222222222 K</code></td>
+<td>仿射：<code>5/9 K offset 45967/180 K</code></td>
 </tr>
 <tr>
 <td><code>bit</code> / <code>B</code> / <code>KiB</code></td>
@@ -3184,7 +3185,7 @@ nsolve_f : (Float[d] -&gt; Float[e]) -&gt; Float[d] -&gt; Result&lt;Float[d], Ma
 </ul>
 <h2 id="06-semantics--68-io">6.8 IO</h2>
 <h3 id="06-semantics--681-执行模型">6.8.1 执行模型</h3>
-<p>运行时执行 <code>main : IO Unit</code>：初始化标准库和模块（纯求值）→ 构造 <code>main</code> 的动作 → 执行动作 （<code>print</code> 写标准输出，<code>read_file</code> 读文件，<code>plot</code> 写 HTML）→ 动作返回 <code>()</code>；未捕获的 <code>panic</code> 终止并打印调用栈。</p>
+<p>模块完成纯初始化后，运行时构造入口动作并执行一次。<code>IO Unit</code> 以 <code>()</code> 成功结束，<code>IO (Result&lt;Unit, E&gt;)</code> 以 <code>Ok(())</code> 成功结束。若返回 <code>Err(e)</code>，CLI 将错误写入标准错误流并以状态码 1 退出。这是程序显式返回的结果。未捕获的 <code>panic</code> 会终止执行并打印调用栈。入口校验见 §7.5.1。</p>
 <p><code>do</code> 构造时保存程序及其词法环境，不执行块内的纯表达式。执行时按源码顺序求值每条语句：一个 IO 动作 完成后才求值下一条，包括后面的 <code>let</code>、动作参数及字符串插值；插入未使用的 <code>let</code> 不改变效果顺序。 同一个动作可以重放，每次运行有独立的绑定及执行位置。块的结果是最后一条动作的结果；最后一条是 <code>let</code> 或 <code>&lt;-</code> 绑定时返回 <code>Unit</code>。</p>
 <p><code>?</code> 只能用于 <code>Result&lt;T,E&gt;</code> 或 <code>Option&lt;T&gt;</code>。纯函数中的失败返回该函数；<code>do</code> 内的失败返回当前 IO 程序的 结果；嵌套函数有自己的返回边界。目标必须是同一容器家族，<code>Result</code> 的错误类型必须相同，没有隐式错误 转换（未标注返回类型的函数同样受约束）。所以 <code>IO (Result&lt;U,E&gt;)</code> 的 <code>do</code> 可传播 <code>Result&lt;T,E&gt;</code>，而 <code>IO Unit</code> 不能。提前返回跳过块内剩余语句，外层 IO 仍可绑定并处理这个失败值。</p>
 <p>在声明上标注 <code>@relax_result</code> 时，检查器仅在该声明的作用域内放宽 <code>Result</code>/<code>Option</code> 的严格检查：丢弃 <code>Result</code> 值报 <code>W0204</code> 而非错误；无法传播时对 <code>Result</code>/<code>Option</code> 使用 <code>?</code> 退化为隐式解包并警告 <code>W0205</code>（而非 <code>E0702</code>）；对 <code>Result</code>/<code>Option</code> 的非穷尽 <code>match</code> 降级为警告 <code>W0206</code>（而非 <code>E0309</code>）。该属性不影响全局，也不等同于 CLI 标志 <code>--relax-result</code>（见 §9.9）。</p>
@@ -3446,7 +3447,7 @@ Dev = { path = &quot;../dev&quot;, package = &quot;apich/dev&quot;, version = &q
 <ul>
 <li><code>name</code> 是包名，<code>version</code> 是 SemVer 2.0 的 <code>major.minor.patch</code>，可带 <code>-pre-release</code>；发布版本不得带 <code>+build</code>（两个仅 build 不同的版本优先级相同，registry 无法区分）。</li>
 <li>依赖有三种来源：registry、path，或两者并存。registry 是内容寻址 + 签名的。</li>
-<li>入口 <code>entry</code> 须定义 <code>main : IO Unit</code> 才能 <code>aevia run</code>；没有 <code>main</code> 时 CLI 报 <code>this program has no main</code>（无诊断码，退出码 1）；库包只被 <code>import</code>。</li>
+<li><code>aevia run</code> 要求入口模块定义 <code>main</code>，库可省略。<code>check</code> 和 <code>run</code> 均校验已声明的入口。函数 <code>main</code> 必须没有参数（<code>E0315</code>）。其返回类型或同名值绑定的类型必须是 <code>IO Unit</code> 或 <code>IO (Result&lt;Unit, E&gt;)</code>（<code>E0302</code>）。使用 <code>args()</code> 读取命令行参数，退出行为见第 6 章。</li>
 </ul>
 <h4 id="07-modules--7511-依赖声明与版本需求">7.5.1.1 依赖声明与版本需求</h4>
 <p><code>[dependencies]</code> 的键是<strong>导入根</strong>（<code>UpperCamelCase</code>，不含 <code>-</code>；否则 <code>E0605</code>），值有以下形式：</p>
@@ -4766,7 +4767,7 @@ to_device : (Tensor&lt;n,τ&gt;, Device) -&gt; IO (Tensor&lt;n,τ&gt;)
 on        : (Device, () -&gt; a) -&gt; IO a
 device_of : Tensor&lt;n,τ&gt; -&gt; Device</code></pre>
 <p>设备是运行时值，不是张量类型参数；没有 <code>core.gpu</code> 时 <code>to_device</code>/<code>on</code> 报 <code>E1001</code>。分布式用 <code>Sharded&lt;Mesh, Tensor&lt;n,τ&gt;&gt;</code> 库类型。</p>
-<h2 id="08-stdlib--819-rssn-动态接口">8.19 Rssn 动态接口</h2>
+<h2 id="08-stdlib--819-rssn-调用与领域模块">8.19 RSSN 调用与领域模块</h2>
 <pre class="code"><code>Rssn.Version       : String
 Rssn.ManifestHash  : String
 Rssn.Capabilities  : Tensor&lt;1, String&gt;          # 本构建 enabled 的 capability 名
@@ -4791,7 +4792,7 @@ Rssn.call_ho_key   : (String, String, Tensor&lt;1, Value&gt;, Tensor&lt;1, Callb
 Rssn.register        : Plugin -&gt; Result&lt;PluginId, PluginError&gt;
 Rssn.register_plugin : Plugin -&gt; Result&lt;PluginId, PluginError&gt;   # alias</code></pre>
 <p><code>OpKey</code> 在 Aevia 侧是 <code>(rule_set, name, signature_hash)</code>：<code>call_key</code> 收 name + <code>signature_hash</code>（32 个 hex 字符，全零表示该算子没有声明重载）；<code>resolve_overload</code> 成功时返回 <code>"rule_set.name@signature_hash"</code>；<code>overloads</code> 返回渲染后的签名文本。<code>Rssn.call</code> 是 <code>Rssn.dynamic</code> 的别名（两者都收短名 + <code>Value</code> 数组）。</p>
-<p><code>Rssn</code> 的成员由 Kernel Manifest 生成（规则见 §13.2.2）：具有精确 <code>Declared</code>/<code>Overlay</code> 签名、源码可表达且桥接支持的重载生成类型化声明，调用钉死生成时的 <code>signature_hash</code>；<code>Derived</code>、<code>None</code> 及无法认证的签名保留动态入口；别名生成 <code>Rssn.&lt;alias&gt;</code>，冲突时用 <code>Rssn.&lt;rule_set&gt;.&lt;name&gt;</code>（命名空间，不是运行时键）。生成的声明调用内部形式 <code>Rssn.invoke(name, signature_hash, args)</code>（同样钉死 overload，但错误通道不同： 生成的 <code>fn</code> 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 <code>Err</code>；它不是固定入口）。manifest 规模由 <code>aevia rssn</code> 实测（§10.8）。<code>Derived</code> 是由注册信息推出的保守签名，不区分 <code>Tensor</code>/<code>Quantity</code>/<code>Int</code>，IDE 标“保守推断”（§13.2.2）。SDE 的两个噪声原语 <code>sde_wiener</code>/<code>sde_levy_areas</code> 与方案元数据 <code>sde_scheme_info</code>（<code>(String) -&gt; Tensor&lt;1, Real&gt;</code>，只给强阶与 flag）是 overlay 精确签名的 typed 声明；SDE 回调求解器使用受限高阶 ABI（§8.9.1）；噪声原语与方案元数据不是求解器的替代品。</p>
+<p>扁平模块 <code>Rssn</code> 与领域模块使用同一份已安装清单。扁平模块生成器按签名哈希固定可表达的精确重载。领域模块还可根据范围较窄的回放证据提供带校验的 <code>Result</code> 封装。两项判定相互独立（§10.3.8、§13.2.2）。已知目标重载时用 <code>Rssn.call_key(name, signature_hash, args)</code>，在运行时选择时用 <code>Rssn.dynamic(name, args)</code>。高阶 ABI 将普通参数与回调分开传入（§8.9.1）。</p>
 <p>公开 Rust API 不自动成为清单算子。具体数值函数从源码及逐项量纲策略生成绑定；泛型回调、状态对象和不透明模型需要显式适配。 清单可达性与原生源码分类分别报告，不据清单覆盖推断全部原生功能已覆盖。</p>
 <p>仅当结构变体恰好为无载荷的 <code>None</code> 和单载荷的 <code>Some</code> 时，生成器递归映射为 <code>Option&lt;T&gt;</code>；其他变体保持动态表示。 载荷仍须通过类型和量纲校验，空 <code>None</code> 不提供载荷单位证据；此映射不扩大回调桥可接受的 ADT 签名。</p>
 <p>固定入口的可达性与限制：</p>
@@ -4892,6 +4893,42 @@ Rssn.register_plugin : Plugin -&gt; Result&lt;PluginId, PluginError&gt;   # alia
 </tbody>
 </table>
 <p>模型检查格式/版本、字段、形状、下标、有限数据与分配界限；无效定义在调用原生方法前失败。可移植定义不含进程内指针，重复查询可有重建成本。 行列式返回 <code>normalized</code>、<code>entry_unit</code>、<code>order</code>，表示 <code>normalized * entry_unit^order</code>；打包 LU 在规范输入单位下存储混合因子，不能把整个打包数组解释为同一物理量纲。 会话句柄检查种类、所属会话、存活状态与配额；释放有依赖的对象时先释放依赖句柄，可移植定义不能与会话句柄互换。可运行断言见 <code>examples/native_algebra_models.aev</code>；完整入口与当前限制以生成的清单签名和描述为准。</p>
+<h3 id="08-stdlib--8193-领域结果与缺失值">8.19.3 领域结果与缺失值</h3>
+<p>合法请求也可能没有数学结果。转发下列结果时，必须区分 <code>Ok(None)</code> 与 <code>Err(error)</code>。</p>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>契约</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Rssn_Statistics.mode_option</code></td>
+<td>返回 <code>Result&lt;Option&lt;Int&gt;, OpError&gt;</code>。多个众数并列时返回 <code>Ok(None)</code>。</td>
+</tr>
+<tr>
+<td><code>Rssn_NumberTheory.primitive_root_option</code></td>
+<td>返回 <code>Result&lt;Option&lt;Int&gt;, OpError&gt;</code>。例如 8 没有原根。</td>
+</tr>
+<tr>
+<td><code>Rssn_Graph.graph_shortest_path_unweighted</code></td>
+<td>输入图和从零编号的起点，返回整数矩阵，每行依次为顶点、距离和前驱。源点的前驱为 −1。起点越界是错误。</td>
+</tr>
+<tr>
+<td><code>Rssn_Graph.graph_canonical_form</code> 与 <code>graph_canonical_labeling</code></td>
+<td>两者均返回 <code>order</code> 和 <code>adjacency</code>。前者返回规范编号，后者给出输入顶点的排列。</td>
+</tr>
+<tr>
+<td><code>Rssn_Group.fp_group_words</code></td>
+<td>传入生成元和由逐个封装的关系词组成的向量。各词可不同长。有符号下标从一开始，负下标表示逆元。</td>
+</tr>
+<tr>
+<td><code>Rssn_Polynomial.rur</code></td>
+<td>结果包含 <code>polynomial</code>、<code>derivative</code>、<code>numerators</code> 和 <code>separator</code>。复用符号值时须保持所属会话。</td>
+</tr>
+</tbody>
+</table>
 <h2 id="08-stdlib--820-库的组织">8.20 库的组织</h2>
 <pre class="code"><code>Prelude
 Math
@@ -5385,7 +5422,8 @@ aevia search &lt;query&gt;      aevia info &lt;owner/name&gt;  搜索 registry /
 aevia yank &lt;owner/name@version&gt; [--undo]           撤回或恢复一个版本
 aevia verify &lt;owner/name@version&gt;                  对照签名校验下载的版本
 aevia docs [owner/name[@version]] [--lang en|zh] [--open]
-aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open]
+aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open] [--local]
+aevia docs --local .|owner/name[@version] [--open]
 aevia docs --section book|architecture --download [--lang en|zh] [--open]
 aevia pkg &lt;command&gt;                                注册表客户端的全部命令（`key`、`status`、`lock`、…），转发给 aevia-pkg
 aevia --version</code></pre>
@@ -5442,7 +5480,7 @@ aevia --version</code></pre>
 <li><strong>程序参数</strong>：<code>aevia run [file] -- args…</code> 只把 <code>--</code> <strong>之后</strong>的字符串交给程序，程序用 <code>args()</code> 读取 （§8.1.8，返回 <code>Tensor&lt;1, String&gt;</code>；无参数为 <code>[]</code>）。<code>check</code>/<code>test</code>/<code>bench</code> 不转发参数。</li>
 <li><strong>注册中心命令。</strong> Aevia 将 <code>login</code>、<code>search</code>、<code>info</code>、<code>yank</code>、<code>verify</code>、<code>key</code>、<code>status</code>、<code>lock</code> 和 <code>index</code> 转发给 <code>aevia-pkg</code>。<code>add</code>、<code>update</code>、<code>fetch</code> 和 <code>tree</code> 由工具链在本地处理依赖， 并委托配套客户端处理网络请求。用 <code>AEVIA_PKG</code> 指定可执行文件。默认依次在 Aevia 可执行文件所在目录、 <code>PATH</code> 和源码工作区的平台构建目录中查找。转发命令的注册中心依次取 <code>--registry URL</code>、 <code>AEVIA_REGISTRY</code>、客户端配置和公共注册中心。</li>
 <li><strong>发布。</strong> <code>aevia publish</code> 在调用注册中心客户端前运行 <code>aevia check --all</code> 和 <code>aevia fmt --check</code>。 <code>--no-verify</code> 跳过本地检查。<code>--owner HANDLE</code> 选择签名者拥有发布权限的命名空间。 <code>--dry-run</code> 准备归档并打印校验和与服务器声明，省略签名和上传。客户端选项包括 <code>--key FINGERPRINT</code>、 <code>--description TEXT</code>、<code>--license SPDX</code>、最多五个 <code>--keyword K</code>、<code>--repository URL</code> 和 <code>--allow-dirty</code>。发布和撤回使用 OpenPGP 或 SSH（<code>ssh-ed25519</code>）密钥对服务器声明做分离签名。 声明包含一次性随机数，有效期为五分钟。客户端优先选择 OpenPGP 密钥，使用 SSH 时建议改用硬件保护的 OpenPGP 密钥。</li>
-<li><strong>文档。</strong> <code>aevia docs</code> 打印在线文档地址。可指定包及可选版本，或用 <code>--section</code> 选择教程、架构、 规范或标准库。<code>--lang en|zh</code> 选择语言。<code>--download</code> 获取教程或架构文档的独立 HTML 地址。 当标准输出为终端时，<code>--open</code> 打开该地址。地址前缀依次取 <code>--registry</code>、<code>AEVIA_REGISTRY</code> 或 <code>https://aevia.apich.org</code>。<code>aevia doc --stdlib</code> 生成指定语言的本地 Markdown，<code>--json</code> 额外生成双语文档包。</li>
+<li><strong>文档。</strong> <code>aevia docs</code> 打印在线文档地址。可指定包及可选版本，或用 <code>--section</code> 选择教程、架构、 规范或标准库。<code>--lang en|zh</code> 选择语言。<code>--download</code> 获取教程或架构文档的独立 HTML 地址。 当标准输出为终端时，<code>--open</code> 打开该地址。地址前缀依次取 <code>--registry</code>、<code>AEVIA_REGISTRY</code> 或 <code>https://aevia.apich.org</code>。<code>aevia doc --stdlib</code> 生成指定语言的本地 Markdown，<code>--json</code> 额外生成双语文档包。 <code>--local</code> 只打印本地路径，不访问注册表。可从安装目录或源码树选择文档章节， 在包目录内使用 <code>.</code>，或指定项目 <code>.aevia/registry/src</code> 下已有的依赖。存在多个版本时须指定版本。 缺少源码时报错。包页面保留作者注释的原文。<code>aevia doc</code> 在 Markdown 页面旁生成 <code>index.html</code>。</li>
 <li><strong>调试。</strong> 编辑器通过调试适配器协议启动 <code>aevia debug --stdio</code>。启动请求指定已保存的源码文件、 可选的程序参数和输入行。行断点和单步执行支持查看调用栈及当前可见绑定。</li>
 </ul>
 <h2 id="09-runtime--910-lsp">9.10 LSP</h2>
@@ -5579,21 +5617,13 @@ aevia --version</code></pre>
 <p>所有诊断共享附录 B.1 的格式：代码、消息、主位置、标签、注释、帮助。量纲错误附带规范形与差异；类型错误附带期望/实际类型并 尽量给出“最可能的修正”；解析错误附带期望的记号与最近的合法修复。</p>
 <p>下一章定义 Aevia 与 rssn 的具体映射：哪些能力直接用，哪些要包一层，哪些是已知缺口。</p>
 </section><section class="chapter" id="ch-10-backend"><h1>10 — rssn 后端映射</h1><p>Aevia 不重新实现计算机代数。rssn 提供项表示、重写引擎、量纲层、数值内核、JIT 和仿真； Aevia 提供语法、类型/量纲检查、闭包、记录、张量形状、模块、IO 和标准库编排。本章定义两者的 契约，包括直接映射的算子、类型化封装及其错误行为。</p>
-<h2 id="10-backend--100-反射优先没有手写算子绑定">10.0 反射优先：没有手写算子绑定</h2>
-<p>Aevia <strong>不维护</strong> <code>sin -&gt; rssn::sin</code>、<code>det -&gt; rssn::det</code> 这样的绑定表。构建时读取 rssn 的 <strong>Kernel Manifest</strong>，生成 <code>Rssn</code> 模块（契约见 <a href="#ch-13-extensibility">13 — 可扩展性</a> §13.2）：</p>
-<pre class="code" data-lang="aevia"><code>Rssn.sin(<span class="n">0.5</span>)                       <span class="c"># Derived 的数值重载：Real</span>
-Rssn.sin(x)                         <span class="c"># Derived 的符号重载：Dyn&lt;term&gt;</span>
-Rssn.det(M)                         <span class="c"># Overlay：Tensor&lt;[n,n],Real&gt; -&gt; Real</span>
-Rssn.dynamic(&quot;myplugin_softplus&quot;, args)  <span class="c"># 插件/叶子：没有签名</span></code></pre>
+<h2 id="10-backend--100-清单生成绑定与运行时校验">10.0 清单、生成绑定与运行时校验</h2>
+<p>Aevia 读取 RSSN 内核清单并构造绑定目录（§13.2）。同一目录有两种视图。</p>
 <ul>
-<li><code>signature_source = Declared | Overlay | Derived</code> → 类型化声明。<code>Derived</code> 是“由注册信息推出”的 保守签名：<code>eval</code> → <code>(Real,…) -&gt; Real</code>（谓词 <code>-&gt; Bool</code>），非叶子另加 <code>(Term,…) -&gt; Term</code>；它不区分 <code>Tensor</code>/<code>Quantity</code>/<code>Int</code>，IDE 标“保守推断”。</li>
-<li><code>None</code>（叶子/无调用）→ <code>dynamic</code> 声明。rssn 做<strong>签名级</strong>校验（<code>check_args</code>，参数不被任何 overload 接受时报 <code>OpError::Type</code>），完整的类型/量纲检查由静态检查器或 <code>Rssn.typed</code> 负责。</li>
-<li>新算子只要在 rssn 注册，下一次构建就出现，不改 Aevia 编译器。</li>
-<li>生成源的拼写是精确的：维度参数写成 Aevia 的量纲变量（<code>Real[T]</code>、<code>Real[T^(1/2)]</code>），变量名在声明内局部 并<strong>在参数与返回间共享</strong>——<code>sde_wiener(a3: Real[T]): Tensor&lt;2, Real[T^(1/2)]&gt;</code> 里的 <code>T</code> 与 <code>T^(1/2)</code> 是同一个变量。<code>Dyn&lt;term&gt;</code> 只保留在确实无法拼写的位置：manifest 自己声明为 <code>Dyn(rep, any)</code> 的签名、 秩变量张量（<code>transpose</code>/<code>rank</code>/<code>dot</code>/<code>norm</code>/<code>sum</code>；<code>Tensor&lt;n, τ&gt;</code> 是 <code>E0304</code>）、类型参数、未知行 <code>Table</code>、<code>Device</code>、变体、host opaque、<code>Never</code>。</li>
-<li>生成的 <code>Units.aev</code>/<code>Constants.aev</code>/<code>Rssn.aev</code> 经过类型检查且无诊断：生成器对每条声明只发字面量 <code>op</code> + <code>key</code> 的 <code>Rssn.invoke</code>，checker 按钉死的 overload 校验这两个字面量并把结果类型定为该 overload 的 声明结果（每次调用新维度变量）。非字面量 key 保持动态 <code>Value</code>，运行时答 <code>E1002</code>/<code>E1003</code>/<code>E1005</code>。 该验收由 <code>aevia-rssn</code> 的 <code>emit_typecheck</code> 测试断言。</li>
-<li>静态重载用 <code>OpKey { rule_set, name, signature_hash }</code>；typed 调用经 <code>Rssn.call_key</code> 钉死重载； dynamic 调用走 <code>call_value</code>，多注册时按 <code>Match</code> 格选、并列报 <code>E1002</code>（§13.4.1）。</li>
+<li>扁平模块 <code>Rssn</code> 与按规则集划分的模块共享重载选择。类型化声明固定受支持且可表达的签名。源码类型在同一声明内共享量纲变量，保留 <code>Real[T]</code> 与 <code>Real[T^(1/2)]</code> 等关系。每次调用重新实例化变量。</li>
+<li><code>Rssn_&lt;Domain&gt;</code> 模块还应用 Aevia 的领域覆盖规则（§10.3.8）。例如图操作可要求名义类型的句柄并通过 <code>Result</code> 返回矩阵。仅凭普通内核项无法确定这项契约。</li>
 </ul>
-<p>内核侧契约见 rssn 仓库的 <code>docs/KERNEL.md</code>。</p>
+<p>动态路径接收 <code>Value</code> 参数，失败时返回 <code>OpError</code>。缺少后端或能力时，对应功能仍不可用。动态调用和固定重载都无法启用缺失的能力。内核契约见 RSSN 的 <code>docs/KERNEL.md</code>。</p>
 <h2 id="10-backend--101-rssn-的能力边界">10.1 rssn 的能力边界</h2>
 <pre class="code" data-lang="rust"><code>let s = Session::new();
 let x = s.sym(&quot;x&quot;);
@@ -5847,14 +5877,15 @@ let term = session.sym(&amp;name);</code></pre>
 <h3 id="10-backend--1038-领域模块rssn_domain">10.3.8 领域模块：<code>Rssn_&lt;Domain&gt;</code></h3>
 <p>平铺的 <code>Rssn.&lt;op&gt;</code> 与按 rule set 分组的 <code>Rssn_&lt;rule_set&gt;</code> 沿用 kernel 的组织方式，说不出“<code>invmod</code> 取一个模数、返回一个 剩余”。领域模块是 Aevia 一侧的分组，由 <strong>manifest + 一份声明式 overlay</strong>（<code>crates/aevia-rssn/domains.overlay</code>）生成：</p>
 <ul>
-<li><strong>归属。</strong> <code>domain</code>/<code>family</code> 把算子按 <code>rule_set:glob</code> 归到 29 个领域（<code>NumberTheory</code>、<code>Combinatorics</code>、<code>Group</code>、 <code>FiniteField</code>、<code>Graph</code>、<code>Coding</code>、<code>Crypto</code>、<code>Topology</code>、<code>Numeric</code> 等），先匹配者胜。每个 rule set 必须被某个 family 认领；kernel 新增 rule set 或算子而 overlay 没有归属时覆盖检查失败。</li>
-<li><strong>三档暴露加一档见证。</strong> <em>typed</em>：<code>sig</code> 给出 Aevia 类型（<code>Result&lt;T, OpError&gt;</code>），包装器由签名推导； <em>witnessed</em>：见下；<em>dynamic</em>：自动生成 <code>Result&lt;Value, OpError&gt;</code> 包装器，新算子零编辑即可调用；<em>excluded</em>： <code>exclude</code>，必须写理由。<code>typed</code> 模式的领域里既无 <code>sig</code>、<code>dynamic</code> 也无 <code>exclude</code> 的算子是覆盖错误；<code>sig</code> 的参数个数与 manifest 的 arity 不符、或指向已不存在的算子同样失败。</li>
-<li><strong>见证档（自动类型化）。</strong> kernel 的引擎每次运行结束时，请求（<code>factorint(360)</code>）与答案（<code>list(list(2, 3), ...)</code>） 同处一个等价类，这本身是一条类型判断；kernel 把这些判断记为“sort 事实”、按参数种类聚类，再逐条<strong>重放</strong>见证调用， 得到 <code>signatures.witnessed.json</code>（rssn <code>docs/KERNEL.md</code> §3a）。manifest 里每个重载带 <code>overload_sources</code>。 对没有 <code>sig</code>、但有可用 Aevia 类型表达的见证重载，领域模块生成与 typed 档同形的包装器 （<code>fn divisors(n: Int): Result&lt;Tensor&lt;1, Int&gt;, OpError&gt;</code>）。类型映射：<code>Int</code>→<code>Int</code>，有理数/符号表达式/符号→<code>Real</code>， 浮点→<code>Float</code>，<code>Bool</code>→<code>Bool</code>，矩形列表→<code>Tensor&lt;秩, 元素&gt;</code>；元组、不透明对象、参差列表留在 dynamic 档。一个算子有 多个见证重载时，证据最多的占用算子名，其余以 <code>_int</code>/<code>_real</code>/<code>_float</code> 后缀区分。见证签名是<strong>证据而非全称证明</strong>： 参数侧可能比算子实际接受的更窄（<code>Rssn.dynamic</code> 始终可用），结果由 <code>from_value&lt;T&gt;</code> 校验，越出观测范围得到 <code>Err</code>， 不会得到类型错误的值。<code>dynamic op | 理由</code> 可强制某算子留在 dynamic 档。</li>
-<li><strong>转换是泛型的</strong>：参数 <code>to_value(x)</code>，结果 <code>from_value&lt;T&gt;(v)</code>；丰富类型用 <code>codec Type to_fn from_fn</code> 声明一对转换函数 （每个类型一对）：<code>Perm</code>（0 起始，边界上 ±1）、<code>Graph</code>/<code>Group</code>（包装不透明 <code>Value</code> 句柄）、<code>PermGroup</code>。</li>
-<li><strong>错误通道。</strong> kernel 失败是 <code>Err(OpError)</code>；图后端算子参数越出定义域时返回未约化的调用项（<code>invmod(6, 15)</code>）， <code>from_value</code> 把它报告为带该项文本的 <code>TypeMismatch</code>。</li>
-<li><strong>诊断通道：为什么没有约化。</strong> 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 可能返回 未约化的调用项，也可能直接报告定义域错误。<code>Session::explain(term)</code>（<code>rssn::kernel::{Diag, DiagKind}</code>）在调用线程上重放该算子的求值器，给出 <code>Diag { op, arg, kind, message }</code>。桥（<code>Kernel::call_with_witnesses</code>、<code>call_key</code>、<code>call_key_with_witnesses</code>）在结果恰好 是该算子自己的未约化调用、且 <code>kind</code> 不是 <code>Symbolic</code> 时，返回 <code>KernelError::from_diag</code>，代码为稳定的 <code>rssn.diag.&lt;kind&gt;</code>（<code>arity</code>、<code>shape</code>、<code>domain</code>、<code>singular</code>、<code>incompatible</code>、<code>not_converged</code>、<code>unsupported</code>、 <code>symbolic</code>、<code>unspecified</code>）。<code>Rssn.dynamic</code> 在 <code>Err</code> 里写成用户形式——函数名、参数名、位置： <code>Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])</code>。 参数名取自 overlay 的 <code>sig</code>；witnessed/dynamic 包装器只给位置（<code>argument #3</code>）。<code>OpError</code> 仍是不透明类型， <code>"{e}"</code> 给出 <code>代码: 消息</code>，没有新增构造子或 <code>Rssn.*</code> 成员。在<strong>抛出</strong>位置（<code>Rssn.&lt;op&gt;(..)</code> 的类型化调用）同一发现是 <code>E0807</code>，附注给出稳定代码。若内核直接报告定义域或数值求值错误， <code>Session::explain_call_error</code> 会使用原调用上下文及已固定的重载键（如有）重建数值参数。 数值算子表给出具体原因时，桥返回与未约化调用相同的结构化诊断，否则保留原始错误。此过程不会重试宿主回调。</li>
-<li><strong>维度证据。</strong> <code>sig</code> 同时声明“该算子是无量纲参数的纯函数”；kernel 声明的 <code>Dimensionless</code> 规则、以及参数已知无量纲时的 <code>List/NonMetric/Compare/Angle</code> 规则，会让裸数结果携带 <code>Scalar(1)</code> 证据；其余规则（<code>Same</code>、<code>Sum</code>、<code>Custom</code>…）不被信任。 <code>list(...)</code> 项结果在可信时被读回成张量（等长行合并成高阶张量，不等长保留为张量的张量）。</li>
-<li><strong>运行期生成。</strong> 模块在解析 <code>import Rssn_NumberTheory</code> 时由 live manifest 渲染（<code>codegen::namespace_source</code>），不提交 生成源，因此不与所链接的内核漂移。<code>bazel test //:contracts_test</code> 检查提交的 overlay 和覆盖报告 <code>tools/rssn-api-audit/RSSN-COVERAGE.md</code>。修改契约后，用 <code>bazel run //:refresh_kernel</code> 重新生成提交的产物。</li>
+<li><p><strong>归属。</strong> 按首个匹配的 <code>rule_set:glob</code> 族分配领域。每个算子均须归属到领域或给出排除理由。覆盖检查拒绝未分类的算子。</p></li>
+<li><p><strong>人工选定与内核审查接口。</strong> 领域 <code>sig</code> 给出源码契约。否则生成器可以使用可表达的内核审查覆盖。报告分别统计这两种来源。</p></li>
+<li><p><strong>见证接口。</strong> 回放验证记录的调用。封装的参数类型可能比完整算子可接受的范围更窄。解码结果必须满足承诺的类型及量纲，否则返回错误。自动选择见证时，跳过可变参数签名、高阶算子以及输入输出均为不透明值的转换。</p></li>
+<li><p><strong>动态接口。</strong> 显式接受动态调用或没有可表达的证据时，保留值级调用路径。有理由的排除项不进入领域模块。当前快照的分类见 <code>tools/rssn-api-audit/RSSN-COVERAGE.md</code>。</p></li>
+<li><p><strong>转换是泛型的</strong>：参数 <code>to_value(x)</code>，结果 <code>from_value&lt;T&gt;(v)</code>；丰富类型用 <code>codec Type to_fn from_fn</code> 声明一对转换函数 （每个类型一对）：<code>Perm</code>（0 起始，边界上 ±1）、<code>Graph</code>/<code>Group</code>（包装不透明 <code>Value</code> 句柄）、<code>PermGroup</code>。</p></li>
+<li><p><strong>错误通道。</strong> kernel 失败是 <code>Err(OpError)</code>；图后端算子参数越出定义域时返回未约化的调用项（<code>invmod(6, 15)</code>）， <code>from_value</code> 把它报告为带该项文本的 <code>TypeMismatch</code>。</p></li>
+<li><p><strong>诊断通道：为什么没有约化。</strong> 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 可能返回 未约化的调用项，也可能直接报告定义域错误。<code>Session::explain(term)</code>（<code>rssn::kernel::{Diag, DiagKind}</code>）在调用线程上重放该算子的求值器，给出 <code>Diag { op, arg, kind, message }</code>。桥（<code>Kernel::call_with_witnesses</code>、<code>call_key</code>、<code>call_key_with_witnesses</code>）在结果恰好 是该算子自己的未约化调用、且 <code>kind</code> 不是 <code>Symbolic</code> 时，返回 <code>KernelError::from_diag</code>，代码为稳定的 <code>rssn.diag.&lt;kind&gt;</code>（<code>arity</code>、<code>shape</code>、<code>domain</code>、<code>singular</code>、<code>incompatible</code>、<code>not_converged</code>、<code>unsupported</code>、 <code>symbolic</code>、<code>unspecified</code>）。<code>Rssn.dynamic</code> 在 <code>Err</code> 里写成用户形式——函数名、参数名、位置： <code>Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])</code>。 参数名取自 overlay 的 <code>sig</code>；witnessed/dynamic 包装器只给位置（<code>argument #3</code>）。<code>OpError</code> 仍是不透明类型， <code>"{e}"</code> 给出 <code>代码: 消息</code>，没有新增构造子或 <code>Rssn.*</code> 成员。在<strong>抛出</strong>位置（<code>Rssn.&lt;op&gt;(..)</code> 的类型化调用）同一发现是 <code>E0807</code>，附注给出稳定代码。若内核直接报告定义域或数值求值错误， <code>Session::explain_call_error</code> 会使用原调用上下文及已固定的重载键（如有）重建数值参数。 数值算子表给出具体原因时，桥返回与未约化调用相同的结构化诊断，否则保留原始错误。此过程不会重试宿主回调。</p></li>
+<li><p><strong>维度证据。</strong> <code>sig</code> 同时声明“该算子是无量纲参数的纯函数”；kernel 声明的 <code>Dimensionless</code> 规则、以及参数已知无量纲时的 <code>List/NonMetric/Compare/Angle</code> 规则，会让裸数结果携带 <code>Scalar(1)</code> 证据；其余规则（<code>Same</code>、<code>Sum</code>、<code>Custom</code>…）不被信任。 <code>list(...)</code> 项结果在可信时被读回成张量（等长行合并成高阶张量，不等长保留为张量的张量）。</p></li>
+<li><p><strong>运行期生成。</strong> 模块在解析 <code>import Rssn_NumberTheory</code> 时由 live manifest 渲染（<code>codegen::namespace_source</code>），不提交 生成源，因此不与所链接的内核漂移。<code>bazel test //:contracts_test</code> 检查提交的 overlay 和覆盖报告 <code>tools/rssn-api-audit/RSSN-COVERAGE.md</code>。修改契约后，用 <code>bazel run //:refresh_kernel</code> 重新生成提交的产物。</p></li>
 </ul>
 <p><strong><code>Rssn_Numeric</code>。</strong> rssn 的 <code>numeric</code> 规则集（稳健统计、窗与谱、小波、Krylov/稀疏/低秩/张量分解、维度无关的有限差分求解器、 复变特殊函数、表达式算子）全部有 <code>sig</code>，没有一个留在 dynamic 档；用户接口与示例见 §8.19.1。规则：</p>
 <ul>
@@ -6356,6 +6387,15 @@ error[E0405]: affine points cannot be multiplied
     <span class="kw">let</span> spec = label(line(ts, vs), &quot;v(t)&quot;)
     plot(combine([spec]))</code></pre>
 <p>这个程序把单位、符号、线性代数、张量和绘图串在一起：<strong>一门语言覆盖从公式到图表的整个工作流</strong>，而不是在多个库之间搬运字符串。</p>
+<h2 id="11-examples--1111-入口校验">11.11 入口校验</h2>
+<p>程序可以通过类型检查，仍在运行时报告失败。将下例的 <code>2.0 s</code> 改为 <code>0.0 s</code>，两个版本都能通过 <code>check</code>。原版正常退出，修改后的版本将错误写入标准错误流并以状态码 1 退出。</p>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> main(): IO (Result&lt;Unit, String&gt;) = <span class="kw">do</span>
+    <span class="kw">let</span> elapsed = <span class="n">2.0</span> s
+    <span class="kw">if</span> elapsed &gt; <span class="n">0.0</span> s <span class="kw">then</span> pure(Ok(())) <span class="kw">else</span> pure(Err(&quot;invalid reading&quot;))</code></pre>
+<p>入口函数带形参会在执行前被拒绝。请用 <code>args()</code> 读取程序参数。</p>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> main(n: Int): IO Unit = println(n)</code></pre>
+<p>入口也不能直接返回数值。要输出数值，可返回类型为 <code>IO Unit</code> 的动作 <code>println(42)</code>。</p>
+<pre class="code" data-lang="aevia"><code><span class="kw">fn</span> main(): Int = <span class="n">42</span></code></pre>
 <p>下一章解释这些设计选择的理由、替代方案和已知限制。</p>
 </section><section class="chapter" id="ch-12-rationale"><h1>12 — 设计取舍与限制</h1><p>本章解释 Aevia 为什么长成这样，和现有方案比有什么不同，以及哪些是刻意不做的。本章是资料性的。</p>
 <h2 id="12-rationale--121-为什么把量纲做成类型">12.1 为什么把量纲做成类型</h2>
@@ -6709,92 +6749,51 @@ error[E0405]: affine points cannot be multiplied
 <li><code>features.plugin_kinds</code> 说明构建能加载哪种插件（默认 <code>["in-process"]</code>；开 <code>plugin-cdylib</code> 多一个 <code>"cdylib"</code>）；<code>features.sde</code> 说明 SDE 噪声原语与方案元数据算子 可从 manifest 调用（宿主能力名 <code>core.sde</code>）。<code>Features</code> 属于 manifest：新增字段或算子会改变 <code>manifest_hash</code>。</li>
 </ul>
 <h3 id="13-extensibility--1322-生成规则">13.2.2 生成规则</h3>
-<p>构建时：</p>
-<ol type="1">
-<li>读取 manifest，校验 <code>api_version</code>（不兼容报 <code>E1004</code>）。</li>
-<li>对每个 <code>OpInfo</code>：<code>signature_source = Declared | Overlay | Derived</code> → 生成 <code>Rssn.&lt;name&gt;</code> 类型化声明（<strong>每条 overload 一个</strong>）；<code>None</code> → <code>Rssn.dynamic</code>；别名 → <code>Rssn.&lt;alias&gt;</code>， 冲突时用 <code>Rssn.&lt;rule_set&gt;.&lt;name&gt;</code>。</li>
-<li>typed 声明记住 <code>OpInfo.keys</code> 里对应的 <code>OpKey</code>，调用钉死该 overload，静态选择与运行时执行不会分歧。公开形式是 <code>Rssn.call_key(key, …)</code>；生成器实际生成等价的 <code>Rssn.invoke(name, signature_hash, args)</code>（同一钉死语义，错误通道不同：生成的 <code>fn</code> 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 <code>Err</code>）。</li>
-<li>生成 <code>Rssn.Version</code>、<code>Rssn.ManifestHash</code>、<code>Rssn.Capabilities</code>、<code>Rssn.ValueKinds</code>、<code>Rssn.Constants</code>、<code>Rssn.Units</code>。</li>
-<li>生成 LSP 补全、文档、签名存根，并记录每条声明的来源。</li>
-</ol>
-<p>运行 <code>aevia rssn</code> 可查询当前的覆盖情况和签名来源。 精度分档（生成器必须区分）：</p>
+<p>生成器先校验清单 API 版本（不兼容时报 <code>E1004</code>），再<strong>逐个重载</strong>判定覆盖。判定取决于签名来源、类型可表达性、可用能力、参数与结果的转换。下表描述扁平接口。</p>
 <table>
 <thead>
 <tr>
-<th>来源</th>
-<th>精度</th>
-<th>生成什么</th>
+<th>内核来源</th>
+<th>含义</th>
+<th>扁平绑定</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>Declared</code></td>
-<td>精确</td>
-<td>typed</td>
+<td>算子自身提供签名</td>
+<td>可参与精确绑定</td>
 </tr>
 <tr>
 <td><code>Overlay</code></td>
-<td>精确</td>
-<td>typed</td>
+<td>RSSN 人工审查的签名</td>
+<td>可参与精确绑定</td>
+</tr>
+<tr>
+<td><code>Witnessed</code></td>
+<td>经回放验证的调用记录</td>
+<td>保守的动态路径</td>
 </tr>
 <tr>
 <td><code>Derived</code></td>
-<td>形态级</td>
-<td>typed，但只有 <code>Real</code>/<code>Bool</code>/<code>Term</code></td>
+<td>从注册结构推导</td>
+<td>保守的动态路径</td>
 </tr>
 <tr>
 <td><code>None</code></td>
-<td>无（叶子/无调用）</td>
-<td><code>dynamic</code></td>
+<td>无签名，附原因</td>
+<td>可调用时走动态路径</td>
 </tr>
 </tbody>
 </table>
-<p><code>Derived</code> 是“由注册信息推出”，不是猜名字：</p>
-<table>
-<thead>
-<tr>
-<th>注册信息</th>
-<th>推出的签名</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>有 <code>eval</code></td>
-<td><code>(Real, …) -&gt; Real</code></td>
-</tr>
-<tr>
-<td>有 <code>eval</code> + <code>PREDICATE</code></td>
-<td><code>(Real, …) -&gt; Bool</code></td>
-</tr>
-<tr>
-<td>非叶子</td>
-<td>另加 <code>(Term, …) -&gt; Term</code></td>
-</tr>
-<tr>
-<td><code>Binder</code> 在第 k 位</td>
-<td>第 k 个参数是 <code>Symbol</code></td>
-</tr>
-<tr>
-<td><code>Arity::Variadic</code></td>
-<td>尾参数变长</td>
-</tr>
-<tr>
-<td><code>OpFlags::LEAF</code></td>
-<td>无签名（<code>DynamicReason::OpaquePayload</code>）</td>
-</tr>
-</tbody>
-</table>
-<p>因此 <code>sin</code> 有两条重载 <code>(Real) -&gt; Real</code> 与 <code>(Term) -&gt; Term</code>；<code>det</code> 是 <code>HEAVY</code> 请求、没有 <code>eval</code>，没有 overlay 时只有 <code>(Term) -&gt; Term</code>，<code>det(matrix)</code> 的静态类型会是 <code>Dyn&lt;term&gt;</code>，overlay 把它补成 <code>(Tensor&lt;[n,n],Real&gt;) -&gt; Real</code>。所以“100% typed”不等于“100% 精确”：<code>Derived</code> 不区分 <code>Tensor</code>/<code>Quantity</code>/<code>Int</code>，IDE 标“保守推断”。</p>
-<p>overlay 也是<strong>维度类型参数</strong>的载体：<code>sde_wiener</code>/<code>sde_levy_areas</code> 用 <code>T</code> 这类维度参数把 <code>sqrt(h)</code>（<code>RootOf{degree:2,index:3}</code>）与 <code>Tensor&lt;1, Real[T]&gt;</code> 写进签名，derivation 推不出这些。生成源的拼写是精确的（§10.0）：<code>aevia rssn --emit</code> 产出的 <code>Rssn.sde_wiener</code> 是 <code>(Int, Int, Int, Real[T]) -&gt; Tensor&lt;2, Real[T^(1/2)]&gt;</code>。<code>Dyn&lt;term&gt;</code> 只为确实无法拼写的类型 保留（§10.0）。</p>
-<p><strong>字面量 pinned key 的结果类型化。</strong> 生成器只发 <code>Rssn.invoke(op, key, …)</code> 且 <code>op</code>/<code>key</code> 都是字面量；checker 按 live manifest 的 pinned overload 校验这两个字符串并给出该 overload 的声明结果类型 （<code>Rssn.det</code> → <code>Real</code>），每次调用取新的维度变量。<strong>非字面量、未知或歧义的 key</strong> 保持动态 <code>Value</code>，诊断由运行时给出：<code>E1005</code>（未知/不匹配的 <code>signature_hash</code>）、<code>E1002</code>（歧义）、 <code>E1003</code>（动态参数或非函数值）。checker 不重新解析或执行 key。</p>
-<p>SDE 求解循环不在 manifest 里（host 回调，kernel CO-03）；宿主侧 <code>sdeint_*</code> 不经过 <code>Rssn</code> 算子通道，<code>sde_scheme_info</code> 是 manifest-only 的元数据查询（只给强阶，弱阶是宿主侧 <code>sde_order</code>，§8.9.1）。</p>
-<p><strong>仓库规则。</strong> Aevia 仓库不允许出现按算子名手写的绑定文件，也不保留 <code>signatures.overlay.json</code> 的副本（它是 rssn 的构建输入，已并入 <code>OpInfo.overloads</code>）。只允许生成器 （<code>aevia rssn --emit</code>，在 <code>aevia-rssn</code> 内；标准库的生成视图由 <code>aevia-stdlib-gen</code> 写出）。CI 检查：生成器输出与提交的生成文件一致；manifest 快照变化必须显式更新。</p>
+<p>对于精确调用，生成器可发出标识参数为字面量的 <code>Rssn.invoke(name, signature_hash, args)</code>。检查器对照已安装清单验证固定重载并实例化结果类型。返回普通值的函数在内核失败时抛出错误。延迟执行的原生或有效应的零元调用使用带校验的结果通道。领域封装另行分类（§10.3.8）。</p>
+<p>判断精确性时，桥接层将 <code>Witnessed</code> 与 <code>Derived</code> 归为一类，另存回放信息。RSSN 维护 <code>signatures.overlay.json</code> 和 <code>signatures.witnessed.json</code>。Aevia 在 <code>crates/aevia-rssn/domains.overlay</code> 中维护领域映射和编解码器。清单改变后须重新生成并审计两种视图。</p>
 <h3 id="13-extensibility--1323-命名空间">13.2.3 命名空间</h3>
 <ul>
-<li>普通算子：<code>Rssn.&lt;name&gt;</code>（<code>Declared|Overlay|Derived</code> 都 typed；只有 <code>None</code> 与插件算子走 <code>Rssn.dynamic</code>）。</li>
-<li>规则集限定：<code>Rssn.&lt;rule_set&gt;.&lt;name&gt;</code> 只是命名空间；运行时仍按 name/arity。rssn 的 <code>call_value</code> 只按 name/alias 查找，<strong>不支持</strong> <code>rule_set/name</code>；要钉死重载用 <code>Rssn.call_key(key, args)</code>，<code>key</code> 来自 <code>Rssn.overloads(name)</code> 或 <code>OpInfo.keys</code>。</li>
-<li>插件：<code>Rssn.&lt;plugin&gt;.&lt;op&gt;</code>。</li>
-<li>领域模块：<code>import Rssn_NumberTheory</code>（<code>Rssn_&lt;Domain&gt;</code>，CamelCase）给出按数学领域分组、带类型与 <code>Result</code> 通道的包装器（§10.3.8）；<code>Rssn_&lt;rule_set&gt;</code> 仍按 kernel 分组并保持可用。</li>
+<li><p>普通算子使用 <code>Rssn.&lt;name&gt;</code>。参数和错误通道以生成签名为准。</p></li>
+<li><p>规则集限定属于源码命名空间。在值边界固定重载时，使用 <code>Rssn.call_key(name, signature_hash, args)</code>，哈希取自 <code>Rssn.resolve_overload</code> 或相应的清单键。</p></li>
+<li><p>插件：<code>Rssn.&lt;plugin&gt;.&lt;op&gt;</code>。</p></li>
+<li><p>领域模块：<code>import Rssn_NumberTheory</code>（<code>Rssn_&lt;Domain&gt;</code>，CamelCase）给出按数学领域分组、带类型与 <code>Result</code> 通道的包装器（§10.3.8）；<code>Rssn_&lt;rule_set&gt;</code> 仍按 kernel 分组并保持可用。</p></li>
 </ul>
 <p>名字冲突时，短名只保留<strong>最稳定</strong>的那个（<code>Stable</code> 优先，<code>since</code> 早者优先），其余用限定名；生成器在 manifest 中记录短名映射。</p>
 <hr />
@@ -6879,12 +6878,7 @@ best_types   : (Tensor&lt;<span class="n">1</span>, Signature&gt;, Tensor&lt;<sp
 <li><code>best</code> 内部并列最高 → <code>Ambiguous</code>，不静默取第一个。</li>
 <li><code>score_types</code>/<code>best_types</code> 与 <code>score</code>/<code>best</code> 共用同一取分折叠：Aevia 在编译期解析一次，得到的数与 kernel 运行时一致。</li>
 </ul>
-<p>标准集里每个名字只有 1 个注册，但<strong>每个注册内部有 1–5 条重载</strong>（有 <code>eval</code> 的算子同时有数值与符号两条，overlay 再补精确签名）。两件事要分开：</p>
-<ul>
-<li><strong>注册选择</strong>（<code>resolve_op</code>）在 <code>fitting.len() == 1</code> 处直接返回，对标准集不评分；跨注册并列只可能由插件触发。</li>
-<li><strong>重载选择</strong>（<code>resolve_overload</code> → <code>overload::best</code>）对注册内的签名真正执行：<code>sin(0.5)</code> 选 <code>(Real) -&gt; Real</code>，<code>sin(x)</code>（<code>x</code> 是 <code>Symbol</code>）选 <code>(Term) -&gt; Term</code>。 但实参本身是 <code>Term</code>/<code>Dyn</code> 时，数值重载也会以 <code>Generic</code> 通过，两条同分 → <code>Ambiguous</code>；所以 <code>resolve_overload</code> 只适合具体类型的实参，符号表达式用 <code>OpInfo.keys</code> 的 key。</li>
-</ul>
-<p><code>call_value</code> 按 name/arity 选注册，再调 <code>check_args</code>：没有任何 overload 接受参数时返回 <code>OpError::Type</code>。但符号重载的 <code>Dyn&lt;term&gt;</code> 对任何值都是 <code>Generic</code>，所以 derived 算子几乎总能通过—— 这条检查只在签名全部具体（<code>eq</code>/<code>lit</code>/<code>pow</code>）时真正拦得住；它不在数值/符号之间做选择（由算子的 <code>eval</code> 决定）。</p>
+<p>注册选择与重载选择是两个步骤。注册查找按名字与参数数量筛选算子，重载解析对注册项的签名评分。数量以当前清单为准。通用项可能匹配多个候选，并列最高时存在歧义。值级参数检查仅能说明至少一个签名接受该组参数，无法据此证明重载唯一或确定结果的精确形状。</p>
 <p>Aevia 自己的静态解析规则（与 rssn 的格同构，供 Aevia 自己的重载/插件使用）：</p>
 <ol type="1">
 <li>按 arity 过滤；2. 逐参数分类，取最弱；3. 分数最高且唯一 → 选中；4. 并列最高 → <code>E1002</code>；5. 没有匹配 → 尝试 <code>Dynamic</code>；仍失败 → <code>E1003</code>。</li>
@@ -6898,14 +6892,8 @@ best_types   : (Tensor&lt;<span class="n">1</span>, Signature&gt;, Tensor&lt;<sp
 </ul>
 <p><code>Session::resolve_overload(name, args)</code> 用于“先解析、再缓存”：<code>best</code> 为 <code>Unique</code> 返回带 <code>signature_hash</code> 的 key，可直接给 <code>call_key</code>；算子完全没有签名返回零 hash key（<code>call_key</code> 接受）；并列或没有任何签名接受 都是 <code>Err(OpError::Ambiguous)</code>，<strong>不会</strong>给出不可执行的零 hash key。所以返回值总可以安全交给 <code>call_key</code>。<code>OpKey.signature_hash</code> 是 <code>Signature::hash()</code> 的前 16 字节（确定性 bincode 的 BLAKE3）， 伪造/过期/参数偏离的 key 返回 <code>UnknownOp</code>。</p>
 <h3 id="13-extensibility--1342-签名覆盖">13.4.2 签名覆盖</h3>
-<p>覆盖率 100%（<code>aevia rssn</code> 报 <code>0 dynamic-only</code>）。来源优先级从高到低：</p>
-<ol type="1">
-<li><code>Declared</code>：<code>OpDescriptor::new(...).signature(...)</code>，算子自己写；</li>
-<li><code>Overlay</code>：<code>signatures.overlay.json</code> 里人工写的修正（在 rssn 侧并入 manifest，Aevia 不持有副本）；</li>
-<li><code>Derived</code>：<code>kernel::infer::derive</code> 从注册信息推出；</li>
-<li><code>None</code>：叶子/无调用形式，<code>dynamic_reason</code> 说明原因（标准集没有）。</li>
-</ol>
-<p>规则：<code>Derived</code> 只读 <code>eval</code>/<code>PREDICATE</code>/<code>Binder</code>/<code>Variadic</code>/<code>LEAF</code>，不读算子名，所以保守但可靠；精度不够时写 overlay，而不是改推导器（overlay 只用于“这条签名必须精确”的算子： 张量、符号、单位参数）；CI 的 <code>signature-audit</code> 报告覆盖率与来源分布，<code>Derived</code> 占比高不阻止构建，但阻止把对应算子标成“精确”；插件用 <code>Registry::register_op</code> 声明签名， <code>Registry</code> 拒绝“既无签名又无 <code>dynamic_reason</code>”的注册。这让“能力完整”和“类型精度”分开推进，而不会有算子被静默遗忘。</p>
+<p>随附算子集中的每项都须具备声明、人工审查覆盖或可回放证据。数值 <code>num_*</code> 项必须在源码中声明。无上界的参数数量需要显式审查，因为单凭样本无法确定有效长度。人工审查后的契约优先于旧的观察记录。</p>
+<p>用 <code>aevia rssn --manifest-json</code> 查看已安装内核，用领域覆盖报告查看源码接口。算子和重载应分开计数。清单全部覆盖并不保证每个重载都有精确扁平绑定或类型化领域封装。</p>
 <hr />
 <h2 id="13-extensibility--135-插件与用户扩展">13.5 插件与用户扩展</h2>
 <h3 id="13-extensibility--1351-插件">13.5.1 插件</h3>
@@ -7215,22 +7203,25 @@ unit_scale     ::= [ &quot;-&quot; ] number [ &quot;/&quot; number ]
                  | &quot;pi&quot; [ &quot;/&quot; number ]
 unit_name      ::= UNIT_NAME | IDENT | qname
 
-type_decl      ::= &quot;type&quot; UIDENT [ type_params ] [ &quot;=&quot; type_body ] NEWLINE?
+decl_name      ::= UIDENT | IDENT
+type_decl      ::= &quot;type&quot; decl_name [ type_params ] [ &quot;=&quot; type_body ] NEWLINE?
 type_body      ::= type
                  | &quot;|&quot; constructor { &quot;|&quot; constructor }
-                 | NEWLINE INDENT { &quot;|&quot; constructor NEWLINE } DEDENT
-constructor    ::= [ &quot;private&quot; ] UIDENT [ &quot;(&quot; [ type { &quot;,&quot; type } [ &quot;,&quot; ] ] &quot;)&quot; ]
+                 | NEWLINE INDENT variant_line { variant_line } DEDENT
+variant_line   ::= ( &quot;|&quot; constructor | UIDENT [ ctor_args ] ) NEWLINE
+ctor_args      ::= &quot;(&quot; [ type { &quot;,&quot; type } [ &quot;,&quot; ] ] &quot;)&quot;
+constructor    ::= [ &quot;private&quot; ] decl_name [ ctor_args ]
 
 type_params    ::= &quot;&lt;&quot; type_param { &quot;,&quot; type_param } &quot;&gt;&quot;
 type_param     ::= IDENT [ &quot;:&quot; kind ]
 kind           ::= &quot;Type&quot; | &quot;Dim&quot; | &quot;Nat&quot; | &quot;Row&quot; | &quot;Rep&quot; | &quot;Format&quot; | &quot;Shape&quot;
 
-class_decl     ::= &quot;class&quot; UIDENT type_param { type_param } &quot;where&quot;
+class_decl     ::= &quot;class&quot; decl_name type_param { type_param } &quot;where&quot;
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
 method_sig     ::= [ &quot;private&quot; ] IDENT &quot;:&quot; type
                  | [ &quot;private&quot; ] IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ]
 
-instance_decl  ::= &quot;instance&quot; UIDENT &quot;for&quot; type
+instance_decl  ::= &quot;instance&quot; decl_name &quot;for&quot; type
                    [ &quot;where&quot; NEWLINE INDENT { method_def NEWLINE } DEDENT ]
 method_def     ::= [ &quot;private&quot; ] IDENT &quot;(&quot; [ params ] &quot;)&quot; [ &quot;:&quot; type ] &quot;=&quot; expr NEWLINE?
 
@@ -7245,7 +7236,8 @@ let_decl       ::= &quot;let&quot; [ &quot;rec&quot; ] pattern [ &quot;:&quot; t
 
 test_decl      ::= &quot;test&quot; STRING &quot;=&quot; expr NEWLINE?</code></pre>
 <ul>
-<li><code>type_body</code> 的单行变体 MUST 以 <code>|</code> 开头以区别于别名；缩进形式可省略首个 <code>|</code>。</li>
+<li>类型、类和构造器的声明名均可用大小写字母开头。<code>aevia lint</code> 对不符合约定的命名报告 <code>W0702</code>。</li>
+<li><code>type_body</code> 的单行变体 MUST 以 <code>|</code> 开头以区别于别名；缩进形式中，以大写构造器名开头的每一行均可省略 <code>|</code>。</li>
 <li>声明末尾的 <code>NEWLINE?</code> 允许表达式是块。</li>
 <li><code>import M</code> 只绑定限定名；<code>import M { … }</code> 与 <code>open M { … }</code> 选择性引入名字；<code>open M</code> 打开 全部导出（§7.2）。</li>
 </ul>
@@ -7294,9 +7286,7 @@ postfix        ::= type_app | call | index | field | &quot;?&quot; | &quot;!&quo
 type_app       ::= LT_APP type_arg { &quot;,&quot; type_arg } &quot;&gt;&quot;
 call           ::= &quot;(&quot; [ expr { &quot;,&quot; expr } [ &quot;,&quot; ] ] &quot;)&quot;
 index          ::= &quot;[&quot; slice { &quot;,&quot; slice } &quot;]&quot;
-slice          ::= &quot;..&quot;
-                 | expr &quot;..&quot; [ expr ]
-                 | expr &quot;..=&quot; expr
+slice          ::= [ expr ] ( &quot;..&quot; | &quot;..=&quot; ) [ expr ]
                  | &quot;:&quot; [ expr ] [ &quot;:&quot; [ expr ] ]
                  | expr &quot;:&quot; [ expr [ &quot;:&quot; expr ] ]
                  | expr
@@ -7328,11 +7318,14 @@ operator       ::= &quot;+&quot; | &quot;-&quot; | &quot;*&quot; | &quot;/&quot;
                  | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;::&quot;
 
 literal        ::= INT | FLOAT | STRING | &quot;true&quot; | &quot;false&quot; | &quot;(&quot; &quot;)&quot;
-quantity_lit   ::= ( INT | FLOAT ) unit_expr</code></pre>
+quantity_lit   ::= ( INT | FLOAT | &quot;(&quot; numeric_factor &quot;)&quot; ) unit_expr
+numeric_factor ::= [ &quot;+&quot; | &quot;-&quot; ] numeric_atom
+                   { ( &quot;+&quot; | &quot;-&quot; | &quot;*&quot; | &quot;/&quot; | &quot;^&quot; ) [ &quot;+&quot; | &quot;-&quot; ] numeric_atom }
+numeric_atom   ::= INT | FLOAT | &quot;(&quot; numeric_factor &quot;)&quot;</code></pre>
 <p><strong>说明</strong></p>
 <ul>
 <li><code>LT_APP</code> 是紧邻标识符的 <code>&lt;</code>（§2.7.2）；<code>record_body</code> 用 <code>with</code> 区分更新与字面量。</li>
-<li><code>quantity_lit</code> 只在数值字面量后紧跟单位表达式时产生（§1.8.1）。</li>
+<li>括号内的数值因子遵循 §2.6 的表达式优先级，叶节点必须是数值字面量。<code>(1/2) m</code> 是长度，<code>1/2 m</code> 表示除以一个长度。变量须显式相乘，如 <code>x * (1 m)</code>。</li>
 <li><code>"_"</code> 只在调用实参中合法（§2.3.6）。<code>(+)</code> 等括号内的运算符产生 <code>E0301</code>（§2.3.7）。</li>
 <li><code>qname</code> 以 <code>UIDENT</code> 开头；<code>Physics.Ising.run</code> 解析为 <code>qname</code> 加字段 <code>.run</code>。</li>
 <li>后缀 <code>!</code> 必须紧贴操作数末尾（§2.7.5）。</li>
@@ -7686,8 +7679,8 @@ DEDENT         ::= 由布局算法产生</code></pre>
 </tr>
 <tr>
 <td><code>E0315</code></td>
-<td>wrong number of arguments</td>
-<td>补/删参数</td>
+<td>参数数量不符</td>
+<td>检查元数，入口声明为无参的 <code>main()</code>，用 <code>args()</code> 读取参数</td>
 </tr>
 <tr>
 <td><code>E0316</code></td>

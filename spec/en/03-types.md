@@ -627,7 +627,7 @@ stack (§6.9).
 ### 3.9.4 The purity boundary
 
 `IO` in a pure context is `E0313`. An `IO` action may capture pure values but not vice versa.
-There is no `unsafePerformIO`. `main : IO Unit` is the only entry point; a library module may
+There is no `unsafePerformIO`. `main` (either `IO Unit` or `IO (Result<Unit, E>)`) is the only entry point; a library module may
 export `IO` actions for the caller to run.
 
 ## 3.10 Literals and defaults

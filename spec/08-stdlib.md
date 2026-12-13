@@ -1567,7 +1567,7 @@ device_of : Tensor<n,τ> -> Device
 设备是运行时值，不是张量类型参数；没有 `core.gpu` 时 `to_device`/`on`
 报 `E1001`。分布式用 `Sharded<Mesh, Tensor<n,τ>>` 库类型。
 
-## 8.19 Rssn 动态接口
+## 8.19 RSSN 调用与领域模块
 
 ```
 Rssn.Version       : String
@@ -1598,9 +1598,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 `OpKey` 在 Aevia 侧是 `(rule_set, name, signature_hash)`：`call_key` 收 name + `signature_hash`（32 个 hex 字符，全零表示该算子没有声明重载）；`resolve_overload` 成功时返回
 `"rule_set.name@signature_hash"`；`overloads` 返回渲染后的签名文本。`Rssn.call` 是 `Rssn.dynamic` 的别名（两者都收短名 + `Value` 数组）。
 
-`Rssn` 的成员由 Kernel Manifest 生成（规则见 §13.2.2）：具有精确 `Declared`/`Overlay` 签名、源码可表达且桥接支持的重载生成类型化声明，调用钉死生成时的 `signature_hash`；`Derived`、`None` 及无法认证的签名保留动态入口；别名生成 `Rssn.<alias>`，冲突时用 `Rssn.<rule_set>.<name>`（命名空间，不是运行时键）。生成的声明调用内部形式 `Rssn.invoke(name, signature_hash, args)`（同样钉死 overload，但错误通道不同：
-生成的 `fn` 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 `Err`；它不是固定入口）。manifest 规模由 `aevia rssn` 实测（§10.8）。`Derived` 是由注册信息推出的保守签名，不区分 `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”（§13.2.2）。SDE 的两个噪声原语 `sde_wiener`/`sde_levy_areas`
-与方案元数据 `sde_scheme_info`（`(String) -> Tensor<1, Real>`，只给强阶与 flag）是 overlay 精确签名的 typed 声明；SDE 回调求解器使用受限高阶 ABI（§8.9.1）；噪声原语与方案元数据不是求解器的替代品。
+扁平模块 `Rssn` 与领域模块使用同一份已安装清单。扁平模块生成器按签名哈希固定可表达的精确重载。领域模块还可根据范围较窄的回放证据提供带校验的 `Result` 封装。两项判定相互独立（§10.3.8、§13.2.2）。已知目标重载时用 `Rssn.call_key(name, signature_hash, args)`，在运行时选择时用 `Rssn.dynamic(name, args)`。高阶 ABI 将普通参数与回调分开传入（§8.9.1）。
 
 公开 Rust API 不自动成为清单算子。具体数值函数从源码及逐项量纲策略生成绑定；泛型回调、状态对象和不透明模型需要显式适配。
 清单可达性与原生源码分类分别报告，不据清单覆盖推断全部原生功能已覆盖。
@@ -1682,6 +1680,19 @@ Aevia 把它们归入 `Rssn_Numeric`，其中每个算子都有手写的 typed �
 模型检查格式/版本、字段、形状、下标、有限数据与分配界限；无效定义在调用原生方法前失败。可移植定义不含进程内指针，重复查询可有重建成本。
 行列式返回 `normalized`、`entry_unit`、`order`，表示 `normalized * entry_unit^order`；打包 LU 在规范输入单位下存储混合因子，不能把整个打包数组解释为同一物理量纲。
 会话句柄检查种类、所属会话、存活状态与配额；释放有依赖的对象时先释放依赖句柄，可移植定义不能与会话句柄互换。可运行断言见 `examples/native_algebra_models.aev`；完整入口与当前限制以生成的清单签名和描述为准。
+
+### 8.19.3 领域结果与缺失值
+
+合法请求也可能没有数学结果。转发下列结果时，必须区分 `Ok(None)` 与 `Err(error)`。
+
+| 接口 | 契约 |
+|---|---|
+| `Rssn_Statistics.mode_option` | 返回 `Result<Option<Int>, OpError>`。多个众数并列时返回 `Ok(None)`。 |
+| `Rssn_NumberTheory.primitive_root_option` | 返回 `Result<Option<Int>, OpError>`。例如 8 没有原根。 |
+| `Rssn_Graph.graph_shortest_path_unweighted` | 输入图和从零编号的起点，返回整数矩阵，每行依次为顶点、距离和前驱。源点的前驱为 −1。起点越界是错误。 |
+| `Rssn_Graph.graph_canonical_form` 与 `graph_canonical_labeling` | 两者均返回 `order` 和 `adjacency`。前者返回规范编号，后者给出输入顶点的排列。 |
+| `Rssn_Group.fp_group_words` | 传入生成元和由逐个封装的关系词组成的向量。各词可不同长。有符号下标从一开始，负下标表示逆元。 |
+| `Rssn_Polynomial.rur` | 结果包含 `polynomial`、`derivative`、`numerators` 和 `separator`。复用符号值时须保持所属会话。 |
 
 ## 8.20 库的组织
 

@@ -1352,7 +1352,7 @@ device_of : Tensor<n,τ> -> Device
 
 A device is a run-time value, not a tensor type parameter; without `core.gpu`, `to_device`/`on` report `E1001`. Distributed tensors use the library type `Sharded<Mesh, Tensor<n,τ>>`.
 
-## 8.19 Rssn dynamic interface
+## 8.19 RSSN calls and domain modules
 
 ```
 Rssn.Version       : String
@@ -1382,7 +1382,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 
 `OpKey` is `(rule_set, name, signature_hash)` on the Aevia side: `call_key` takes a name plus a `signature_hash` (32 hex characters; all zeros means the operator has no declared overloads); on success `resolve_overload` returns `"rule_set.name@signature_hash"`; `overloads` returns the rendered signature text. `Rssn.call` is an alias of `Rssn.dynamic` (both take a short name and a `Value` array).
 
-The members of `Rssn` are generated from the Kernel Manifest (rules in §13.2.2): overloads with exact `Declared`/`Overlay` signatures that source can express and the bridge can authenticate get typed declarations pinned to the generation-time `signature_hash`; `Derived`, `None` and unprovable signatures retain dynamic entry points; an alias generates `Rssn.<alias>` and on a clash `Rssn.<rule_set>.<name>` is used (a namespace, not a run-time key). Generated declarations call the internal form `Rssn.invoke(name, signature_hash, args)` (it pins the overload too, but the error channel differs: a generated `fn` MUST return its declared type, so a kernel failure raises instead of returning `Err`; it is not a fixed entry point). Manifest size is measured by `aevia rssn` (§10.8). `Derived` is a conservative signature inferred from registration data that does not distinguish `Tensor`/`Quantity`/`Int`, and IDEs mark it "conservatively inferred" (§13.2.2). The two SDE noise primitives `sde_wiener`/`sde_levy_areas` and the scheme metadata `sde_scheme_info` (`(String) -> Tensor<1, Real>`, giving only the strong order and flags) are typed declarations with exact overlay signatures; SDE callback solvers use the restricted higher-order ABI (§8.9.1); noise primitives and metadata do not replace solvers.
+The flat `Rssn` module and the domain modules use the same installed manifest. The flat generator pins representable exact overloads by signature hash. The domain generator can also expose checked `Result` wrappers based on narrower replay evidence. These decisions are independent (§10.3.8, §13.2.2). Use `Rssn.call_key(name, signature_hash, args)` for a known overload, and `Rssn.dynamic(name, args)` for runtime selection. The higher-order ABI keeps ordinary arguments separate from callbacks (§8.9.1).
 
 A public Rust API is not automatically a manifest operator. Concrete numerical functions are bound from source and reviewed
 dimension policies; generic callbacks, stateful objects and opaque models need explicit adapters. Manifest reachability and
@@ -1444,6 +1444,19 @@ The following manifest-generated entries call RSSN associated methods or explici
 Models validate format/version, fields, shapes, indices, finite data and allocation bounds before invoking native methods. Portable definitions contain no process-local pointers; repeated queries may incur reconstruction cost.
 Determinants return `normalized`, `entry_unit` and `order`, representing `normalized * entry_unit^order`. Packed LU stores mixed factors normalized to canonical input units; its whole packed array must not be interpreted as one physical dimension.
 Session handles check kind, owning session, lifetime and quotas; release dependent handles before their parents, and do not interchange session handles with portable definitions. Runnable assertions are in `examples/native_algebra_models.aev`; generated manifest signatures and descriptions define the complete entry set and current limits.
+
+### 8.19.3 Domain results and absence
+
+A valid request can have no mathematical answer. Preserve the distinction between `Ok(None)` and `Err(error)` when forwarding the following results.
+
+| Interface | Contract |
+|---|---|
+| `Rssn_Statistics.mode_option` | `Result<Option<Int>, OpError>`. A tie between modes gives `Ok(None)`. |
+| `Rssn_NumberTheory.primitive_root_option` | `Result<Option<Int>, OpError>`. For example, 8 has no primitive root. |
+| `Rssn_Graph.graph_shortest_path_unweighted` | The graph and zero-based start vertex yield an integer matrix of vertex, distance and predecessor. The source predecessor is −1. An out-of-range start is an error. |
+| `Rssn_Graph.graph_canonical_form` and `graph_canonical_labeling` | Both return `order` and `adjacency`. The form returns canonical indices. The labeling gives the permutation of input vertices. |
+| `Rssn_Group.fp_group_words` | Supply generators and a vector of individually wrapped relation words. Words may differ in length. Signed indices count from one and a negative index selects the inverse. |
+| `Rssn_Polynomial.rur` | The result contains `polynomial`, `derivative`, `numerators` and `separator`. Preserve the owning session when reusing symbolic values. |
 
 ## 8.20 Library organisation
 

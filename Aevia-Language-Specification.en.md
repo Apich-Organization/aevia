@@ -644,6 +644,7 @@ rational     ::= ["-"] number ["/" ["-"] number]
 - A name may carry a prefix (`km`, `MHz`, `µs`), matched longest-first (§5.3), and is
   case-sensitive (`Pa` ≠ `pa`).
 - A name may be qualified: `3 Units.SI.km` is valid; `3 p.x` is not (`p` is not a unit).
+- `in` denotes inches in unit position, as in `2 in` or `3 in/s`. In `let x = 2 in x + 1`, it separates the binding from the body. Use `(1/2) in` for half an inch.
 - `%` is a unit, not a modulo operator: `50%` and `50 %` are both the `Real[1]` value 0.5;
   `50 % 3` is a syntax error. Use `mod(a, b)` or `rem(a, b)` for remainders.
 
@@ -791,7 +792,7 @@ type Result<a, e> = | Ok(a) | Err(e)
   standard library or a plugin.
 - `type Name = | C1(…) | C2(…)` is a **nominal variant type**; constructors are
   values/functions. A one-line variant list MUST start with `|` to distinguish it from an alias
-  (`type T = A(Int) | B` is `E0202`); the indented form may omit the first `|`.
+  (`type T = A(Int) | B` is `E0202`); in an indented list, each line beginning with an uppercase constructor name may omit `|`.
 - A recursive occurrence must be to the right of a function arrow or inside a record field,
   tuple or constructor argument (positivity, §3.6.4).
 - Constructor names are visible module-wide; qualify with `Module.Ctor` when two modules use
@@ -1029,8 +1030,7 @@ let last = v[-1]                     # negative index: from the end
 let ev = v[::2]                      # strided slice
 ```
 
-- Indices start at 0 and negative ones count from the end. `..` is half-open and `..=` closed;
-  an omitted end means the boundary. `a[i]` takes an element at rank 1 and the i-th slice
+- Indices start at 0 and negative ones count from the end. `..` excludes the upper index and `..=` includes it. Either bound may be omitted. For `v = [10, 20, 30, 40]`, `v[..=1]` and `v[..2]` both select `[10, 20]`, `v[2..=]` selects `[30, 40]`, and `v[..=]` retains the entire axis. `a[i]` takes an element at rank 1 and the i-th slice
   (rank minus one) at rank > 1. Each selector addresses one source axis. An integer removes
   that axis, a range retains it, and unwritten trailing axes are unchanged. More selectors
   than axes is `E0802`. Indices, bounds and steps are dimensionless `Int` values.
@@ -1928,7 +1928,7 @@ stack (§6.9).
 ### 3.9.4 The purity boundary
 
 `IO` in a pure context is `E0313`. An `IO` action may capture pure values but not vice versa.
-There is no `unsafePerformIO`. `main : IO Unit` is the only entry point; a library module may
+There is no `unsafePerformIO`. `main` (either `IO Unit` or `IO (Result<Unit, E>)`) is the only entry point; a library module may
 export `IO` actions for the caller to run.
 
 ## 3.10 Literals and defaults
@@ -2766,7 +2766,7 @@ The standard library `Units.SI` provides the following units (excerpt).
 | `oz` / `lb` | `M` | `0.028349523125 kg` / `0.45359237 kg` |
 | `lbf` | `Force` | `4.4482216152605 N` |
 | `°C` | `Θ` | affine: `1 K offset 273.15 K` |
-| `°F` | `Θ` | affine: `5/9 K offset 255.3722222222222 K` |
+| `°F` | `Θ` | affine: `5/9 K offset 45967/180 K` |
 | `bit` / `B` / `KiB` | `1` | information: `1` / `8 bit` / `1024 B` |
 
 Information units are dimensionless because many formulas use bits as probability or entropy.
@@ -3417,10 +3417,11 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 
 ### 6.8.1 Execution model
 
-The runtime executes `main : IO Unit`: initialise the standard library and modules (pure
-evaluation) → build `main`'s action → execute it (`print` writes standard output, `read_file`
-reads a file, `plot` writes HTML) → the action returns `()`. An uncaught `panic` terminates
-and prints the call stack.
+After pure module initialization the runtime builds and executes the entry action once. An
+`IO Unit` entry succeeds with `()`. An `IO (Result<Unit, E>)` entry succeeds with `Ok(())`.
+For `Err(e)` the CLI reports the error on standard error and exits with status 1. This is a
+handled program result. An uncaught `panic` terminates execution and prints the call stack.
+See §7.5.1 for entry validation.
 
 A `do` block saves its program and lexical environment when built and does not run the pure
 expressions inside it. On execution each statement is evaluated in source order: the next
@@ -3829,9 +3830,7 @@ no `git` dependency (`E0605`).
   build metadata have equal precedence and the registry cannot tell them apart).
 - A dependency has one of three sources: registry, path, or both together. The registry is
   content-addressed and signed.
-- The `entry` MUST define `main : IO Unit` for `aevia run`. Without `main` the CLI reports
-  `this program has no main` (no diagnostic code, exit code 1); a library package is only
-  `import`ed.
+- `aevia run` requires `main` in the entry module. A library may omit it. Both `check` and `run` validate a declared entry. A function named `main` MUST take zero arguments (`E0315`). Its return type, or the type of a value binding named `main`, MUST be `IO Unit` or `IO (Result<Unit, E>)` (`E0302`). Read command-line arguments with `args()`. See §6 for exit behavior.
 
 #### 7.5.1.1 Dependency declarations and version requirements
 
@@ -5361,7 +5360,7 @@ device_of : Tensor<n,τ> -> Device
 
 A device is a run-time value, not a tensor type parameter; without `core.gpu`, `to_device`/`on` report `E1001`. Distributed tensors use the library type `Sharded<Mesh, Tensor<n,τ>>`.
 
-## 8.19 Rssn dynamic interface
+## 8.19 RSSN calls and domain modules
 
 ```
 Rssn.Version       : String
@@ -5391,7 +5390,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 
 `OpKey` is `(rule_set, name, signature_hash)` on the Aevia side: `call_key` takes a name plus a `signature_hash` (32 hex characters; all zeros means the operator has no declared overloads); on success `resolve_overload` returns `"rule_set.name@signature_hash"`; `overloads` returns the rendered signature text. `Rssn.call` is an alias of `Rssn.dynamic` (both take a short name and a `Value` array).
 
-The members of `Rssn` are generated from the Kernel Manifest (rules in §13.2.2): overloads with exact `Declared`/`Overlay` signatures that source can express and the bridge can authenticate get typed declarations pinned to the generation-time `signature_hash`; `Derived`, `None` and unprovable signatures retain dynamic entry points; an alias generates `Rssn.<alias>` and on a clash `Rssn.<rule_set>.<name>` is used (a namespace, not a run-time key). Generated declarations call the internal form `Rssn.invoke(name, signature_hash, args)` (it pins the overload too, but the error channel differs: a generated `fn` MUST return its declared type, so a kernel failure raises instead of returning `Err`; it is not a fixed entry point). Manifest size is measured by `aevia rssn` (§10.8). `Derived` is a conservative signature inferred from registration data that does not distinguish `Tensor`/`Quantity`/`Int`, and IDEs mark it "conservatively inferred" (§13.2.2). The two SDE noise primitives `sde_wiener`/`sde_levy_areas` and the scheme metadata `sde_scheme_info` (`(String) -> Tensor<1, Real>`, giving only the strong order and flags) are typed declarations with exact overlay signatures; SDE callback solvers use the restricted higher-order ABI (§8.9.1); noise primitives and metadata do not replace solvers.
+The flat `Rssn` module and the domain modules use the same installed manifest. The flat generator pins representable exact overloads by signature hash. The domain generator can also expose checked `Result` wrappers based on narrower replay evidence. These decisions are independent (§10.3.8, §13.2.2). Use `Rssn.call_key(name, signature_hash, args)` for a known overload, and `Rssn.dynamic(name, args)` for runtime selection. The higher-order ABI keeps ordinary arguments separate from callbacks (§8.9.1).
 
 A public Rust API is not automatically a manifest operator. Concrete numerical functions are bound from source and reviewed
 dimension policies; generic callbacks, stateful objects and opaque models need explicit adapters. Manifest reachability and
@@ -5453,6 +5452,19 @@ The following manifest-generated entries call RSSN associated methods or explici
 Models validate format/version, fields, shapes, indices, finite data and allocation bounds before invoking native methods. Portable definitions contain no process-local pointers; repeated queries may incur reconstruction cost.
 Determinants return `normalized`, `entry_unit` and `order`, representing `normalized * entry_unit^order`. Packed LU stores mixed factors normalized to canonical input units; its whole packed array must not be interpreted as one physical dimension.
 Session handles check kind, owning session, lifetime and quotas; release dependent handles before their parents, and do not interchange session handles with portable definitions. Runnable assertions are in `examples/native_algebra_models.aev`; generated manifest signatures and descriptions define the complete entry set and current limits.
+
+### 8.19.3 Domain results and absence
+
+A valid request can have no mathematical answer. Preserve the distinction between `Ok(None)` and `Err(error)` when forwarding the following results.
+
+| Interface | Contract |
+|---|---|
+| `Rssn_Statistics.mode_option` | `Result<Option<Int>, OpError>`. A tie between modes gives `Ok(None)`. |
+| `Rssn_NumberTheory.primitive_root_option` | `Result<Option<Int>, OpError>`. For example, 8 has no primitive root. |
+| `Rssn_Graph.graph_shortest_path_unweighted` | The graph and zero-based start vertex yield an integer matrix of vertex, distance and predecessor. The source predecessor is −1. An out-of-range start is an error. |
+| `Rssn_Graph.graph_canonical_form` and `graph_canonical_labeling` | Both return `order` and `adjacency`. The form returns canonical indices. The labeling gives the permutation of input vertices. |
+| `Rssn_Group.fp_group_words` | Supply generators and a vector of individually wrapped relation words. Words may differ in length. Signed indices count from one and a negative index selects the inverse. |
+| `Rssn_Polynomial.rur` | The result contains `polynomial`, `derivative`, `numerators` and `separator`. Preserve the owning session when reusing symbolic values. |
 
 ## 8.20 Library organisation
 
@@ -6108,7 +6120,8 @@ aevia search <query>      aevia info <owner/name>  search the registry / show a 
 aevia yank <owner/name@version> [--undo]           withdraw or restore a version
 aevia verify <owner/name@version>                  check a download against its signature
 aevia docs [owner/name[@version]] [--lang en|zh] [--open]
-aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open]
+aevia docs --section book|architecture|spec|stdlib [--lang en|zh] [--open] [--local]
+aevia docs --local .|owner/name[@version] [--open]
 aevia docs --section book|architecture --download [--lang en|zh] [--open]
 aevia pkg <command>                                every registry-client command (`key`, `status`, `lock`, …), forwarded to aevia-pkg
 aevia --version
@@ -6161,6 +6174,11 @@ Per-subcommand flags include `--no-cache` (`run`, `check`, `lint`, `test`), `--r
   `AEVIA_REGISTRY`, or `https://aevia.apich.org` in that order.
   `aevia doc --stdlib` writes local Markdown in the selected language and
   `--json` adds a bilingual bundle.
+  With `--local`, the CLI prints a local path without contacting a registry.
+  Select a section from the installed documents or a checkout. Use `.` inside a package
+  or name a dependency in the project's `.aevia/registry/src`. Specify the version
+  when several copies exist. Missing sources are an error. Package pages use the
+  author's comments. `aevia doc` writes `index.html` alongside the Markdown pages.
 - **Debugging.** Editors start `aevia debug --stdio` using the Debug Adapter
   Protocol. A launch supplies a saved source file, optional program arguments,
   and optional input lines. Line breakpoints and stepping expose the call stack
@@ -6415,25 +6433,14 @@ The next chapter covers direct RSSN operator mappings, typed wrappers and error 
 
 Aevia does not reimplement computer algebra. rssn provides the term representation, the rewriting engine, the dimension layer, numeric kernels, the JIT and simulation; Aevia provides syntax, type and dimension checking, closures, records, tensor shapes, modules, IO and the orchestration of the standard library. This chapter defines the contract between the two, including direct operator mappings, typed wrappers and their error behavior.
 
-## 10.0 Reflection first: no hand-written operator bindings
+## 10.0 Manifest, generated bindings and runtime checks
 
-Aevia **does not maintain** binding tables such as `sin -> rssn::sin` or `det -> rssn::det`. At build time it reads rssn's **Kernel Manifest** and generates the `Rssn` module (contract in [13 — Extensibility](#ch-13-extensibility) §13.2):
+Aevia reads the RSSN Kernel Manifest and constructs a binding catalog (§13.2). It has two views.
 
-```aevia,illustrative
-Rssn.sin(0.5)                       # numeric overload of a Derived operator: Real
-Rssn.sin(x)                         # symbolic overload of a Derived operator: Dyn<term>
-Rssn.det(M)                         # Overlay: Tensor<[n,n],Real> -> Real
-Rssn.dynamic("myplugin_softplus", args)  # plugin/leaf: no signature
-```
+- The flat `Rssn` module and rule-set modules share overload selection. A typed declaration pins a supported, representable signature. Source types preserve relationships such as `Real[T]` and `Real[T^(1/2)]` by sharing a dimension variable within the declaration. Each call instantiates fresh variables.
+- The `Rssn_<Domain>` modules also apply the Aevia domain overlay (§10.3.8). For example, a graph operation can require a nominal handle and return a matrix through `Result`. A generic kernel term alone cannot establish that contract.
 
-- `signature_source = Declared | Overlay | Derived` → typed declarations. `Derived` is a conservative signature inferred from registration data: `eval` → `(Real,…) -> Real` (a predicate gives `-> Bool`), and a non-leaf also gets `(Term,…) -> Term`; it does not distinguish `Tensor`/`Quantity`/`Int`, and IDEs mark it "conservatively inferred".
-- `None` (leaf / non-callable) → a `dynamic` declaration. rssn validates at the **signature level** (`check_args`; an argument accepted by no overload is `OpError::Type`); the full type and dimension check belongs to the static checker or `Rssn.typed`.
-- A new operator appears at the next build as soon as it is registered in rssn, with no change to the Aevia compiler.
-- The generated source spells signatures exactly: dimension parameters are written as Aevia dimension variables (`Real[T]`, `Real[T^(1/2)]`), with variable names local to a declaration and **shared between parameters and return** — in `sde_wiener(a3: Real[T]): Tensor<2, Real[T^(1/2)]>`, `T` and `T^(1/2)` are the same variable. `Dyn<term>` remains only where a signature genuinely cannot be spelled: signatures the manifest itself declares as `Dyn(rep, any)`, rank-variable tensors (`transpose`/`rank`/`dot`/`norm`/`sum`; `Tensor<n, τ>` is `E0304`), type parameters, unknown-row `Table`, `Device`, variants, host opaque values and `Never`.
-- The generated `Units.aev`/`Constants.aev`/`Rssn.aev` type-check with no diagnostics: for each declaration the generator emits only an `Rssn.invoke` with literal `op` + `key`; the checker validates those two literals against the pinned overload and types the result as that overload's declared result (with fresh dimension variables at each call). A non-literal key stays a dynamic `Value` and the run time answers `E1002`/`E1003`/`E1005`. The test `emit_typecheck` in `aevia-rssn` asserts this acceptance.
-- Static overloads use `OpKey { rule_set, name, signature_hash }`; typed calls pin the overload through `Rssn.call_key`; dynamic calls go through `call_value`, choosing by the `Match` lattice when several registrations exist and reporting `E1002` on a tie (§13.4.1).
-
-The kernel-side contract is in rssn's `docs/KERNEL.md`.
+A dynamic route carries `Value` arguments and reports an `OpError` on failure. A missing backend or capability remains unavailable. Neither a dynamic route nor a pinned key enables an absent capability. The kernel contract is documented in RSSN's `docs/KERNEL.md`.
 
 ## 10.1 What rssn offers
 
@@ -6579,9 +6586,11 @@ let json = rssn::sim::scenario::run("ising", params)?;
 
 The flat `Rssn.<op>` and the per-rule-set `Rssn_<rule_set>` follow the **kernel's** organisation and cannot say "`invmod` takes a modulus and returns a residue". Domain modules are an Aevia-side grouping, generated from the **manifest plus a small declarative overlay** (`crates/aevia-rssn/domains.overlay`):
 
-- **Membership.** `domain`/`family` assign operators to 29 domains (`NumberTheory`, `Combinatorics`, `Group`, `FiniteField`, `Graph`, `Coding`, `Crypto`, `Topology`, `Numeric`, …) by `rule_set:glob`, first match wins. Every rule set MUST be claimed by some family; when the kernel adds a rule set or operator that the overlay does not place, the coverage check fails.
-- **Three exposure tiers plus a witnessed tier.** *typed*: `sig` gives the Aevia type (`Result<T, OpError>`) and the wrapper is derived from the signature; *witnessed*: see below; *dynamic*: an automatically generated `Result<Value, OpError>` wrapper, so a new operator is callable with zero edits; *excluded*: `exclude`, with a mandatory reason. In a `typed`-mode domain an operator with no `sig`, `dynamic` or `exclude` is a coverage error; a `sig` whose parameter count disagrees with the manifest arity, or that names an operator that no longer exists, fails likewise.
-- **The witnessed tier (automatic typing).** At the end of each engine run, the request (`factorint(360)`) and the answer (`list(list(2, 3), ...)`) sit in one equivalence class, which is itself a type judgement; the kernel records these judgements as "sort facts", clusters them by argument kind and then **replays** each witness call, producing `signatures.witnessed.json` (rssn `docs/KERNEL.md` §3a). Each overload in the manifest carries `overload_sources`. For a witnessed overload that has no `sig` but has a usable Aevia type, the domain module generates a wrapper of the same shape as the typed tier (`fn divisors(n: Int): Result<Tensor<1, Int>, OpError>`). Type mapping: `Int` → `Int`; rationals, symbolic expressions and symbols → `Real`; floats → `Float`; `Bool` → `Bool`; rectangular lists → `Tensor<rank, element>`; tuples, opaque objects and ragged lists stay in the dynamic tier. When an operator has several witnessed overloads, the one with the most evidence takes the operator name and the others get `_int`/`_real`/`_float` suffixes. A witnessed signature is **evidence, not a universal proof**: the parameter side may be narrower than what the operator actually accepts (`Rssn.dynamic` is always available), and the result is validated by `from_value<T>`, so going outside the observed range gives `Err`, never a wrongly typed value. `dynamic op | reason` can force an operator to stay in the dynamic tier.
+- **Placement.** The first matching `rule_set:glob` family assigns a domain. Every operator needs a placement or a documented exclusion. The coverage check rejects unclassified operators.
+- **Curated and reviewed interfaces.** A domain `sig` supplies the source contract. Otherwise the generator can use a representable reviewed kernel overlay. The report distinguishes these origins.
+- **Witnessed interfaces.** Replay verifies recorded calls. A wrapper can accept a narrower type than the full operator. Its decoded result MUST satisfy the promised type and dimension or return an error. Automatic witness selection skips variadic signatures, higher-order operators and conversions that amount only to opaque inputs and opaque output.
+- **Dynamic interfaces.** An accepted dynamic decision or a lack of representable evidence leaves a value-level route. A reasoned exclusion removes the operator from domain modules. Inspect `tools/rssn-api-audit/RSSN-COVERAGE.md` for the classification of the installed snapshot.
+
 - **Conversions are generic**: arguments `to_value(x)`, results `from_value<T>(v)`; rich types declare a pair of conversion functions with `codec Type to_fn from_fn` (one pair per type): `Perm` (0-based, ±1 at the boundary), `Graph`/`Group` (nominal types wrapping an opaque `Value` handle), `PermGroup`.
 - **Error channel.** A kernel failure is `Err(OpError)`; a graph-backend operator whose argument leaves its domain returns an unreduced call term (`invmod(6, 15)`), which `from_value` reports as a `TypeMismatch` carrying the text of that term.
 - **Diagnostic channel: why it did not reduce.** When a numeric operator rejects its arguments (shape mismatch, axis out of range, singular system, incompatible Neumann data, …) the kernel may return an unreduced call or a direct domain error. `Session::explain(term)` (`rssn::kernel::{Diag, DiagKind}`) replays the operator's evaluator on the calling thread and returns `Diag { op, arg, kind, message }`. When the result is exactly the operator's own unreduced call and `kind` is not `Symbolic`, the bridge (`Kernel::call_with_witnesses`, `call_key`, `call_key_with_witnesses`) returns `KernelError::from_diag`, with the stable code `rssn.diag.<kind>` (`arity`, `shape`, `domain`, `singular`, `incompatible`, `not_converged`, `unsupported`, `symbolic`, `unspecified`). `Rssn.dynamic` writes it in user form — function name, parameter name, position — inside `Err`: ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``. Parameter names come from the overlay's `sig`; witnessed/dynamic wrappers give only a position (`argument #3`). `OpError` stays an opaque type: `"{e}"` gives `code: message`, and no constructor or `Rssn.*` member was added. At a **throwing** site (a typed call `Rssn.<op>(..)`) the same finding is `E0807` with the stable code in a note. For a direct domain or numeric refusal, `Session::explain_call_error` reconstructs the numeric arguments using the original call context and, where supplied, the pinned overload key. If the numeric table provides a concrete finding, the bridge returns the same structured diagnostic as for an unreduced call. Otherwise it preserves the original error. It never retries a host callback.
@@ -7246,6 +7255,28 @@ fn main(): IO Unit = do
 
 This program strings together units, symbols, linear algebra, tensors and plotting: **one language covers the whole workflow from formula to chart**, instead of carrying strings between several libraries.
 
+## 11.11 Checking the entry point
+
+A project can pass type checking and still report a failure at run time. In the following program, replace `2.0 s` with `0.0 s`. Both versions pass `check`. The first exits successfully and the second writes an error to standard error and exits with status 1.
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+A parameter on the entry function fails before execution. Use `args()` to read program arguments.
+
+```aevia,compile_fail,E0315
+fn main(n: Int): IO Unit = println(n)
+```
+
+Returning a bare number also fails. To print a number, return the action `println(42)` with type `IO Unit`.
+
+```aevia,compile_fail,E0302
+fn main(): Int = 42
+```
+
 The next chapter explains the reasons for these design choices, the alternatives, and the known limits.
 
 
@@ -7422,48 +7453,25 @@ KernelManifest
 
 ### 13.2.2 Generation rules
 
-At build time:
+The generator checks the manifest API version (`E1004` on incompatibility), then evaluates coverage **per overload**. Eligibility depends on signature provenance, representability, available capabilities and the argument and result conversions. The following table describes the flat generated façade.
 
-1. Read the manifest and check `api_version` (an incompatible one is `E1004`).
-2. For each `OpInfo`: `signature_source = Declared | Overlay | Derived` → generate a typed `Rssn.<name>` declaration (**one per overload**); `None` → `Rssn.dynamic`; an alias → `Rssn.<alias>`, or `Rssn.<rule_set>.<name>` on a clash.
-3. A typed declaration remembers the corresponding `OpKey` from `OpInfo.keys` and calls pin that overload, so static selection and run-time execution cannot diverge. The public form is `Rssn.call_key(key, …)`; the generator actually emits the equivalent `Rssn.invoke(name, signature_hash, args)` (the same pinning semantics with a different error channel: a generated `fn` MUST return its declared type, so a kernel failure raises instead of returning `Err`).
-4. Generate `Rssn.Version`, `Rssn.ManifestHash`, `Rssn.Capabilities`, `Rssn.ValueKinds`, `Rssn.Constants` and `Rssn.Units`.
-5. Generate LSP completions, documentation and signature stubs, recording the source of each declaration.
-
-Run `aevia rssn` to inspect the current coverage and signature sources. The generator MUST distinguish these signature tiers.
-
-| Source | Precision | What is generated |
+| Kernel source | Meaning | Flat binding |
 |---|---|---|
-| `Declared` | exact | typed |
-| `Overlay` | exact | typed |
-| `Derived` | shape-level | typed, but only `Real`/`Bool`/`Term` |
-| `None` | none (leaf / non-callable) | `dynamic` |
+| `Declared` | Signature supplied by the operator | Eligible for exact pinning |
+| `Overlay` | Reviewed RSSN signature | Eligible for exact pinning |
+| `Witnessed` | Recorded calls verified by replay | Conservative dynamic route |
+| `Derived` | Inferred from registration structure | Conservative dynamic route |
+| `None` | No signature, with a reason | Dynamic where callable |
 
-`Derived` is "inferred from registration data", not name guessing:
+For exact calls the generator can emit `Rssn.invoke(name, signature_hash, args)` with literal identifiers. The checker validates the pin against the installed manifest and instantiates the result type. A function returning a plain value raises on kernel failure. Deferred native or effectful nullary calls use a checked result channel. Domain wrappers use their own classification (§10.3.8).
 
-| Registration data | Inferred signature |
-|---|---|
-| has `eval` | `(Real, …) -> Real` |
-| has `eval` + `PREDICATE` | `(Real, …) -> Bool` |
-| not a leaf | additionally `(Term, …) -> Term` |
-| `Binder` at position k | the k-th parameter is a `Symbol` |
-| `Arity::Variadic` | the trailing parameter is variadic |
-| `OpFlags::LEAF` | no signature (`DynamicReason::OpaquePayload`) |
-
-So `sin` has two overloads, `(Real) -> Real` and `(Term) -> Term`; `det` is a `HEAVY` request without `eval`, so without an overlay it has only `(Term) -> Term` and the static type of `det(matrix)` would be `Dyn<term>`; the overlay supplies `(Tensor<[n,n],Real>) -> Real`. Hence "100% typed" is not "100% exact": `Derived` does not distinguish `Tensor`/`Quantity`/`Int`, and IDEs mark it "conservatively inferred".
-
-Overlays are also the carrier of **dimension type parameters**: `sde_wiener`/`sde_levy_areas` use a dimension parameter such as `T` to write `sqrt(h)` (`RootOf{degree:2,index:3}`) and `Tensor<1, Real[T]>` into the signature, which derivation cannot infer. The spelling of the generated source is exact (§10.0): the `Rssn.sde_wiener` produced by `aevia rssn --emit` is `(Int, Int, Int, Real[T]) -> Tensor<2, Real[T^(1/2)]>`. `Dyn<term>` remains only for types that genuinely cannot be spelled (§10.0).
-
-**Typing a literal pinned key.** The generator emits only `Rssn.invoke(op, key, …)` with literal `op` and `key`; the checker validates these two strings against the pinned overload in the live manifest and gives that overload's declared result type (`Rssn.det` → `Real`), with fresh dimension variables at each call. A **non-literal, unknown or ambiguous key** stays a dynamic `Value`, with the diagnostic produced at run time: `E1005` (unknown or mismatched `signature_hash`), `E1002` (ambiguity), `E1003` (a dynamic argument or non-function value). The checker never re-parses or executes a key.
-
-The SDE solve loop is not in the manifest (host callbacks, kernel CO-03); the host-side `sdeint_*` do not go through the `Rssn` operator channel, and `sde_scheme_info` is a manifest-only metadata query (strong order only; the weak order is the host-side `sde_order`, §8.9.1).
-
-**Repository rule.** The Aevia repository MUST NOT contain per-operator hand-written binding files, and keeps no copy of `signatures.overlay.json` (it is an rssn build input, already merged into `OpInfo.overloads`). Only the generators are allowed (`aevia rssn --emit` in `aevia-rssn`; the generated views of the standard library are written by `aevia-stdlib-gen`). CI checks: generator output equals the committed generated files, and a change of the manifest snapshot MUST be updated explicitly.
+The bridge groups `Witnessed` with `Derived` for exactness checks and keeps replay information separately. RSSN owns `signatures.overlay.json` and `signatures.witnessed.json`. Aevia owns the domain mapping and codecs in `crates/aevia-rssn/domains.overlay`. Regenerate and audit both views when the manifest changes.
 
 ### 13.2.3 Namespaces
 
-- Ordinary operators: `Rssn.<name>` (`Declared|Overlay|Derived` are all typed; only `None` and plugin operators use `Rssn.dynamic`).
-- Rule-set qualification: `Rssn.<rule_set>.<name>` is only a namespace; the run time still goes by name/arity. rssn's `call_value` looks up only by name/alias and does **not** support `rule_set/name`; to pin an overload use `Rssn.call_key(key, args)` with a `key` from `Rssn.overloads(name)` or `OpInfo.keys`.
+- Ordinary operators use `Rssn.<name>`. Consult the generated signature for the parameter and error channel.
+- Rule-set qualification is a source namespace. To pin an overload at the value boundary use `Rssn.call_key(name, signature_hash, args)`, with the hash from `Rssn.resolve_overload` or the matching manifest key.
+
 - Plugins: `Rssn.<plugin>.<op>`.
 - Domain modules: `import Rssn_NumberTheory` (`Rssn_<Domain>`, CamelCase) gives wrappers grouped by mathematical domain with types and a `Result` channel (§10.3.8); `Rssn_<rule_set>` remains grouped by kernel and stays available.
 
@@ -7573,12 +7581,7 @@ type Best    = | None | Unique(Int) | Ambiguous(Tensor<1, Int>)
 - A tie at the top inside `best` gives `Ambiguous`; it never silently takes the first.
 - `score_types`/`best_types` share the same score fold as `score`/`best`: Aevia resolves once at compile time and gets the same number the kernel would get at run time.
 
-In the standard set each name has one registration, but **each registration has 1–5 overloads** (an operator with `eval` has both a numeric and a symbolic one, and an overlay adds exact signatures). Two things must be kept apart:
-
-- **Registration selection** (`resolve_op`) returns directly at `fitting.len() == 1` and does no scoring on the standard set; a cross-registration tie can come only from plugins.
-- **Overload selection** (`resolve_overload` → `overload::best`) really runs over the signatures within a registration: `sin(0.5)` selects `(Real) -> Real` and `sin(x)` (`x` a `Symbol`) selects `(Term) -> Term`. But when the argument itself is a `Term`/`Dyn`, the numeric overload also passes as `Generic`, and the two tie → `Ambiguous`; so `resolve_overload` suits only arguments of concrete type, and for symbolic expressions use a key from `OpInfo.keys`.
-
-`call_value` selects a registration by name/arity and then calls `check_args`: when no overload accepts the arguments it returns `OpError::Type`. But the `Dyn<term>` of the symbolic overload is `Generic` for any value, so derived operators nearly always pass — the check really blocks only when all signatures are concrete (`eq`/`lit`/`pow`); it does not choose between numeric and symbolic (the operator's `eval` decides).
+A registration and an overload are different choices. Registration lookup filters operators by name and arity. Overload resolution ranks the signatures of a registration. Consult the current manifest for their number. A generic term can match more than one candidate. A tie is ambiguous. A value-level argument check only establishes that at least one signature accepts the arguments. It cannot certify a unique overload or a precise result shape.
 
 Aevia's own static resolution rule (isomorphic to rssn's lattice, for Aevia's own overloads and plugins):
 
@@ -7596,14 +7599,9 @@ Three run-time entry points:
 
 ### 13.4.2 Signature coverage
 
-Coverage is 100% (`aevia rssn` reports `0 dynamic-only`). The sources, in decreasing priority:
+For the shipped operator set, each entry requires a declaration, reviewed overlay or replayable evidence. Numerical `num_*` entries require source declarations. Unbounded arities require explicit review because samples alone cannot determine valid lengths. A reviewed contract supersedes older observations.
 
-1. `Declared`: `OpDescriptor::new(...).signature(...)`, written by the operator itself;
-2. `Overlay`: a manual correction in `signatures.overlay.json` (merged into the manifest on the rssn side; Aevia keeps no copy);
-3. `Derived`: inferred by `kernel::infer::derive` from registration data;
-4. `None`: a leaf or non-callable form, with `dynamic_reason` stating why (the standard set has none).
-
-Rules: `Derived` reads only `eval`/`PREDICATE`/`Binder`/`Variadic`/`LEAF` and never the operator name, so it is conservative but reliable; when precision is insufficient write an overlay rather than change the inferrer (overlays belong only on operators whose signature must be exact: tensor, symbolic and unit parameters); CI's `signature-audit` reports coverage and source distribution, and a high share of `Derived` does not block the build but blocks marking those operators "exact"; plugins declare signatures with `Registry::register_op`, and `Registry` rejects a registration with neither signature nor `dynamic_reason`. This lets "complete capability" and "type precision" advance separately, without any operator silently forgotten.
+Use `aevia rssn --manifest-json` to inspect the installed kernel and the domain coverage report to inspect source interfaces. Count operators separately from overloads. Full manifest coverage does not imply that every overload has an exact flat binding or a typed domain wrapper.
 
 ---
 
@@ -7984,22 +7982,25 @@ unit_scale     ::= [ "-" ] number [ "/" number ]
                  | "pi" [ "/" number ]
 unit_name      ::= UNIT_NAME | IDENT | qname
 
-type_decl      ::= "type" UIDENT [ type_params ] [ "=" type_body ] NEWLINE?
+decl_name      ::= UIDENT | IDENT
+type_decl      ::= "type" decl_name [ type_params ] [ "=" type_body ] NEWLINE?
 type_body      ::= type
                  | "|" constructor { "|" constructor }
-                 | NEWLINE INDENT { "|" constructor NEWLINE } DEDENT
-constructor    ::= [ "private" ] UIDENT [ "(" [ type { "," type } [ "," ] ] ")" ]
+                 | NEWLINE INDENT variant_line { variant_line } DEDENT
+variant_line   ::= ( "|" constructor | UIDENT [ ctor_args ] ) NEWLINE
+ctor_args      ::= "(" [ type { "," type } [ "," ] ] ")"
+constructor    ::= [ "private" ] decl_name [ ctor_args ]
 
 type_params    ::= "<" type_param { "," type_param } ">"
 type_param     ::= IDENT [ ":" kind ]
 kind           ::= "Type" | "Dim" | "Nat" | "Row" | "Rep" | "Format" | "Shape"
 
-class_decl     ::= "class" UIDENT type_param { type_param } "where"
+class_decl     ::= "class" decl_name type_param { type_param } "where"
                    NEWLINE INDENT { method_sig NEWLINE } DEDENT
 method_sig     ::= [ "private" ] IDENT ":" type
                  | [ "private" ] IDENT "(" [ params ] ")" [ ":" type ]
 
-instance_decl  ::= "instance" UIDENT "for" type
+instance_decl  ::= "instance" decl_name "for" type
                    [ "where" NEWLINE INDENT { method_def NEWLINE } DEDENT ]
 method_def     ::= [ "private" ] IDENT "(" [ params ] ")" [ ":" type ] "=" expr NEWLINE?
 
@@ -8015,7 +8016,8 @@ let_decl       ::= "let" [ "rec" ] pattern [ ":" type ] "=" expr NEWLINE?
 test_decl      ::= "test" STRING "=" expr NEWLINE?
 ```
 
-- A one-line `type_body` variant list MUST start with `|` to distinguish it from an alias; the indented form may omit the first `|`.
+- Type, class and constructor declarations accept both identifier cases. `aevia lint` reports unconventional spelling as `W0702`.
+- A one-line `type_body` variant list MUST start with `|` to distinguish it from an alias; in an indented list, each line beginning with an uppercase constructor name may omit `|`.
 - The trailing `NEWLINE?` of a declaration allows the expression to be a block.
 - `import M` binds qualified names only; `import M { … }` and `open M { … }` bring in selected names; `open M` opens
   every export (§7.2).
@@ -8067,9 +8069,7 @@ postfix        ::= type_app | call | index | field | "?" | "!"
 type_app       ::= LT_APP type_arg { "," type_arg } ">"
 call           ::= "(" [ expr { "," expr } [ "," ] ] ")"
 index          ::= "[" slice { "," slice } "]"
-slice          ::= ".."
-                 | expr ".." [ expr ]
-                 | expr "..=" expr
+slice          ::= [ expr ] ( ".." | "..=" ) [ expr ]
                  | ":" [ expr ] [ ":" [ expr ] ]
                  | expr ":" [ expr [ ":" expr ] ]
                  | expr
@@ -8101,13 +8101,16 @@ operator       ::= "+" | "-" | "*" | "/" | "@" | "^" | "==" | "!="
                  | "<" | "<=" | ">" | ">=" | "&&" | "||" | "::"
 
 literal        ::= INT | FLOAT | STRING | "true" | "false" | "(" ")"
-quantity_lit   ::= ( INT | FLOAT ) unit_expr
+quantity_lit   ::= ( INT | FLOAT | "(" numeric_factor ")" ) unit_expr
+numeric_factor ::= [ "+" | "-" ] numeric_atom
+                   { ( "+" | "-" | "*" | "/" | "^" ) [ "+" | "-" ] numeric_atom }
+numeric_atom   ::= INT | FLOAT | "(" numeric_factor ")"
 ```
 
 **Notes**
 
 - `LT_APP` is a `<` touching the preceding identifier (§2.7.2); `record_body` uses `with` to tell an update from a literal.
-- `quantity_lit` arises only when a numeric literal is immediately followed by a unit expression (§1.8.1).
+- A parenthesized numeric factor follows normal expression precedence (§2.6). Its leaves MUST be numeric literals. `(1/2) m` is a length. `1/2 m` divides by a length. For a variable use explicit multiplication, as in `x * (1 m)`.
 - `"_"` is valid only as a call argument (§2.3.6). A parenthesized operator such as `(+)` produces `E0301` (§2.3.7).
 - A `qname` starts with a `UIDENT`; `Physics.Ising.run` parses as a `qname` plus the field `.run`.
 - Postfix `!` MUST touch the end of its operand (§2.7.5).
@@ -8323,7 +8326,7 @@ error[E0401]: dimension mismatch
 | `E0312` | non-positive recursive type | move it to the right of the arrow |
 | `E0313` | IO action in a pure context | use `do` or return `IO` |
 | `E0314` | cannot infer rank/element type (empty tensor, `read_npy` without a rank) | add a `Tensor<n, …>` annotation / `read_npy<2>` |
-| `E0315` | wrong number of arguments | add or remove arguments |
+| `E0315` | wrong number of arguments | check the arity, declare `main()` without parameters and read `args()` |
 | `E0316` | duplicate definition | rename or delete |
 | `E0317` | cannot derive instance / unsupported parameter kind | write the instance by hand |
 | `E0318` | function is less generic than its declared type parameters | make the body valid for every choice, or replace the parameters with the concrete types the body needs |
