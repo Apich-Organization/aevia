@@ -219,11 +219,10 @@ pub struct OpEntry {
     pub raw: Vec<Signature>,
     /// Where the signatures came from.
     pub source: Source,
-    /// Indices into `signatures`/`raw` of the overloads the kernel *witnessed*:
-    /// the engine was observed to satisfy them and each replays from a
-    /// recorded call (`rssn::kernel::sort`). They are more specific than the
-    /// derived symbolic contract and are what the domain modules type
-    /// operators from when no curated `sig` exists.
+    /// Indices into `signatures` and `raw` eligible for typed domain wrappers.
+    /// For [`Source::Overlay`] these are reviewed overloads. For
+    /// [`Source::Derived`] they are overloads supported by recorded calls.
+    /// Only the latter have replay evidence in [`Self::witnesses`].
     pub witnessed: Vec<usize>,
     /// The recorded calls behind the witnessed overloads: the call and the
     /// sort of its answer.

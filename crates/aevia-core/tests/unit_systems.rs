@@ -205,3 +205,19 @@ fn geometrized_and_planck_units() {
     // One metre is 6.187e34 Planck lengths.
     assert!(lines[1].starts_with("Ok(6.187"), "{}", lines[1]);
 }
+
+#[test]
+fn si_constants_keep_their_case_through_qualified_imports() {
+    let source = r#"import Units.Constants as C
+
+let avogadro: Real[1/Amount] = C.N_A
+let gravitation: Real[L^3/(M*T^2)] = C.G
+let josephson = C.K_J
+let faraday = C.F
+let gas = C.R
+let molar_mass = C.M_u
+let atomic_mass = C.m_u
+fn main(): IO Unit = println(avogadro * 1 mol)
+"#;
+    assert_eq!(run_loaded(source).trim(), "602214076000000000000000");
+}

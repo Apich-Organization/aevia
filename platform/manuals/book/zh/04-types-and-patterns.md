@@ -35,6 +35,22 @@ fn main(): IO Unit = do
 
 添加 `OutOfRange` 变体，表示超过 2 m 的测量。更新 `describe`，然后写一个 `test`，覆盖略低于和略高于阈值的情况。有关处理文件时报错的办法，见 [IO、数据与错误](05-io-and-data.md)。
 
+## 查询读数时保留“缺失”信息
+
+传感器没有上报与测量值为零需要不同的处理。有序映射的查询结果是 `Option`。先猜猜 B 的哪一次读数会被保留，以及更新会改变哪张映射。
+
+```aevia,run
+fn main(): IO Unit = do
+    let original = map_of([("B", 2), ("A", 1), ("B", 20)])
+    let revised = map_insert(original, "B", 21)
+    println(map_keys(original))
+    println(map_get("B", original))
+    println(map_get("B", revised))
+    println(map_get("C", revised))
+```
+
+键按序输出为 `["A", "B"]`。同一键出现多次时，`map_of` 保留最后一次读数。随后输出 `Some(20)`、`Some(21)` 和 `None`。插入操作返回新映射，原映射保持不变。求平均值之前先匹配查询结果，避免把缺失值当成零而压低均值。
+
 ## 动手检验
 
 增加一个传感器缺失的变体，再显式扩展匹配，并测试每个分支。剩余情况确有共同策略时可使用通配模式。各失败情况处理不同时，为每个分支单独编写规则，后续增加状态时也能明确处理位置。

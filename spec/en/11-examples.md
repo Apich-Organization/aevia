@@ -418,4 +418,26 @@ fn main(): IO Unit = do
 
 This program strings together units, symbols, linear algebra, tensors and plotting: **one language covers the whole workflow from formula to chart**, instead of carrying strings between several libraries.
 
+## 11.11 Checking the entry point
+
+A project can pass type checking and still report a failure at run time. In the following program, replace `2.0 s` with `0.0 s`. Both versions pass `check`. The first exits successfully and the second writes an error to standard error and exits with status 1.
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+A parameter on the entry function fails before execution. Use `args()` to read program arguments.
+
+```aevia,compile_fail,E0315
+fn main(n: Int): IO Unit = println(n)
+```
+
+Returning a bare number also fails. To print a number, return the action `println(42)` with type `IO Unit`.
+
+```aevia,compile_fail,E0302
+fn main(): Int = 42
+```
+
 The next chapter explains the reasons for these design choices, the alternatives, and the known limits.

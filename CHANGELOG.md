@@ -6,11 +6,36 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
-### Added
+### Language and type checking
 
-- Scoped `Prop` assumptions, typed proof reports and verified source rewrite schemas share RSSN's proof context in both AST and Core IR execution. Escaping refinements retain their needed premises. [Symbolic reasoning guide](examples/SYMBOLIC_GUIDE.md)
-- Source measure constructors, interchange diagnostics and checked reversal cover supported dependent domains, weighted products and finite joint laws. Convergence diagnostics distinguish ordinary, conditional and absolute convergence. [Calculus reference](spec/en/08-stdlib.md)
-- `@contract` preconditions and conditional postconditions follow callables through aliases, generic forwarding, interfaces and RSSN operator registration. Native scalar paths verify guards and supported return facts before eliding redundant checks. [Extensibility](spec/en/13-extensibility.md)
+- Persistent ordered `Map<k, v>` joins `Set` in the Prelude. Nested tensors support `flatten`, and `subst_all` applies symbolic substitutions simultaneously.
+- Explicit `forall` annotations bind their parameters. Local `let` bindings generalize inside `do` blocks. Callback checks preserve more precise return shapes while enforcing input types and physical dimensions.
+- The parser accepts open bounds in `..=` slices, indented variants without a leading bar and separators in floating-point exponents. Empty record updates are rejected. Formatting retains comments inside bodies and on match arms.
+- Imports respect selected exports and local aliases. Package discovery resolves relative paths and lowercase or snake_case modules. Diagnostics identify import sites, repeated binders, unmatched brackets and expected versus actual shapes.
+
+### Symbolic reasoning and RSSN
+
+- Scoped `assuming` blocks, `Prop`, `@predicate`, `@theorem` and verified rewrites share a proof context across the AST interpreter and Core IR. `prove_report` explains unresolved goals. Polynomial proofs split cases and replay SOS, CAD and rational Bernstein certificates. [Symbolic guide](examples/SYMBOLIC_GUIDE.md)
+- Callable `@contract` conditions survive aliasing, generic forwarding and kernel registration. Static facts discharge proven conditions. Native scalar specialization checks machine-level guards and return facts.
+- Measure constructors and diagnostics cover dependent bounds, weighted products, finite joint laws, reversal of integration order and convergence. [Calculus reference](spec/en/08-stdlib.md)
+- The [operator inventory](tools/rssn-api-audit/RSSN-COVERAGE.md) grew from 6,255 to 6,373. Typed domain entries rose from 2,120 to 2,264. The remaining 4,109 have dynamic wrappers. New calls cover certified complex roots, continuation, Taylor derivatives, recycled Krylov methods, oscillatory and [adaptive quadrature](examples/native_adaptive_quadrature.aev).
+- Typed calls distinguish optional arguments in topology, symmetry, Lie algebra and chaos. `fp_group_words` accepts relations of different lengths. Unweighted graph paths return vertex, distance and predecessor rows. `rur` keeps symbolic components in the same session.
+
+### Units and numerical behavior
+
+- Units accept contextual `in` for inches, `%`, middle-dot products, parenthesized numeric factors, rational powers and IEC prefixes for bits and bytes. Temperature conversions use exact rationals. Angle conversions retain symbolic π factors.
+- Affine points support interpolation, extrema, base conversion and subtraction of differences. `delta_to` rejects points. Empty sums retain dimensions and zero-sized tensors retain shape.
+- Exact inputs retain precision in decimal arithmetic, `round`, `log2`, `log10`, `atan2` and `hypot`. `approx` accepts Float and a tolerance. Large-argument Bessel functions use Payne–Hanek reduction. Singular solves and inverses report errors.
+- General positive p-norms work across supported inputs. Extrema handle NaNs independently of operand order. Negative factorials report a domain error. `solve_complex` accepts complex coefficients and exposes individual roots.
+
+### Migration and tooling
+
+- Read the bilingual book, architecture manual and specification offline. Generate a standalone HTML index for a local package or browse a cached dependency by version.
+- Use `graph_canonical_labeling` for the original vertex permutation. `graph_canonical_form` returns canonical indices. Use `mode_option` and `primitive_root_option` for absent answers. Matrix sums and products need at least two operands. Eigenvalues can retain symbolic handles.
+- `check` and `run` validate `main`. Returning `Err` writes to stderr and exits unsuccessfully. Seed mixing changed for `rng` and `sample_n`, so regenerate snapshots that depend on the old sequence.
+- The REPL handles leading comments and blank lines. Editors highlight `assuming` and `where`. The LSP adds theorem and contract hovers and assumption fixes. API docs expose constructors, fields and alias bodies. Zed runnable tests and JetBrains and VS Code packaging were updated.
+- The registry handles signatures without expiration. The Windows installer respects the installation directory override. Bazel and CI fuzz bounded `.aevi` cache decoding and check license notices with `//:attributions_check_test`. Regenerate notices with `//:refresh_attributions` after dependency updates.
+- Updated the Rust, platform and editor lockfiles, Gradle 9.9.4, LSP4IJ 0.30.3 and the VS Code packaging toolchain. Both projects keep num-bigint 0.4.8 for compatibility with BigRational.
 
 ## [0.1.0]
 

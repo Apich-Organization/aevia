@@ -384,9 +384,9 @@ impl Printer {
             return;
         }
         if let Some(comment) = self.comments.get(self.next_comment) {
-            let gap = usize::try_from(body.end).ok().and_then(|end| {
-                self.source.as_deref()?.get(end..comment.start)
-            });
+            let gap = usize::try_from(body.end)
+                .ok()
+                .and_then(|end| self.source.as_deref()?.get(end..comment.start));
             if gap.is_some_and(|text| text.trim_matches([' ', '\t']).is_empty())
                 && !comment.text.contains(['\r', '\n'])
             {

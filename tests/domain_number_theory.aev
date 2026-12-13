@@ -94,3 +94,8 @@ test "Zmod: division in a field" =
     match (NT.zmod(3, 7), NT.zmod(5, 7)) with
     | (Ok(a), Ok(b)) -> zmod_is(NT.zmod_div(a, b), 2, 7)
     | _ -> false
+
+test "missing primitive roots are distinct from invalid moduli" =
+    match (NT.primitive_root_option(7), NT.primitive_root_option(8), NT.primitive_root_option(0)) with
+    | (Ok(Some(root)), Ok(None), Err(_)) -> root == 3
+    | _ -> false

@@ -337,20 +337,6 @@ enum RepExactness {
     Other,
 }
 
-impl RepExactness {
-    const fn join(
-        left: Self,
-        right: Self,
-    ) -> Self {
-        match (left, right) {
-            | (Self::Complex, _) | (_, Self::Complex) => Self::Complex,
-            | (Self::ExactReal, _) | (_, Self::ExactReal) => Self::ExactReal,
-            | (Self::Int, Self::Int) => Self::Int,
-            | _ => Self::Other,
-        }
-    }
-}
-
 /// The inference engine state for one module.
 #[derive(Clone, Debug)]
 pub struct Infer {
@@ -874,6 +860,35 @@ impl Infer {
         Ok(relations)
     }
 
+    /// §3.10.1: default both independent and input-dependent literals in
+    /// the same order. A decimal paired with an exact real stays exact.
+    fn literal_candidates(
+        kind: LiteralKind,
+        preferred: LiteralKind,
+        meets_exact: bool,
+        inputs: &[Rep],
+    ) -> impl Iterator<Item = Rep> {
+        let exact_decimal = meets_exact
+            && matches!(
+                preferred,
+                LiteralKind::Decimal | LiteralKind::QuantityDecimal
+            );
+        let first = if exact_decimal {
+            Rep::Real
+        } else {
+            Rep::default_for_literal(preferred)
+        };
+        let contextual = inputs
+            .iter()
+            .copied()
+            .reduce(|a, b| a.join_concrete(b).unwrap_or(Rep::Complex))
+            .filter(|candidate| !exact_decimal || matches!(candidate, Rep::Real | Rep::Complex));
+        contextual
+            .into_iter()
+            .chain([first, Rep::Int, Rep::Real, Rep::Float, Rep::Complex])
+            .filter(move |&rep| kind.accepts_rep(rep) && preferred.accepts_rep(rep))
+    }
+
     /// Propagates active numeric constraints to a fixed point.
     ///
     /// # Errors
@@ -920,35 +935,10 @@ impl Infer {
                         continue;
                     };
                     let preferred = self.rep_literal_kind(Rep::Var(id)).unwrap_or(kind);
-                    let exact_partner = self.meets_exact(id)
-                        && matches!(
-                            preferred,
-                            LiteralKind::Decimal | LiteralKind::QuantityDecimal
-                        )
-                        && preferred.accepts_rep(Rep::Real);
-                    let first = if exact_partner {
-                        Rep::Real
-                    } else {
-                        Rep::default_for_literal(preferred)
-                    };
-                    let contextual = inputs
-                        .iter()
-                        .copied()
-                        .reduce(|a, b| a.join_concrete(b).unwrap_or(Rep::Complex))
-                        .filter(|candidate| {
-                            !exact_partner || matches!(candidate, Rep::Real | Rep::Complex)
-                        });
                     let mut selected = None;
-                    for candidate in contextual.into_iter().chain([
-                        first,
-                        Rep::Int,
-                        Rep::Real,
-                        Rep::Float,
-                        Rep::Complex,
-                    ]) {
-                        if !kind.accepts_rep(candidate) || !preferred.accepts_rep(candidate) {
-                            continue;
-                        }
+                    for candidate in
+                        Self::literal_candidates(kind, preferred, self.meets_exact(id), &inputs)
+                    {
                         let mut trial = relations.clone();
                         trial.push(RepRelation::Domain {
                             rep: Rep::Var(id),
@@ -1120,7 +1110,16 @@ impl Infer {
                 } else if let Some(&(left, right)) = self.join_inputs.get(&var) {
                     let left_ex = self.classify_rep_exactness(left, memo, visiting);
                     let right_ex = self.classify_rep_exactness(right, memo, visiting);
-                    RepExactness::join(left_ex, right_ex)
+                    match (left_ex, right_ex) {
+                        | (RepExactness::Complex, _) | (_, RepExactness::Complex) => {
+                            RepExactness::Complex
+                        },
+                        | (RepExactness::ExactReal, _) | (_, RepExactness::ExactReal) => {
+                            RepExactness::ExactReal
+                        },
+                        | (RepExactness::Int, RepExactness::Int) => RepExactness::Int,
+                        | _ => RepExactness::Other,
+                    }
                 } else if matches!(
                     self.rep_literals.get(&var),
                     Some(LiteralKind::Int | LiteralKind::QuantityInt)
@@ -1359,21 +1358,7 @@ impl Infer {
                 | Type::Scalar(Rep::Var(id), _) | Type::Var(id) => self.meets_exact(*id),
                 | _ => false,
             };
-            let first = if exact_partner
-                && matches!(
-                    preferred,
-                    LiteralKind::Decimal | LiteralKind::QuantityDecimal
-                )
-                && preferred.accepts_rep(Rep::Real)
-            {
-                Rep::Real
-            } else {
-                Rep::default_for_literal(preferred)
-            };
-            for rep in [first, Rep::Int, Rep::Real, Rep::Float, Rep::Complex] {
-                if !kind.accepts_rep(rep) || !preferred.accepts_rep(rep) {
-                    continue;
-                }
+            for rep in Self::literal_candidates(*kind, preferred, exact_partner, &[]) {
                 let reading = match &ty {
                     | Type::Var(_) if !kind.is_quantity() => Type::Scalar(rep, Dim::one()),
                     | Type::Scalar(Rep::Var(_), dim) => Type::Scalar(rep, dim.clone()),
@@ -4396,46 +4381,34 @@ impl Infer {
         id: u32,
         protected: &TypeSubstitution,
     ) -> Rep {
-        if self.rep_is_protected(id, protected, 0) {
-            self.resolve_rep(Rep::Var(id))
-        } else {
-            self.default_rep_at(id, 0, false)
+        // A shared arithmetic DAG can be arbitrarily deep. Follow every
+        // dependency once so a distant function input remains polymorphic.
+        let root = self.resolve_rep(Rep::Var(id));
+        if !matches!(root, Rep::Var(_)) {
+            return root;
         }
-    }
-
-    fn rep_is_protected(
-        &self,
-        id: u32,
-        protected: &TypeSubstitution,
-        depth: u32,
-    ) -> bool {
-        let Rep::Var(current) = self.resolve_rep(Rep::Var(id)) else {
-            return false;
-        };
-        if protected.representations.contains_key(&current) {
-            return true;
+        if !protected.representations.is_empty() {
+            let mut pending = vec![root];
+            let mut visited = HashSet::new();
+            while let Some(rep) = pending.pop() {
+                let Rep::Var(current) = self.resolve_rep(rep) else {
+                    continue;
+                };
+                if protected.representations.contains_key(&current) {
+                    return root;
+                }
+                if !visited.insert(current) {
+                    continue;
+                }
+                if let Some(&inputs) = self.join_inputs.get(&current) {
+                    pending.extend(<[_; 2]>::from(inputs));
+                }
+                if let Some(&input) = self.division_inputs.get(&current) {
+                    pending.push(input);
+                }
+            }
         }
-        if depth >= 64 {
-            return false;
-        }
-        if let Some((left, right)) = self.join_inputs.get(&current).copied() {
-            let left_protected = matches!(
-                self.resolve_rep(left),
-                Rep::Var(lid) if self.rep_is_protected(lid, protected, depth + 1)
-            );
-            let right_protected = matches!(
-                self.resolve_rep(right),
-                Rep::Var(rid) if self.rep_is_protected(rid, protected, depth + 1)
-            );
-            return left_protected || right_protected;
-        }
-        if let Some(input) = self.division_inputs.get(&current).copied() {
-            return matches!(
-                self.resolve_rep(input),
-                Rep::Var(iid) if self.rep_is_protected(iid, protected, depth + 1)
-            );
-        }
-        false
+        self.default_rep_at(id, 0, false)
     }
 
     /// Default through the same relation graph used by explicit calls.
@@ -5635,6 +5608,30 @@ mod tests {
             assert_eq!(trial.resolve_rep(divided), selected.div_rep());
         }
     }
+    #[test]
+    fn protected_representation_survives_deep_comparison_defaulting() {
+        let mut infer = Infer::new();
+        let input = infer.fresh_rep();
+        let Rep::Var(input_id) = input else {
+            panic!("fresh input must be a variable");
+        };
+        let mut protected = TypeSubstitution::default();
+        protected.representations.insert(input_id, input);
+        let mut output = infer.divide_representation(input).unwrap();
+        for _ in 0..96 {
+            let other = infer.fresh_rep();
+            output = infer.join_representation(output, other).unwrap();
+        }
+        let Rep::Var(output_id) = output else {
+            panic!("a generic result must stay polymorphic");
+        };
+        assert_eq!(
+            infer.default_rep_if_unprotected(output_id, &protected),
+            output
+        );
+        assert_eq!(infer.resolve_rep(input), input);
+    }
+
     #[test]
     fn repeated_join_operands_keep_the_existing_transfer() {
         let mut infer = Infer::new();

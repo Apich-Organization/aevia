@@ -82,7 +82,7 @@ error[E0401]: dimension mismatch
 | `E0312` | non-positive recursive type | move it to the right of the arrow |
 | `E0313` | IO action in a pure context | use `do` or return `IO` |
 | `E0314` | cannot infer rank/element type (empty tensor, `read_npy` without a rank) | add a `Tensor<n, …>` annotation / `read_npy<2>` |
-| `E0315` | wrong number of arguments | add or remove arguments |
+| `E0315` | wrong number of arguments | check the arity, declare `main()` without parameters and read `args()` |
 | `E0316` | duplicate definition | rename or delete |
 | `E0317` | cannot derive instance / unsupported parameter kind | write the instance by hand |
 | `E0318` | function is less generic than its declared type parameters | make the body valid for every choice, or replace the parameters with the concrete types the body needs |

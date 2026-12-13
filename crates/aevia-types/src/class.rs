@@ -290,23 +290,17 @@ impl ClassTable {
         ] {
             self.add_prelude("Eq", head);
         }
-        for head in [
-            int.clone(),
-            Type::Bool,
-            Type::Str,
-            Type::Unit,
-            float.clone(),
-            Type::Adt(crate::adt::ORDERING_ID, Vec::new()),
-        ] {
+        let ordered = [int.clone(), Type::Bool, Type::Str, Type::Unit];
+        let ordering = Type::Adt(crate::adt::ORDERING_ID, Vec::new());
+        // Floats support partial ordering but NaN rules out TotalOrd.
+        for head in ordered
+            .iter()
+            .cloned()
+            .chain([float.clone(), ordering.clone()])
+        {
             self.add_prelude("Ord", head);
         }
-        for head in [
-            int.clone(),
-            Type::Bool,
-            Type::Str,
-            Type::Unit,
-            Type::Adt(crate::adt::ORDERING_ID, Vec::new()),
-        ] {
+        for head in ordered.iter().cloned().chain([ordering]) {
             self.add_prelude("TotalOrd", head);
         }
         for head in [
@@ -340,6 +334,7 @@ impl ClassTable {
             crate::builtins::op_error_type(),
             crate::builtins::error_type("Json"),
             crate::builtins::error_type("Dynamic"),
+            crate::builtins::dynamic_value_type(),
             crate::builtins::error_type("SdeError"),
             crate::builtins::error_type("PluginError"),
             crate::builtins::error_type("SdeMethod"),
@@ -351,13 +346,7 @@ impl ClassTable {
         ] {
             self.add_prelude("Show", head);
         }
-        for head in [
-            int.clone(),
-            Type::Bool,
-            Type::Str,
-            Type::Unit,
-            float.clone(),
-        ] {
+        for head in ordered.into_iter().chain([float.clone()]) {
             self.add_prelude("Hash", head);
         }
         for head in [int.clone(), real.clone(), float.clone(), complex.clone()] {

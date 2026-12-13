@@ -54,58 +54,25 @@ KernelManifest
 
 ### 13.2.2 生成规则
 
-构建时：
+生成器先校验清单 API 版本（不兼容时报 `E1004`），再**逐个重载**判定覆盖。判定取决于签名来源、类型可表达性、可用能力、参数与结果的转换。下表描述扁平接口。
 
-1. 读取 manifest，校验 `api_version`（不兼容报 `E1004`）。
-2. 对每个 `OpInfo`：`signature_source = Declared | Overlay | Derived` → 生成 `Rssn.<name>` 类型化声明（**每条 overload 一个**）；`None` → `Rssn.dynamic`；别名 → `Rssn.<alias>`，
-   冲突时用 `Rssn.<rule_set>.<name>`。
-3. typed 声明记住 `OpInfo.keys` 里对应的 `OpKey`，调用钉死该 overload，静态选择与运行时执行不会分歧。公开形式是 `Rssn.call_key(key, …)`；生成器实际生成等价的
-   `Rssn.invoke(name, signature_hash, args)`（同一钉死语义，错误通道不同：生成的 `fn` 必须返回声明类型，所以 kernel 失败会 raise 而不是返回 `Err`）。
-4. 生成 `Rssn.Version`、`Rssn.ManifestHash`、`Rssn.Capabilities`、`Rssn.ValueKinds`、`Rssn.Constants`、`Rssn.Units`。
-5. 生成 LSP 补全、文档、签名存根，并记录每条声明的来源。
-
-运行 `aevia rssn` 可查询当前的覆盖情况和签名来源。
-精度分档（生成器必须区分）：
-
-| 来源 | 精度 | 生成什么 |
+| 内核来源 | 含义 | 扁平绑定 |
 |---|---|---|
-| `Declared` | 精确 | typed |
-| `Overlay` | 精确 | typed |
-| `Derived` | 形态级 | typed，但只有 `Real`/`Bool`/`Term` |
-| `None` | 无（叶子/无调用） | `dynamic` |
+| `Declared` | 算子自身提供签名 | 可参与精确绑定 |
+| `Overlay` | RSSN 人工审查的签名 | 可参与精确绑定 |
+| `Witnessed` | 经回放验证的调用记录 | 保守的动态路径 |
+| `Derived` | 从注册结构推导 | 保守的动态路径 |
+| `None` | 无签名，附原因 | 可调用时走动态路径 |
 
-`Derived` 是“由注册信息推出”，不是猜名字：
+对于精确调用，生成器可发出标识参数为字面量的 `Rssn.invoke(name, signature_hash, args)`。检查器对照已安装清单验证固定重载并实例化结果类型。返回普通值的函数在内核失败时抛出错误。延迟执行的原生或有效应的零元调用使用带校验的结果通道。领域封装另行分类（§10.3.8）。
 
-| 注册信息 | 推出的签名 |
-|---|---|
-| 有 `eval` | `(Real, …) -> Real` |
-| 有 `eval` + `PREDICATE` | `(Real, …) -> Bool` |
-| 非叶子 | 另加 `(Term, …) -> Term` |
-| `Binder` 在第 k 位 | 第 k 个参数是 `Symbol` |
-| `Arity::Variadic` | 尾参数变长 |
-| `OpFlags::LEAF` | 无签名（`DynamicReason::OpaquePayload`） |
-
-因此 `sin` 有两条重载 `(Real) -> Real` 与 `(Term) -> Term`；`det` 是 `HEAVY` 请求、没有 `eval`，没有 overlay 时只有 `(Term) -> Term`，`det(matrix)` 的静态类型会是
-`Dyn<term>`，overlay 把它补成 `(Tensor<[n,n],Real>) -> Real`。所以“100% typed”不等于“100% 精确”：`Derived` 不区分 `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”。
-
-overlay 也是**维度类型参数**的载体：`sde_wiener`/`sde_levy_areas` 用 `T` 这类维度参数把 `sqrt(h)`（`RootOf{degree:2,index:3}`）与 `Tensor<1, Real[T]>` 写进签名，derivation
-推不出这些。生成源的拼写是精确的（§10.0）：`aevia rssn --emit` 产出的 `Rssn.sde_wiener` 是 `(Int, Int, Int, Real[T]) -> Tensor<2, Real[T^(1/2)]>`。`Dyn<term>` 只为确实无法拼写的类型
-保留（§10.0）。
-
-**字面量 pinned key 的结果类型化。** 生成器只发 `Rssn.invoke(op, key, …)` 且 `op`/`key` 都是字面量；checker 按 live manifest 的 pinned overload 校验这两个字符串并给出该 overload 的声明结果类型
-（`Rssn.det` → `Real`），每次调用取新的维度变量。**非字面量、未知或歧义的 key** 保持动态 `Value`，诊断由运行时给出：`E1005`（未知/不匹配的 `signature_hash`）、`E1002`（歧义）、
-`E1003`（动态参数或非函数值）。checker 不重新解析或执行 key。
-
-SDE 求解循环不在 manifest 里（host 回调，kernel CO-03）；宿主侧 `sdeint_*` 不经过 `Rssn` 算子通道，`sde_scheme_info` 是 manifest-only 的元数据查询（只给强阶，弱阶是宿主侧 `sde_order`，§8.9.1）。
-
-**仓库规则。** Aevia 仓库不允许出现按算子名手写的绑定文件，也不保留 `signatures.overlay.json` 的副本（它是 rssn 的构建输入，已并入 `OpInfo.overloads`）。只允许生成器
-（`aevia rssn --emit`，在 `aevia-rssn` 内；标准库的生成视图由 `aevia-stdlib-gen` 写出）。CI 检查：生成器输出与提交的生成文件一致；manifest 快照变化必须显式更新。
+判断精确性时，桥接层将 `Witnessed` 与 `Derived` 归为一类，另存回放信息。RSSN 维护 `signatures.overlay.json` 和 `signatures.witnessed.json`。Aevia 在 `crates/aevia-rssn/domains.overlay` 中维护领域映射和编解码器。清单改变后须重新生成并审计两种视图。
 
 ### 13.2.3 命名空间
 
-- 普通算子：`Rssn.<name>`（`Declared|Overlay|Derived` 都 typed；只有 `None` 与插件算子走 `Rssn.dynamic`）。
-- 规则集限定：`Rssn.<rule_set>.<name>` 只是命名空间；运行时仍按 name/arity。rssn 的 `call_value` 只按 name/alias 查找，**不支持** `rule_set/name`；要钉死重载用
-  `Rssn.call_key(key, args)`，`key` 来自 `Rssn.overloads(name)` 或 `OpInfo.keys`。
+- 普通算子使用 `Rssn.<name>`。参数和错误通道以生成签名为准。
+- 规则集限定属于源码命名空间。在值边界固定重载时，使用 `Rssn.call_key(name, signature_hash, args)`，哈希取自 `Rssn.resolve_overload` 或相应的清单键。
+
 - 插件：`Rssn.<plugin>.<op>`。
 - 领域模块：`import Rssn_NumberTheory`（`Rssn_<Domain>`，CamelCase）给出按数学领域分组、带类型与 `Result` 通道的包装器（§10.3.8）；`Rssn_<rule_set>` 仍按 kernel 分组并保持可用。
 
@@ -220,14 +187,7 @@ type Best    = | None | Unique(Int) | Ambiguous(Tensor<1, Int>)
 - `best` 内部并列最高 → `Ambiguous`，不静默取第一个。
 - `score_types`/`best_types` 与 `score`/`best` 共用同一取分折叠：Aevia 在编译期解析一次，得到的数与 kernel 运行时一致。
 
-标准集里每个名字只有 1 个注册，但**每个注册内部有 1–5 条重载**（有 `eval` 的算子同时有数值与符号两条，overlay 再补精确签名）。两件事要分开：
-
-- **注册选择**（`resolve_op`）在 `fitting.len() == 1` 处直接返回，对标准集不评分；跨注册并列只可能由插件触发。
-- **重载选择**（`resolve_overload` → `overload::best`）对注册内的签名真正执行：`sin(0.5)` 选 `(Real) -> Real`，`sin(x)`（`x` 是 `Symbol`）选 `(Term) -> Term`。
-  但实参本身是 `Term`/`Dyn` 时，数值重载也会以 `Generic` 通过，两条同分 → `Ambiguous`；所以 `resolve_overload` 只适合具体类型的实参，符号表达式用 `OpInfo.keys` 的 key。
-
-`call_value` 按 name/arity 选注册，再调 `check_args`：没有任何 overload 接受参数时返回 `OpError::Type`。但符号重载的 `Dyn<term>` 对任何值都是 `Generic`，所以 derived 算子几乎总能通过——
-这条检查只在签名全部具体（`eq`/`lit`/`pow`）时真正拦得住；它不在数值/符号之间做选择（由算子的 `eval` 决定）。
+注册选择与重载选择是两个步骤。注册查找按名字与参数数量筛选算子，重载解析对注册项的签名评分。数量以当前清单为准。通用项可能匹配多个候选，并列最高时存在歧义。值级参数检查仅能说明至少一个签名接受该组参数，无法据此证明重载唯一或确定结果的精确形状。
 
 Aevia 自己的静态解析规则（与 rssn 的格同构，供 Aevia 自己的重载/插件使用）：
 
@@ -247,16 +207,9 @@ Aevia 自己的静态解析规则（与 rssn 的格同构，供 Aevia 自己的�
 
 ### 13.4.2 签名覆盖
 
-覆盖率 100%（`aevia rssn` 报 `0 dynamic-only`）。来源优先级从高到低：
+随附算子集中的每项都须具备声明、人工审查覆盖或可回放证据。数值 `num_*` 项必须在源码中声明。无上界的参数数量需要显式审查，因为单凭样本无法确定有效长度。人工审查后的契约优先于旧的观察记录。
 
-1. `Declared`：`OpDescriptor::new(...).signature(...)`，算子自己写；
-2. `Overlay`：`signatures.overlay.json` 里人工写的修正（在 rssn 侧并入 manifest，Aevia 不持有副本）；
-3. `Derived`：`kernel::infer::derive` 从注册信息推出；
-4. `None`：叶子/无调用形式，`dynamic_reason` 说明原因（标准集没有）。
-
-规则：`Derived` 只读 `eval`/`PREDICATE`/`Binder`/`Variadic`/`LEAF`，不读算子名，所以保守但可靠；精度不够时写 overlay，而不是改推导器（overlay 只用于“这条签名必须精确”的算子：
-张量、符号、单位参数）；CI 的 `signature-audit` 报告覆盖率与来源分布，`Derived` 占比高不阻止构建，但阻止把对应算子标成“精确”；插件用 `Registry::register_op` 声明签名，
-`Registry` 拒绝“既无签名又无 `dynamic_reason`”的注册。这让“能力完整”和“类型精度”分开推进，而不会有算子被静默遗忘。
+用 `aevia rssn --manifest-json` 查看已安装内核，用领域覆盖报告查看源码接口。算子和重载应分开计数。清单全部覆盖并不保证每个重载都有精确扁平绑定或类型化领域封装。
 
 ---
 
@@ -318,8 +271,10 @@ fn nonnegative_root(x: Real): Real = sqrt(x)
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
+
+右侧和前置条件用到的参数都必须在左侧出现。模式支持具名参数、整数字面量、四则运算、幂、平方根、比较和布尔运算。
 
 模块检查阶段读取这些类型化等式模式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
 

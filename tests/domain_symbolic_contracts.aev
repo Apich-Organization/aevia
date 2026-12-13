@@ -1,0 +1,55 @@
+## Pending mathematical requests must survive a round trip through the host.
+import Rssn_Calculus as C
+import Rssn_Logic as L
+import Rssn_Elementary as E
+import Rssn_Special as S
+
+let x = symbol("x")
+
+fn accepted<A>(answer: Result<A, OpError>): Bool =
+    match answer with
+    | Ok(_) -> true
+    | Err(_) -> false
+
+test "a pending predicate survives as the guard of an exact choice" =
+    match L.assumption_integer(x) with
+    | Err(_) -> false
+    | Ok(condition) ->
+        match L.exact_ite(condition, 11, 17) with
+        | Err(_) -> false
+        | Ok(choice) ->
+            match from_value<Int>(choice) with
+            | Ok(_) -> false
+            | Err(_) -> true
+
+test "weighted measure stays in the same symbolic session" =
+    match C.measure_lebesgue() with
+    | Err(_) -> false
+    | Ok(base) ->
+        match C.measure_weighted(base, 1 + x^2) with
+        | Err(_) -> false
+        | Ok(weighted) -> accepted(C.measure_integral(x, x, weighted, 0, 1))
+
+test "an atomic measure accepts an ordered vector of exact atoms" =
+    match (C.measure_atom(1, 2), C.measure_atom(3, 4)) with
+    | (Ok(first), Ok(second)) ->
+        match C.atomic_measure([first, second]) with
+        | Err(_) -> false
+        | Ok(measure) ->
+            let a = C.atom_to_wire(first)
+            let b = C.atom_to_wire(second)
+            match (Rssn.dynamic("measure_atomic", [a, b]), Rssn.dynamic("measure_atomic", [b, a])) with
+            | (Ok(expected), Ok(reversed)) ->
+                let actual = show(C.measure_to_wire(measure))
+                let ordered = actual == show(expected) && actual != show(reversed)
+                ordered && accepted(C.measure_integral(x, x, measure, 0, 4))
+            | _ -> false
+    | _ -> false
+
+test "the real cube root keeps its sign" =
+    match E.cbrt(-8) with
+    | Err(_) -> false
+    | Ok(answer) -> approx(answer) == Ok(-2.0)
+
+test "incomplete elliptic integrals accept amplitude and parameter" =
+    accepted(S.elliptic_e(0, 0)) && accepted(S.elliptic_f(0, 0))

@@ -355,28 +355,14 @@ fn write_stdlib_docs(
     Ok(())
 }
 
-#[allow(
-    clippy::single_call_fn,
-    reason = "checks all project sources before writing documentation pages"
-)]
-fn write_project_docs(
-    directory: &Path,
-    files: &[String],
+/// Parse every input before writing any package documentation.
+pub fn project_modules(
+    paths: &[PathBuf],
     package: Option<&aevia_core::manifest::Package>,
-    json: bool,
-    open: bool,
-) -> Result<(), ExitCode> {
-    let paths = match inputs(files) {
-        | Ok(paths) => paths,
-        | Err(code) => return Err(code),
-    };
-    let name = package.map_or_else(
-        || "Aevia".to_string(),
-        |package| package.manifest.name.clone(),
-    );
+) -> Result<Vec<aevia_doc::ModuleDoc>, ExitCode> {
     let mut docs = Vec::new();
     let mut failed = 0usize;
-    for path in &paths {
+    for path in paths {
         let source = match std::fs::read_to_string(path) {
             | Ok(source) => source,
             | Err(error) => {
@@ -408,7 +394,32 @@ fn write_project_docs(
         return Err(ExitCode::from(1));
     }
     docs.sort_by(|left, right| left.path.cmp(&right.path));
-    let index_path = write_doc_pages(directory, &docs, &aevia_doc::render_index(&name, &docs))?;
+    Ok(docs)
+}
+
+#[allow(
+    clippy::single_call_fn,
+    reason = "checks all project sources before writing documentation pages"
+)]
+fn write_project_docs(
+    directory: &Path,
+    files: &[String],
+    package: Option<&aevia_core::manifest::Package>,
+    json: bool,
+    open: bool,
+) -> Result<(), ExitCode> {
+    let paths = match inputs(files) {
+        | Ok(paths) => paths,
+        | Err(code) => return Err(code),
+    };
+    let name = package.map_or_else(
+        || "Aevia".to_string(),
+        |package| package.manifest.name.clone(),
+    );
+    let docs = project_modules(&paths, package)?;
+    write_doc_pages(directory, &docs, &aevia_doc::render_index(&name, &docs))?;
+    let index_path = directory.join("index.html");
+    write_doc_file(&index_path, crate::offline::project(&name, &docs))?;
     if json {
         write_doc_json(&directory.join("docs.json"), &docs, "docs")?;
     }

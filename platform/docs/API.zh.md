@@ -310,3 +310,14 @@ expires: 1794000300
 ```
 
 声明有效期为五分钟。第一个携带随机码的请求会消耗该随机码，即使随后未通过其他检查。
+
+## 供程序读取的文档
+
+用 GET 请求 Markdown，附加 `?lang=en` 或 `?lang=zh` 选择语言。先读取目录以获取章节名。标准库最后一列提供 JSON 目录，缺少生成的文档包时返回 404。
+
+| 目录 | 章节或模块 | 全文或数据目录 |
+| --- | --- | --- |
+| `/spec.md` | `/spec/{slug}.md` | `/spec/all.md` |
+| `/book.md` | `/book/{slug}.md` | `/book/all.md` |
+| `/architecture.md` | `/architecture/{slug}.md` | `/architecture/all.md` |
+| `/stdlib.md` | `/stdlib/{module}.md` | `/stdlib/catalog.json` |

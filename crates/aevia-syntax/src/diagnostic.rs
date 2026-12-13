@@ -5,6 +5,10 @@
 //! actionable suggestion. The renderer is deliberately simple: it prints the
 //! offending source excerpts with bounded caret underlines, including related
 //! declarations in other files.
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
+)]
 
 use crate::span::SourceMap;
 use crate::span::Span;

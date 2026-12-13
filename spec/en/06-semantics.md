@@ -323,10 +323,11 @@ storage types materialize the slice. In `m[:, ::-1]` only the second axis is rev
 
 ### 6.8.1 Execution model
 
-The runtime executes `main : IO Unit`: initialise the standard library and modules (pure
-evaluation) → build `main`'s action → execute it (`print` writes standard output, `read_file`
-reads a file, `plot` writes HTML) → the action returns `()`. An uncaught `panic` terminates
-and prints the call stack.
+After pure module initialization the runtime builds and executes the entry action once. An
+`IO Unit` entry succeeds with `()`. An `IO (Result<Unit, E>)` entry succeeds with `Ok(())`.
+For `Err(e)` the CLI reports the error on standard error and exits with status 1. This is a
+handled program result. An uncaught `panic` terminates execution and prints the call stack.
+See §7.5.1 for entry validation.
 
 A `do` block saves its program and lexical environment when built and does not run the pure
 expressions inside it. On execution each statement is evaluated in source order: the next
@@ -411,13 +412,15 @@ RSSN's `Config` and `Budget`.
 - A self tail call uses a trampoline and constant stack.
 - Non-tail recursion has two bounds: the library default call-depth limit of 2048
   (`Interp::max_depth`); and, under the `aevia` CLI, which runs the interpreter on a thread
-  stack of `--max-stack <MiB>` (default 1024), a depth limit raised to 10⁷ and replaced in
+  stack of `--max-stack <MiB>` (minimum 9 MiB, default 1024), a depth limit raised to 10⁷ and replaced in
   practice by the **remaining stack** (an eighth of the stack, 8–64 MiB, is kept in reserve).
   Exceeding either is `E0805` with a call stack.
 - A **non-terminating** tail loop is bounded by the consecutive-tail-call budget: default
   100,000,000 (`Interp::max_tail_calls`, changed by the CLI's `--budget`); exceeding it is
   `E0805`. This is runaway protection, not a semantic limit (§9.3.4).
-- Expression nesting depth is also bounded (default 16,384 nodes) and exceeding it is `E0805`.
+- The parser allows 256 nested grammar calls. A single expression can consume several calls.
+  The interpreter separately limits expression nesting to 16,384 nodes by default.
+  Exceeding either limit reports `E0805`.
   A `panic` prints the call stack.
 
 ## 6.10 Determinism and parallelism

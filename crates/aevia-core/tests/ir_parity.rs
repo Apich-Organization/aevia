@@ -197,6 +197,10 @@ fn compare<T>(
     prepare: impl FnOnce() -> T,
     execute: impl Fn(&T, Mode) -> Result<Outcome, String>,
 ) -> Comparison {
+    // Independent programs must not inherit definitions or retain graph
+    // arenas from earlier files. Reset before preparing the shared snapshot
+    // so any handles it creates stay valid throughout all four executions.
+    aevia_rssn::reset();
     trace_parity(format_args!("AST first"));
     let checked = prepare();
     // Only the frontend snapshot is shared. Each execution initializes

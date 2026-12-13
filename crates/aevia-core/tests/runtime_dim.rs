@@ -651,6 +651,7 @@ fn normalized_unit_display_omits_zero_and_unit_exponents() {
     assert_eq!(text("let s = show(1.0 (m/m))\n", "s"), "1.0");
 }
 
+#[test]
 fn parenthesised_numeric_quantity_literals_work() {
     let source = concat!(
         "let half: Real[L] = (1/2) m\n",

@@ -48,6 +48,7 @@ impl Scratch {
             .args(args)
             .current_dir(self.0.join("app"))
             // No registry client on purpose: offline must not need it.
+            .env("AEVIA_HOME", self.0.join("home"))
             .env("AEVIA_PKG", self.0.join("no-such-aevia-pkg"))
             .env_remove("AEVIA_REGISTRY_DIR")
             .output()
@@ -271,4 +272,42 @@ fn path_only_packages_never_need_the_registry_client() {
         text(&tree.stdout)
     );
     assert!(!scratch.read("app/aevia.lock").contains("registry"));
+}
+
+#[test]
+fn offline_docs_resolve_sources_and_reject_ambiguous_or_missing_versions() {
+    let scratch = project("offline-docs");
+    scratch.write(
+        "app/src/Main.aev",
+        "## <script>window.pwned=1</script> [bad](javascript:alert)\nfn answer(): Int = 42\n",
+    );
+    for (target, needle) in [
+        (".", "answer"),
+        ("apich/units", "value"),
+        ("apich/units@1.2.0", "value"),
+    ] {
+        let out = scratch.aevia(&["docs", "--local", target]);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        let html = std::fs::read_to_string(text(&out.stdout).trim()).expect("HTML");
+        assert!(html.contains(needle) && html.contains("#chapter-0"));
+        assert!(!html.contains("<script>") && !html.contains("href=\"javascript:"));
+    }
+    scratch.write(
+        "app/.aevia/registry/src/apich/units/1.1.0/aevia.toml",
+        "[package]\nname = \"units\"\nversion = \"1.1.0\"\n",
+    );
+    for target in [
+        "apich/units",
+        "apich/units@9.0.0",
+        "../units",
+        "apich/units@../../src",
+    ] {
+        assert!(!scratch.aevia(&["docs", "--local", target]).status.success());
+    }
+    assert!(
+        !scratch
+            .aevia(&["docs", "--local", ".", "--section", "spec"])
+            .status
+            .success()
+    );
 }

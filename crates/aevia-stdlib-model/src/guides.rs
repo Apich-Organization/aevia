@@ -2176,8 +2176,8 @@ pub const GUIDES: &[Guide] = &[
     },
     Guide {
         name: "solve_complex",
-        description: "Like solve, but for a function that returns a Complex value: it finds all roots of f(x) = 0, including non-real ones, as a Result holding the same record as solve.",
-        example: "solve_complex(fn x => complex(x^2 + 1, 0))",
+        description: "Finds the complex roots of a polynomial with real or complex coefficients. The returned Solutions record includes multiplicities when known and a completeness flag.",
+        example: "solve_complex(fn x => x^2 + 1)",
     },
     Guide {
         name: "solve_heat",

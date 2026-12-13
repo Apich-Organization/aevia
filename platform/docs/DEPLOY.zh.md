@@ -4,6 +4,32 @@
 
 注册中心使用 PostgreSQL 18 和持久化包归档，并需要连接已启用的身份提供商。进程先应用数据库迁移，再开放服务。典型部署使用 x86-64 或 ARM64 Linux、无根 Podman 和 Caddy。 [注册中心设计](../manuals/architecture/zh/05-registry.md) · [运维设计](../manuals/architecture/zh/06-operations.md)
 
+## 重建镜像前检查已有数据库
+
+v0.1.0 发布版和当前构建均使用 PostgreSQL 18。两者之间的部分源码构建曾将
+PostgreSQL 19 标为本地 `18-trixie` 镜像。在重建或执行 `up`、`upgrade` 前，
+用 `podman ps` 找到正在运行的数据库容器，将以下 `DB_CONTAINER` 替换为其名称，
+对比数据目录的主版本和缓存镜像中的程序版本。
+
+```sh
+podman exec DB_CONTAINER sh -c 'cat "$PGDATA/PG_VERSION"'
+podman run --rm --pull=never --entrypoint postgres localhost/aevia/postgres:18-trixie --version
+```
+
+若数据库已停止，请以只读方式挂载原数据库卷并读取卷根目录的 `PG_VERSION`。
+无法确认版本时请暂停操作。按镜像 ID 保留原镜像，同时保留数据卷。停止注册中心写入，
+在原部署中备份数据库和归档。
+
+- **数据目录版本为 18** — 使用已核实的 18 镜像。若缓存镜像为 19，先另打标签保留它，
+  再从仓库根目录执行 `bazel run //:postgres_image` 重建并复核程序版本。
+- **数据目录版本为 19** — 继续使用匹配的 19 部署。重建前为保留的镜像另打标签，
+  在 Compose 或 Quadlet 中固定该标签。切勿用 18 启动该卷。PostgreSQL
+  不保证可将[转储文件](https://www.postgresql.org/docs/current/app-pgdump.html)
+  导入较早的主版本。请在独立卷上用 19 演练恢复。
+
+Renovate 跳过两个本地构建镜像的远端查询。升级 `Containerfile.postgres` 的
+PostgreSQL 主版本时，需要同步修改本地标签并验证[迁移流程](https://www.postgresql.org/docs/current/upgrading.html)。
+
 ## 启动注册中心
 
 从 Aevia 仓库开始配置并构建镜像。主机需要 Python 3.11 或更高版本和 Podman Compose 提供程序。允许无根代理监听 TCP 80 和 443 端口。使用 HTTP/3 时还需要 UDP 443。配置公网 DNS，使 Caddy 能为站点签发证书。

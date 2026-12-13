@@ -272,15 +272,21 @@ mod tests {
 
     #[test]
     fn footer_links_point_to_docs_and_apich_org() {
+        let has_status_link = |html: &str, label: &str| {
+            let suffix = format!(">{label}");
+            html.split("<a ")
+                .filter_map(|anchor| anchor.split_once("</a>"))
+                .any(|(link, _)| {
+                    link.contains("href=\"https://status.apich.org\"") && link.ends_with(&suffix)
+                })
+        };
         let html = page(Lang::En, "test", "/", None, view! { <p>"ok"</p> });
         assert!(html.contains("href=\"https://docs.apich.org\""));
         assert!(html.contains("href=\"https://apich.org\""));
-        assert!(html.contains("href=\"https://status.apich.org\""));
-        assert!(html.contains(">Status</a>"));
+        assert!(has_status_link(&html, "Status"));
         assert!(!html.contains("https://rssn.apich.org"));
 
         let html_zh = page(Lang::Zh, "test", "/", None, view! { <p>"ok"</p> });
-        assert!(html_zh.contains("href=\"https://status.apich.org\""));
-        assert!(html_zh.contains(">服务状态</a>"));
+        assert!(has_status_link(&html_zh, "服务状态"));
     }
 }

@@ -10,6 +10,7 @@ Start with the [Playground](https://aevia.apich.org/playground?lang=en). Choose 
 | Look up a library, function or unit | [Standard library](stdlib-docs/stdlib.md) · [Language specification](../spec/en/README.md) |
 | Find, verify or publish a package | [Package registry](https://aevia.apich.org/crates) · [CLI guide](https://aevia.apich.org/cli) · [Hosted package docs](https://aevia.apich.org/docs) |
 | Integrate or operate the registry | [HTTP API](docs/API.md) · [Deployment](docs/DEPLOY.md) · [Security](docs/SECURITY.md) |
+| Check service availability and incident updates | [Service status](https://status.apich.org) |
 
 The publisher signs a statement that names the package, version and archive digest. Readers can verify those same bytes with `aevia-pkg verify owner/name@version`. In the default configuration, a separate job reads the published sources and renders documentation for that version. [Registry architecture](manuals/architecture/en/05-registry.md)
 
@@ -35,6 +36,18 @@ sh platform/install.sh --version 0.1.0
 ```
 
 The default channel is `stable` (`--channel nightly` or `-Channel nightly` for daily builds). Linux and macOS install to `~/.aevia`; Windows installs to `%LOCALAPPDATA%\aevia`. Override with `AEVIA_HOME`, `--home`, or `-HomeDirectory`. Pass `--no-activate` / `-NoActivate` to keep your active toolchain, and `--no-path` / `-NoPath` to skip `PATH` and shell completion changes. [Linux and macOS installer](install.sh) · [Windows installer](install.ps1)
+
+## Read offline
+
+Start with [the first program](manuals/book/en/01-getting-started.md), follow the [compiler and runtime](manuals/architecture/en/02-language-toolchain.md), then look up the [language rules](../spec/en/00-overview.md). With a registered toolchain or from the repository root, try
+
+```sh
+aevia docs --local --section book --lang zh --open
+aevia docs --local --section architecture --lang en --open
+aevia docs --local --section spec --lang zh --open
+```
+
+Remove `--open` to print the path. Inside any package, run `aevia docs --local . --open`. For an already fetched dependency use `aevia docs --local owner/name@1.2.3 --open` with its actual name and version. To share the result, run `aevia doc --out api` and copy `api/index.html`. See [offline exports](docs/book-export.md) for editions with interactive diagrams.
 
 ## Develop the registry
 

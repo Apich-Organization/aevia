@@ -1,5 +1,7 @@
 //! Native entry to the checked proof kernel and CERG bridge for `Value::Prop`.
 
+mod cases;
+
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -7,7 +9,6 @@ use aevia_rssn::deduction::ProofDiagnostic;
 use aevia_rssn::deduction::Rational;
 use aevia_rssn::deduction::Relation;
 use aevia_rssn::deduction::higher_order::UnknownReason;
-use aevia_rssn::deduction::prove_sparse_poly_sign;
 use aevia_syntax::Span;
 use aevia_syntax::ast::BinOp;
 use aevia_types::adt;
@@ -147,7 +148,12 @@ fn run(
     }
 
     // 3. Check user-declared `@theorem` lemmas retained on `Interp`.
-    if let Some(outcome) = try_declared_theorem(interp, prop) {
+    if verdict.is_none()
+        && poly_diag
+            .as_ref()
+            .is_none_or(|d| d.counterexample.is_none())
+        && let Some(outcome) = try_declared_theorem(interp, prop)
+    {
         return outcome;
     }
 
@@ -167,13 +173,17 @@ fn run(
         };
     }
     Outcome::Unknown {
-        reason: UnknownReason::Unresolved,
+        reason: if diag.budget_exhausted {
+            UnknownReason::Budget
+        } else {
+            UnknownReason::Unresolved
+        },
         diagnostic: diag,
     }
 }
 
 fn normalize_prop_text(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    text.trim().to_owned()
 }
 
 fn try_declared_theorem(
@@ -213,6 +223,16 @@ struct SparsePoly(BTreeMap<Vec<(u32, u32)>, Rational>);
     reason = "exact BigRational and bounded polynomial degrees cannot overflow"
 )]
 impl SparsePoly {
+    // Bound exact arithmetic before a nested power can multiply an
+    // already huge numerator or denominator again.
+    fn within_budget(&self) -> bool {
+        self.0.len() <= 256
+            && self
+                .0
+                .values()
+                .all(|v| v.numer().bits() <= 16_384 && v.denom().bits() <= 16_384)
+    }
+
     fn constant(c: Rational) -> Self {
         let mut map = BTreeMap::new();
         if !c.is_zero() {
@@ -265,6 +285,9 @@ impl SparsePoly {
         &self,
         other: &Self,
     ) -> Option<Self> {
+        if !self.within_budget() || !other.within_budget() {
+            return None;
+        }
         let mut out = BTreeMap::new();
         for (m1, c1) in &self.0 {
             for (m2, c2) in &other.0 {
@@ -272,11 +295,14 @@ impl SparsePoly {
                 if prod.is_zero() {
                     continue;
                 }
-                let mono = mul_mono(m1, m2);
+                let mono = mul_mono(m1, m2)?;
                 let entry = out.entry(mono).or_insert_with(Rational::zero);
                 *entry = &*entry + &prod;
+                if entry.numer().bits() > 16_384 || entry.denom().bits() > 16_384 {
+                    return None;
+                }
                 if entry.is_zero() {
-                    out.remove(&mul_mono(m1, m2));
+                    out.remove(&mul_mono(m1, m2)?);
                 }
                 if out.len() > 256 {
                     return None;
@@ -294,8 +320,16 @@ impl SparsePoly {
             return None;
         }
         let mut acc = Self::constant(Rational::one());
-        for _ in 0..exp {
-            acc = acc.mul(self)?;
+        let mut power = exp;
+        let mut base = self.clone();
+        while power > 0 {
+            if power & 1 != 0 {
+                acc = acc.mul(&base)?;
+            }
+            power >>= 1;
+            if power > 0 {
+                base = base.mul(&base)?;
+            }
         }
         Some(acc)
     }
@@ -305,22 +339,16 @@ impl SparsePoly {
     }
 }
 
-#[allow(
-    clippy::arithmetic_side_effects,
-    reason = "bounded monomial degree exponents"
-)]
 fn mul_mono(
     a: &[(u32, u32)],
     b: &[(u32, u32)],
-) -> Vec<(u32, u32)> {
+) -> Option<Vec<(u32, u32)>> {
     let mut map: BTreeMap<u32, u32> = BTreeMap::new();
-    for &(v, e) in a {
-        *map.entry(v).or_insert(0) += e;
+    for &(v, e) in a.iter().chain(b) {
+        let exponent = map.entry(v).or_default();
+        *exponent = exponent.checked_add(e)?;
     }
-    for &(v, e) in b {
-        *map.entry(v).or_insert(0) += e;
-    }
-    map.into_iter().filter(|&(_, e)| e > 0).collect()
+    Some(map.into_iter().filter(|&(_, e)| e > 0).collect())
 }
 
 fn lower_value_to_poly(
@@ -359,6 +387,9 @@ fn lower_term_to_poly(
             let mut sum = SparsePoly::default();
             for item in items {
                 sum = sum.add(&lower_term_to_poly(item, vars, fuel)?);
+                if !sum.within_budget() {
+                    return None;
+                }
             }
             Some(sum)
         },
@@ -398,25 +429,18 @@ fn try_poly_sign(
     let lhs = lower_value_to_poly(&cmp.left, &mut vars)?;
     let rhs = lower_value_to_poly(&cmp.right, &mut vars)?;
     let diff = lhs.sub(&rhs);
-    match prove_sparse_poly_sign(&diff.into_terms(), vars.len(), &[], rel) {
-        | Ok(_) => {
-            let premises = interp
-                .assumptions
-                .source_conditions()
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("\n");
-            Some(Ok(Outcome::Proven {
-                premises,
-                theorems: "PolySign(SOS/CAD)".to_owned(),
-            }))
-        },
-        | Err(diag) => {
-            Some(Err(diag.with_attempted_all([
-                "DeductionContext",
-                "CERG::EqualitySaturation",
-            ])))
-        },
+    if !diff.within_budget() {
+        return Some(Err(
+            ProofDiagnostic::new("polynomial expansion").with_budget_exhausted(true)
+        ));
     }
+    Some(
+        cases::prove(
+            interp.assumptions.source_conditions(),
+            &diff.into_terms(),
+            vars,
+            rel,
+        )
+        .map_err(|diag| diag.with_attempted("DeductionContext")),
+    )
 }

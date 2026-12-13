@@ -260,6 +260,7 @@ rational     ::= ["-"] number ["/" ["-"] number]
 - A name may carry a prefix (`km`, `MHz`, `µs`), matched longest-first (§5.3), and is
   case-sensitive (`Pa` ≠ `pa`).
 - A name may be qualified: `3 Units.SI.km` is valid; `3 p.x` is not (`p` is not a unit).
+- `in` denotes inches in unit position, as in `2 in` or `3 in/s`. In `let x = 2 in x + 1`, it separates the binding from the body. Use `(1/2) in` for half an inch.
 - `%` is a unit, not a modulo operator: `50%` and `50 %` are both the `Real[1]` value 0.5;
   `50 % 3` is a syntax error. Use `mod(a, b)` or `rem(a, b)` for remainders.
 

@@ -23,6 +23,10 @@
 //!
 //! Non-SI atoms — dimension variables and user base dimensions — are left
 //! untouched: they are not in the span of the SI bases.
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
+)]
 
 use crate::Dim;
 use crate::SI_BASE_DIMENSIONS;

@@ -3,6 +3,10 @@
 //! Every token, expression and diagnostic carries a [`Span`]. Spans are byte
 //! ranges into a file registered in a [`SourceMap`], which is what turns them
 //! into `line:column` for diagnostics and the LSP.
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
+)]
 
 use std::fmt;
 

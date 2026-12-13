@@ -65,6 +65,18 @@ CLI 从入口文件和模块解析上下文开始。LSP 叠加编辑器中尚未
 
 模块缓存可重新计算，发布归档可重新校验，包数据库恢复需与归档存储配对。这些产物的生命周期分别由消费方决定。
 
+## 跟踪一次计算
+
+以[下落时间程序](/book/01-getting-started?lang=zh)为例，同一份源码可以帮助区分三类问题。
+
+| 现象 | 优先检查的边界 | 复现步骤 |
+|---|---|---|
+| 函数要求长度，却传入了时间 | 源码位置与类型约束 | 执行 `aevia check fall.aev`，查看 `E0401` 标出的实参。 |
+| 检查成功，但比例关系错误 | 先检查模型，再检查求值 | 执行 `aevia test fall.aev`，比较 `aevia --backend ast run fall.aev` 与 `aevia --backend ir run fall.aev`。 |
+| 本地运行成功，浏览器无法执行 | 注册表配置、工作进程与沙箱 | 修改模型前，先核对提交的单文件内容与执行服务状态。 |
+
+编辑器检查的可能是尚未保存的缓冲区。比较 CLI 输出前先保存。报告语言与内核交界处的差异时，同时记录 Aevia 和 RSSN 的版本或提交。
+
 ## 源码入口
 
 文件执行从 `crates/aevia-core/src/driver.rs` 进入，编辑器请求从 `crates/aevia-lsp/src/server.rs` 进入。语言与内核交接处分别是 `crates/aevia-rssn/src/kernel.rs` 和 RSSN 的 `src/api/mod.rs`、`src/kernel/call.rs`。平台路由入口是 `platform/crates/aevia-registry-server/src/lib.rs`，数据库操作、Markdown 渲染与 HTML 视图分属不同的 crate。 [注册中心内部结构](05-registry.md) · [部署与生命周期](06-operations.md)

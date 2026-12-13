@@ -44,48 +44,25 @@ KernelManifest
 
 ### 13.2.2 Generation rules
 
-At build time:
+The generator checks the manifest API version (`E1004` on incompatibility), then evaluates coverage **per overload**. Eligibility depends on signature provenance, representability, available capabilities and the argument and result conversions. The following table describes the flat generated façade.
 
-1. Read the manifest and check `api_version` (an incompatible one is `E1004`).
-2. For each `OpInfo`: `signature_source = Declared | Overlay | Derived` → generate a typed `Rssn.<name>` declaration (**one per overload**); `None` → `Rssn.dynamic`; an alias → `Rssn.<alias>`, or `Rssn.<rule_set>.<name>` on a clash.
-3. A typed declaration remembers the corresponding `OpKey` from `OpInfo.keys` and calls pin that overload, so static selection and run-time execution cannot diverge. The public form is `Rssn.call_key(key, …)`; the generator actually emits the equivalent `Rssn.invoke(name, signature_hash, args)` (the same pinning semantics with a different error channel: a generated `fn` MUST return its declared type, so a kernel failure raises instead of returning `Err`).
-4. Generate `Rssn.Version`, `Rssn.ManifestHash`, `Rssn.Capabilities`, `Rssn.ValueKinds`, `Rssn.Constants` and `Rssn.Units`.
-5. Generate LSP completions, documentation and signature stubs, recording the source of each declaration.
-
-Run `aevia rssn` to inspect the current coverage and signature sources. The generator MUST distinguish these signature tiers.
-
-| Source | Precision | What is generated |
+| Kernel source | Meaning | Flat binding |
 |---|---|---|
-| `Declared` | exact | typed |
-| `Overlay` | exact | typed |
-| `Derived` | shape-level | typed, but only `Real`/`Bool`/`Term` |
-| `None` | none (leaf / non-callable) | `dynamic` |
+| `Declared` | Signature supplied by the operator | Eligible for exact pinning |
+| `Overlay` | Reviewed RSSN signature | Eligible for exact pinning |
+| `Witnessed` | Recorded calls verified by replay | Conservative dynamic route |
+| `Derived` | Inferred from registration structure | Conservative dynamic route |
+| `None` | No signature, with a reason | Dynamic where callable |
 
-`Derived` is "inferred from registration data", not name guessing:
+For exact calls the generator can emit `Rssn.invoke(name, signature_hash, args)` with literal identifiers. The checker validates the pin against the installed manifest and instantiates the result type. A function returning a plain value raises on kernel failure. Deferred native or effectful nullary calls use a checked result channel. Domain wrappers use their own classification (§10.3.8).
 
-| Registration data | Inferred signature |
-|---|---|
-| has `eval` | `(Real, …) -> Real` |
-| has `eval` + `PREDICATE` | `(Real, …) -> Bool` |
-| not a leaf | additionally `(Term, …) -> Term` |
-| `Binder` at position k | the k-th parameter is a `Symbol` |
-| `Arity::Variadic` | the trailing parameter is variadic |
-| `OpFlags::LEAF` | no signature (`DynamicReason::OpaquePayload`) |
-
-So `sin` has two overloads, `(Real) -> Real` and `(Term) -> Term`; `det` is a `HEAVY` request without `eval`, so without an overlay it has only `(Term) -> Term` and the static type of `det(matrix)` would be `Dyn<term>`; the overlay supplies `(Tensor<[n,n],Real>) -> Real`. Hence "100% typed" is not "100% exact": `Derived` does not distinguish `Tensor`/`Quantity`/`Int`, and IDEs mark it "conservatively inferred".
-
-Overlays are also the carrier of **dimension type parameters**: `sde_wiener`/`sde_levy_areas` use a dimension parameter such as `T` to write `sqrt(h)` (`RootOf{degree:2,index:3}`) and `Tensor<1, Real[T]>` into the signature, which derivation cannot infer. The spelling of the generated source is exact (§10.0): the `Rssn.sde_wiener` produced by `aevia rssn --emit` is `(Int, Int, Int, Real[T]) -> Tensor<2, Real[T^(1/2)]>`. `Dyn<term>` remains only for types that genuinely cannot be spelled (§10.0).
-
-**Typing a literal pinned key.** The generator emits only `Rssn.invoke(op, key, …)` with literal `op` and `key`; the checker validates these two strings against the pinned overload in the live manifest and gives that overload's declared result type (`Rssn.det` → `Real`), with fresh dimension variables at each call. A **non-literal, unknown or ambiguous key** stays a dynamic `Value`, with the diagnostic produced at run time: `E1005` (unknown or mismatched `signature_hash`), `E1002` (ambiguity), `E1003` (a dynamic argument or non-function value). The checker never re-parses or executes a key.
-
-The SDE solve loop is not in the manifest (host callbacks, kernel CO-03); the host-side `sdeint_*` do not go through the `Rssn` operator channel, and `sde_scheme_info` is a manifest-only metadata query (strong order only; the weak order is the host-side `sde_order`, §8.9.1).
-
-**Repository rule.** The Aevia repository MUST NOT contain per-operator hand-written binding files, and keeps no copy of `signatures.overlay.json` (it is an rssn build input, already merged into `OpInfo.overloads`). Only the generators are allowed (`aevia rssn --emit` in `aevia-rssn`; the generated views of the standard library are written by `aevia-stdlib-gen`). CI checks: generator output equals the committed generated files, and a change of the manifest snapshot MUST be updated explicitly.
+The bridge groups `Witnessed` with `Derived` for exactness checks and keeps replay information separately. RSSN owns `signatures.overlay.json` and `signatures.witnessed.json`. Aevia owns the domain mapping and codecs in `crates/aevia-rssn/domains.overlay`. Regenerate and audit both views when the manifest changes.
 
 ### 13.2.3 Namespaces
 
-- Ordinary operators: `Rssn.<name>` (`Declared|Overlay|Derived` are all typed; only `None` and plugin operators use `Rssn.dynamic`).
-- Rule-set qualification: `Rssn.<rule_set>.<name>` is only a namespace; the run time still goes by name/arity. rssn's `call_value` looks up only by name/alias and does **not** support `rule_set/name`; to pin an overload use `Rssn.call_key(key, args)` with a `key` from `Rssn.overloads(name)` or `OpInfo.keys`.
+- Ordinary operators use `Rssn.<name>`. Consult the generated signature for the parameter and error channel.
+- Rule-set qualification is a source namespace. To pin an overload at the value boundary use `Rssn.call_key(name, signature_hash, args)`, with the hash from `Rssn.resolve_overload` or the matching manifest key.
+
 - Plugins: `Rssn.<plugin>.<op>`.
 - Domain modules: `import Rssn_NumberTheory` (`Rssn_<Domain>`, CamelCase) gives wrappers grouped by mathematical domain with types and a `Result` channel (§10.3.8); `Rssn_<rule_set>` remains grouped by kernel and stays available.
 
@@ -195,12 +172,7 @@ type Best    = | None | Unique(Int) | Ambiguous(Tensor<1, Int>)
 - A tie at the top inside `best` gives `Ambiguous`; it never silently takes the first.
 - `score_types`/`best_types` share the same score fold as `score`/`best`: Aevia resolves once at compile time and gets the same number the kernel would get at run time.
 
-In the standard set each name has one registration, but **each registration has 1–5 overloads** (an operator with `eval` has both a numeric and a symbolic one, and an overlay adds exact signatures). Two things must be kept apart:
-
-- **Registration selection** (`resolve_op`) returns directly at `fitting.len() == 1` and does no scoring on the standard set; a cross-registration tie can come only from plugins.
-- **Overload selection** (`resolve_overload` → `overload::best`) really runs over the signatures within a registration: `sin(0.5)` selects `(Real) -> Real` and `sin(x)` (`x` a `Symbol`) selects `(Term) -> Term`. But when the argument itself is a `Term`/`Dyn`, the numeric overload also passes as `Generic`, and the two tie → `Ambiguous`; so `resolve_overload` suits only arguments of concrete type, and for symbolic expressions use a key from `OpInfo.keys`.
-
-`call_value` selects a registration by name/arity and then calls `check_args`: when no overload accepts the arguments it returns `OpError::Type`. But the `Dyn<term>` of the symbolic overload is `Generic` for any value, so derived operators nearly always pass — the check really blocks only when all signatures are concrete (`eq`/`lit`/`pow`); it does not choose between numeric and symbolic (the operator's `eval` decides).
+A registration and an overload are different choices. Registration lookup filters operators by name and arity. Overload resolution ranks the signatures of a registration. Consult the current manifest for their number. A generic term can match more than one candidate. A tie is ambiguous. A value-level argument check only establishes that at least one signature accepts the arguments. It cannot certify a unique overload or a precise result shape.
 
 Aevia's own static resolution rule (isomorphic to rssn's lattice, for Aevia's own overloads and plugins):
 
@@ -218,14 +190,9 @@ Three run-time entry points:
 
 ### 13.4.2 Signature coverage
 
-Coverage is 100% (`aevia rssn` reports `0 dynamic-only`). The sources, in decreasing priority:
+For the shipped operator set, each entry requires a declaration, reviewed overlay or replayable evidence. Numerical `num_*` entries require source declarations. Unbounded arities require explicit review because samples alone cannot determine valid lengths. A reviewed contract supersedes older observations.
 
-1. `Declared`: `OpDescriptor::new(...).signature(...)`, written by the operator itself;
-2. `Overlay`: a manual correction in `signatures.overlay.json` (merged into the manifest on the rssn side; Aevia keeps no copy);
-3. `Derived`: inferred by `kernel::infer::derive` from registration data;
-4. `None`: a leaf or non-callable form, with `dynamic_reason` stating why (the standard set has none).
-
-Rules: `Derived` reads only `eval`/`PREDICATE`/`Binder`/`Variadic`/`LEAF` and never the operator name, so it is conservative but reliable; when precision is insufficient write an overlay rather than change the inferrer (overlays belong only on operators whose signature must be exact: tensor, symbolic and unit parameters); CI's `signature-audit` reports coverage and source distribution, and a high share of `Derived` does not block the build but blocks marking those operators "exact"; plugins declare signatures with `Registry::register_op`, and `Registry` rejects a registration with neither signature nor `dynamic_reason`. This lets "complete capability" and "type precision" advance separately, without any operator silently forgotten.
+Use `aevia rssn --manifest-json` to inspect the installed kernel and the domain coverage report to inspect source interfaces. Count operators separately from overloads. Full manifest coverage does not imply that every overload has an exact flat binding or a typed domain wrapper.
 
 ---
 
@@ -281,10 +248,10 @@ A checked scalar postcondition can also supply an input guard when the same bina
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
 
-The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
+All parameters used on the right or in the guard must occur on the left. Patterns support named parameters, integer literals, arithmetic, square roots, comparisons and Boolean connectives. The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
 
 ### 13.5.3 Security
 

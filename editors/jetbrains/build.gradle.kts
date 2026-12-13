@@ -23,7 +23,7 @@ dependencies {
         if (local != null) local(local) else intellijIdeaCommunity("2025.2")
         bundledPlugin("org.jetbrains.plugins.textmate")
         bundledPlugin("org.jetbrains.plugins.terminal")
-        plugin("com.redhat.devtools.lsp4ij", "0.21.0")
+        plugin("com.redhat.devtools.lsp4ij", "0.30.3")
     }
 }
 

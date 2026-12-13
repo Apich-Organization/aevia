@@ -140,18 +140,18 @@ Pde	solve_advection	在规则网格上求解平流方程。返回各时间步的
 Pde	solve_heat	在规则二维网格上求解热扩散方程，固定初始场四边，并返回初始场和每个时间步的场值。默认 `method = "explicit"`，扩散数不得超过 `1/4`。设为 `"adi"` 时使用交替方向隐式步进，可超过显式限制。
 Pde	solve_poisson	在规则矩形网格上用有限差分求解 Poisson 方程。按问题设置边界条件并检查返回场。
 Pde	solve_wave	在规则网格上用有限差分求解波动方程。返回各时间步的场，时间步不稳定或网格不匹配时返回 Err(PdeError)。
-Units.Constants	f	法拉第常数。2019 年 SI 定义的精确值。
-Units.Constants	g	牛顿万有引力常数。采用 CODATA 2022 的测得值。
-Units.Constants	g_0	电导量子。2019 年 SI 定义的精确值。
-Units.Constants	k_J	约瑟夫森常数。2019 年 SI 定义的精确值。
-Units.Constants	k_cd	光视效能常数。2019 年 SI 定义的精确值。
-Units.Constants	m_u	摩尔质量常数。采用单位表给出的 SI 参考值。
-Units.Constants	n_A	阿伏伽德罗常数。2019 年 SI 定义的精确值。
-Units.Constants	phi_0	磁通量子。2019 年 SI 定义的精确值。
-Units.Constants	r	摩尔气体常数。由 SI 定义常数给出的精确值。
-Units.Constants	r_K	冯·克利青常数。由 SI 定义常数给出的精确值。
-Units.Constants	r_inf	里德伯常数。采用 CODATA 2022 的测得值。
-Units.Constants	t_tp	水的三相点温度。采用 1954 年国际计量大会的历史参考值。
+Units.Constants	F	法拉第常数。2019 年 SI 定义的精确值。
+Units.Constants	G	牛顿万有引力常数。采用 CODATA 2022 的测得值。
+Units.Constants	G_0	电导量子。2019 年 SI 定义的精确值。
+Units.Constants	K_J	约瑟夫森常数。2019 年 SI 定义的精确值。
+Units.Constants	K_cd	光视效能常数。2019 年 SI 定义的精确值。
+Units.Constants	M_u	摩尔质量常数。采用单位表给出的 SI 参考值。
+Units.Constants	N_A	阿伏伽德罗常数。2019 年 SI 定义的精确值。
+Units.Constants	Phi_0	磁通量子。2019 年 SI 定义的精确值。
+Units.Constants	R	摩尔气体常数。由 SI 定义常数给出的精确值。
+Units.Constants	R_K	冯·克利青常数。由 SI 定义常数给出的精确值。
+Units.Constants	R_inf	里德伯常数。采用 CODATA 2022 的测得值。
+Units.Constants	T_tp	水的三相点温度。采用 1954 年国际计量大会的历史参考值。
 Units.Constants	a_0	玻尔半径。采用 CODATA 2022 的测得值。
 Units.Constants	alpha	精细结构常数。采用 CODATA 2022 的测得值。
 Units.Constants	atm	标准大气压。采用 1954 年国际计量大会定义的精确值。
@@ -166,7 +166,7 @@ Units.Constants	k_B	玻尔兹曼常数。2019 年 SI 定义的精确值。
 Units.Constants	m_e	电子质量。采用 CODATA 2022 的测得值。
 Units.Constants	m_n	中子质量。采用 CODATA 2022 的测得值。
 Units.Constants	m_p	质子质量。采用 CODATA 2022 的测得值。
-Units.Constants	m_u_2	原子质量常数。采用 CODATA 2022 的测得值。
+Units.Constants	m_u	原子质量常数。采用 CODATA 2022 的测得值。
 Units.Constants	mu_0	真空磁导率。采用 CODATA 2022 的测得值。
 Units.Constants	mu_B	玻尔磁子。采用 CODATA 2022 的测得值。
 Units.Constants	sigma_SB	斯特藩–玻尔兹曼常数。采用常数表中的 CODATA 2022 值。

@@ -21,9 +21,13 @@ fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
 let x = symbol("x")
 let y = symbol("y")
 let sos_report = prove_report(x^4 + 2 * y^2 + 1 > 0)
+let tails = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+let oblique = assuming (x+y > 2) && (x-y > 1) { prove_report((x+y)^2*(x-y)^2 > 4) }
 ```
 
-For well-formed `Prop` requests `prove` returns `Result<Option<ProofSources>, String>` and `prove_report` gives `Proven`, `Budget`, or `Unresolved` with structured abductive diagnostics (attempted strategies, minimal missing premises, or rational counterexamples). `prove_report` queries `DeductionContext` and automatically falls back to `PolySign` (SOS/CAD) for nonlinear polynomial inequalities. `@theorem`, `@predicate`, `@budget`, and literal `@rule(..., verified = true)` schemas are checked before use. [Proof syntax and results](../spec/en/08-stdlib.md) · [Source regressions](../crates/aevia-core/tests/proof_source.rs) · [Extreme formal tests](../crates/aevia-core/tests/extreme_formal.rs)
+For well-formed `Prop` requests `prove` returns `Result<Option<ProofSources>, String>` and `prove_report` gives `Proven`, `Budget`, or `Unresolved` with structured abductive diagnostics (attempted strategies, minimal missing premises, or rational counterexamples). `prove_report` queries `DeductionContext` and automatically falls back to `PolySign` (Bernstein/SOS/CAD) for nonlinear polynomial inequalities. `@theorem`, `@predicate`, `@budget`, and literal `@rule(..., verified = true)` schemas are checked before use. [Proof syntax and results](../spec/en/08-stdlib.md) · [Source regressions](../crates/aevia-core/tests/proof_source.rs) · [Extreme formal tests](../crates/aevia-core/tests/extreme_formal.rs)
+
+In `oblique`, the linear forms `x+y` and `x-y` become independent coordinates. Each open ray of `tails` admits a strict sign proof. Changing `x < -2` to `x < 0` admits the counterexample `x = -1` in the second branch, so the whole request cannot succeed. Scoped proofs report the conditions they rely on. Global sums of squares can discharge the goal without those conditions.
 
 ## Inspect a calculus transformation
 

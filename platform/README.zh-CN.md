@@ -10,6 +10,7 @@
 | 查询库、函数或单位 | [标准库概览](../spec/08-stdlib.md) · [语言规范](../spec/README.md) |
 | 查找、核验或发布包 | [包注册中心](https://aevia.apich.org/crates?lang=zh) · [命令行指南](https://aevia.apich.org/cli?lang=zh) · [托管包文档](https://aevia.apich.org/docs?lang=zh) |
 | 集成或运维注册中心 | [HTTP API](docs/API.zh.md) · [部署](docs/DEPLOY.zh.md) · [安全](docs/SECURITY.zh.md) |
+| 查看服务可用性和故障进展 | [服务状态](https://status.apich.org) |
 
 发布者签署的声明包含包名、版本与归档摘要。读者可以用 `aevia-pkg verify owner/name@version` 核验下载的归档。默认配置下，后台任务会读取已发布源码，为该版本生成文档。[注册中心架构](manuals/architecture/zh/05-registry.md)
 
@@ -35,6 +36,18 @@ sh platform/install.sh --version 0.1.0
 ```
 
 默认渠道为 `stable`（每日构建使用 `--channel nightly` 或 `-Channel nightly`）。Linux 与 macOS 默认安装至 `~/.aevia`，Windows 默认安装至 `%LOCALAPPDATA%\aevia`，可通过 `AEVIA_HOME`、`--home` 或 `-HomeDirectory` 覆盖。使用 `--no-activate` / `-NoActivate` 可并行安装并保留当前活动工具链；使用 `--no-path` / `-NoPath` 可跳过 `PATH` 和 Shell 补全配置。[Linux 与 macOS 安装脚本](install.sh) · [Windows 安装脚本](install.ps1)
+
+## 离线阅读
+
+从[第一个程序](manuals/book/zh/01-getting-started.md)入手，沿着[编译与执行流程](manuals/architecture/zh/02-language-toolchain.md)了解实现，再查阅[语言规则](../spec/00-overview.md)。安装并注册工具链后，或在仓库根目录执行
+
+```sh
+aevia docs --local --section book --lang zh --open
+aevia docs --local --section architecture --lang en --open
+aevia docs --local --section spec --lang zh --open
+```
+
+省略 `--open` 可只打印路径。在任意包内运行 `aevia docs --local . --open`。对于已下载的依赖，将 `aevia docs --local owner/name@1.2.3 --open` 中的名称和版本换成实际值。若要分享文档，运行 `aevia doc --out api` 并复制 `api/index.html`。带图表渲染的版本见[离线导出](docs/book-export.zh.md)。
 
 ## 开发注册中心
 

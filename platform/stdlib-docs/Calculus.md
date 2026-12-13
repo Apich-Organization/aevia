@@ -22,6 +22,27 @@ antiderivative(fn x => 2 * x)(3)
 ```
 
 *Source: Aevia standard library guide.*
+## `let counting_integral`
+
+```aevia
+let counting_integral = counting_integral
+```
+
+Evaluates or represents the counting-measure integral (summation) over an integer range.
+
+**Signature:** `counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>`
+
+**Kernel signature** (declared):
+- `counting_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
+
+**Dimensions:** kernel rule `SumOver { f: 0, index: 1 }`
+
+**Examples:**
+```text
+counting_integral(fn (k: Real) => k, 1, 3)
+```
+
+*Source: Aevia standard library guide.*
 ## `let curl`
 
 ```aevia
@@ -137,8 +158,8 @@ grad(f, x) is the gradient of a scalar function of a vector, evaluated at x: the
 
 **Kernel signature** (derived):
 - `grad : (Dyn<term>, Dyn<term>) -> Dyn<term>`
-- `grad : (Int, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
 - `grad : (Dyn<term>, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
+- `grad : (Int, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
 
 **Dimensions:** argument 1 divided by argument 2
 
@@ -234,6 +255,27 @@ The result dimension is the output over the input squared.
 **Examples:**
 ```text
 laplacian(fn v => v[0]^2 + v[1]^2, [1, 2])
+```
+
+*Source: Aevia standard library guide.*
+## `let lebesgue_integral`
+
+```aevia
+let lebesgue_integral = lebesgue_integral
+```
+
+Evaluates or represents the Lebesgue integral of a function over an interval.
+
+**Signature:** `lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>`
+
+**Kernel signature** (declared):
+- `lebesgue_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
+
+**Dimensions:** argument 1 multiplied by argument 2
+
+**Examples:**
+```text
+lebesgue_integral(fn (x: Real) => x, 0, 1)
 ```
 
 *Source: Aevia standard library guide.*

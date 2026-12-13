@@ -118,19 +118,20 @@ fn run_driver(
             .collect::<Vec<_>>()
     );
     let module = program.entry().expect("the entry module");
-    let mut interp = Interp::new(&module.checked).with_buffer();
-    let diagnostics = driver::run_modules(&mut interp, &program);
-    assert!(
-        !diagnostics.has_errors(),
-        "the program does not run: {:?}",
-        diagnostics
-            .items
-            .iter()
-            .map(|item| (&item.code, &item.message))
-            .collect::<Vec<_>>()
-    );
-    interp.run_main().expect("`main` runs");
-    interp.captured()
+    let mut outputs = Vec::new();
+    for mode in [Mode::Ast, Mode::Ir] {
+        let mut interp = Interp::new(&module.checked).with_buffer().with_mode(mode);
+        let diagnostics = driver::run_modules(&mut interp, &program);
+        assert!(
+            !diagnostics.has_errors(),
+            "{mode:?}: the program does not run: {:?}",
+            diagnostics.items
+        );
+        interp.run_main().expect("`main` runs");
+        outputs.push(interp.captured());
+    }
+    assert_eq!(outputs[0], outputs[1], "AST and IR runs disagree");
+    outputs.remove(0)
 }
 
 /// `sparse_coo(...)` source of the 5-point Laplacian on an `m x m` grid.
@@ -173,6 +174,30 @@ fn rhs_source(n: usize) -> String {
 }
 
 const IMPORT: &str = "import LinearAlgebra.Sparse { Precond, Identity, Jacobi, BlockJacobi, Ilu0, Ic0, Auto, cg_with }";
+
+#[test]
+fn sparse_cg_reexport_is_callable_and_centigrams_are_still_units() {
+    for (name, import, solver) in [
+        ("selected", "import LinearAlgebra.Sparse { cg }", "cg"),
+        ("qualified", "import LinearAlgebra.Sparse as S", "S.cg"),
+    ] {
+        let out = run_driver(
+            name,
+            &format!(
+                r#"{import}
+
+fn main(): IO Unit = do
+    let solve = {solver}
+    let a = convert<Csr>(sparse_coo([1, 1], [(0, 0)], [2.0]))
+    let result = solve(a, [2.0], 1e-10, 500)
+    println("{{result.converged}}")
+    println("{{1 cg}}")
+"#
+            ),
+        );
+        assert_eq!(out.trim(), "true\n1 cg");
+    }
+}
 
 #[test]
 fn cg_with_every_preconditioner() {

@@ -1,6 +1,5 @@
 //! Exact checked callable witnesses and origin-ordered generic projections.
 //! These identify a checked declaration revision, not a language nominal type.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -14,6 +13,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use crate::Infer;

@@ -21,9 +21,13 @@ fn pos_step(x: Real): Prop where x >= 0 = x + 1 >= 1
 let x = symbol("x")
 let y = symbol("y")
 let sos_report = prove_report(x^4 + 2 * y^2 + 1 > 0)
+let tails = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+let oblique = assuming (x+y > 2) && (x-y > 1) { prove_report((x+y)^2*(x-y)^2 > 4) }
 ```
 
-结构正确的 `Prop` 请求中，`prove` 返回 `Result<Option<ProofSources>, String>`，`prove_report` 返回 `Proven`、`Budget` 或 `Unresolved` 及结构化诊断（已尝试策略、最小缺失前提或有理数反例）。`prove_report` 优先查询 `DeductionContext`，对非线性多项式不等式自动回退至 `PolySign`（SOS/CAD）。`@theorem`、`@predicate`、`@budget` 及字面量 `@rule(..., verified = true)` 模式在使用前经过检查。[证明语法与结果](../spec/08-stdlib.md) · [源码回归](../crates/aevia-core/tests/proof_source.rs) · [极限形式化测试](../crates/aevia-core/tests/extreme_formal.rs)
+结构正确的 `Prop` 请求中，`prove` 返回 `Result<Option<ProofSources>, String>`，`prove_report` 返回 `Proven`、`Budget` 或 `Unresolved` 及结构化诊断（已尝试策略、最小缺失前提或有理数反例）。`prove_report` 优先查询 `DeductionContext`，对非线性多项式不等式自动回退至 `PolySign`（Bernstein/SOS/CAD）。`@theorem`、`@predicate`、`@budget` 及字面量 `@rule(..., verified = true)` 模式在使用前经过检查。[证明语法与结果](../spec/08-stdlib.md) · [源码回归](../crates/aevia-core/tests/proof_source.rs) · [极限形式化测试](../crates/aevia-core/tests/extreme_formal.rs)
+
+`oblique` 使用线性形式 `x+y` 与 `x-y` 作为独立坐标。`tails` 的两个开半轴分别证明严格不等式。将 `x < -2` 改为 `x < 0` 后，第二个分支包含反例 `x = -1`，整个命题不能通过。局部证明会记录使用的作用域条件。全局平方和证明可以省去这些条件。
 
 ## 检查微积分变换
 

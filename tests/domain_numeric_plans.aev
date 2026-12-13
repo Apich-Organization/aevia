@@ -1,0 +1,147 @@
+import Rssn_Numeric as Numeric
+
+test "Taylor mixed powers use bounded zero based multi-indices" =
+    match Numeric.taylor_plan([1, 1], 4) with
+    | Ok(plan) ->
+        let inside = Numeric.taylor_index(plan, [0, 1]) == Ok(Some(2)) && Numeric.taylor_total_degree(plan, 3) == Ok(Some(2))
+        let outside = Numeric.taylor_index(plan, [2, 0]) == Ok(None) && Numeric.taylor_total_degree(plan, 4) == Ok(None)
+        Numeric.taylor_width(plan) == Ok(4) && inside && outside
+    | Err(_) -> false
+
+test "Taylor plan rejects insufficient capacity" =
+    match Numeric.taylor_plan([1, 1], 3) with
+    | Ok(_) -> false
+    | Err(_) -> true
+
+test "GCROT checkpoints retain the empty matrix shape after clear" =
+    match Numeric.recycle_space([[1.0, 0.0]]) with
+    | Ok(space) ->
+        let before = Numeric.recycle_directions(space)
+        let removed = Numeric.recycle_clear(space)
+        match (before, Numeric.recycle_directions(space)) with
+        | (Ok(initial), Ok(empty)) -> shape(initial) == [1, 2] && removed == Ok(1) && shape(empty) == [0, 0]
+        | _ -> false
+    | Err(_) -> false
+
+test "Krylov actions reuse a normalized matrix and preserve solution units" =
+    let matrix = Rssn.dynamic("num_linear_csr_new", [to_value(2), to_value(2), to_value([0, 1]), to_value([0, 1]), to_value([2.0, 4.0]), to_value(1.0)])
+    let rhs = Rssn.dynamic("num_linear_array_new", [to_value([2]), to_value([2.0, 0.0]), to_value(3.0 m)])
+    match (matrix, rhs, Numeric.recycle_space([[1.0, 0.0]])) with
+    | (Ok(a), Ok(b), Ok(space)) ->
+        let phi = Numeric.phi_krylov(a, [[1.0, 2.0], [3.0, 4.0], [6.0, 8.0]], 0.0, 4, 1e-10)
+        match (phi, Numeric.fgcrot(a, b, space, None, 1e-10, 0, 2, 1, true)) with
+        | (Ok(action), Ok(report)) ->
+            let applied = action.matvecs == 0 && action.value == [7.0, 10.0]
+            applied && report.loaded == 1 && report.solve.solution == [1.0, 0.0] && from_value<Float[Length]>(report.solve.reference) == Ok(3.0 m)
+        | _ -> false
+    | _ -> false
+
+fn compiled_amplitude(expression: String, scale: Value): Result<Value, OpError> =
+    match (Rssn.dynamic("num_backend_reference", [to_value(1.0 m)]), Rssn.dynamic("num_backend_reference", [scale])) with
+    | (Ok(axis), Ok(output)) -> Rssn.dynamic("num_backend_compile_current", [to_value(expression), to_value(["x"]), to_value([axis]), output, to_value(100000)])
+    | (Err(failure), _) -> Err(failure)
+    | (_, Err(failure)) -> Err(failure)
+
+test "retained Filon plan checks the frequency dimension and keeps integral units" =
+    match compiled_amplitude("1", to_value(1.0 N)) with
+    | Ok(amplitude) ->
+        let config = { abs_tol = 1e-8 J, min_frequency = 0.0 m^-1, coarse_degree = 6, max_panels = 64 }
+        match Numeric.filon_plan(0.0 m, 1.0 m, amplitude, config, 500) with
+        | Ok(plan) ->
+            match (Numeric.filon_evaluate(plan, 0.0 m^-1), Numeric.filon_report(plan)) with
+            | (Ok(estimate), Ok(report)) ->
+                match from_value<Complex[Mass*Length^2/Time^2]>(estimate.value) with
+                | Ok(value) -> report.evaluations > 0 && approx_eq(re(value), 1.0 J, 1e-9 J) && is_err(Numeric.filon_evaluate(plan, 1.0 m))
+                | Err(_) -> false
+            | _ -> false
+        | Err(_) -> false
+    | Err(_) -> false
+
+test "tensor train contraction consumes one weight per mode entry" =
+    let args = [to_value([2, 3]), to_value([1.0, 2.0, 3.0, 2.0, 4.0, 6.0]), to_value(3.0 m)]
+    match Rssn.dynamic("num_linear_array_new", args) with
+    | Ok(array) ->
+        match Rssn.dynamic("num_linear_tt_svd", [array, to_value(1e-12), to_value(2)]) with
+        | Ok(train) ->
+            match Numeric.train_contract_product(train, [1.0, 2.0, 0.0, 1.0, 0.0]) with
+            | Ok(result) ->
+                match from_value<Float[Length]>(result) with
+                | Ok(value) -> approx_eq(value, 30.0 m, 1e-9 m) && is_err(Numeric.train_contract_product(train, [1.0, 2.0, 0.0, 1.0]))
+                | Err(_) -> false
+            | Err(_) -> false
+        | Err(_) -> false
+    | Err(_) -> false
+
+let no_names: Tensor<1, String> = []
+let no_values: Tensor<1, Value> = []
+
+test "mixed Taylor gradient checks functional weights and preserves derivative units" =
+    let point = [to_value(2.0 m), to_value(4.0 m)]
+    let args = [to_value(["x*x*y"]), to_value(["x", "y"]), to_value(no_names), to_value(point), to_value(no_values), to_value([to_value(3.0 s)])]
+    match (Rssn.dynamic("num_native_tape_lower", args), Numeric.taylor_plan([1, 1], 4)) with
+    | (Ok(tape), Ok(plan)) ->
+        let directions = [[1.0, 0.0], [0.0, 1.0]]
+        let valid = Numeric.taylor_mixed_gradient(plan, tape, point, no_values, [to_value(1.0)], 3.0 s, directions)
+        let invalid = Numeric.taylor_mixed_gradient(plan, tape, point, no_values, [to_value(1.0 m)], 3.0 s, directions)
+        match valid with
+        | Ok(g) -> is_err(invalid) && from_value<Float[Time/Length]>(g[0]) == Ok(3.0 s/m) && from_value<Float[Time/Length]>(g[1]) == Ok(0.0 s/m)
+        | Err(_) -> false
+    | _ -> false
+
+test "extrapolation and Parareal agree for a measured decay equation" =
+    let refs = [to_value(2.0 s), to_value(3.0 m)]
+    let args = [to_value(["-y"]), to_value(["t", "y"]), to_value(no_names), to_value(refs), to_value(no_values), to_value([to_value(1.5 m/s)])]
+    match Rssn.dynamic("num_native_tape_lower", args) with
+    | Ok(tape) ->
+        match Rssn.dynamic("num_analysis_ode_rhs_new", [tape, to_value(no_values)]) with
+        | Ok(rhs) ->
+            let initial = [to_value(3.0 m)]
+            let settings = { rtol = 1e-9, atol = 1e-11, h0 = 0.01 s, hmin = 0.0 s, hmax = 0.2 s, max_steps = 1000, min_order = 4, max_order = 10 }
+            let parallel = { rtol = 1e-9, atol = 1e-11, h0 = 0.01 s, hmin = 0.0 s, hmax = 0.2 s, max_steps = 1000, min_order = 4, max_order = 10, coarse_steps = 1, max_iterations = 3 }
+            let transport: Tensor<1, Float> = []
+            let path = Numeric.ode_extrapolation(rhs, initial, 0.0 s, 2.0 s, settings, 10000)
+            let endpoint = Numeric.ode_extrapolation_final(rhs, initial, 0.0 s, 2.0 s, settings, 10000)
+            let grid = Numeric.ode_parareal(rhs, initial, [0.0 s, 1.0 s, 2.0 s], parallel, transport, 0, 1.0, 50000)
+            match (path, endpoint, grid) with
+            | (Ok(sol), Ok(last), Ok(result)) ->
+                let state = result.states[2]
+                match (from_value<Float[Length]>(last.state[0]), from_value<Float[Length]>(state[0])) with
+                | (Ok(a), Ok(b)) ->
+                    let complete = length(sol.orders) + 1 == length(sol.times) && last.evaluations == sol.evaluations && length(result.sweeps) > 0
+                    complete && approx_eq(a, 3.0 m * exp(-1.0), 1e-7 m) && approx_eq(b, a, 1e-7 m)
+                | _ -> false
+            | _ -> false
+        | Err(_) -> false
+    | Err(_) -> false
+
+test "reversed Filon panels keep the breakpoint order and repeated frequencies" =
+    let config = { abs_tol = 1e-8 J, min_frequency = 0.0 m^-1, coarse_degree = 6, max_panels = 64 }
+    match (compiled_amplitude("1", to_value(1.0 N)), compiled_amplitude("2", to_value(1.0 N))) with
+    | (Ok(one), Ok(two)) ->
+        match Numeric.filon_piecewise(1.0 m, -1.0 m, [0.0 m], [one, two], config, 500) with
+        | Ok(plan) ->
+            match Numeric.filon_evaluate_many(plan, [0.0 m^-1, -2.0 m^-1, 0.0 m^-1]) with
+            | Ok(samples) ->
+                let first = from_value<Complex[Mass*Length^2/Time^2]>(samples[0].value)
+                let repeated = from_value<Complex[Mass*Length^2/Time^2]>(samples[2].value)
+                match first with
+                | Ok(value) -> length(samples) == 3 && approx_eq(re(value), -3.0 J, 1e-9 J) && first == repeated
+                | Err(_) -> false
+            | Err(_) -> false
+        | Err(_) -> false
+    | _ -> false
+
+test "Levin integrates stationary and Bessel systems in physical units" =
+    let config = { abs_tol = 1e-8 J, rel_tol = 1e-8, modes = 12, rank_tolerance = 1e-12, max_panels = 64, max_matrix_entries = 4096 }
+    let inputs = (compiled_amplitude("1", to_value(1.0 N)), compiled_amplitude("-x", to_value(1.0 N)))
+    let phase = (compiled_amplitude("0", to_value(1.0)), compiled_amplitude("0", to_value(1.0 m^-1)))
+    match (inputs, phase) with
+    | ((Ok(one), Ok(negative)), (Ok(angle), Ok(slope))) ->
+        let constant = Numeric.levin_stationary(0.0 m, 1.0 m, one, angle, slope, config, 500)
+        let bessel = Numeric.levin_bessel_j01(-1.0 m, 1.0 m, 1.0 m^-1, one, negative, config, 1000)
+        match (constant, bessel) with
+        | (Ok(a), Ok(b)) ->
+            let integrated = approx_eq(re(a.value), 1.0 J, 1e-8 J) && approx_eq(re(b.value), 1.5303953731159332 J, 1e-8 J)
+            integrated && a.columns == 12 && b.columns == 24
+        | _ -> false
+    | _ -> false

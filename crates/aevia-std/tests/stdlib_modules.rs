@@ -159,6 +159,34 @@ fn every_module_checks_and_exports_its_names() {
     assert!(broken.is_empty(), "{}", broken.join("\n\n"));
 }
 
+#[test]
+fn prelude_exports_ordered_collections_and_process_arguments() {
+    let exports = stdlib::exports(&["Prelude"]);
+    for name in [
+        "set_of",
+        "elements",
+        "member",
+        "set_insert",
+        "set_remove",
+        "union",
+        "intersection",
+        "difference",
+        "is_subset",
+        "map_empty",
+        "map_of",
+        "map_get",
+        "map_contains",
+        "map_insert",
+        "map_remove",
+        "map_keys",
+        "map_values",
+        "map_entries",
+        "args",
+    ] {
+        assert!(exports.contains(&name), "missing Prelude.{name}");
+    }
+}
+
 /// The generated sum types expose their constructors as well as their type names.
 #[test]
 fn generated_solver_constructors_are_importable() {

@@ -139,7 +139,7 @@ fn destructuring_rebindings_preserve_previous_closures() {
 fn deferred_incremental_initializers_do_not_allocate_symbols_twice() {
     let source = "let early = (symbol(\"x\"), value)\nlet value = 1\nlet later = symbol(\"x\")\n";
     for interp in interpreters(source, true) {
-        assert_eq!(interp.symbol_counts.get("x"), Some(&2));
+        assert_eq!(interp.symbol_counts.get("scalar:x"), Some(&2));
     }
 }
 

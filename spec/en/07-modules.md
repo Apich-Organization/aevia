@@ -223,9 +223,7 @@ no `git` dependency (`E0605`).
   build metadata have equal precedence and the registry cannot tell them apart).
 - A dependency has one of three sources: registry, path, or both together. The registry is
   content-addressed and signed.
-- The `entry` MUST define `main : IO Unit` for `aevia run`. Without `main` the CLI reports
-  `this program has no main` (no diagnostic code, exit code 1); a library package is only
-  `import`ed.
+- `aevia run` requires `main` in the entry module. A library may omit it. Both `check` and `run` validate a declared entry. A function named `main` MUST take zero arguments (`E0315`). Its return type, or the type of a value binding named `main`, MUST be `IO Unit` or `IO (Result<Unit, E>)` (`E0302`). Read command-line arguments with `args()`. See §6 for exit behavior.
 
 #### 7.5.1.1 Dependency declarations and version requirements
 

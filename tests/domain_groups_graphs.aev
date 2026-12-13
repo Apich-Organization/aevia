@@ -63,3 +63,35 @@ test "isomorphism of a graph with its relabelling" =
     match (H.graph_cycle(4), H.graph_cycle(4)) with
     | (Ok(a), Ok(b)) -> flag(H.graph_isomorphic(a, b))
     | _ -> false
+
+test "canonical form and input labeling share the same matrix" =
+    match H.graph_path(3) with
+    | Ok(g) ->
+        match (H.graph_canonical_form(g), H.graph_canonical_labeling(g)) with
+        | (Ok(form), Ok(label)) -> form.order == [0, 1, 2] && form.adjacency == label.adjacency && length(label.order) == 3
+        | _ -> false
+    | Err(_) -> false
+
+test "unweighted paths carry vertex, distance and predecessor" =
+    match H.graph_path(3) with
+    | Ok(path) ->
+        match H.graph_shortest_path_unweighted(path, 0) with
+        | Ok(rows) -> rows == [[0, 0, -1], [1, 1, 0], [2, 2, 1]]
+        | Err(_) -> false
+    | Err(_) -> false
+
+test "an out-of-range path origin returns an error" =
+    match H.graph_path(3) with
+    | Ok(path) ->
+        match H.graph_shortest_path_unweighted(path, 3) with
+        | Ok(_) -> false
+        | Err(_) -> true
+    | Err(_) -> false
+
+let generators: Tensor<1, Real> = [symbol("a"), symbol("b")]
+let words = [to_value([1, 1, 1]), to_value([2, 2]), to_value([1, 2, 1, 2])]
+
+test "the presentation of S3 gives a group of order six" =
+    match G.fp_group_words(generators, words) with
+    | Ok(group) -> int_is(G.group_order(group), 6)
+    | Err(_) -> false

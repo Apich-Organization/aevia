@@ -146,14 +146,10 @@ impl Checker {
                 self.convert_record_type(fields, rest.as_deref(), prefix_len)
             },
             | TyKind::Tuple(items) => {
-                Type::record(
+                Type::tuple(
                     items
                         .iter()
-                        .enumerate()
-                        .map(|(index, ty)| {
-                            (index.to_string(), self.convert_scoped_type(ty, prefix_len))
-                        })
-                        .collect::<Vec<_>>(),
+                        .map(|ty| self.convert_scoped_type(ty, prefix_len)),
                 )
             },
             | TyKind::Named { path, args } => self.convert_named(path, args, prefix_len, ty.span),

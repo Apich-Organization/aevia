@@ -348,6 +348,47 @@ pub fn strict_schema_equal(
     }
 }
 
+/// A callback may prove more result extents than the generated wrapper
+/// requires. Keep its precise schema for payload validation. Input schemas
+/// stay invariant, since the kernel supplies those arguments.
+#[allow(
+    clippy::single_call_fn,
+    reason = "callback variance belongs with the schema checks and is tested independently of evaluation"
+)]
+pub fn callback_schema_matches(
+    actual: &Type,
+    expected: &Type,
+) -> bool {
+    let (Type::Fn(inputs, result), Type::Fn(params, required)) = (actual, expected) else {
+        return false;
+    };
+    inputs.len() == params.len()
+        && inputs
+            .iter()
+            .zip(params)
+            .all(|(a, b)| strict_schema_equal(a, b))
+        && result_refines(result, required)
+}
+
+fn result_refines(
+    actual: &Type,
+    expected: &Type,
+) -> bool {
+    use aevia_types::Shape;
+    match (actual, expected) {
+        | (Type::Tensor { shape: a, elem: x }, Type::Tensor { shape: b, elem: y }) => {
+            let compatible = match b {
+                Shape::Rank(rank) => a.rank() == *rank,
+                Shape::Refined(extents) => a.rank() == b.rank() && extents.iter().enumerate().all(|(i, extent)| {
+                    extent.as_ref().is_none_or(|n| matches!(a, Shape::Refined(dims) if dims.get(i).and_then(Option::as_ref) == Some(n)))
+                }),
+            };
+            compatible && result_refines(x, y)
+        },
+        | _ => strict_schema_equal(actual, expected),
+    }
+}
+
 /// Whether a verified source schema can satisfy an expected conversion schema.
 /// Runtime tensor extents are checked separately against the payload.
 pub fn schema_compatible(
@@ -470,6 +511,31 @@ pub fn runtime_schema(value: &Value) -> Option<Type> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_callback_outputs_may_refine_unknown_extents() {
+        use aevia_types::Shape;
+        let tensor = |shape| {
+            Type::Tensor {
+                shape,
+                elem: Box::new(Type::int()),
+            }
+        };
+        let callback = |input, result| Type::Fn(vec![tensor(input)], Box::new(tensor(result)));
+        let rank = Shape::Rank(1);
+        let one = Shape::refined([Some(1)]);
+        let two = Shape::refined([Some(2)]);
+        let precise = callback(one.clone(), one.clone());
+        let erased = callback(one.clone(), rank.clone());
+        assert!(callback_schema_matches(&precise, &erased));
+        assert!(!callback_schema_matches(&erased, &precise));
+        assert!(!callback_schema_matches(
+            &precise,
+            &callback(one.clone(), two)
+        ));
+        assert!(!callback_schema_matches(&precise, &callback(rank, one)));
+        assert!(!strict_schema_equal(&precise, &erased));
+    }
 
     #[test]
     fn closed_schema_compares_labels_without_accepting_duplicates() {

@@ -78,7 +78,7 @@ error[E0401]: dimension mismatch
 | `E0312` | non-positive recursive type | 移到箭头右侧 |
 | `E0313` | IO action in a pure context | 用 `do`/返回 `IO` |
 | `E0314` | cannot infer rank/element type（空张量、`read_npy` 未给秩） | 加 `Tensor<n, …>` 标注 / `read_npy<2>` |
-| `E0315` | wrong number of arguments | 补/删参数 |
+| `E0315` | 参数数量不符 | 检查元数，入口声明为无参的 `main()`，用 `args()` 读取参数 |
 | `E0316` | duplicate definition | 改名/删除 |
 | `E0317` | cannot derive instance / unsupported parameter kind | 手写实例 |
 | `E0318` | function is less generic than its declared type parameters | 让函数体对任意选择成立，或把参数换成函数体需要的具体类型 |

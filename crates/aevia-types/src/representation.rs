@@ -3,7 +3,6 @@
 //! This module is deliberately independent of the inference substitution. A
 //! caller maps variables into its own universe, then propagates the four
 //! concrete representations without replacing a dependent result by an input.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -17,6 +16,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use std::collections::BTreeMap;

@@ -4,7 +4,6 @@
 //! by its shape. The registry also holds the prelude types `Option`, `Result`
 //! and `Ordering`, whose ids are fixed constants so that `Type::option` can be
 //! built without touching the registry.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -18,6 +17,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use crate::keys::AdtKey;

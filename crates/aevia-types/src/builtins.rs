@@ -98,6 +98,19 @@ fn scheme_real_or_float(
     built
 }
 
+/// The scalar overload shared by `sqrt` and the prefix `√` operator.
+pub(crate) fn scalar_sqrt_scheme() -> Scheme {
+    scheme_real_or_float(
+        1,
+        1,
+        0,
+        func(
+            vec![scalar(rep_var(0), dim_var(0))],
+            scalar(rep_var(0), dim_var(0).pow(&half())),
+        ),
+    )
+}
+
 /// Test-only: every free type/representation, dimension and row variable of a
 /// scheme's body must be in its quantified lists.
 #[cfg(test)]
@@ -930,15 +943,7 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
         // ----- elementary functions --------------------------------------
         | "sqrt" => {
             vec![
-                scheme_real_or_float(
-                    1,
-                    1,
-                    0,
-                    func(
-                        vec![scalar(rep_var(0), dim_var(0))],
-                        scalar(rep_var(0), dim_var(0).pow(&half())),
-                    ),
-                ),
+                scalar_sqrt_scheme(),
                 // §4.9.3: `sqrt : Dyn<ρ> -> Dyn<ρ>` halves the runtime exponent.
                 scheme(
                     1,
@@ -3557,21 +3562,28 @@ fn base_schemes(name: &str) -> Option<Vec<Scheme>> {
 
         // ----- §8.6 solving and optimisation ------------------------------
         | "solve_complex" => {
-            vec![scheme(
-                0,
+            let mut solve = scheme(
+                1,
                 2,
                 0,
                 func(
                     vec![func(
                         vec![Type::real(dim_var(0))],
-                        Type::complex(dim_var(1)),
+                        scalar(rep_var(0), dim_var(1)),
                     )],
                     Type::result(
                         solutions(Type::complex(dim_var(0))),
                         error_type("MathError"),
                     ),
                 ),
-            )]
+            );
+            solve
+                .numeric
+                .push(NumericConstraint::Relation(RepRelation::Domain {
+                    rep: rep_var(0),
+                    allowed: RepDomain::from_reps([Rep::Real, Rep::Complex]),
+                }));
+            vec![solve]
         },
         | "nsolve_f" | "root" => {
             vec![scheme(

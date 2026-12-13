@@ -14,7 +14,7 @@ Each inventory row records the fully qualified Rust path, classification, numeri
 
 ### Source Resolution Rules
 
-- Public parent-type inherent methods in private child modules are included when they import that type directly from `super`; other private-module paths require review.
+- The audit follows named `super` imports through private child modules to find inherent methods on public types, including named re-exports and renamed receivers. Globs and unrelated private declarations do not establish a public receiver.
 - The tool parses Rust syntax (including `#[path]` files and named local `pub use` items) without expanding macros or evaluating `cfg`.
 - `declared-alias` inherits an adapter only when source resolution proves both paths name the same Rust item.
 - `pub use` statements carry resolution fingerprints: `resolved-reexport` (all named items yield rows), `partial-reexport` (mixed), and `unresolved-reexport` (no callable rows). Conditional JIT/GPU adapters report their required feature explicitly.
@@ -29,8 +29,17 @@ Regenerate RSSN artifacts with `bazel run @rssn//:refresh_contracts` and check t
 ## Manifest Coverage Report
 
 - `aevia rssn --describe OPERATOR` prints an operator's documentation, overloads, dimension rule, and flat bindings from the live kernel.
-- `RSSN-COVERAGE.md` (generated, do not edit) summarizes how Aevia exposes every kernel operator family (curated typed wrapper, generated dynamic wrapper, or excluded with reason) and whether the flat `Rssn.<op>` facade covers it, based on the Kernel Manifest and `crates/aevia-rssn/domains.overlay`.
+- `RSSN-COVERAGE.md` (generated, do not edit) summarizes how Aevia exposes every kernel operator family (curated Aevia wrapper, typed wrapper from a reviewed RSSN overlay, typed wrapper from replayed evidence, dynamic wrapper, or exclusion with a reason) and whether the flat `Rssn.<op>` facade covers it, based on the Kernel Manifest and `crates/aevia-rssn/domains.overlay`.
 - Run `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` to render from a release manifest (omitting `--manifest` uses the linked manifest). `bazel run //:refresh_kernel` regenerates it; `bazel test //:contracts_test` verifies it. Both `--domains-check` and `--domains-write` validate domain placement, signatures and codecs before accepting the snapshot.
+
+### Certified analysis and scoped proofs
+
+- `Rssn_AlgebraicCurve` takes one exact coefficient vector per ascending power of the dependent variable. Pack each row with `to_value` to preserve unequal polynomial degrees. A branch and a section can share a differential operator. Replay a Puiseux series or local primitive against its Newton chart and the same termination choice.
+- `Rssn_CertifiedTube.system` keeps separate coordinate and residual references. Replay a path or loop with the original system, seed and vertices before using affine enclosures or permutation images. An unresolved affine chart returns `Ok(None)`. Session handles retain their physical dimensions.
+- `Rssn_Numeric` provides Taylor indexing, GCROT checkpoints, Krylov actions, extrapolation, Parareal and compiled oscillatory integration. Decode heterogeneous state components and retained Filon estimates with `from_value` at their actual units. The four adaptive quadrature callbacks use the `_typed` functions in `Rssn_numerical_callback`.
+- Use `assuming` with `prove_report` or `explain_interchange` to obtain scoped proof evidence. The kernel's assumption constructors represent premises. Constructing one does not discharge the proposition.
+
+See `tests/domain_certified_analysis.aev`, `tests/domain_numeric_plans.aev`, `tests/domain_scaled_integration.aev` and `tests/domain_proof_scope.aev` for executable examples.
 
 ## Source-Derived Composable Bindings
 
@@ -54,3 +63,18 @@ bazel test //:rust_tests --test_arg=-p --test_arg=aevia-rssn --test_arg=--test -
 ```
 
 `kernel_contracts` executes RSSN's safe ABI, AD, and callback regression sources in Aevia's build profile, while C-pointer manifest tests remain in RSSN's `callbacks_ffi` target. See `examples/NUMERICAL_GUIDE.md` for executable language examples.
+
+### Symbolic results at the bridge
+
+- `Rssn_Logic.assumption_integer(x)` preserves an undecided predicate as a `Value`. Use it in `exact_ite` without forcing a Boolean answer.
+- `Rssn_Calculus.measure_lebesgue()`, `measure_counting()` and `measure_named(identifier)` return a session-local `Measure`. Pass it to `measure_weighted`, `measure_restrict` or `measure_integral`. Integral requests can remain symbolic. Use `measure_atom(point, mass)` to build exact atoms and `atomic_measure([first, second])` to pass them as separate kernel arguments.
+- A symbolic result of `Rssn_Elementary.cbrt` or `Rssn_Special.elliptic_e` and `elliptic_f` carries a dimensionless scalar witness only when each input has that evidence. The incomplete elliptic integrals take amplitude and parameter in that order. See [the executable examples](../../tests/domain_symbolic_contracts.aev).
+- `Rssn_Statistics.mode_option([1, 1, 2, 2])` returns `Ok(None)`. A unique integer winner produces `Ok(Some(winner))`. The scalar `mode` wrapper requires a unique result.
+- `Rssn_Polynomial.rur(polynomials, variables)` returns a record containing `polynomial`, `derivative`, `numerators` and `separator`. The numerators use the variable order. Keep the symbolic handles in the same session so that every component refers to the same fresh indeterminate.
+- `Rssn_LinearAlgebra.nnz` and `sp_nnz` both count nonzero entries after duplicate sparse coordinates have been combined.
+
+### Optional arguments and symbolic arrays
+
+RSSN groups several call forms under one variadic operator. The Aevia modules give these forms separate names. For instance, `Rssn_LieAlgebra.exp_map(A)` computes the closed form, while `exp_map_taylor(A, n)` takes an integer order. `Rssn_Topology.cubical_betti(image)` uses eight neighbours. Use `cubical_betti_connected(image, 4)` for four neighbours.
+
+The Lie algebra and Lorenz wrappers can return symbolic real arrays when their inputs carry dimensionless evidence. `Rssn_LinearAlgebra.eigenvals(A)` returns `Result<Tensor<1, Value>, OpError>` because even a real matrix can have non-real roots. Each root retains its kernel session. See [the executable examples](../../tests/domain_optional_arguments.aev).

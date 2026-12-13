@@ -687,6 +687,8 @@ The endpoints share a coordinate dimension and samples carry an independent
 ordinate dimension. Query it with `num_native_cheb_eval`.
 [Runnable example](physical_functions.aev)
 
+[Adaptive quadrature](native_adaptive_quadrature.aev) integrates a polynomial, a discontinuous step using one-sided limits and a two-dimensional product on a sparse grid. Each result restores the reference scales and checks convergence.
+
 For known discontinuities, `num_analysis_quadrature_gk_breakpoints_scaled`
 accepts a normalized interval and interior breakpoints with physical input and
 output references. `num_grid_dimensional_solve_transport_sampled_nd` advances

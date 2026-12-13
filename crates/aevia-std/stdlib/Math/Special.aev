@@ -76,6 +76,7 @@ let beta = beta
 ## - `chebyshev_t : (Dyn<term>, Dyn<term>) -> Dyn<term>`
 ## - `chebyshev_t : (Int, Real) -> Real`
 ## - `chebyshev_t : (Int, Int) -> Int`
+## - ... and 1 more overloads
 ##
 ## **Dimensions:** the result is dimensionless
 ##
@@ -94,6 +95,7 @@ let chebyshev_t = chebyshev_t
 ## - `chebyshev_u : (Real, Real) -> Real`
 ## - `chebyshev_u : (Dyn<term>, Dyn<term>) -> Dyn<term>`
 ## - `chebyshev_u : (Int, Real) -> Real`
+## - `chebyshev_u : (Int, Float) -> Float`
 ##
 ## **Dimensions:** the result is dimensionless
 ##
@@ -184,11 +186,10 @@ let fresnel_s = fresnel_s
 ##
 ## **Signature:** `gamma : Scalar<ρ,1> -> Scalar<ρ,1>`
 ##
-## **Kernel signature** (derived):
-## - `gamma : (Real) -> Real`
-## - `gamma : (Dyn<term>) -> Dyn<term>`
+## **Kernel signature** (overlay):
 ## - `gamma : (Int) -> Int`
 ## - `gamma : (Float) -> Float`
+## - `gamma : (Dyn<term>) -> Dyn<term>`
 ##
 ## **Dimensions:** the result is dimensionless
 ##
@@ -249,7 +250,7 @@ let legendre_p = legendre_p
 ##
 ## **Signature:** `lgamma : Scalar<ρ,1> -> Scalar<ρ,1>`
 ##
-## **Kernel signature** (derived):
+## **Kernel signature** (overlay):
 ## - `lgamma : (Real) -> Real`
 ## - `lgamma : (Dyn<term>) -> Dyn<term>`
 ## - `lgamma : (Float) -> Float`

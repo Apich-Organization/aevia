@@ -35,6 +35,8 @@ fn a_wrapper_exists_for_every_placed_operator() {
     let registry = registry();
     let overlay = domains::overlay();
     let mut missing = Vec::new();
+    let mut saw_overlay = false;
+    let mut saw_replay = false;
     let mut sources = std::collections::BTreeMap::new();
     for placement in domains::classify(registry, overlay) {
         let Some(domain) = placement.domain else {
@@ -47,10 +49,37 @@ fn a_wrapper_exists_for_every_placed_operator() {
             domains::domain_source(registry, &domains::module_name(&domain.name))
                 .expect("a module for the domain")
         });
+        let op = placement.op;
+        let tier = match placement.status {
+            | domains::Status::KernelOverlay => {
+                assert_eq!(op.source, aevia_rssn::Source::Overlay, "{}", op.name);
+                assert!(op.witnesses.is_empty(), "{}", op.name);
+                saw_overlay = true;
+                Some("kernel overlay")
+            },
+            | domains::Status::Witnessed => {
+                assert!(
+                    !op.source.is_exact() && !op.witnesses.is_empty(),
+                    "{}",
+                    op.name
+                );
+                saw_replay = true;
+                Some("witnessed")
+            },
+            | _ => None,
+        };
+        if let Some(tier) = tier {
+            let header = format!("## `{}.{}` ({tier})", op.rule_set, op.name);
+            assert!(source.contains(&header), "missing provenance: {header}");
+        }
         if !source.contains(&format!("\"{}\"", placement.op.name)) {
             missing.push(format!("{}:{}", placement.op.rule_set, placement.op.name));
         }
     }
+    assert!(
+        saw_overlay && saw_replay,
+        "expected both sources of generated signatures"
+    );
     assert!(missing.is_empty(), "no wrapper for: {missing:?}");
 }
 

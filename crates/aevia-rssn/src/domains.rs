@@ -26,6 +26,8 @@
 //! newly added kernel operator is callable from its domain module on the next
 //! run without any edit. Which wrapper depends on what the kernel knows:
 //!
+//! * the **kernel overlay** tier uses a reviewed RSSN signature when it can
+//!   be expressed in Aevia and there is no curated domain wrapper;
 //! * the **witnessed** tier: the kernel observed the operator answering real
 //!   calls and recorded the sorts of arguments and answers
 //!   (`rssn::kernel::sort`; "applied to an integer, `divisors` is equal to a
@@ -56,6 +58,7 @@
 
 use crate::registry::OpEntry;
 use crate::registry::Registry;
+use crate::registry::Source;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -445,6 +448,8 @@ pub fn wrapper_params(
 pub enum Status {
     /// A curated, typed wrapper with a `Result` error channel.
     Typed,
+    /// A typed wrapper generated from a reviewed RSSN overlay.
+    KernelOverlay,
     /// A typed wrapper generated from an overload the kernel witnessed.
     Witnessed,
     /// A generated `Result<Value, OpError>` wrapper; `Some(reason)` when the
@@ -530,7 +535,11 @@ fn classify_placements<'a>(
             Status::Typed
         } else if !overlay.accepted_dynamic.contains_key(&op.name) && !witnessed_sigs(op).is_empty()
         {
-            Status::Witnessed
+            if op.source == Source::Overlay {
+                Status::KernelOverlay
+            } else {
+                Status::Witnessed
+            }
         } else {
             Status::Dynamic(overlay.accepted_dynamic.get(&op.name).cloned())
         };
@@ -835,7 +844,7 @@ fn render(
                     typed_wrapper(&mut out, overlay, op, sig, &name);
                 }
             },
-            | Status::Witnessed => {
+            | Status::KernelOverlay | Status::Witnessed => {
                 let base = crate::codegen::sanitise(&op.name);
                 for (index, sig) in witnessed_sigs(op).iter().enumerate() {
                     // The best-supported overload takes the operator's name;
@@ -932,7 +941,7 @@ fn typed_wrapper(
     );
 }
 
-/// A witnessed overload in Aevia types.
+/// An overlay or witnessed overload in Aevia types.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WitnessedSig {
     /// Parameter types.
@@ -978,7 +987,7 @@ fn witnessed_type(ty: &crate::registry::SigType) -> Option<String> {
     })
 }
 
-/// The witnessed overloads of `op` that Aevia can state, best supported
+/// The overlay or witnessed overloads of `op` that Aevia can state, best supported
 /// first (the kernel's order).
 #[must_use]
 pub fn witnessed_sigs(op: &OpEntry) -> Vec<WitnessedSig> {
@@ -1088,13 +1097,22 @@ fn witnessed_wrapper(
     sig: &WitnessedSig,
     name: &str,
 ) {
-    docs(out, op, "witnessed");
-    let _ = writeln!(
-        out,
-        "## Typed from kernel evidence, not by hand: the engine was observed to satisfy this\n## signature and it replays from a recorded call."
-    );
-    if let Some((call, sort)) = op.witnesses.first() {
-        let _ = writeln!(out, "## Witness: `{call}` has sort `{sort}`.");
+    if op.source == Source::Overlay {
+        docs(out, op, "kernel overlay");
+        let _ = writeln!(
+            out,
+            "## Generated from a reviewed RSSN signature in `signatures.overlay.json`."
+        );
+    } else {
+        docs(out, op, "witnessed");
+        let _ = writeln!(
+            out,
+            "## Generated from replayed RSSN evidence. The wrapper validates each result."
+        );
+        // The manifest flattens the examples across all overloads.
+        if let Some((call, sort)) = op.witnesses.first() {
+            let _ = writeln!(out, "## Operator witness: `{call}` has sort `{sort}`.");
+        }
     }
     let names = witnessed_param_names(&sig.params);
     let params: Vec<String> = sig
@@ -1208,6 +1226,7 @@ pub fn coverage_report(
     let total = placements.len();
     let count = |f: &dyn Fn(&Placement<'_>) -> bool| placements.iter().filter(|p| f(p)).count();
     let typed = count(&|p| p.status == Status::Typed);
+    let reviewed = count(&|p| p.status == Status::KernelOverlay);
     let witnessed = count(&|p| p.status == Status::Witnessed);
     let dynamic = count(&|p| matches!(p.status, Status::Dynamic(_)));
     let excluded = count(&|p| matches!(p.status, Status::Excluded(_)));
@@ -1223,6 +1242,7 @@ pub fn coverage_report(
          | | operators |\n|---|---:|\n\
          | in the manifest | {total} |\n\
          | typed in a domain module (curated `sig`, `Result` channel) | {typed} |\n\
+         | typed in a domain module from a reviewed RSSN overlay (`Result` channel) | {reviewed} |\n\
          | typed in a domain module from kernel evidence (witnessed overload, `Result` channel) | {witnessed} |\n\
          | dynamic in a domain module (generated, `Result<Value, OpError>`) | {dynamic} |\n\
          | excluded from domain modules (with reason) | {excluded} |\n\
@@ -1233,6 +1253,7 @@ pub fn coverage_report(
     let _ = writeln!(
         out,
         "Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<Int, OpError>`, curated), \
+         **kernel overlay** (generated from a reviewed RSSN signature), \
          **witnessed** (the same shape of wrapper, generated from an overload the kernel observed and can replay), \
          **dynamic** (`Rssn_<Domain>.f(a, b): Result<Value, OpError>`), and the always-available escape hatch \
          `Rssn.dynamic(\"f\", [..])`. Nothing in the manifest is unreachable.\n"
@@ -1240,7 +1261,7 @@ pub fn coverage_report(
     let _ = writeln!(out, "## By domain\n");
     let _ = writeln!(
         out,
-        "| module | mode | ops | typed | witnessed | dynamic | excluded | kernel rule sets |\n|---|---|---:|---:|---:|---:|---:|---|"
+        "| module | mode | ops | typed | kernel overlay | witnessed | dynamic | excluded | kernel rule sets |\n|---|---|---:|---:|---:|---:|---:|---:|---|"
     );
     for domain in &overlay.domains {
         let mine: Vec<&Placement<'_>> = placements
@@ -1250,7 +1271,7 @@ pub fn coverage_report(
         let sets: BTreeSet<&str> = mine.iter().map(|p| p.op.rule_set.as_str()).collect();
         let _ = writeln!(
             out,
-            "| `{}` | {} | {} | {} | {} | {} | {} | {} |",
+            "| `{}` | {} | {} | {} | {} | {} | {} | {} | {} |",
             module_name(&domain.name),
             if domain.typed_required {
                 "typed-required"
@@ -1259,6 +1280,9 @@ pub fn coverage_report(
             },
             mine.len(),
             mine.iter().filter(|p| p.status == Status::Typed).count(),
+            mine.iter()
+                .filter(|p| p.status == Status::KernelOverlay)
+                .count(),
             mine.iter()
                 .filter(|p| p.status == Status::Witnessed)
                 .count(),
@@ -1274,7 +1298,7 @@ pub fn coverage_report(
     let _ = writeln!(out, "\n## By kernel rule set\n");
     let _ = writeln!(
         out,
-        "| rule set | ops | declared/overlay sig | derived sig | kernel-witnessed | flat-facade exact | domain typed | domain witnessed | domain dynamic | excluded | domains |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"
+        "| rule set | ops | declared | overlay | witnessed | other | flat-facade exact | domain typed | domain kernel overlay | domain witnessed | domain dynamic | excluded | domains |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"
     );
     let mut by_set: BTreeMap<&str, Vec<&Placement<'_>>> = BTreeMap::new();
     for p in &placements {
@@ -1287,15 +1311,25 @@ pub fn coverage_report(
             .collect();
         let _ = writeln!(
             out,
-            "| `{set}` | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            "| `{set}` | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
             ps.len(),
-            ps.iter().filter(|p| p.op.source.is_exact()).count(),
-            ps.iter().filter(|p| !p.op.source.is_exact()).count(),
-            ps.iter().filter(|p| !p.op.witnessed.is_empty()).count(),
+            ps.iter()
+                .filter(|p| p.op.source == Source::Declared)
+                .count(),
+            ps.iter().filter(|p| p.op.source == Source::Overlay).count(),
+            ps.iter()
+                .filter(|p| !p.op.source.is_exact() && !p.op.witnessed.is_empty())
+                .count(),
+            ps.iter()
+                .filter(|p| !p.op.source.is_exact() && p.op.witnessed.is_empty())
+                .count(),
             ps.iter()
                 .filter(|p| flat_typed.contains(p.op.name.as_str()))
                 .count(),
             ps.iter().filter(|p| p.status == Status::Typed).count(),
+            ps.iter()
+                .filter(|p| p.status == Status::KernelOverlay)
+                .count(),
             ps.iter().filter(|p| p.status == Status::Witnessed).count(),
             ps.iter()
                 .filter(|p| matches!(p.status, Status::Dynamic(_)))

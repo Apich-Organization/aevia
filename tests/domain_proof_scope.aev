@@ -1,0 +1,13 @@
+## Lexical proof obligations travel through the built-in deduction bridge.
+test "proof sources include the premises of every successful branch" =
+    let x: Real = symbol("x")
+    let both = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+    let one = assuming (x > 2) || (x < 0) { prove_report(x^4 > 16) }
+    let outside = prove_report(x^4 > 16)
+    match (both, one, outside) with
+    | (Ok(proven), Ok(partial), Ok(free)) ->
+        match (proven.sources, partial.sources, free.sources) with
+        | (Some(source), None, None) ->
+            source.premises != "" && proven.status == "Proven" && partial.status == "Unresolved" && free.status == "Unresolved"
+        | _ -> false
+    | _ -> false

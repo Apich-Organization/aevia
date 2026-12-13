@@ -183,6 +183,12 @@ Cube root of an Int, Real or Float.
 
 **Signature:** `cbrt : Scalar<ρ,d> -> Scalar<ρ,d^(1/3)>`
 
+**Kernel signature** (overlay):
+- `cbrt : (Real) -> Real`
+- `cbrt : (Dyn<term>) -> Dyn<term>`
+
+**Dimensions:** kernel rule `Root(3)`
+
 The result dimension is the argument's dimension to the power 1/3, so cbrt(8 m^3) is 2 m. Negative arguments give the real cube root.
 
 **Examples:**
@@ -346,7 +352,7 @@ Natural logarithm of a dimensionless argument.
 
 **Signature:** `ln : Scalar<ρ,1> -> Scalar<ρ,1>`
 
-**Kernel signature** (derived):
+**Kernel signature** (overlay):
 - `ln : (Real) -> Real`
 - `ln : (Dyn<term>) -> Dyn<term>`
 - `ln : (Float) -> Float`

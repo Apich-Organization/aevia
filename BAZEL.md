@@ -47,6 +47,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test //:integration_test` | All-feature tests, PostgreSQL, editor suites and language bindings across both repositories |
 | `bazel test //:rust_all_features_test` | Aevia Rust tests with all features |
 | `bazel test //:joint_all_features_test` | RSSN and Aevia all-feature Rust tests |
+| `bazel test --define=rssn_bounded_tests=1 //:joint_test` | Run the default suites in both workspaces and discard completed test executables in batches of two. |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | Run both workspaces while discarding completed integration binaries one batch at a time |
 | `bazel test //:platform_scripts_test` | Deployment and development script fixtures |
 | `bazel test //:platform_test` | PostgreSQL integration and compiler-free documentation crate tests |
@@ -68,6 +69,25 @@ The Linux benchmark job runs the tail-call and CLI smoke workloads. Enable
 timings in its log.
 
 Set `AEVIA_TEST_DATABASE_URL` to a database suitable for testing. The suite creates a disposable GnuPG key. Depending on the suite, editor tests use Node.js, PyYAML, Vim, Emacs, Helix, `ksyntaxhighlighter6` or `tree-sitter`. The Zed WASI target requires Clippy and `wasm32-wasip2`. Editor packaging needs npm, Java 21 and Gradle. RSSN header, manifest, witness and binding tasks can also run from Aevia, for example `bazel run @rssn//:refresh_witness` and `bazel build @rssn//:manifest`. Refresh targets publish only the selected generated paths after generation succeeds and check for concurrent edits before replacing them.
+
+## Third-party license notices
+
+After changing a lockfile, dependency, license policy or template, refresh both
+`ATTRIBUTIONS.md` and `platform/ATTRIBUTIONS.md` from the Aevia root. Each
+workspace uses its own `about.toml` and the shared `about.hbs`.
+
+```sh
+cargo install --locked cargo-about@0.9.3
+cargo fetch --locked
+cargo fetch --locked --manifest-path platform/Cargo.toml
+bazel run //:refresh_attributions
+bazel test //:attributions_check_test
+```
+
+The CI check runs separately from `//:test`. It regenerates both notices with
+`--frozen` in temporary storage and fails on missing or stale files. With the
+RSSN lockfile fetched in `../rssn`, use `bazel run @rssn//:refresh_attributions`
+and `bazel test @rssn//:attributions_check_test` for the library.
 
 ## Releases and build timings
 

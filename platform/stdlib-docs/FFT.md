@@ -7,14 +7,14 @@ The `FFT` module of §8.20.
 ## `type Norm`
 
 ```aevia
-type Norm
+type Norm = | Backward | Forward | Unitary
 ```
 
 Chooses how a Fourier transform is scaled: Backward leaves the forward transform unscaled and divides the inverse by the number of points (the default of fft and ifft), Forward divides the forward transform instead, and Unitary divides both by the square root of the number of points so that the transform preserves energy.
 ## `type AxisScale`
 
 ```aevia
-type AxisScale
+type AxisScale = | Linear | Log
 ```
 
 The scale of a plot axis: Linear or Log. It is a field of PlotOpts.

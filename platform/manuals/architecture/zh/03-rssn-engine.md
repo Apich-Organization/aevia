@@ -74,8 +74,12 @@ flowchart TD
 
 自适应积分器拥有自己的状态缓冲区和终止规则，可由图算子经类型化适配器调用。编译的标量代码使用寄存器和缓冲区，支持的精度与执行资源由具体后端决定。复现实验时应同时记录后端功能和权限。 [调用与所有权契约](04-abi-and-persistence.md)
 
-## CERG–TPK 与 Risch–Trager–Bronstein 统一融合架构
+## 怎样解读内核结果
 
-- **按修订号缓存的 SOS 符号推断**：`Graph::derive_facts` 对实数叶子的有界多项式节点执行 `O(n)` 对角平方和（`infer_polynomial_facts`），在常规 `Session::compute` 中自动解锁 `abs`、`sqrt`、`atan`、`ln` 等条件重写。
-- **`CertifiedKernelBridge` 与算符换序**：`Installer::certified_kernel` 将 `CertifiedKernel`（`SchwarzSymmetry`、`LimitIntegralInterchange`）自动桥接为 `Tier::Reduce` 等价图内核，自动执行 `Judgment::verify` 并记录证明轨迹，与 `DifferentiateIntegral`（含广义积分 `ImproperLeibniz`）协同工作。
-- **统一混合积分管线**：`rules::calculus::risch` 与 `trager` 共用 `TowerCache`、小矩阵 `rref_small` 与 `modular_linear` Dixon 提升、`SpecialResidualRegistry` 以及 `Session::diagnose_integral`。
+排查符号计算时，应分别回答三个问题。
+
+1. **变换的依据是什么？** 等式图提出候选表达式，命题图跟踪事实与依据。经过校验的判断可通过证明 DAG 共享。合并分支时，分支特有的事实必须保留其前提。
+2. **搜索是否完成？** 规则可能达到结果数量上限，也可能耗尽匹配预算。图保持不变时，调度器可跳过空闲的退避轮次。搜索未完成时，不能断言不存在等价表达式。
+3. **返回了什么？** 符号积分可能保留余项。对于支持的微分塔，可用 `Session::diagnose_integral` 查看判定过程。Risch 与 Trager 约化可以给出可检验的恒等式。积分换序还需要分析前提，例如带符号的 Fubini 换序要求绝对可积。
+
+数值算法各有检查方式。延拓算法验证路径，Krylov 求解器检查残差，自适应积分比较局部误差估计与容差。记录求解器配置及实际返回的证据。仅凭很小的数值残差无法证明符号恒等式。

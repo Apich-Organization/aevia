@@ -2235,6 +2235,65 @@ fn render(
     render_at(value, repr, 0)
 }
 
+#[derive(Clone, Copy)]
+enum CollectionKind {
+    Set,
+    Map,
+}
+
+/// Sets and maps store their entries in canonical order in a tensor.
+/// Observe the virtual tensor budget before materializing its contents.
+fn render_collection(
+    variant: &VariantValue,
+    kind: CollectionKind,
+    repr: bool,
+    depth: usize,
+) -> String {
+    let items = match variant.fields.first() {
+        | Some(Value::Tensor(tensor)) if renderable_tensor_shape(tensor) => tensor.elements(),
+        | Some(Value::Tensor(_)) => return "...".to_string(),
+        | _ => Vec::new(),
+    };
+    if matches!(kind, CollectionKind::Set) {
+        let (start, end) = if repr {
+            ("set_of([", "])")
+        } else {
+            ("{", "}")
+        };
+        return render_sequence(&items, repr, depth, start, end);
+    }
+    if repr {
+        if items.is_empty() {
+            return "map_empty()".to_string();
+        }
+        return render_sequence(&items, true, depth, "map_of([", "])");
+    }
+    if items.is_empty() {
+        return "Map {}".to_string();
+    }
+    let mut out = String::from("Map { ");
+    for (index, item) in items.iter().enumerate() {
+        if index > 0 {
+            out.push_str(", ");
+        }
+        if let Value::Record(record) = item
+            && let (Some(k), Some(v)) = (record.fields.get("0"), record.fields.get("1"))
+        {
+            // A string key reads as the name it is (`Map { a => 1 }`);
+            // every other key and every value renders as in a container.
+            let key = match k {
+                | Value::Str(text) => text.to_string(),
+                | other => render_at(other, false, depth),
+            };
+            let _ = write!(out, "{key} => {}", render_at(v, false, depth));
+        } else {
+            out.push_str(&render_at(item, false, depth));
+        }
+    }
+    out.push_str(" }");
+    out
+}
+
 fn render_at(
     value: &Value,
     repr: bool,
@@ -2277,59 +2336,10 @@ fn render_at(
             out
         },
         | Value::Variant(variant) if variant.adt == aevia_types::adt::set_id() => {
-            // §8.1.9: a set shows as `{a, b, c}` in its canonical order.
-            let items = match variant.fields.first() {
-                | Some(Value::Tensor(tensor)) if renderable_tensor_shape(tensor) => {
-                    tensor.elements()
-                },
-                | Some(Value::Tensor(_)) => return "...".to_string(),
-                | _ => Vec::new(),
-            };
-            let (start, end) = if repr {
-                ("set_of([", "])")
-            } else {
-                ("{", "}")
-            };
-            render_sequence(&items, repr, next_depth, start, end)
+            render_collection(variant, CollectionKind::Set, repr, next_depth)
         },
         | Value::Variant(variant) if variant.adt == aevia_types::adt::map_id() => {
-            let items = match variant.fields.first() {
-                | Some(Value::Tensor(tensor)) if renderable_tensor_shape(tensor) => {
-                    tensor.elements()
-                },
-                | Some(Value::Tensor(_)) => return "...".to_string(),
-                | _ => Vec::new(),
-            };
-            if repr {
-                if items.is_empty() {
-                    return "map_empty()".to_string();
-                }
-                return render_sequence(&items, true, next_depth, "map_of([", "])");
-            }
-            if items.is_empty() {
-                return "Map {}".to_string();
-            }
-            let mut out = String::from("Map { ");
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    out.push_str(", ");
-                }
-                if let Value::Record(record) = item
-                    && let (Some(k), Some(v)) = (record.fields.get("0"), record.fields.get("1"))
-                {
-                    // A string key reads as the name it is (`Map { a => 1 }`);
-                    // every other key and every value renders as in a container.
-                    let key = match k {
-                        | Value::Str(text) => text.to_string(),
-                        | other => render_at(other, false, next_depth),
-                    };
-                    let _ = write!(out, "{key} => {}", render_at(v, false, next_depth));
-                } else {
-                    out.push_str(&render_at(item, false, next_depth));
-                }
-            }
-            out.push_str(" }");
-            out
+            render_collection(variant, CollectionKind::Map, repr, next_depth)
         },
         | Value::Variant(variant) if variant.fields.is_empty() => variant.name.clone(),
         | Value::Variant(variant) => {

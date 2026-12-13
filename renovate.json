@@ -2,5 +2,21 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Bazel builds these local images. They have no registry tags to look up.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["localhost/aevia/postgres", "localhost/aevia/registry"],
+      "enabled": false
+    },
+    {
+      "description": "Coordinate PostgreSQL major upgrades with local image tags and data migration.",
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["platform/infra/Containerfile.postgres"],
+      "matchPackageNames": ["docker.io/library/postgres", "library/postgres", "postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
   ]
 }

@@ -857,6 +857,11 @@ def dispatch(build, workflow, args):
         cli, _ = bins(build)
         build.python("platform/scripts/test_installers.py", "--aevia", cli)
         build.python("scripts/test_toolchain.py", cli)
+    elif workflow == "attributions-check":
+        build.python("tools/check_attributions.py")
+    elif workflow == "refresh-attributions":
+        with build.refresh(["aevia/ATTRIBUTIONS.md", "aevia/platform/ATTRIBUTIONS.md"]):
+            build.python("tools/check_attributions.py", "--write")
     elif workflow == "contracts":
         build.assert_native()
         contracts(build)

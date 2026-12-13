@@ -553,7 +553,7 @@ by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]
 ### 3.9.4 纯度边界
 
 纯上下文中出现 `IO` 是 `E0313`；`IO` 动作可以捕获纯值，反之不行；没有 `unsafePerformIO`；
-`main : IO Unit` 是唯一入口，库模块导出的 `IO` 动作由调用者执行。
+类型为 `IO Unit` 或 `IO (Result<Unit, E>)` 的 `main` 是唯一入口，库模块导出的 `IO` 动作由调用者执行。
 
 ## 3.10 字面量与默认值
 

@@ -4,37 +4,14 @@ Aevia 不重新实现计算机代数。rssn 提供项表示、重写引擎、量
 Aevia 提供语法、类型/量纲检查、闭包、记录、张量形状、模块、IO 和标准库编排。本章定义两者的
 契约，包括直接映射的算子、类型化封装及其错误行为。
 
-## 10.0 反射优先：没有手写算子绑定
+## 10.0 清单、生成绑定与运行时校验
 
-Aevia **不维护** `sin -> rssn::sin`、`det -> rssn::det` 这样的绑定表。构建时读取 rssn 的
-**Kernel Manifest**，生成 `Rssn` 模块（契约见 [13 — 可扩展性](13-extensibility.md) §13.2）：
+Aevia 读取 RSSN 内核清单并构造绑定目录（§13.2）。同一目录有两种视图。
 
-```aevia,illustrative
-Rssn.sin(0.5)                       # Derived 的数值重载：Real
-Rssn.sin(x)                         # Derived 的符号重载：Dyn<term>
-Rssn.det(M)                         # Overlay：Tensor<[n,n],Real> -> Real
-Rssn.dynamic("myplugin_softplus", args)  # 插件/叶子：没有签名
-```
+- 扁平模块 `Rssn` 与按规则集划分的模块共享重载选择。类型化声明固定受支持且可表达的签名。源码类型在同一声明内共享量纲变量，保留 `Real[T]` 与 `Real[T^(1/2)]` 等关系。每次调用重新实例化变量。
+- `Rssn_<Domain>` 模块还应用 Aevia 的领域覆盖规则（§10.3.8）。例如图操作可要求名义类型的句柄并通过 `Result` 返回矩阵。仅凭普通内核项无法确定这项契约。
 
-- `signature_source = Declared | Overlay | Derived` → 类型化声明。`Derived` 是“由注册信息推出”的
-  保守签名：`eval` → `(Real,…) -> Real`（谓词 `-> Bool`），非叶子另加 `(Term,…) -> Term`；它不区分
-  `Tensor`/`Quantity`/`Int`，IDE 标“保守推断”。
-- `None`（叶子/无调用）→ `dynamic` 声明。rssn 做**签名级**校验（`check_args`，参数不被任何
-  overload 接受时报 `OpError::Type`），完整的类型/量纲检查由静态检查器或 `Rssn.typed` 负责。
-- 新算子只要在 rssn 注册，下一次构建就出现，不改 Aevia 编译器。
-- 生成源的拼写是精确的：维度参数写成 Aevia 的量纲变量（`Real[T]`、`Real[T^(1/2)]`），变量名在声明内局部
-  并**在参数与返回间共享**——`sde_wiener(a3: Real[T]): Tensor<2, Real[T^(1/2)]>` 里的 `T` 与 `T^(1/2)`
-  是同一个变量。`Dyn<term>` 只保留在确实无法拼写的位置：manifest 自己声明为 `Dyn(rep, any)` 的签名、
-  秩变量张量（`transpose`/`rank`/`dot`/`norm`/`sum`；`Tensor<n, τ>` 是 `E0304`）、类型参数、未知行
-  `Table`、`Device`、变体、host opaque、`Never`。
-- 生成的 `Units.aev`/`Constants.aev`/`Rssn.aev` 经过类型检查且无诊断：生成器对每条声明只发字面量
-  `op` + `key` 的 `Rssn.invoke`，checker 按钉死的 overload 校验这两个字面量并把结果类型定为该 overload 的
-  声明结果（每次调用新维度变量）。非字面量 key 保持动态 `Value`，运行时答 `E1002`/`E1003`/`E1005`。
-  该验收由 `aevia-rssn` 的 `emit_typecheck` 测试断言。
-- 静态重载用 `OpKey { rule_set, name, signature_hash }`；typed 调用经 `Rssn.call_key` 钉死重载；
-  dynamic 调用走 `call_value`，多注册时按 `Match` 格选、并列报 `E1002`（§13.4.1）。
-
-内核侧契约见 rssn 仓库的 `docs/KERNEL.md`。
+动态路径接收 `Value` 参数，失败时返回 `OpError`。缺少后端或能力时，对应功能仍不可用。动态调用和固定重载都无法启用缺失的能力。内核契约见 RSSN 的 `docs/KERNEL.md`。
 
 ## 10.1 rssn 的能力边界
 
@@ -201,28 +178,17 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
 平铺的 `Rssn.<op>` 与按 rule set 分组的 `Rssn_<rule_set>` 沿用 kernel 的组织方式，说不出“`invmod` 取一个模数、返回一个
 剩余”。领域模块是 Aevia 一侧的分组，由 **manifest + 一份声明式 overlay**（`crates/aevia-rssn/domains.overlay`）生成：
 
-- **归属。** `domain`/`family` 把算子按 `rule_set:glob` 归到 29 个领域（`NumberTheory`、`Combinatorics`、`Group`、
-  `FiniteField`、`Graph`、`Coding`、`Crypto`、`Topology`、`Numeric` 等），先匹配者胜。每个 rule set 必须被某个
-  family 认领；kernel 新增 rule set 或算子而 overlay 没有归属时覆盖检查失败。
-- **三档暴露加一档见证。** *typed*：`sig` 给出 Aevia 类型（`Result<T, OpError>`），包装器由签名推导；
-  *witnessed*：见下；*dynamic*：自动生成 `Result<Value, OpError>` 包装器，新算子零编辑即可调用；*excluded*：
-  `exclude`，必须写理由。`typed` 模式的领域里既无 `sig`、`dynamic` 也无 `exclude` 的算子是覆盖错误；`sig`
-  的参数个数与 manifest 的 arity 不符、或指向已不存在的算子同样失败。
-- **见证档（自动类型化）。** kernel 的引擎每次运行结束时，请求（`factorint(360)`）与答案（`list(list(2, 3), ...)`）
-  同处一个等价类，这本身是一条类型判断；kernel 把这些判断记为“sort 事实”、按参数种类聚类，再逐条**重放**见证调用，
-  得到 `signatures.witnessed.json`（rssn `docs/KERNEL.md` §3a）。manifest 里每个重载带 `overload_sources`。
-  对没有 `sig`、但有可用 Aevia 类型表达的见证重载，领域模块生成与 typed 档同形的包装器
-  （`fn divisors(n: Int): Result<Tensor<1, Int>, OpError>`）。类型映射：`Int`→`Int`，有理数/符号表达式/符号→`Real`，
-  浮点→`Float`，`Bool`→`Bool`，矩形列表→`Tensor<秩, 元素>`；元组、不透明对象、参差列表留在 dynamic 档。一个算子有
-  多个见证重载时，证据最多的占用算子名，其余以 `_int`/`_real`/`_float` 后缀区分。见证签名是**证据而非全称证明**：
-  参数侧可能比算子实际接受的更窄（`Rssn.dynamic` 始终可用），结果由 `from_value<T>` 校验，越出观测范围得到 `Err`，
-  不会得到类型错误的值。`dynamic op | 理由` 可强制某算子留在 dynamic 档。
+- **归属。** 按首个匹配的 `rule_set:glob` 族分配领域。每个算子均须归属到领域或给出排除理由。覆盖检查拒绝未分类的算子。
+- **人工选定与内核审查接口。** 领域 `sig` 给出源码契约。否则生成器可以使用可表达的内核审查覆盖。报告分别统计这两种来源。
+- **见证接口。** 回放验证记录的调用。封装的参数类型可能比完整算子可接受的范围更窄。解码结果必须满足承诺的类型及量纲，否则返回错误。自动选择见证时，跳过可变参数签名、高阶算子以及输入输出均为不透明值的转换。
+- **动态接口。** 显式接受动态调用或没有可表达的证据时，保留值级调用路径。有理由的排除项不进入领域模块。当前快照的分类见 `tools/rssn-api-audit/RSSN-COVERAGE.md`。
+
 - **转换是泛型的**：参数 `to_value(x)`，结果 `from_value<T>(v)`；丰富类型用 `codec Type to_fn from_fn` 声明一对转换函数
   （每个类型一对）：`Perm`（0 起始，边界上 ±1）、`Graph`/`Group`（包装不透明 `Value` 句柄）、`PermGroup`。
 - **错误通道。** kernel 失败是 `Err(OpError)`；图后端算子参数越出定义域时返回未约化的调用项（`invmod(6, 15)`），
   `from_value` 把它报告为带该项文本的 `TypeMismatch`。
-- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 只留下
-  未约化的调用项。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
+- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 可能返回
+  未约化的调用项，也可能直接报告定义域错误。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
   `Diag { op, arg, kind, message }`。桥（`Kernel::call_with_witnesses`、`call_key`、`call_key_with_witnesses`）在结果恰好
   是该算子自己的未约化调用、且 `kind` 不是 `Symbolic` 时，返回 `KernelError::from_diag`，代码为稳定的
   `rssn.diag.<kind>`（`arity`、`shape`、`domain`、`singular`、`incompatible`、`not_converged`、`unsupported`、
@@ -230,7 +196,9 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
   ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``。
   参数名取自 overlay 的 `sig`；witnessed/dynamic 包装器只给位置（`argument #3`）。`OpError` 仍是不透明类型，
   `"{e}"` 给出 `代码: 消息`，没有新增构造子或 `Rssn.*` 成员。在**抛出**位置（`Rssn.<op>(..)` 的类型化调用）同一发现是
-  `E0807`，附注给出稳定代码。只有 `rules::numeric::TABLES` 的算子记录原因。
+  `E0807`，附注给出稳定代码。若内核直接报告定义域或数值求值错误，
+  `Session::explain_call_error` 会使用原调用上下文及已固定的重载键（如有）重建数值参数。
+  数值算子表给出具体原因时，桥返回与未约化调用相同的结构化诊断，否则保留原始错误。此过程不会重试宿主回调。
 - **维度证据。** `sig` 同时声明“该算子是无量纲参数的纯函数”；kernel 声明的 `Dimensionless` 规则、以及参数已知无量纲时的
   `List/NonMetric/Compare/Angle` 规则，会让裸数结果携带 `Scalar(1)` 证据；其余规则（`Same`、`Sum`、`Custom`…）不被信任。
   `list(...)` 项结果在可信时被读回成张量（等长行合并成高阶张量，不等长保留为张量的张量）。

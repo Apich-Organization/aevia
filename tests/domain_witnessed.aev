@@ -6,6 +6,8 @@
 import Rssn_LinearAlgebra as LA
 
 import Rssn_Calculus as C
+import Rssn_Statistics as S
+import Rssn_Polynomial as P
 
 fn flag(r: Result<Bool, OpError>): Bool =
     match r with
@@ -28,6 +30,7 @@ fn fails<A>(r: Result<A, OpError>): Bool =
     | Err(_) -> true
 
 let x = symbol("x")
+let y = symbol("y")
 
 test "a predicate on an integer matrix is a Bool" = flag(LA.is_symmetric([[2, 1], [1, 2]])) && !flag(LA.is_symmetric([[2, 1], [0, 2]]))
 
@@ -46,5 +49,26 @@ test "outside the decidable class the wrapper reports an error" = fails(C.holono
 
 test "a sparse matrix is an opaque handle with typed queries" =
     match LA.sp_from_dense([[2, 0, 0], [0, 3, 0], [1, 0, 4]]) with
-    | Ok(s) -> int_is(LA.sp_rank(s), 3) && int_is(LA.sp_nnz(s), 4)
+    | Ok(s) -> int_is(LA.sp_rank(s), 3) && int_is(LA.sp_nnz(s), 4) && int_is(LA.nnz(s), 4)
     | Err(_) -> false
+
+
+test "unique integer modes cross the checked and optional wrappers" =
+    match S.mode_option([1, 2, 2]) with
+    | Ok(Some(winner)) -> winner == 2 && int_is(S.mode([1, 2, 2]), 2)
+    | _ -> false
+
+test "a tie is an absent mode and not a failed computation" =
+    match S.mode_option([1, 1, 2, 2]) with
+    | Ok(None) -> true
+    | _ -> false
+
+test "rational univariate representation keeps one numerator per coordinate" =
+    match P.rur([x^2 + y^2 - 5, x - y - 1], [x, y]) with
+    | Ok(r) -> length(r.numerators) == 2
+    | Err(_) -> false
+
+test "the numeric pooled t-test keeps both the signed statistic and the two-sided probability" =
+    match S.pooled_t_test([1.0, 3.0], [3.0, 5.0]) with
+    | Err(_) -> false
+    | Ok(pair) -> length(pair) == 2 && approx_eq(at(pair, 0), -1.4142135623730951, 1e-12) && approx_eq(at(pair, 1), 0.2928932188134525, 1e-12)

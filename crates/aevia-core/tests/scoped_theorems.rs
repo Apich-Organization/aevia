@@ -1,4 +1,4 @@
-//! Verified binder rules published and applied through Aevia source.
+//! Typed theorem publication and kernel binder rules applied through Aevia source.
 
 use aevia_core::Interp;
 use aevia_core::Mode;
@@ -10,6 +10,9 @@ use aevia_core::value::Value;
 use aevia_rssn::Sym;
 use aevia_rssn::Val;
 use aevia_syntax::Span;
+
+const LEFT: &str = "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))";
+const RIGHT: &str = "meta(f,meta(a),meta(a))";
 
 const DECLARE: &str = r#"
 @rule("verified/equal-points", verified = true)
@@ -27,6 +30,7 @@ fn load(
     source: &str,
     mode: Mode,
 ) -> (Interp, Vec<String>) {
+    aevia_rssn::reset();
     let compilation = aevia_core::compile("scoped-theorem.aev", source);
     assert!(
         !compilation.diagnostics.has_errors(),
@@ -42,6 +46,42 @@ fn load(
         .map(|item| format!("{}: {}", item.code, item.message))
         .collect();
     (interpreter, errors)
+}
+
+// Binder schemata use the kernel API. Typed source rules have no syntax for
+// declaring a metavariable with dependencies on surrounding binders.
+fn with_binder(
+    mode: Mode,
+    left: &str,
+    right: &str,
+) -> (Interp, Vec<String>) {
+    let (interp, mut errors) = load(CALLERS, mode);
+    let schema = aevia_rssn::kernel::SourceTheorem {
+        name: "verified/equal-points".into(),
+        left: left.into(),
+        right: right.into(),
+        condition: Some("eq(meta(a),meta(b))".into()),
+    };
+    if let Err(error) = aevia_rssn::kernel().register_source_theorem("test/binder", schema) {
+        errors.push(error);
+    }
+    (interp, errors)
+}
+
+#[test]
+fn typed_rules_publish_only_captured_parameters() {
+    for mode in [Mode::Ast, Mode::Ir] {
+        let (_, errors) = load(DECLARE, mode);
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.starts_with("E1006") && e.contains("not captured")),
+            "{errors:?}"
+        );
+        let valid = DECLARE.replace("= a == b", "= a + b == 2 * a");
+        let (_, errors) = load(&valid, mode);
+        assert!(errors.is_empty(), "{errors:?}");
+    }
 }
 
 // The fixture is a raw foreign symbolic expression. Both simplifying
@@ -108,9 +148,9 @@ fn argument_handles(term: &Term) -> (Sym, Sym) {
 }
 
 #[test]
-fn a_source_theorem_replays_conditions_and_preserves_a_fallback() {
+fn a_binder_theorem_replays_conditions_and_preserves_a_fallback() {
     for mode in [Mode::Ast, Mode::Ir] {
-        let (mut interpreter, errors) = load(&format!("{DECLARE}\n{CALLERS}"), mode);
+        let (mut interpreter, errors) = with_binder(mode, LEFT, RIGHT);
         assert!(errors.is_empty(), "{mode:?}: {errors:?}");
         let fixture = nested_points("j", "i");
         let plain = invoke(&mut interpreter, "plain", fixture.clone());
@@ -137,9 +177,9 @@ fn a_source_theorem_replays_conditions_and_preserves_a_fallback() {
 }
 
 #[test]
-fn the_same_source_pattern_accepts_alpha_renamed_input_binders() {
+fn the_same_binder_pattern_accepts_alpha_renamed_input_binders() {
     for mode in [Mode::Ast, Mode::Ir] {
-        let (mut interpreter, errors) = load(&format!("{DECLARE}\n{CALLERS}"), mode);
+        let (mut interpreter, errors) = with_binder(mode, LEFT, RIGHT);
         assert!(errors.is_empty(), "{mode:?}: {errors:?}");
         let outcome = invoke(
             &mut interpreter,
@@ -159,9 +199,8 @@ fn the_same_source_pattern_accepts_alpha_renamed_input_binders() {
 
 #[test]
 fn source_cannot_replace_the_proof_with_a_true_guard() {
-    let forged = DECLARE.replace("\"meta(f,meta(a),meta(a))\"", "\"7\"");
     for mode in [Mode::Ast, Mode::Ir] {
-        let (mut interpreter, errors) = load(&format!("{forged}\n{CALLERS}"), mode);
+        let (mut interpreter, errors) = with_binder(mode, LEFT, "7");
         assert!(errors.is_empty(), "{mode:?}: {errors:?}");
         let value = invoke(&mut interpreter, "under", nested_points("j", "i"));
         assert_ne!(value.as_f64(), Some(7.0), "{mode:?}");
@@ -173,11 +212,11 @@ fn source_cannot_replace_the_proof_with_a_true_guard() {
 #[test]
 fn malformed_scope_dependencies_fail_publication() {
     for bad in ["meta(f,j,outside)", "meta(f,j,j)"] {
-        let bad = DECLARE.replace("meta(f,j,i)", bad);
+        let bad = LEFT.replace("meta(f,j,i)", bad);
         for mode in [Mode::Ast, Mode::Ir] {
-            let (_, errors) = load(&bad, mode);
+            let (_, errors) = with_binder(mode, &bad, RIGHT);
             assert!(
-                errors.iter().any(|message| message.starts_with("E1006")),
+                errors.len() == 1 && errors[0].contains("registration failed"),
                 "{mode:?}: {errors:?}"
             );
         }
@@ -185,11 +224,8 @@ fn malformed_scope_dependencies_fail_publication() {
 }
 
 #[test]
-fn verified_rules_must_be_literals_and_cannot_execute_a_callback() {
-    let bad = DECLARE.replace(
-        "\"meta(f,meta(a),meta(a))\"",
-        "if true then \"7\" else \"8\"",
-    );
+fn verified_rules_cannot_execute_a_callback() {
+    let bad = DECLARE.replace("= a == b", "= if true then a == b else b == a");
     let result = aevia_core::compile("scoped-theorem-bad.aev", &bad);
     assert!(
         result
@@ -204,11 +240,12 @@ fn verified_rules_must_be_literals_and_cannot_execute_a_callback() {
 fn matching_refuses_capture_of_an_undeclared_binder_dependency() {
     // The syntax itself is legal. The pattern fails on this input because
     // the body of proof_fixture depends on the omitted outer variable.
-    let limited = DECLARE
-        .replace("meta(f,j,i)", "meta(f,j)")
-        .replace("meta(f,meta(a),meta(a))", "meta(f,meta(a))");
     for mode in [Mode::Ast, Mode::Ir] {
-        let (mut interpreter, errors) = load(&format!("{limited}\n{CALLERS}"), mode);
+        let (mut interpreter, errors) = with_binder(
+            mode,
+            &LEFT.replace("meta(f,j,i)", "meta(f,j)"),
+            "meta(f,meta(a))",
+        );
         assert!(errors.is_empty(), "{mode:?}: {errors:?}");
         let result = invoke(&mut interpreter, "under", nested_points("j", "i"));
         let (p, q) = argument_handles(term(&result));

@@ -12,7 +12,7 @@ SI 相干单位下的值等于读数乘比例，再加偏置。
 
 | Unit 单位 | Dimension 量纲 | Scale 比例 | Offset 偏置 | Prefix 可加前缀 | Aliases 别名 |
 |---|---|---|---|---|---|
-| `Ba` | `Mass/(Length*Time)` | `1/10` | `0` | — |  |
+| `Ba` | `Mass/(Length*Time^2)` | `1/10` | `0` | — |  |
 | `G` | `Mass/(Current*Time^2)` | `1/10000` | `0` | — |  |
 | `Gal` | `Length/Time^2` | `1/100` | `0` | — |  |
 | `Mx` | `Length^2*Mass/(Current*Time^2)` | `1/100000000` | `0` | — |  |

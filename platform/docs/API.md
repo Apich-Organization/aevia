@@ -337,3 +337,14 @@ expires: 1794000300
 
 Statements live five minutes. The nonce is spent by the first request that
 carries it, whatever the outcome of the remaining checks.
+
+## Machine-readable documentation
+
+Use GET with `?lang=en` or `?lang=zh` for localized Markdown. Read the index first to discover chapter names. The standard library exposes a JSON catalogue in the last column. It returns 404 if the generated bundle is absent.
+
+| Index | Chapter or module | Complete text or catalogue |
+| --- | --- | --- |
+| `/spec.md` | `/spec/{slug}.md` | `/spec/all.md` |
+| `/book.md` | `/book/{slug}.md` | `/book/all.md` |
+| `/architecture.md` | `/architecture/{slug}.md` | `/architecture/all.md` |
+| `/stdlib.md` | `/stdlib/{module}.md` | `/stdlib/catalog.json` |

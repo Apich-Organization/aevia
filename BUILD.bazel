@@ -11,11 +11,13 @@ filegroup(
         [
             ".cargo/**",
             "Cargo.*",
+            "about.hbs",
             "crates/**",
             "editors/**",
             "examples/**",
             "fuzz/**",
             "platform/**",
+            "renovate.json",
             "scripts/**",
             "spec/**",
             "tests/**",
@@ -190,6 +192,8 @@ scientific_test(
             "editor-protocol",
             "toolchain-test",
             "contracts",
+            "attributions-check",
+            "fuzz-aevi-cache-smoke",
             "rssn-api-audit",
         ] else None,
         scope = "platform" if workflow.startswith("platform-") else "editors" if workflow.startswith("editor-") or workflow == "editors" else "",
@@ -211,7 +215,16 @@ scientific_test(
             [],
             ["manual"],
         ),
-        ("rust_tests", "rust-tests", [], [], []),
+        (
+            "rust_tests",
+            "rust-tests",
+            [],
+            select({
+                ":bounded_rust_tests": ["--batches=2"],
+                "//conditions:default": [],
+            }),
+            [],
+        ),
         (
             "rust_all_features_test",
             "rust-tests",
@@ -369,6 +382,7 @@ scientific_test(
             [],
             [],
         ),
+        ("attributions_check_test", "attributions-check", [], [], ["manual"]),
         (
             "contracts_test",
             "contracts",
@@ -407,6 +421,8 @@ scientific_test(
         data = _TASKS + data,
         project = "aevia",
         rssn = "@rssn//:sources" if workflow in [
+            "fuzz-aevi-cache",
+            "refresh-attributions",
             "refresh-kernel",
             "refresh-stdlib",
             "refresh-stdlib-reference",
@@ -416,6 +432,7 @@ scientific_test(
         workflow = workflow,
     )
     for name, workflow, data in [
+        ("refresh_attributions", "refresh-attributions", []),
         ("refresh_kernel", "refresh-kernel", []),
         ("refresh_stdlib", "refresh-stdlib", []),
         ("refresh_stdlib_reference", "refresh-stdlib-reference", []),

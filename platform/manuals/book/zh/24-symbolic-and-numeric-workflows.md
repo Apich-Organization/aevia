@@ -53,6 +53,24 @@ fn main(): IO Unit = do
 
 > **实践建议：** 在推导公式和恒等式时使用 `Real[...]` 保留符号形式，在进入数值求解器的边界再降为 `Float[...]`。使用 `aevia rssn --describe <op>` 可以查看任意已链接 RSSN 算子的量纲规则。
 
+## 通过类型化接口把图传给内核
+
+两次调用共享当前 RSSN 会话，图句柄保留连接关系。先构造路径并查询，再把结果转换成文本。
+
+```aevia,run
+import Rssn_Graph as Graph
+
+fn main(): IO Unit =
+    match Graph.graph_path(3) with
+    | Err(_) -> println("could not construct the path")
+    | Ok(path) ->
+        match Graph.graph_shortest_path_unweighted(path, 0) with
+        | Ok(rows) -> println(rows)
+        | Err(_) -> println("invalid graph or start vertex")
+```
+
+结果为 `[[0, 0, -1], [1, 1, 0], [2, 2, 1]]`。每行依次给出顶点、按边数计的距离和前驱。源点没有前驱。试着沿第三列从 2 回溯到 0。起点改为 3 会进入错误分支，因为顶点编号从 0 到 2。如何区分无效请求与数学结果缺失，可参阅[错误处理](23-error-handling-and-relax-result.md)。
+
 ## 下一步
 
 继续阅读[性能、JIT 与并行计算](25-performance-jit-and-parallelism.md)，学习如何加速纯数值计算核心。

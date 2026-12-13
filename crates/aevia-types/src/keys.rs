@@ -17,7 +17,6 @@
 //!
 //! The canonical key is also what an interface file may persist; `AdtId` never
 //! crosses a module boundary or a process boundary.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -31,6 +30,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use crate::adt;

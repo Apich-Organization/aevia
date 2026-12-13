@@ -434,4 +434,26 @@ fn main(): IO Unit = do
 
 这个程序把单位、符号、线性代数、张量和绘图串在一起：**一门语言覆盖从公式到图表的整个工作流**，而不是在多个库之间搬运字符串。
 
+## 11.11 入口校验
+
+程序可以通过类型检查，仍在运行时报告失败。将下例的 `2.0 s` 改为 `0.0 s`，两个版本都能通过 `check`。原版正常退出，修改后的版本将错误写入标准错误流并以状态码 1 退出。
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+入口函数带形参会在执行前被拒绝。请用 `args()` 读取程序参数。
+
+```aevia,compile_fail,E0315
+fn main(n: Int): IO Unit = println(n)
+```
+
+入口也不能直接返回数值。要输出数值，可返回类型为 `IO Unit` 的动作 `println(42)`。
+
+```aevia,compile_fail,E0302
+fn main(): Int = 42
+```
+
 下一章解释这些设计选择的理由、替代方案和已知限制。

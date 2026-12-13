@@ -754,8 +754,9 @@ fn generate() {
             ));
         }
     }
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../.workbuddy-ai/design/chapter8-signature-audit.md");
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.workbuddy-ai/design");
+    std::fs::create_dir_all(&directory).expect("create signature audit directory");
+    let path = directory.join("chapter8-signature-audit.md");
     std::fs::write(&path, out).expect("write audit table");
     eprintln!("wrote {}", path.display());
     eprintln!("mismatches: {}", mismatches.len());

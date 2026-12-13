@@ -40,6 +40,16 @@ The binary and mounted content have separate lifecycles. Put complete first-part
 
 An independent watcher for each source runs filesystem work off the async request executor. It observes a candidate across two polls. Scans and reads are bounded. On Unix the stamp includes device, inode and change time in addition to length and modification time. The parser checks the stamp before and after loading. A successful candidate replaces a shared `Arc` under a short lock, while requests with earlier snapshots can finish. Invalid JSON, missing published spec translations or modules, and incomplete bilingual manuals preserve the last good version. Repeated identical errors are suppressed and the source is retried. A deliberate removal of a protected spec chapter or standard-library module takes effect on a fresh start.
 
+## Trace a stale page
+
+| Symptom | First check |
+|---|---|
+| A changed specification chapter is missing | Inspect `AEVIA_SPEC_DIR` and the matching file under `en/`. The standalone HTML bundle is a separate output. |
+| A book chapter stays at its old revision | Under `AEVIA_MANUALS_DIR`, compare both languages' filenames in the affected manual. Look for `documentation reload deferred` in the server logs. |
+| Only the standard library is stale | In `AEVIA_STDLIB_DOCS_DIR`, inspect `stdlib-docs.json` first. The loader prefers it over Markdown when both exist. |
+
+The three watchers operate independently. Publish matching revisions together and check a known change on each route. Restarting the process discards the last good in-memory snapshot, so validate the mounted candidate before restarting.
+
 ## Acceptance tests for a deployment
 
 Verify HTTPS and a live package query. Read matching chapters in both languages and check the standalone HTML download. Fetch `/llms.txt`, a linked Markdown chapter and `/stdlib/catalog.json`. Confirm that sitemap URLs and canonical links point to the configured public origin. Replace content in a staging deployment and verify recovery after invalid input. If the runner is enabled, test a successful program, a failing program and a timeout. Use the [deployment runbook](https://github.com/Apich-Organization/aevia/blob/main/platform/docs/DEPLOY.md) for commands and restoration. `main.rs`, `config.rs`, `reload.rs` and `state.rs` are the runtime entry points.

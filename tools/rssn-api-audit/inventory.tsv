@@ -195,6 +195,8 @@ crate::backend::jit::TailLoop::compile	declared	num_native_jit_tail_compile	# [c
 crate::backend::jit::TailLoop::run	declared	num_native_jit_tail_run	# [cfg (feature = "jit")]	fn run (& self , inputs : & [f64] , fuel : u64 ,) -> Option < TailLoopResult >
 crate::backend::jit::is_compiled	declared	num_native_jit_is_compiled	# [cfg (feature = "jit")]	fn is_compiled (f : & dyn std :: any :: Any) -> bool
 crate::backend::jit::target_key	declared	num_native_jit_target_key	# [cfg (feature = "jit")]	fn target_key () -> u64
+crate::backend::lir::<reexport:2f9f12667e89f5d6>	unresolved-reexport			domains :: FloatReturn
+crate::backend::lir::<reexport:f8324a8a578439ab>	unresolved-reexport			domains :: FloatRequirement
 crate::backend::lir::FunctionBuilder::assign	declared	num_native_lir_assign		fn assign (& mut self , reg : Reg , inst : Inst ,)
 crate::backend::lir::FunctionBuilder::bail	declared	num_native_lir_bail		fn bail (& mut self , code : u32 ,)
 crate::backend::lir::FunctionBuilder::block_param	declared	num_native_lir_block_param		fn block_param (& mut self , block : BlockId , ty : Ty ,) -> Reg
@@ -213,6 +215,8 @@ crate::backend::lir::FunctionBuilder::ret	declared	num_native_lir_ret		fn ret (&
 crate::backend::lir::FunctionBuilder::switch_to	declared	num_native_lir_switch_to		const fn switch_to (& mut self , block : BlockId ,)
 crate::backend::lir::FunctionBuilder::ty	declared	num_native_lir_ty		fn ty (& self , reg : Reg ,) -> Option < Ty >
 crate::backend::lir::Module::check_args	declared	num_native_lir_check_args		fn check_args (& self , func : FuncId , args : & [Value < '_ >] ,) -> Result < & Function , LirError >
+crate::backend::lir::Module::check_float_contracts	associated-method			fn check_float_contracts (& self , requirements : & [(FuncId , & [FloatRequirement])] , returns : & [FloatReturn] ,) -> bool
+crate::backend::lir::Module::check_float_requirements	associated-method			fn check_float_requirements (& self , function : FuncId , requirements : & [FloatRequirement] ,) -> bool
 crate::backend::lir::Module::interpret	declared	num_native_lir_interpret,num_native_lir_outcome		fn interpret (& self , func : FuncId , args : & mut [Value < '_ >] , max_steps : u64 ,) -> Result < Outcome , LirError >
 crate::backend::lir::Module::verify	declared	num_native_lir_function_verify,num_native_lir_module_verify		fn verify (& self) -> Result < () , LirError >
 crate::backend::lir::Module::written_params	declared	num_native_lir_written_params		fn written_params (& self , func : FuncId ,) -> Vec < bool >
@@ -231,6 +235,11 @@ crate::backend::named	declared	num_backend_named		fn named (selector : & str) ->
 crate::backend::restrict_to_source	opaque			fn restrict_to_source (allow_gpu : bool) -> SourceAccess
 crate::backend::select_default	declared	num_backend_select_default		fn select_default (selector : & str) -> Result < String , BackendError >
 crate::backend::set_default	declared	num_backend_set_default		fn set_default (backend : Option < Shared >)
+crate::backend::tape::<reexport:14f5e92d0fcfd3ad>	unresolved-reexport			taylor :: Linearization
+crate::backend::tape::<reexport:359e5f4fff109549>	unresolved-reexport			taylor :: TaylorError
+crate::backend::tape::<reexport:8e120992aefd40e3>	unresolved-reexport			taylor :: TaylorVjp
+crate::backend::tape::<reexport:9ce1c55121d796ca>	resolved-reexport			taylor :: TaylorPlan
+crate::backend::tape::<reexport:bc53ef1ba7ded157>	unresolved-reexport			taylor :: TaylorFault
 crate::backend::tape::FromExtern::from_extern1	declared	num_native_scalar_from_extern1		fn from_extern1 (f : extern "C" fn (f64) -> f64 , a : Self ,) -> Self
 crate::backend::tape::FromExtern::from_extern2	declared	num_native_scalar_from_extern2		fn from_extern2 (f : extern "C" fn (f64 , f64) -> f64 , a : Self , b : Self ,) -> Self
 crate::backend::tape::HyperDual::first	declared	num_native_hyperdual_first		const fn first (self) -> f64
@@ -272,8 +281,19 @@ crate::backend::tape::Tape::run	declared	num_native_tape_run_float		fn run < T :
 crate::backend::tape::Tape::structural_hash	declared	num_native_tape_hash		fn structural_hash (& self) -> u64
 crate::backend::tape::Tape::validate	declared	num_native_tape_validate		fn validate (& self) -> Result < () , BackendError >
 crate::backend::tape::Tape::vjp	declared	num_native_tape_vjp		fn vjp (& self , inputs : & [f64] , params : & [f64] , weights : & [f64] ,) -> Vec < f64 >
+crate::backend::tape::TaylorPlan::index	declared	num_native_taylor_index		fn index (& self , powers : & [usize] ,) -> Option < usize >
+crate::backend::tape::TaylorPlan::mixed_gradient	declared	num_native_taylor_mixed_gradient		fn mixed_gradient (& self , tape : & Tape , inputs : & [f64] , params : & [f64] , weights : & [f64] , directions : & [& [f64]] ,) -> Result < Vec < f64 > , TaylorError >
+crate::backend::tape::TaylorPlan::new	declared	num_native_taylor_plan		fn new (orders : & [usize] , max_coefficients : usize ,) -> Result < Self , TaylorError >
+crate::backend::tape::TaylorPlan::total_degree	declared	num_native_taylor_total_degree		fn total_degree (& self , index : usize ,) -> Option < usize >
+crate::backend::tape::TaylorPlan::width	declared	num_native_taylor_width		const fn width (& self) -> usize
 crate::backend::tape::int_pow	declared	num_native_tape_int_pow		fn int_pow (x : f64 , n : i32 ,) -> f64
 crate::backend::tape::lower	declared	num_native_tape_lower		fn lower (graph : & Graph , roots : & [NodeId] , inputs : & [SymbolId] , params : & [SymbolId] ,) -> Result < Tape , BackendError >
+crate::backend::tape::taylor::<reexport:481750f8eb41674e>	unresolved-reexport			sweep :: Linearization
+crate::backend::tape::taylor::TaylorPlan::index	declared-alias	num_native_taylor_index		fn index (& self , powers : & [usize] ,) -> Option < usize >
+crate::backend::tape::taylor::TaylorPlan::mixed_gradient	declared-alias	num_native_taylor_mixed_gradient		fn mixed_gradient (& self , tape : & Tape , inputs : & [f64] , params : & [f64] , weights : & [f64] , directions : & [& [f64]] ,) -> Result < Vec < f64 > , TaylorError >
+crate::backend::tape::taylor::TaylorPlan::new	declared-alias	num_native_taylor_plan		fn new (orders : & [usize] , max_coefficients : usize ,) -> Result < Self , TaylorError >
+crate::backend::tape::taylor::TaylorPlan::total_degree	declared-alias	num_native_taylor_total_degree		fn total_degree (& self , index : usize ,) -> Option < usize >
+crate::backend::tape::taylor::TaylorPlan::width	declared-alias	num_native_taylor_width		const fn width (& self) -> usize
 crate::backend::with_backend	declared	num_backend_with_backend_compile		fn with_backend < R > (backend : Shared , f : impl FnOnce () -> R ,) -> R
 crate::io::npy::decode	declared	num_npy_decode		fn decode (bytes : & [u8]) -> Result < (Vec < usize > , Vec < f64 >) , String >
 crate::io::npy::encode	declared	num_npy_encode		fn encode (shape : & [usize] , values : & [f64] ,) -> Result < Vec < u8 > , String >
@@ -640,17 +660,25 @@ crate::kernels::complex_dynamics::mandelbrot_distance_estimator	declared	num_com
 crate::kernels::complex_dynamics::mandelbrot_escape_time	declared	num_complex_dynamics_mandelbrot_escape		fn mandelbrot_escape_time (c : Complex < f64 > , max_iter : usize , escape_radius : f64 ,) -> (usize , f64)
 crate::kernels::complex_dynamics::newton_fractal_basin	declared	num_complex_dynamics_newton_basin_checked		fn newton_fractal_basin < F , DF > (f : F , df : DF , z0 : Complex < f64 > , max_iter : usize , tol : f64 ,) -> Option < (Complex < f64 > , usize) > where F : Fn (Complex < f64 >) -> Complex < f64 > , DF : Fn (Complex < f64 >) -> Complex < f64 > ,
 crate::kernels::complex_dynamics::orbit	declared	num_complex_dynamics_quadratic_orbit		fn orbit < F > (f : F , z0 : Complex < f64 > , n_steps : usize ,) -> Vec < Complex < f64 > > where F : Fn (Complex < f64 >) -> Complex < f64 > ,
+crate::kernels::complex_roots::<reexport:0f58aef7d1aa9687>	resolved-reexport			clusters :: isolate_root_clusters_verified
+crate::kernels::complex_roots::<reexport:3cc512bfeee91a34>	resolved-reexport			clusters :: RootClusterIsolation
+crate::kernels::complex_roots::<reexport:7190f02f39eacd29>	resolved-reexport			pellet :: count_roots_verified
+crate::kernels::complex_roots::<reexport:fb1c1d0ccd7ce535>	resolved-reexport			pellet :: RootCountCertificate
+crate::kernels::complex_roots::RootClusterIsolation::verify	declared	num_complex_polynomial_verify_clusters		fn verify (& self , coefficients : & [Complex64] ,) -> Result < bool , String >
+crate::kernels::complex_roots::RootCountCertificate::verify	declared	num_complex_polynomial_verify_count		fn verify (& self , coefficients : & [Complex64] ,) -> Result < bool , String >
 crate::kernels::complex_roots::aberth_ehrlich	declared	num_complex_polynomial_aberth_ehrlich		fn aberth_ehrlich (coeffs : & [Complex < f64 >] , max_iter : usize , tol : f64 ,) -> Result < Vec < Complex < f64 > > , String >
 crate::kernels::complex_roots::argument_principle_moments	declared	num_complex_root_circle_moments		fn argument_principle_moments < F , DF > (f : F , df : DF , center : Complex < f64 > , radius : f64 , max_moment : usize , n_samples : usize ,) -> Result < Vec < Complex < f64 > > , String > where F : Fn (Complex < f64 >) -> Complex < f64 > , DF : Fn (Complex < f64 >) -> Complex < f64 > ,
 crate::kernels::complex_roots::argument_principle_winding	declared	num_complex_root_circle_winding		fn argument_principle_winding < F , DF > (f : F , df : DF , center : Complex < f64 > , radius : f64 , n_samples : usize ,) -> Result < isize , String > where F : Fn (Complex < f64 >) -> Complex < f64 > , DF : Fn (Complex < f64 >) -> Complex < f64 > ,
 crate::kernels::complex_roots::cauchy_root_bound	declared	num_cauchy_root_bound		fn cauchy_root_bound (coeffs : & [Complex < f64 >]) -> Option < f64 >
 crate::kernels::complex_roots::cauchy_sharp_root_bound	declared	num_cauchy_sharp_root_bound		fn cauchy_sharp_root_bound (coeffs : & [Complex < f64 >]) -> Option < f64 >
+crate::kernels::complex_roots::count_roots_verified	declared	num_complex_polynomial_count_verified		fn count_roots_verified (coefficients : & [Complex64] , disk : ComplexBall , max_graeffe_steps : u8 ,) -> Result < Option < RootCountCertificate > , String >
 crate::kernels::complex_roots::delves_lyness_roots	declared	num_complex_root_delves_lyness		fn delves_lyness_roots < F , DF > (f : F , df : DF , center : Complex < f64 > , radius : f64 , n_samples : usize ,) -> Result < Vec < Complex < f64 > > , String > where F : Fn (Complex < f64 >) -> Complex < f64 > , DF : Fn (Complex < f64 >) -> Complex < f64 > ,
 crate::kernels::complex_roots::durand_kerner	declared	num_complex_polynomial_durand_kerner		fn durand_kerner (coeffs : & [Complex < f64 >] , max_iter : usize , tol : f64 ,) -> Result < Vec < Complex < f64 > > , String >
 crate::kernels::complex_roots::enestrom_kakeya_bounds	declared	num_enestrom_kakeya_bounds		fn enestrom_kakeya_bounds (real_positive_coeffs : & [f64]) -> Option < (f64 , f64) >
 crate::kernels::complex_roots::fujiwara_root_bound	declared	num_fujiwara_root_bound		fn fujiwara_root_bound (coeffs : & [Complex < f64 >]) -> Option < f64 >
 crate::kernels::complex_roots::halley_root	declared	num_complex_root_halley		fn halley_root < F , DF , DDF > (f : F , df : DF , ddf : DDF , mut z : Complex < f64 > , max_iter : usize , tol : f64 ,) -> Result < Complex < f64 > , String > where F : Fn (Complex < f64 >) -> Complex < f64 > , DF : Fn (Complex < f64 >) -> Complex < f64 > , DDF : Fn (Complex < f64 >) -> Complex < f64 > ,
 crate::kernels::complex_roots::homotopy_track_1d	declared	num_complex_root_homotopy		fn homotopy_track_1d < H , DHZ , DHT > (h : H , dh_dz : DHZ , dh_dt : DHT , z0 : Complex < f64 > , n_steps : usize , newton_iters : usize , tol : f64 ,) -> Result < Complex < f64 > , String > where H : Fn (Complex < f64 > , f64) -> Complex < f64 > , DHZ : Fn (Complex < f64 > , f64) -> Complex < f64 > , DHT : Fn (Complex < f64 > , f64) -> Complex < f64 > ,
+crate::kernels::complex_roots::isolate_root_clusters_verified	declared	num_complex_polynomial_isolate_clusters_verified		fn isolate_root_clusters_verified (coefficients : & [Complex64] , max_iterations : usize , tolerance : f64 ,) -> Result < RootClusterIsolation , String >
 crate::kernels::complex_roots::isolate_roots_verified	declared	num_complex_polynomial_isolate_verified		fn isolate_roots_verified (coeffs : & [Complex < f64 >] , tol : f64 ,) -> Vec < ComplexBall >
 crate::kernels::complex_roots::laguerre_root	declared	num_complex_polynomial_laguerre		fn laguerre_root (coeffs : & [Complex < f64 >] , z0 : Complex < f64 > , max_iter : usize , tol : f64 ,) -> Result < Complex < f64 > , String >
 crate::kernels::complex_roots::muller_root	declared	num_complex_root_muller		fn muller_root < F > (f : F , mut z0 : Complex < f64 > , mut z1 : Complex < f64 > , mut z2 : Complex < f64 > , max_iter : usize , tol : f64 ,) -> Result < Complex < f64 > , String > where F : Fn (Complex < f64 >) -> Complex < f64 > ,
@@ -1463,6 +1491,37 @@ crate::kernels::holonomic::RatFn::poly	declared	num_analysis_holonomic_rational_
 crate::kernels::holonomic::RatFn::series	declared	num_analysis_holonomic_rational_series		fn series (& self , n : usize ,) -> Option < Vec < Q > >
 crate::kernels::holonomic::RatFn::sub	declared	num_analysis_holonomic_rational_sub		fn sub (& self , other : & Self ,) -> Self
 crate::kernels::holonomic::RatFn::zero	declared	num_analysis_holonomic_rational_zero		fn zero () -> Self
+crate::kernels::holonomic::algebraic::<reexport:111fe98d1add4670>	unresolved-reexport			newton :: PuiseuxSeries
+crate::kernels::holonomic::algebraic::<reexport:16a505ecc8b8a696>	unresolved-reexport			primitive_series :: LocalPrimitive
+crate::kernels::holonomic::algebraic::<reexport:1f3d870080b4c04f>	unresolved-reexport			newton :: NewtonStep
+crate::kernels::holonomic::algebraic::<reexport:5f3cd9a3a4d2e86b>	resolved-reexport			newton :: NewtonChart
+crate::kernels::holonomic::algebraic::<reexport:70eb876beb1fbcf6>	unresolved-reexport			newton :: RootLimits
+crate::kernels::holonomic::algebraic::<reexport:aaa75d478f84b3dc>	resolved-reexport			newton :: NewtonEdge
+crate::kernels::holonomic::algebraic::<reexport:e77502ced77c0b4a>	unresolved-reexport			newton :: PuiseuxEnd
+crate::kernels::holonomic::algebraic::<reexport:f204fdbcb29aee8d>	resolved-reexport			branch :: Branch
+crate::kernels::holonomic::algebraic::<reexport:f4fe73dc4f64897c>	unresolved-reexport			newton :: RationalRoot
+crate::kernels::holonomic::algebraic::Branch::equals	declared	num_analysis_holonomic_branch_equals		fn equals (& self , expression : & Expr ,) -> Result < bool , Error >
+crate::kernels::holonomic::algebraic::Branch::operator	declared	num_analysis_holonomic_branch_operator		const fn operator (& self) -> & Operator
+crate::kernels::holonomic::algebraic::Branch::series	declared	num_analysis_holonomic_branch_series		fn series (& self , terms : usize ,) -> Result < Vec < Q > , Error >
+crate::kernels::holonomic::algebraic::Curve::branch	declared	num_analysis_holonomic_curve_branch		fn branch (& self , origin : & Q ,) -> Result < Branch , Error >
+crate::kernels::holonomic::algebraic::Curve::degree	declared	num_analysis_holonomic_curve_degree		const fn degree (& self) -> usize
+crate::kernels::holonomic::algebraic::Curve::new	declared	num_analysis_holonomic_curve_new		fn new (equation : & [Poly] , limits : & Limits ,) -> Result < Self , Error >
+crate::kernels::holonomic::algebraic::Curve::newton_chart	declared	num_analysis_holonomic_curve_newton_chart		fn newton_chart (& self) -> Result < NewtonChart , Error >
+crate::kernels::holonomic::algebraic::Curve::pullback	declared	num_analysis_holonomic_curve_pullback		fn pullback (& self , outer : & [Poly] ,) -> Result < Section < '_ > , Error >
+crate::kernels::holonomic::algebraic::Curve::rational	declared	num_analysis_holonomic_curve_rational		fn rational (& self , numerator : & [Poly] , denominator : & [Poly] ,) -> Result < Section < '_ > , Error >
+crate::kernels::holonomic::algebraic::Curve::root	declared	num_analysis_holonomic_curve_root		fn root (& self) -> Section < '_ >
+crate::kernels::holonomic::algebraic::Curve::verify_puiseux	declared	num_analysis_holonomic_newton_verify_puiseux		fn verify_puiseux (& self , series : & PuiseuxSeries ,) -> Result < bool , Error >
+crate::kernels::holonomic::algebraic::NewtonChart::edges	declared	num_analysis_holonomic_newton_edges		fn edges (& self) -> Result < Vec < NewtonEdge > , Error >
+crate::kernels::holonomic::algebraic::NewtonChart::has_zero_tail	declared	num_analysis_holonomic_newton_has_zero_tail		fn has_zero_tail (& self) -> bool
+crate::kernels::holonomic::algebraic::NewtonChart::is_simple	declared	num_analysis_holonomic_newton_is_simple		fn is_simple (& self) -> bool
+crate::kernels::holonomic::algebraic::NewtonChart::path	declared	num_analysis_holonomic_newton_path		const fn path (& self) -> & [NewtonStep]
+crate::kernels::holonomic::algebraic::NewtonChart::refine	declared	num_analysis_holonomic_newton_refine		fn refine (& mut self , edge : & NewtonEdge , coefficient : & Q ,) -> Result < () , Error >
+crate::kernels::holonomic::algebraic::NewtonChart::series	declared	num_analysis_holonomic_newton_series		fn series (& self , terms : usize , end : PuiseuxEnd ,) -> Result < PuiseuxSeries , Error >
+crate::kernels::holonomic::algebraic::NewtonEdge::rational_roots	declared	num_analysis_holonomic_newton_rational_roots		fn rational_roots (& self , limits : & RootLimits ,) -> Result < Vec < RationalRoot > , Error >
+crate::kernels::holonomic::algebraic::Section<'_>::annihilator	declared	num_analysis_holonomic_section_annihilator		fn annihilator (& self) -> Result < Operator , Error >
+crate::kernels::holonomic::algebraic::Section<'_>::local_primitive	declared	num_analysis_holonomic_section_local_primitive		fn local_primitive (& self , path : & [NewtonStep] , end : PuiseuxEnd , through : usize ,) -> Result < LocalPrimitive , Error >
+crate::kernels::holonomic::algebraic::Section<'_>::verify	declared	num_analysis_holonomic_section_verify		fn verify (& self , operator : & [Poly] ,) -> Result < bool , Error >
+crate::kernels::holonomic::algebraic::Section<'_>::verify_local_primitive	declared	num_analysis_holonomic_section_verify_local_primitive		fn verify_local_primitive (& self , path : & [NewtonStep] , end : PuiseuxEnd , through : usize , answer : & LocalPrimitive ,) -> Result < bool , Error >
 crate::kernels::holonomic::annihilator	declared	num_analysis_holonomic_annihilator		fn annihilator (expr : & Expr , limits : & Limits ,) -> Option < Operator >
 crate::kernels::holonomic::deciding_terms	declared	num_analysis_holonomic_deciding_terms		fn deciding_terms (op : & [Poly] , limits : & Limits ,) -> Option < usize >
 crate::kernels::holonomic::is_zero	declared	num_analysis_holonomic_is_zero		fn is_zero (expr : & Expr , limits : & Limits ,) -> Option < bool >
@@ -1508,6 +1567,29 @@ crate::kernels::homology::suspension	declared	num_homology_suspension		fn suspen
 crate::kernels::homology::union	declared	num_homology_union		fn union (a : & [Simplex] , b : & [Simplex] ,) -> Vec < Simplex >
 crate::kernels::homology::wedge	declared	num_homology_wedge		fn wedge (k : & [Simplex] , l : & [Simplex] , vk : usize , vl : usize ,) -> Vec < Simplex >
 crate::kernels::homotopy::homotopy_solve	declared	num_native_homotopy_solve,polynomial_system_roots@8f07d0dedfa3ea33c9a29bc1705a0db2,polynomial_system_roots@c4239a555a4104a42567db664b5075fa,polynomial_system_roots@eb3d806464f8b6117475a4f4eeff6bba		fn homotopy_solve (system : & [Vec < PolyTerm >] , opts : & HomotopyOptions ,) -> Result < Vec < PathEnd > , RootError >
+crate::kernels::homotopy::tube::<reexport:1634f36ce195aaae>	resolved-reexport			monodromy :: certify_permutation
+crate::kernels::homotopy::tube::<reexport:3e91038bb65231e7>	resolved-reexport			monodromy :: replay_permutation
+crate::kernels::homotopy::tube::<reexport:5a6e32759522d709>	resolved-reexport			monodromy :: Monodromy
+crate::kernels::homotopy::tube::<reexport:a43b92335d57c66d>	unresolved-reexport			monodromy :: MonodromyError
+crate::kernels::homotopy::tube::Monodromy::cycles	declared	num_native_tube_cycles		fn cycles (& self) -> Result < Vec < Vec < usize > > , MonodromyError >
+crate::kernels::homotopy::tube::TubeEndpoint::affine	declared	num_native_tube_affine		fn affine (& self) -> Option < Vec < Cball > >
+crate::kernels::homotopy::tube::action::LoopAction::blocks	declared	num_native_tube_blocks		fn blocks (& self) -> & [NormalBlock]
+crate::kernels::homotopy::tube::action::LoopAction::group	declared	num_native_tube_group		fn group (& self , limit : usize ,) -> Result < LoopGroup < '_ > , ActionError >
+crate::kernels::homotopy::tube::action::LoopAction::kernel_order	declared	num_native_tube_kernel_order		const fn kernel_order (& self) -> & BigUint
+crate::kernels::homotopy::tube::action::LoopAction::orbits	declared	num_native_tube_orbits		fn orbits (& self) -> & [Vec < u32 >]
+crate::kernels::homotopy::tube::action::LoopAction::quotient_degree	declared	num_native_tube_quotient_degree		fn quotient_degree (& self) -> usize
+crate::kernels::homotopy::tube::action::LoopFamily<'a>::decompose	declared	num_native_tube_family_decompose		fn decompose (self) -> Result < LoopAction , ActionError >
+crate::kernels::homotopy::tube::action::LoopFamily<'a>::insert	declared	num_native_tube_family_insert		fn insert (& mut self , polygon : & [Cx] , proof : & Monodromy ,) -> Result < () , MonodromyError >
+crate::kernels::homotopy::tube::action::LoopFamily<'a>::new	declared	num_native_tube_family_new		fn new (system : & 'a [Vec < PolyTerm >] , seed : u64 ,) -> Result < Self , ActionError >
+crate::kernels::homotopy::tube::action::LoopGroup<'_>::contains	declared	num_native_tube_group_contains		fn contains (& self , images : & [u32] ,) -> bool
+crate::kernels::homotopy::tube::action::LoopGroup<'_>::order	declared	num_native_tube_group_order		fn order (& self) -> BigUint
+crate::kernels::homotopy::tube::certify_cycle	declared	num_native_tube_certify_cycle		fn certify_cycle (system : & [Vec < PolyTerm >] , seed : u64 , index : usize , radius : f64 , max_turns : usize , attempts : usize ,) -> Result < TubeCycle , TubeError >
+crate::kernels::homotopy::tube::certify_path	declared	num_native_tube_certify_path		fn certify_path (system : & [Vec < PolyTerm >] , seed : u64 , index : usize , vertices : & [Cx] , attempts : usize ,) -> LiftResult
+crate::kernels::homotopy::tube::certify_paths	declared	num_native_tube_certify_paths		fn certify_paths (system : & [Vec < PolyTerm >] , seed : u64 , indices : & [usize] , vertices : & [Cx] , attempts : usize ,) -> Result < Vec < LiftResult > , TubeError >
+crate::kernels::homotopy::tube::certify_permutation	declared	num_native_tube_certify_permutation		fn certify_permutation (system : & [Vec < PolyTerm >] , seed : u64 , vertices : & [Cx] , attempts : usize ,) -> Result < Monodromy , MonodromyError >
+crate::kernels::homotopy::tube::replay_cycle	declared	num_native_tube_replay_cycle		fn replay_cycle (system : & [Vec < PolyTerm >] , seed : u64 , index : usize , radius : f64 , cycle : & TubeCycle ,) -> Result < TubeEndpoint , TubeError >
+crate::kernels::homotopy::tube::replay_path	declared	num_native_tube_replay_path		fn replay_path (system : & [Vec < PolyTerm >] , seed : u64 , index : usize , vertices : & [Cx] , path : & TubePath ,) -> Result < TubeEndpoint , TubeError >
+crate::kernels::homotopy::tube::replay_permutation	declared	num_native_tube_replay_permutation		fn replay_permutation (system : & [Vec < PolyTerm >] , seed : u64 , vertices : & [Cx] , proof : & Monodromy ,) -> Result < () , MonodromyError >
 crate::kernels::homotopy_cert::RigorousBall::contains	declared	num_native_rigorous_ball_contains		fn contains (& self , re : f64 , im : f64 ,) -> bool
 crate::kernels::homotopy_cert::RigorousBall::distance	declared	num_native_rigorous_ball_distance		fn distance (& self , re : f64 , im : f64 ,) -> f64
 crate::kernels::homotopy_cert::certify_endpoints	declared	num_native_homotopy_certify_endpoints		fn certify_endpoints (system : & [Vec < PolyTerm >] , ends : & [PathEnd] , safety : f64 ,) -> CertificationReport
@@ -1538,7 +1620,8 @@ crate::kernels::indefinite_sum::indefinite_sum	callback			fn indefinite_sum (f :
 crate::kernels::indefinite_sum::indefinite_sum_with_budget	declared	num_native_sum_indefinite_sum		fn indefinite_sum_with_budget (f : impl Fn (f64) -> f64 , x : f64 , config : & IndefiniteSumConfig , max_evaluations : usize ,) -> Result < f64 , String >
 crate::kernels::indefinite_sum::numeric_taylor_coefficients	declared	num_native_sum_numeric_taylor_coefficients		fn numeric_taylor_coefficients (f : impl Fn (f64) -> f64 , center : f64 , radius : f64 , terms : usize ,) -> Vec < f64 >
 crate::kernels::indefinite_sum::series_antidiff	declared	num_native_sum_series_antidiff		fn series_antidiff (coefficients : & [f64] , center : f64 , x : f64 ,) -> f64
-crate::kernels::integrate::adaptive_quadrature	declared	num_analysis_integrate_adaptive_scaled		fn adaptive_quadrature < F > (f : F , range : (f64 , f64) , tolerance : f64 ,) -> f64 where F : Fn (f64) -> f64 ,
+crate::kernels::integrate::adaptive_quadrature	callback			fn adaptive_quadrature < F > (f : F , range : (f64 , f64) , tolerance : f64 ,) -> f64 where F : Fn (f64) -> f64 ,
+crate::kernels::integrate::adaptive_quadrature_with_error	declared	num_analysis_integrate_adaptive_scaled		fn adaptive_quadrature_with_error < F > (f : F , range : (f64 , f64) , tolerance : f64 ,) -> (f64 , f64 , bool) where F : Fn (f64) -> f64 ,
 crate::kernels::integrate::gauss_kronrod	declared	num_analysis_integrate_gauss_kronrod_scaled		fn gauss_kronrod (f : impl Fn (f64) -> f64 , a : f64 , b : f64 , tolerance : f64 , max_panels : usize ,) -> Quadrature
 crate::kernels::integrate::gauss_kronrod_any	declared	num_analysis_integrate_gauss_kronrod_any_scaled		fn gauss_kronrod_any (f : impl Fn (f64) -> f64 , a : f64 , b : f64 , tolerance : f64 , max_panels : usize ,) -> Quadrature
 crate::kernels::integrate::gauss_legendre_quadrature	declared	num_analysis_integrate_gauss_legendre_scaled		fn gauss_legendre_quadrature < F > (f : F , range : (f64 , f64) ,) -> f64 where F : Fn (f64) -> f64 ,
@@ -1605,6 +1688,7 @@ crate::kernels::jacobian::fd_jacobian_colored_par	declared	num_analysis_fd_jacob
 crate::kernels::jacobian::fd_jacobian_dense	declared	num_analysis_fd_jacobian_dense		fn fd_jacobian_dense < F : Fn (f64 , & [f64] , & mut [f64]) > (f : & F , t : f64 , y : & [f64] , f0 : & [f64] ,) -> Mat
 crate::kernels::jacobian::fd_jacobian_dense_par	declared	num_analysis_fd_jacobian_dense_par		fn fd_jacobian_dense_par < F : Fn (f64 , & [f64] , & mut [f64]) + Sync > (f : & F , t : f64 , y : & [f64] , f0 : & [f64] ,) -> Mat
 crate::kernels::krylov::<reexport:17a5b0d0f10ea974>	unresolved-reexport			ilut :: IlutStats
+crate::kernels::krylov::<reexport:1e8327a28c5d271d>	unresolved-reexport			iterative :: block
 crate::kernels::krylov::<reexport:2e224c2d9b055a4d>	unresolved-reexport			ilut :: IlutOptions
 crate::kernels::krylov::<reexport:6faa0e66f335a549>	unresolved-reexport			ilut :: IlutError
 crate::kernels::krylov::<reexport:cf5b30c3a21d259d>	resolved-reexport			ilut :: Ilut
@@ -1648,10 +1732,35 @@ crate::kernels::krylov::gmres	declared	num_csr_gmres		fn gmres < A , M > (apply 
 crate::kernels::krylov::gmres_with	declared	num_linear_gmres_with		fn gmres_with < A > (apply : A , precond : & Preconditioner < '_ > , b : & [f64] , x0 : Option < & [f64] > , restart : usize , tol : f64 , max_iter : usize ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) ,
 crate::kernels::krylov::identity_precond	declared	num_linear_identity_precond		const fn identity_precond (r : & [f64] , z : & mut [f64] ,)
 crate::kernels::krylov::lsqr	declared	num_csr_lsqr		fn lsqr < A , AT > (apply : A , apply_t : AT , m : usize , n : usize , b : & [f64] , damp : f64 , tol : f64 , max_iter : usize ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , AT : Fn (& [f64] , & mut [f64]) ,
+crate::kernels::krylov_ext::<reexport:195440e16d04ab4b>	unresolved-reexport			gcrot :: implicit :: ImplicitJet
+crate::kernels::krylov_ext::<reexport:22a33cf824bcec1b>	unresolved-reexport			gcrot :: GcrotStop
+crate::kernels::krylov_ext::<reexport:341f404ea62b2ab5>	resolved-reexport			gcrot :: implicit :: implicit_taylor_vjp
+crate::kernels::krylov_ext::<reexport:3db0d6e18219912c>	unresolved-reexport			gcrot :: implicit :: ImplicitVjp
+crate::kernels::krylov_ext::<reexport:45836e536db218b1>	resolved-reexport			gcrot :: fgcrot
+crate::kernels::krylov_ext::<reexport:467f2570ef1718e7>	unresolved-reexport			gcrot :: GcrotOptions
+crate::kernels::krylov_ext::<reexport:48df021666e6261a>	unresolved-reexport			gcrot :: implicit :: ImplicitOptions
+crate::kernels::krylov_ext::<reexport:54cf53b2da44d895>	unresolved-reexport			gcrot :: implicit :: ImplicitCoefficient
+crate::kernels::krylov_ext::<reexport:585e2f437664f88d>	unresolved-reexport			gcrot :: GcrotReport
+crate::kernels::krylov_ext::<reexport:96920d2f65e69bbb>	unresolved-reexport			gcrot :: GcrotError
+crate::kernels::krylov_ext::<reexport:ae4ea60019579632>	unresolved-reexport			gcrot :: implicit :: ImplicitError
+crate::kernels::krylov_ext::<reexport:ba3419e6709b7126>	resolved-reexport			gcrot :: implicit :: implicit_taylor
+crate::kernels::krylov_ext::<reexport:dff26e09c548e525>	resolved-reexport			gcrot :: RecycleSpace
+crate::kernels::krylov_ext::RecycleSpace::clear	declared	num_linear_recycle_clear		fn clear (& mut self)
+crate::kernels::krylov_ext::RecycleSpace::directions	declared	num_linear_recycle_directions		fn directions (& self) -> & [Vec < f64 >]
+crate::kernels::krylov_ext::RecycleSpace::from_directions	declared	num_linear_recycle_space		const fn from_directions (directions : Vec < Vec < f64 > >) -> Self
 crate::kernels::krylov_ext::bicgstab_l	declared	num_linear_bicgstab_l		fn bicgstab_l < A , M > (apply : A , precond : M , l : usize , b : & [f64] , x0 : Option < & [f64] > , tol : f64 , max_iter : usize ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , M : Fn (& [f64] , & mut [f64]) ,
+crate::kernels::krylov_ext::fgcrot	declared	num_linear_fgcrot		fn fgcrot < A , M > (apply : A , mut precondition : M , b : & [f64] , x0 : Option < & [f64] > , options : & GcrotOptions , space : & mut RecycleSpace ,) -> Result < GcrotReport , GcrotError > where A : FnMut (& [f64] , & mut [f64]) , M : FnMut (& [f64] , & mut [f64]) ,
 crate::kernels::krylov_ext::fgmres	declared	num_linear_fgmres		fn fgmres < A , M > (apply : A , precond : M , b : & [f64] , x0 : Option < & [f64] > , restart : usize , tol : f64 , max_iter : usize ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , M : Fn (& [f64] , & mut [f64]) ,
+crate::kernels::krylov_ext::gcrot::RecycleSpace::clear	declared-alias	num_linear_recycle_clear		fn clear (& mut self)
+crate::kernels::krylov_ext::gcrot::RecycleSpace::directions	declared-alias	num_linear_recycle_directions		fn directions (& self) -> & [Vec < f64 >]
+crate::kernels::krylov_ext::gcrot::RecycleSpace::from_directions	declared-alias	num_linear_recycle_space		const fn from_directions (directions : Vec < Vec < f64 > >) -> Self
+crate::kernels::krylov_ext::gcrot::fgcrot	declared-alias	num_linear_fgcrot		fn fgcrot < A , M > (apply : A , mut precondition : M , b : & [f64] , x0 : Option < & [f64] > , options : & GcrotOptions , space : & mut RecycleSpace ,) -> Result < GcrotReport , GcrotError > where A : FnMut (& [f64] , & mut [f64]) , M : FnMut (& [f64] , & mut [f64]) ,
+crate::kernels::krylov_ext::gcrot::implicit::implicit_taylor	callback			fn implicit_taylor < M : FnMut (& [f64] , & mut [f64]) > (tape : & Tape , plan : & TaylorPlan , y0 : & [f64] , x : & [f64] , params : & [f64] , options : & ImplicitOptions , precondition : M ,) -> Result < ImplicitJet , ImplicitError >
+crate::kernels::krylov_ext::gcrot::implicit::implicit_taylor_vjp	callback			fn implicit_taylor_vjp < M , N > (tape : & Tape , plan : & TaylorPlan , y0 : & [f64] , x : & [f64] , params : & [f64] , weights : & [f64] , options : & ImplicitOptions , precondition : M , transpose_precondition : N ,) -> Result < ImplicitVjp , ImplicitError > where M : FnMut (& [f64] , & mut [f64]) , N : FnMut (& [f64] , & mut [f64]) ,
 crate::kernels::krylov_ext::idr_s	declared	num_linear_idr_s		fn idr_s < A , M > (apply : A , precond : M , s : usize , b : & [f64] , x0 : Option < & [f64] > , tol : f64 , max_iter : usize , seed : u64 ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , M : Fn (& [f64] , & mut [f64]) ,
 crate::kernels::krylov_ext::idr_s_with	declared	num_linear_idr_s_with		fn idr_s_with < A , M > (apply : A , precond : M , b : & [f64] , x0 : Option < & [f64] > , opts : & IdrOptions ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , M : Fn (& [f64] , & mut [f64]) ,
+crate::kernels::krylov_ext::implicit_taylor	callback			fn implicit_taylor < M : FnMut (& [f64] , & mut [f64]) > (tape : & Tape , plan : & TaylorPlan , y0 : & [f64] , x : & [f64] , params : & [f64] , options : & ImplicitOptions , precondition : M ,) -> Result < ImplicitJet , ImplicitError >
+crate::kernels::krylov_ext::implicit_taylor_vjp	callback			fn implicit_taylor_vjp < M , N > (tape : & Tape , plan : & TaylorPlan , y0 : & [f64] , x : & [f64] , params : & [f64] , weights : & [f64] , options : & ImplicitOptions , precondition : M , transpose_precondition : N ,) -> Result < ImplicitVjp , ImplicitError > where M : FnMut (& [f64] , & mut [f64]) , N : FnMut (& [f64] , & mut [f64]) ,
 crate::kernels::krylov_ext::minres	declared	num_csr_minres		fn minres < A , M > (apply : A , precond : M , b : & [f64] , x0 : Option < & [f64] > , tol : f64 , max_iter : usize ,) -> IterResult where A : Fn (& [f64] , & mut [f64]) , M : Fn (& [f64] , & mut [f64]) ,
 crate::kernels::lie_structure::Lie::ad	declared	num_native_lie_ad		fn ad (& self , x : & [Q] ,) -> QMat
 crate::kernels::lie_structure::Lie::bracket	declared	num_native_lie_bracket		fn bracket (& self , x : & [Q] , y : & [Q] ,) -> Vec < Q >
@@ -1711,15 +1820,26 @@ crate::kernels::lowrank::lobpcg	declared	num_linear_lobpcg		fn lobpcg (apply : &
 crate::kernels::lowrank::lobpcg_generalized	callback			fn lobpcg_generalized (apply : & dyn Fn (& [f64] , & mut [f64]) , mass : & dyn Fn (& [f64] , & mut [f64]) , precondition : Preconditioner < '_ > , n : usize , k : usize , options : LobpcgOptions ,) -> Result < Eigenpairs , LowRankError >
 crate::kernels::lowrank::qr_pivoted	declared	num_linear_pivoted_qr,num_lowrank_qr_pivoted,qr_pivoted_diagonal@a0c722cd7b48e68b2af1b3445529de55,qr_pivoted_diagonal@c4239a555a4104a42567db664b5075fa,qr_pivoted_permutation@a0c722cd7b48e68b2af1b3445529de55,qr_pivoted_permutation@c4239a555a4104a42567db664b5075fa,qr_pivoted_rank@046512ec8cb1f426cc867ecf9e8a00a8,qr_pivoted_rank@dbe957e73925de44b4f310182d0606ff		fn qr_pivoted (a : & Mat) -> Result < PivotedQr , LowRankError >
 crate::kernels::lowrank::randomized_svd	declared	num_linear_randomized_svd		fn randomized_svd (matvec : & dyn Fn (& [f64] , & mut [f64]) , rmatvec : & dyn Fn (& [f64] , & mut [f64]) , m : usize , n : usize , k : usize , options : & RandomizedOptions ,) -> Result < dense :: Svd , LowRankError >
+crate::kernels::matfun::<reexport:58f00c6b794b2562>	resolved-reexport			action :: phi_krylov
+crate::kernels::matfun::<reexport:64248f65e2bc2808>	unresolved-reexport			action :: PhiAction
 crate::kernels::matfun::csr_norm1	declared	num_linear_csr_norm1		fn csr_norm1 (a : & Csr) -> f64
 crate::kernels::matfun::expm	declared	num_matfun_expm		fn expm (a : & Mat) -> Result < Mat , DenseError >
 crate::kernels::matfun::expm_krylov	declared	num_linear_expm_krylov		fn expm_krylov < A : Fn (& [f64] , & mut [f64]) > (apply : A , v : & [f64] , t : f64 , m : usize , tol : f64 ,) -> Option < Vec < f64 > >
 crate::kernels::matfun::expm_multiply	declared	num_linear_expm_multiply		fn expm_multiply (a : & Csr , v : & [f64] , t : f64 ,) -> Vec < f64 >
 crate::kernels::matfun::logm	declared	num_matfun_logm		fn logm (a : & Mat) -> Result < Mat , DenseError >
 crate::kernels::matfun::norm1	declared	num_matfun_norm1		fn norm1 (a : & Mat) -> f64
+crate::kernels::matfun::phi_krylov	declared	num_linear_phi_krylov		fn phi_krylov < A : Fn (& [f64] , & mut [f64]) > (apply : A , coefficients : & [& [f64]] , t : f64 , space : usize , tol : f64 , log_norm_bound : Option < f64 > ,) -> Result < PhiAction , DenseError >
 crate::kernels::matfun::phi_matrices	declared	num_linear_phi_matrices		fn phi_matrices (a : & Mat , p : usize ,) -> Result < Vec < Mat > , DenseError >
 crate::kernels::matfun::powm_psd	declared	num_matfun_powm_psd		fn powm_psd (a : & Mat , exponent : f64 ,) -> Result < Mat , DenseError >
 crate::kernels::matfun::sqrtm	declared	num_matfun_sqrtm		fn sqrtm (a : & Mat) -> Result < Mat , DenseError >
+crate::kernels::matfun::stieltjes::<reexport:5e53e2d40db4d848>	unresolved-reexport			stochastic :: TraceTarget
+crate::kernels::matfun::stieltjes::<reexport:8fc166d914a2b8c2>	resolved-reexport			stochastic :: traces
+crate::kernels::matfun::stieltjes::<reexport:d7c9bb4946a6ae1b>	unresolved-reexport			stochastic :: TraceBatch
+crate::kernels::matfun::stieltjes::<reexport:deee0f547e60ee09>	unresolved-reexport			stochastic :: Sampling
+crate::kernels::matfun::stieltjes::<reexport:ec602872d12f3eb7>	unresolved-reexport			stochastic :: TraceEstimate
+crate::kernels::matfun::stieltjes::actions	callback			fn actions (apply : impl Fn (& [f64] , & mut [f64]) , b : & [f64] , targets : & [Target] , options : Options ,) -> Result < Batch < Vec < f64 > > , DenseError >
+crate::kernels::matfun::stieltjes::quadratic_forms	callback			fn quadratic_forms (apply : impl Fn (& [f64] , & mut [f64]) , b : & [f64] , targets : & [Target] , options : Options ,) -> Result < Batch < f64 > , DenseError >
+crate::kernels::matfun::stieltjes::traces	callback			fn traces (apply : impl Fn (& [f64] , & mut [f64]) + Sync , dimension : usize , targets : & [TraceTarget] , options : Options , sampling : Sampling ,) -> Result < TraceBatch , DenseError >
 crate::kernels::matrix::Field::faer_decompose	declared	num_linear_field_faer_decompose		fn faer_decompose (& self , _matrix : & Matrix < Self > , _kind : FaerDecompositionType ,) -> Option < FaerDecompositionResult < Self > >
 crate::kernels::matrix::Field::faer_inverse	declared	num_linear_field_faer_inverse		fn faer_inverse (_matrix : & Matrix < Self >) -> Option < Matrix < Self > >
 crate::kernels::matrix::Field::faer_mul	declared	num_linear_field_faer_mul		fn faer_mul (_lhs : & Matrix < Self > , _rhs : & Matrix < Self > ,) -> Option < Matrix < Self > >
@@ -2240,6 +2360,9 @@ crate::kernels::ode::OdeStepMode::adaptive	associated-method			const fn adaptive
 crate::kernels::ode::OdeStepMode::fixed	associated-method			const fn fixed (dt : f64) -> Self
 crate::kernels::ode::OdeStepMode::to_ode_options	associated-method			fn to_ode_options (& self) -> Result < crate :: kernels :: ode_adaptive :: OdeOptions , crate :: kernels :: ode_adaptive :: OdeError >
 crate::kernels::ode::Trajectory::last	declared	num_analysis_ode_last		fn last (& self) -> & [f64]
+crate::kernels::ode::extrapolation::solve	declared	num_analysis_ode_extrapolation		fn solve (f : impl Fn (f64 , & [f64] , & mut [f64]) + Sync , y0 : & [f64] , t_span : (f64 , f64) , options : & ExtrapolationOptions ,) -> Result < ExtrapolationSolution , OdeError >
+crate::kernels::ode::extrapolation::solve_final	declared	num_analysis_ode_extrapolation_final		fn solve_final (f : impl Fn (f64 , & [f64] , & mut [f64]) + Sync , y0 : & [f64] , t_span : (f64 , f64) , options : & ExtrapolationOptions ,) -> Result < FinalState , OdeError >
+crate::kernels::ode::parareal::solve	declared	num_analysis_ode_parareal		fn solve (f : impl Fn (f64 , & [f64] , & mut [f64]) + Sync , initial : & [f64] , times : & [f64] , options : & PararealOptions ,) -> Result < PararealSolution , PararealError >
 crate::kernels::ode::solve_adaptive	declared	num_analysis_ode_adaptive		fn solve_adaptive (f : impl Fn (f64 , & [f64] , & mut [f64]) , y0 : & [f64] , t_span : (f64 , f64) , rtol : f64 , atol : f64 , max_steps : usize ,) -> Result < Trajectory , String >
 crate::kernels::ode::solve_fixed	declared	num_analysis_ode_fixed		fn solve_fixed (f : impl Fn (f64 , & [f64] , & mut [f64]) , y0 : & [f64] , t_span : (f64 , f64) , steps : usize , method : OdeSolverMethod ,) -> Result < Trajectory , String >
 crate::kernels::ode::solve_fixed_events	declared	num_analysis_ode_fixed_events		fn solve_fixed_events < F : Fn (f64 , & [f64] , & mut [f64]) > (f : F , y0 : & [f64] , t_span : (f64 , f64) , steps : usize , method : OdeSolverMethod , events : & [Event < '_ >] ,) -> Result < (Trajectory , Vec < FixedEvent >) , String >
@@ -2379,10 +2502,10 @@ crate::kernels::optim::trust_region	declared	num_trust_region_scaled		fn trust_r
 crate::kernels::optimize::<macro:4c5b73f335fe406b>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<macro:74ab0b4945fbfb0f>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<macro:8fde805f2c0acede>	unexpanded-macro			macro_rules (unexpanded)
-crate::kernels::optimize::<macro:9ea39290f61b8223>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<macro:a180d37756912a66>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<macro:cbba36ad43c82b90>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<macro:ee7c762c00ece96a>	unexpanded-macro			macro_rules (unexpanded)
+crate::kernels::optimize::<macro:f3023bdfa1d671ec>	unexpanded-macro			macro_rules (unexpanded)
 crate::kernels::optimize::<reexport:d6e851826dfb0aa6>	unresolved-reexport			basin
 crate::kernels::optimize::EquationOptimizer::auto_solve	declared	num_analysis_auto_solve_tape		fn auto_solve (problem : & FnProblem , initial : & [f64] , kind : SolverKind , config : & OptimizationConfig ,) -> Result < MinimizeResult , String >
 crate::kernels::optimize::EquationOptimizer::auto_solve_conjugate_gradient	declared	num_analysis_auto_solve_conjugate_gradient_tape		fn auto_solve_conjugate_gradient (problem : & FnProblem , initial : & [f64] , config : & OptimizationConfig ,) -> Result < MinimizeResult , String >
@@ -2419,15 +2542,34 @@ crate::kernels::ordering_ml::hybrid_nested_dissection_order	declared	num_native_
 crate::kernels::ordering_ml::multilevel_nested_dissection_order	declared	nested_dissection_order@a0c722cd7b48e68b2af1b3445529de55,nested_dissection_order@c4239a555a4104a42567db664b5075fa,nested_dissection_order@d8602d443cdbafe275495e4437aad112,num_native_ordering_ml_multilevel_nested_dissection_order		fn multilevel_nested_dissection_order (adj : & [Vec < usize >]) -> Vec < usize >
 crate::kernels::ordering_ml::multilevel_nested_dissection_with	declared	num_native_ordering_ml_multilevel_nested_dissection_with		fn multilevel_nested_dissection_with (adj : & [Vec < usize >] , opts : & NdOptions ,) -> Vec < usize >
 crate::kernels::ordering_ml::vertex_separator_bisection	declared	num_native_ordering_ml_vertex_separator_bisection		fn vertex_separator_bisection (adj : & [Vec < usize >] , opts : & NdOptions ,) -> (Vec < usize > , Vec < usize > , Vec < usize >)
+crate::kernels::oscillatory::<reexport:13924618031aa333>	resolved-reexport			system :: levin_system_batch
+crate::kernels::oscillatory::<reexport:327a65ed2da7dc55>	resolved-reexport			system :: levin_bessel_j01
+crate::kernels::oscillatory::<reexport:4540788d5bfb16b0>	resolved-reexport			system :: levin_system
+crate::kernels::oscillatory::<reexport:7aadaf9e89c8abbd>	unresolved-reexport			system :: LevinSystemOptions
+crate::kernels::oscillatory::<reexport:8118124e834fecf6>	unresolved-reexport			system :: LevinReport
 crate::kernels::oscillatory::<reexport:87589145c1553da6>	unresolved-reexport			delaminating :: Levin2dOptions
 crate::kernels::oscillatory::<reexport:e91bbe7798b51ead>	resolved-reexport			delaminating :: levin_2d
+crate::kernels::oscillatory::<reexport:e9d9e694d57df59b>	resolved-reexport			system :: levin_stationary
 crate::kernels::oscillatory::LevinPlan::integrate	declared	num_analysis_levin_plan_integrate		fn integrate (& self , f : & dyn Fn (f64) -> f64 ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::LevinPlan::integrate_samples	declared	num_analysis_levin_plan_integrate_samples		fn integrate_samples (& self , samples : & [f64] ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::LevinPlan::new	declared	num_analysis_levin_plan_new		fn new (g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , n : usize ,) -> Result < Self , String >
 crate::kernels::oscillatory::LevinPlan::nodes	declared	num_analysis_levin_plan_nodes		fn nodes (& self) -> & [f64]
+crate::kernels::oscillatory::filon::FilonPlan::evaluate	declared	num_analysis_filon_plan_evaluate		fn evaluate (& self , omega : f64 ,) -> Result < Oscillatory , String >
+crate::kernels::oscillatory::filon::FilonPlan::evaluate_many	declared	num_analysis_filon_plan_evaluate_many		fn evaluate_many (& self , frequencies : & [f64] ,) -> Result < Vec < Oscillatory > , String >
+crate::kernels::oscillatory::filon::FilonPlan::new	declared	num_analysis_filon_plan_new		fn new (amplitude : & dyn Fn (f64) -> Complex64 , bounds : [f64 ; 2] , options : FilonOptions ,) -> Result < Self , String >
+crate::kernels::oscillatory::filon::FilonPlan::piecewise	declared	num_analysis_filon_plan_piecewise		fn piecewise (amplitude : & dyn Fn (usize , f64) -> Complex64 , bounds : [f64 ; 2] , breakpoints : & [f64] , options : FilonOptions ,) -> Result < Self , String >
+crate::kernels::oscillatory::filon::FilonPlan::report	declared	num_analysis_filon_plan_report		const fn report (& self) -> FilonReport
 crate::kernels::oscillatory::levin	declared	num_analysis_levin_compiled		fn levin (f : & dyn Fn (f64) -> f64 , g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , n : usize ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::levin_2d	callback			fn levin_2d (amplitude : & dyn Fn (f64 , f64) -> Complex64 , phase : & dyn Fn (f64 , f64) -> [f64 ; 3] , bounds : [[f64 ; 2] ; 2] , options : Levin2dOptions ,) -> Result < Oscillatory , String >
 crate::kernels::oscillatory::levin_adaptive	declared	num_analysis_levin_adaptive_compiled		fn levin_adaptive (f : & dyn Fn (f64) -> f64 , g : & dyn Fn (f64) -> f64 , dg : & dyn Fn (f64) -> f64 , a : f64 , b : f64 , w : f64 , tol : f64 , max_points : usize ,) -> Result < Oscillatory , String >
+crate::kernels::oscillatory::levin_bessel_j01	declared-alias	num_analysis_levin_bessel_j01_compiled		fn levin_bessel_j01 (amplitude : & dyn Fn (f64) -> [Complex64 ; 2] , frequency : f64 , bounds : [f64 ; 2] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::levin_stationary	declared-alias	num_analysis_levin_stationary_compiled		fn levin_stationary (amplitude : & dyn Fn (f64) -> Complex64 , phase : & dyn Fn (f64) -> [f64 ; 2] , bounds : [f64 ; 2] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::levin_system	callback			fn levin_system < const N : usize > (amplitude : & dyn Fn (f64) -> [Complex64 ; N] , oscillator : & dyn Fn (f64) -> [Complex64 ; N] , generator : & dyn Fn (f64) -> (f64 , [[Complex64 ; N] ; N]) , bounds : [f64 ; 2] , breakpoints : & [f64] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::levin_system_batch	callback			fn levin_system_batch < const N : usize , const K : usize > (amplitudes : & dyn Fn (f64) -> [[Complex64 ; N] ; K] , oscillator : & dyn Fn (f64) -> [Complex64 ; N] , generator : & dyn Fn (f64) -> (f64 , [[Complex64 ; N] ; N]) , bounds : [f64 ; 2] , breakpoints : & [f64] , options : LevinSystemOptions ,) -> Result < LevinReport < [Oscillatory ; K] > , String >
+crate::kernels::oscillatory::system::levin_bessel_j01	declared	num_analysis_levin_bessel_j01_compiled		fn levin_bessel_j01 (amplitude : & dyn Fn (f64) -> [Complex64 ; 2] , frequency : f64 , bounds : [f64 ; 2] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::system::levin_stationary	declared	num_analysis_levin_stationary_compiled		fn levin_stationary (amplitude : & dyn Fn (f64) -> Complex64 , phase : & dyn Fn (f64) -> [f64 ; 2] , bounds : [f64 ; 2] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::system::levin_system	callback			fn levin_system < const N : usize > (amplitude : & dyn Fn (f64) -> [Complex64 ; N] , oscillator : & dyn Fn (f64) -> [Complex64 ; N] , generator : & dyn Fn (f64) -> (f64 , [[Complex64 ; N] ; N]) , bounds : [f64 ; 2] , breakpoints : & [f64] , options : LevinSystemOptions ,) -> Result < LevinReport < Oscillatory > , String >
+crate::kernels::oscillatory::system::levin_system_batch	callback			fn levin_system_batch < const N : usize , const K : usize > (amplitudes : & dyn Fn (f64) -> [[Complex64 ; N] ; K] , oscillator : & dyn Fn (f64) -> [Complex64 ; N] , generator : & dyn Fn (f64) -> (f64 , [[Complex64 ; N] ; N]) , bounds : [f64 ; 2] , breakpoints : & [f64] , options : LevinSystemOptions ,) -> Result < LevinReport < [Oscillatory ; K] > , String >
 crate::kernels::par::dot_fixed	declared	num_par_dot_fixed		fn dot_fixed (a : & [f64] , b : & [f64] , block : usize , grain : usize ,) -> f64
 crate::kernels::par::for_blocks_2d_mut	callback			fn for_blocks_2d_mut < T , F > (data : & mut [T] , rows : usize , cols : usize , block_rows : usize , grain : usize , f : F ,) where T : Send , F : Fn (usize , & mut [T]) + Sync + Send ,
 crate::kernels::par::for_blocks_3d_mut	callback			fn for_blocks_3d_mut < T , F > (data : & mut [T] , nx : usize , ny : usize , nz : usize , grain : usize , f : F ,) where T : Send , F : Fn (usize , & mut [T]) + Sync + Send ,
@@ -2593,8 +2735,21 @@ crate::kernels::quadratic_sieve::is_probable_prime	declared	num_native_qs_is_pro
 crate::kernels::quadratic_sieve::qs_factor	declared	num_native_qs_factor		fn qs_factor (n : & BigInt , limits : QsLimits ,) -> Option < BigInt >
 crate::kernels::quadratic_sieve::qs_factor_pair	declared	num_native_qs_factor_pair		fn qs_factor_pair (n : & BigInt , limits : QsLimits ,) -> Option < (BigInt , BigInt) >
 crate::kernels::quadratic_sieve::qs_factor_with	declared	num_native_qs_factor_with		fn qs_factor_with (n : & BigInt , config : QsConfig , stats : & mut QsStats ,) -> Option < BigInt >
+crate::kernels::quadrature::<reexport:0cb3fa95cf33909d>	unresolved-reexport			smolyak :: SmolyakStop
+crate::kernels::quadrature::<reexport:27c1d2e117e41143>	unresolved-reexport			smolyak :: SmolyakReport
+crate::kernels::quadrature::<reexport:2f8f9d153c6ca933>	unresolved-reexport			hp :: HpReport
+crate::kernels::quadrature::<reexport:36c0299b9455da66>	resolved-reexport			hp :: integrate_hp_breakpoints
+crate::kernels::quadrature::<reexport:37e318ea7a41b446>	resolved-reexport			hp :: integrate_hp_breakpoints_par
+crate::kernels::quadrature::<reexport:88ab98e7633935ed>	unresolved-reexport			hp :: HpStop
+crate::kernels::quadrature::<reexport:a17620e6e104b7e6>	unresolved-reexport			hp :: HpSide
 crate::kernels::quadrature::<reexport:a40301ab01e55735>	unresolved-reexport			crate :: kernels :: simplex_quadrature :: integrate_simplex
+crate::kernels::quadrature::<reexport:ac03c2c8a349ae29>	unresolved-reexport			hp :: HpError
+crate::kernels::quadrature::<reexport:acfe46bf60fb1439>	unresolved-reexport			smolyak :: SmolyakError
+crate::kernels::quadrature::<reexport:b8f121a3e4a5680b>	resolved-reexport			smolyak :: cubature_smolyak
+crate::kernels::quadrature::<reexport:bb59e7a91a911257>	resolved-reexport			smolyak :: cubature_smolyak_par
 crate::kernels::quadrature::<reexport:bccc5ea5d1a1e119>	unresolved-reexport			crate :: kernels :: simplex_quadrature :: SimplexError
+crate::kernels::quadrature::<reexport:ed46b72dcc2ad9e9>	resolved-reexport			hp :: integrate_hp_par
+crate::kernels::quadrature::<reexport:f47cf0c15c80c265>	resolved-reexport			hp :: integrate_hp
 crate::kernels::quadrature::Gaussian::new	declared	num_analysis_gaussian_new		const fn new (mean : f64 , sd : f64 ,) -> Self
 crate::kernels::quadrature::Gaussian::pdf	declared	num_analysis_gaussian_pdf		fn pdf (self , x : f64 ,) -> f64
 crate::kernels::quadrature::Gaussian::sample	declared	num_analysis_gaussian_sample		fn sample (self , rng : & mut Rng ,) -> f64
@@ -2609,6 +2764,8 @@ crate::kernels::quadrature::clenshaw_curtis_rule	declared	num_quadrature_clensha
 crate::kernels::quadrature::cubature_genz_malik	declared	num_analysis_cubature_genz_malik_compiled		fn cubature_genz_malik < F : Fn (& [f64]) -> f64 > (f : F , lo : & [f64] , hi : & [f64] , abs_tol : f64 , rel_tol : f64 , max_evals : usize ,) -> Integral
 crate::kernels::quadrature::cubature_nested	declared	num_analysis_cubature_nested_compiled		fn cubature_nested < F : Fn (& [f64]) -> f64 > (f : F , lo : & [f64] , hi : & [f64] , tol : f64 ,) -> Integral
 crate::kernels::quadrature::cubature_nested_par	declared	num_analysis_cubature_nested_parallel		fn cubature_nested_par < F : Fn (& [f64]) -> f64 + Sync > (f : F , lo : & [f64] , hi : & [f64] , tol : f64 ,) -> Integral
+crate::kernels::quadrature::cubature_smolyak	declared	num_analysis_quadrature_cubature_smolyak_scaled		fn cubature_smolyak (mut f : impl FnMut (& [f64]) -> f64 , lo : & [f64] , hi : & [f64] , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < SmolyakReport , SmolyakError >
+crate::kernels::quadrature::cubature_smolyak_par	callback			fn cubature_smolyak_par (f : impl Fn (& [f64]) -> f64 + Sync , lo : & [f64] , hi : & [f64] , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < SmolyakReport , SmolyakError >
 crate::kernels::quadrature::exp_sinh	declared	num_analysis_quadrature_exp_sinh_scaled		fn exp_sinh < F : Fn (f64) -> f64 > (f : F , a : f64 , tol : f64 ,) -> Integral
 crate::kernels::quadrature::filon	declared	num_analysis_quadrature_filon_scaled		fn filon < F : Fn (f64) -> f64 > (f : F , a : f64 , b : f64 , omega : f64 , cosine : bool , panels : usize ,) -> f64
 crate::kernels::quadrature::filon2d	declared	num_analysis_filon2d_compiled		fn filon2d < F : Fn (f64 , f64) -> f64 > (f : F , lo : & [f64] , hi : & [f64] , omega : f64 , phase : & [f64] , cosine : bool , tol : f64 ,) -> Integral
@@ -2624,6 +2781,10 @@ crate::kernels::quadrature::integrate	declared	num_analysis_quadrature_integrate
 crate::kernels::quadrature::integrate_gk	declared	num_integrate		fn integrate_gk < F : Fn (f64) -> f64 > (f : F , a : f64 , b : f64 , rule : GkRule , abs_tol : f64 , rel_tol : f64 , max_panels : usize ,) -> Integral
 crate::kernels::quadrature::integrate_gk_breakpoints	declared	num_analysis_quadrature_gk_breakpoints_scaled		fn integrate_gk_breakpoints < F : Fn (f64) -> f64 > (f : F , a : f64 , b : f64 , breakpoints : & [f64] , rule : GkRule , abs_tol : f64 , rel_tol : f64 , max_panels : usize ,) -> Result < Integral , GkError >
 crate::kernels::quadrature::integrate_gk_par	declared	num_analysis_integrate_gk_parallel		fn integrate_gk_par < F : Fn (f64) -> f64 + Sync > (f : F , a : f64 , b : f64 , rule : GkRule , abs_tol : f64 , rel_tol : f64 , max_panels : usize ,) -> Integral
+crate::kernels::quadrature::integrate_hp	declared	num_analysis_quadrature_integrate_hp_scaled		fn integrate_hp (mut f : impl FnMut (f64) -> f64 , a : f64 , b : f64 , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < HpReport , HpError >
+crate::kernels::quadrature::integrate_hp_breakpoints	declared	num_analysis_quadrature_integrate_hp_breakpoints_scaled		fn integrate_hp_breakpoints (mut f : impl FnMut (f64 , HpSide) -> f64 , a : f64 , b : f64 , breakpoints : & [f64] , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < HpReport , HpError >
+crate::kernels::quadrature::integrate_hp_breakpoints_par	callback			fn integrate_hp_breakpoints_par (f : impl Fn (f64 , HpSide) -> f64 + Sync , a : f64 , b : f64 , breakpoints : & [f64] , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < HpReport , HpError >
+crate::kernels::quadrature::integrate_hp_par	callback			fn integrate_hp_par (f : impl Fn (f64) -> f64 + Sync , a : f64 , b : f64 , abs_tol : f64 , rel_tol : f64 , max_evaluations : usize ,) -> Result < HpReport , HpError >
 crate::kernels::quadrature::integrate_infinite	declared	num_integrate_infinite		fn integrate_infinite < F : Fn (f64) -> f64 > (f : F , tol : f64 ,) -> Integral
 crate::kernels::quadrature::integrate_semi_infinite	declared	num_integrate_left_infinite,num_integrate_semi_infinite		fn integrate_semi_infinite < F : Fn (f64) -> f64 > (f : F , a : f64 , tol : f64 ,) -> Integral
 crate::kernels::quadrature::integrate_triangle	declared	num_analysis_integrate_triangle_compiled		fn integrate_triangle < F : Fn (f64 , f64) -> f64 > (f : & F , vertices : [[f64 ; 2] ; 3] , abs_tol : f64 , rel_tol : f64 , max_evals : usize ,) -> Integral
@@ -3132,6 +3293,7 @@ crate::kernels::special_complex_ext::erf_integrals::erfi_complex	declared	erfi_c
 crate::kernels::special_complex_ext::erf_integrals::exp_integral_e1_complex	declared	exp_integral_e1_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,exp_integral_e1_complex@dbe957e73925de44b4f310182d0606ff		fn exp_integral_e1_complex (z : Complex64) -> Complex64
 crate::kernels::special_complex_ext::erf_integrals::exp_integral_ei_complex	declared	exp_integral_ei_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,exp_integral_ei_complex@dbe957e73925de44b4f310182d0606ff		fn exp_integral_ei_complex (z : Complex64) -> Complex64
 crate::kernels::special_complex_ext::erf_integrals::exp_integral_en_complex	declared	num_special_complex_exp_integral_en		fn exp_integral_en_complex (n : u32 , z : Complex64 ,) -> Complex64
+crate::kernels::special_complex_ext::erf_integrals::exp_integral_en_signed_complex	declared	num_special_complex_exp_integral_en_signed		fn exp_integral_en_signed_complex (n : i32 , z : Complex64 ,) -> Complex64
 crate::kernels::special_complex_ext::erf_integrals::fresnel_fg_complex	declared	num_special_complex_fresnel_auxiliary		fn fresnel_fg_complex (z : Complex64) -> (Complex64 , Complex64)
 crate::kernels::special_complex_ext::erf_integrals::log_integral_complex	declared	log_integral_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,log_integral_complex@dbe957e73925de44b4f310182d0606ff		fn log_integral_complex (z : Complex64) -> Complex64
 crate::kernels::special_complex_ext::erf_integrals::sin_cos_integral_complex	declared	cos_integral_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,cos_integral_complex@dbe957e73925de44b4f310182d0606ff,sin_integral_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,sin_integral_complex@dbe957e73925de44b4f310182d0606ff		fn sin_cos_integral_complex (z : Complex64) -> (Complex64 , Complex64)
@@ -3172,7 +3334,7 @@ crate::kernels::special_complex_ext::zeta_polylog::bernoulli_poly_complex	declar
 crate::kernels::special_complex_ext::zeta_polylog::clausen_complex	declared	num_special_complex_clausen		fn clausen_complex (n : u32 , z : Complex64 ,) -> Complex64
 crate::kernels::special_complex_ext::zeta_polylog::dirichlet_eta_complex	declared	dirichlet_eta_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,dirichlet_eta_complex@dbe957e73925de44b4f310182d0606ff		fn dirichlet_eta_complex (s : Complex64) -> Complex64
 crate::kernels::special_complex_ext::zeta_polylog::euler_poly_complex	declared	num_special_complex_euler		fn euler_poly_complex (n : u32 , z : Complex64 ,) -> Complex64
-crate::kernels::special_complex_ext::zeta_polylog::hurwitz_zeta_complex	declared	hurwitz_zeta_complex@7643efa0b2b2cd437a89072ebbde1ce4,hurwitz_zeta_complex@b0f65e809fc60681e3c3a9463d4364da		fn hurwitz_zeta_complex (s : Complex64 , mut a : Complex64 ,) -> Complex64
+crate::kernels::special_complex_ext::zeta_polylog::hurwitz_zeta_complex	declared	hurwitz_zeta_complex@7643efa0b2b2cd437a89072ebbde1ce4,hurwitz_zeta_complex@b0f65e809fc60681e3c3a9463d4364da		fn hurwitz_zeta_complex (s : Complex64 , a : Complex64 ,) -> Complex64
 crate::kernels::special_complex_ext::zeta_polylog::lerch_phi_complex	declared	lerch_phi_complex@8cb1ee2ce7e1063e99768b5b6835d3df,lerch_phi_complex@b995b2bf4549f5aff84f9aa6d2814449		fn lerch_phi_complex (z : Complex64 , s : Complex64 , a : Complex64 ,) -> Complex64
 crate::kernels::special_complex_ext::zeta_polylog::riemann_zeta_complex	declared	riemann_zeta_complex@8ccc9aeeac7b8d0d3725b45f5dc1d82d,riemann_zeta_complex@dbe957e73925de44b4f310182d0606ff		fn riemann_zeta_complex (s : Complex64) -> Complex64
 crate::kernels::special_exact::chebyshev_t_exact	declared	num_special_exact_chebyshev_t_exact		fn chebyshev_t_exact (n : u32 , x : & BigRational ,) -> BigRational
@@ -3333,7 +3495,15 @@ crate::kernels::tensor::tensor_vec_mul	declared	num_linear_tensor_vec_mul		fn te
 crate::kernels::tensor::tensordot	declared	num_linear_tensordot		fn tensordot (a : & ArrayD < f64 > , b : & ArrayD < f64 > , axes_a : & [usize] , axes_b : & [usize] ,) -> Result < ArrayD < f64 > , String >
 crate::kernels::tensor::tensordot_views	opaque			fn tensordot_views (a : ArrayViewD < '_ , f64 > , b : ArrayViewD < '_ , f64 > , axes_a : & [usize] , axes_b : & [usize] ,) -> Result < ArrayD < f64 > , String >
 crate::kernels::tensor::tucker_reconstruct	declared	num_linear_tucker_reconstruct,tucker_dense@22e9b48b79ba1177df2e46d0762c8df8,tucker_dense@2a766eeb02cb9f6938cf9834b7a1f92c,tucker_dense@dbe957e73925de44b4f310182d0606ff		fn tucker_reconstruct (core : & ArrayD < f64 > , factors : & [Mat] ,) -> Result < ArrayD < f64 > , String >
+crate::kernels::tensor_train::<reexport:24900e648885a4af>	resolved-reexport			cross :: CrossReport
+crate::kernels::tensor_train::<reexport:30f75771674e7d4c>	resolved-reexport			cross :: tt_cross
+crate::kernels::tensor_train::<reexport:436500fa32bce9a1>	unresolved-reexport			cross :: CrossStop
+crate::kernels::tensor_train::<reexport:77b9dd53ad073cbc>	resolved-reexport			cross :: tt_cross_with_anchors
+crate::kernels::tensor_train::<reexport:c5d5cee1f6b25e79>	unresolved-reexport			cross :: CrossOptions
+crate::kernels::tensor_train::<reexport:eb21e03b50477ec5>	unresolved-reexport			cross :: CrossError
+crate::kernels::tensor_train::CrossReport::violation_fraction_bound	associated-method			fn violation_fraction_bound (& self , risk : f64 ,) -> Option < f64 >
 crate::kernels::tensor_train::TensorTrain::add	declared	num_linear_train_add		fn add (& self , other : & Self ,) -> Result < Self , TrainError >
+crate::kernels::tensor_train::TensorTrain::contract_product	declared	num_linear_train_contract_product		fn contract_product (& self , weights : & [& [f64]] ,) -> Result < f64 , TrainError >
 crate::kernels::tensor_train::TensorTrain::cores	declared	num_linear_train_cores		fn cores (& self) -> & [TrainCore]
 crate::kernels::tensor_train::TensorTrain::entry	declared	num_linear_train_entry		fn entry (& self , indices : & [usize] ,) -> Result < f64 , TrainError >
 crate::kernels::tensor_train::TensorTrain::frobenius_norm	declared	num_linear_train_norm		fn frobenius_norm (& self) -> f64
@@ -3352,6 +3522,8 @@ crate::kernels::tensor_train::TensorTrain::truncation_error	declared	num_linear_
 crate::kernels::tensor_train::TrainCore::data	declared	num_linear_train_core_data		fn data (& self) -> & [f64]
 crate::kernels::tensor_train::TrainCore::new	declared	num_linear_train_core_new		fn new (shape : [usize ; 3] , data : Vec < f64 > ,) -> Result < Self , TrainError >
 crate::kernels::tensor_train::TrainCore::shape	declared	num_linear_train_core_shape		const fn shape (& self) -> [usize ; 3]
+crate::kernels::tensor_train::tt_cross	callback			fn tt_cross < F > (shape : & [usize] , options : & CrossOptions , f : F ,) -> Result < CrossReport , CrossError > where F : Fn (& [usize]) -> f64 + Sync ,
+crate::kernels::tensor_train::tt_cross_with_anchors	callback			fn tt_cross_with_anchors < F > (shape : & [usize] , options : & CrossOptions , anchors : & [& [usize]] , f : F ,) -> Result < CrossReport , CrossError > where F : Fn (& [usize]) -> f64 + Sync ,
 crate::kernels::tensor_train::tt_svd	declared	num_linear_tt_svd,num_tt_svd,tt_svd@18023a62fc314641901a82994ef20799,tt_svd@c54d9ddf2eebae97b0798353c82ad8ea		fn tt_svd (data : & [f64] , shape : & [usize] , relative_tolerance : f64 , max_rank : Option < usize > ,) -> Result < TensorTrain , TrainError >
 crate::kernels::timeseries::<reexport:00c7570a0e6b1d95>	resolved-reexport			acf :: acf
 crate::kernels::timeseries::<reexport:0217d03ae8d046e6>	resolved-reexport			ar :: ar_yule_walker

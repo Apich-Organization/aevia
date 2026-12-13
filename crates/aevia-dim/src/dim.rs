@@ -8,6 +8,10 @@
 //!
 //! The module also carries the base/alias environment used to parse and print
 //! dimension expressions (`L`, `Length`, `Energy`, ...).
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
+)]
 
 use crate::rat::format_rational;
 use crate::rat::parse_decimal;

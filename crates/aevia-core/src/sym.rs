@@ -1150,7 +1150,7 @@ fn eval_scaled_sqrt(value: &BigRational) -> f64 {
     let numer_bits = i64::try_from(value.numer().bits()).unwrap_or(i64::MAX);
     let denom_bits = i64::try_from(value.denom().bits()).unwrap_or(i64::MAX);
     let k = (numer_bits - denom_bits) / 2;
-    let shift = u64::try_from(k.unsigned_abs()).unwrap_or(u64::MAX);
+    let shift = k.unsigned_abs();
     let scaled = if k >= 0 {
         BigRational::new(value.numer().clone(), value.denom() << (shift * 2))
     } else {
@@ -1200,11 +1200,7 @@ fn eval_binary_other(
         | "round" => {
             let value = first.eval(bindings)?;
             let digits = second.eval(bindings)?;
-            Ok(digits
-                .is_finite()
-                .then(|| digits.trunc().to_i64())
-                .flatten()
-                .map_or(f64::NAN, |digits| round_f64_digits(value, digits)))
+            Ok(round_evaluated_digits(value, digits))
         },
         | _ => Ok(f64::NAN),
     }
@@ -1332,6 +1328,19 @@ pub(crate) fn round_rational_digits(
         .filter(|&k| k <= MAX_ROUND_DIGITS)?;
     let scale = BigRational::from_integer(BigInt::from(10_u8).pow(k));
     Some((value * &scale).round() / scale)
+}
+
+/// Round when the precision itself came from a symbolic expression.
+/// Nonfinite and out-of-range precision has no integer interpretation.
+#[must_use]
+pub(crate) fn round_evaluated_digits(
+    value: f64,
+    digits: f64,
+) -> f64 {
+    digits
+        .trunc()
+        .to_i64()
+        .map_or(f64::NAN, |digits| round_f64_digits(value, digits))
 }
 
 /// Binary64 decimal rounding used by `Float` and symbolic evaluation.
@@ -2825,6 +2834,16 @@ mod tests {
     }
 
     #[test]
+    fn symbolic_round_checks_precision_before_scaling() {
+        for precision in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX] {
+            assert!(round_evaluated_digits(1.25, precision).is_nan());
+        }
+        assert_eq!(round_evaluated_digits(1.25, 1_000_000.0), 1.25);
+        assert!(round_evaluated_digits(-1.25, -1_000_000.0).is_sign_negative());
+        assert_eq!(round_evaluated_digits(f64::INFINITY, 2.0), f64::INFINITY);
+    }
+
+    #[test]
     fn two_arg_round_folding_and_evaluation() {
         assert_eq!(
             Term::fun(
@@ -2858,6 +2877,9 @@ mod tests {
             Term::int(0)
         );
         let pi_rounded = Term::fun(Fun::Other("round"), vec![sym("pi"), Term::int(2)]);
-        assert_eq!(pi_rounded.eval(&HashMap::new()).expect("evaluates"), 3.14);
+        assert_eq!(
+            pi_rounded.eval(&HashMap::new()).expect("evaluates"),
+            314.0 / 100.0
+        );
     }
 }

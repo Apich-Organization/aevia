@@ -24,7 +24,6 @@
 //! missing, truncated, corrupt, foreign or old-format file is a silent miss.
 //! A program load prunes stale revisions in one directory pass, keeping the
 //! entries it just wrote ahead of older entries with equal or newer timestamps.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -38,6 +37,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use aevia_syntax::Diagnostics;
@@ -584,7 +587,7 @@ pub fn encode_entry_bytes(
         module,
     })
     .ok()?;
-    let mut out = Vec::with_capacity(HEADER_LEN + body.len());
+    let mut out = Vec::with_capacity(HEADER_LEN.checked_add(body.len())?);
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
     out.extend_from_slice(&key.digest);

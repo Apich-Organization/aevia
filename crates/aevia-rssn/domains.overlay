@@ -53,6 +53,8 @@ domain Multiprecision | Exact binary dyadics and closed real enclosures with exp
 domain Elementary | Elementary and complex functions, radicals.
 domain Core | Kernel plumbing: term constructors, rewriting, CSE, unit conversion.
 domain Control | Reusable normalized transfer models, sampled PID, MPC and eigensystem realisation.
+domain AlgebraicCurve | Exact algebraic germs, Newton charts and replayable Puiseux reports.
+domain CertifiedTube | Certified homotopy paths, loop permutations and monodromy groups.
 domain Numeric | Numerical vectors, matrices and callbacks.
 domain SparseExact | Rational sparse matrices, prepared prime fields and exact elimination.
 domain RiemannHilbert | Measured complex matrix algebra and numerical Riemann–Hilbert solutions.
@@ -113,6 +115,8 @@ family Optimizer numerical_vector:num_optimizer_* numerical_vector:num_analysis_
 family ConformalDiagnostics numerical_callback:num_complex_wirtinger_dz_checked numerical_callback:num_complex_wirtinger_dzbar_checked numerical_callback:num_complex_cauchy_riemann_checked numerical_callback:num_complex_laplacian_checked numerical_callback:num_complex_cauchy_riemann_polar_checked numerical_callback:num_conformal_numeric_checked numerical_callback:num_conformal_scale_rotation_checked numerical_callback:num_complex_step_derivative_checked
 family ParallelQuadrature numerical_vector:num_analysis_gauss_legendre_parallel numerical_vector:num_analysis_clenshaw_curtis_parallel numerical_vector:num_analysis_sum_compensated
 family Interpolation numerical_vector:num_interp_bilinear_grid_*
+family AlgebraicCurve numerical_vector:num_analysis_holonomic_curve_* numerical_vector:num_analysis_holonomic_branch_* numerical_vector:num_analysis_holonomic_section_* numerical_vector:num_analysis_holonomic_newton_*
+family CertifiedTube numerical_vector:num_native_tube_*
 family Numeric numeric:* numerical_matrix:* numerical_vector:* numerical_callback:*
 family LinearAlgebra linalg:* sparse_symbolic:*
 family Differential ode:* sde:* pde:*
@@ -884,6 +888,236 @@ sig num_complex_polynomial_durand_kerner as durand_kerner(coefficients: Tensor<1
 sig num_complex_polynomial_aberth_ehrlich as aberth_ehrlich(coefficients: Tensor<1, Complex>, max_steps: Int, tolerance: Float) -> Result<{ roots: Tensor<1, Complex>, backward_errors: Tensor<1, Float>, coefficient_error: Float, degree: Int }, OpError>
 sig num_complex_polynomial_laguerre as laguerre(coefficients: Tensor<1, Complex>, seed: Complex, max_steps: Int, tolerance: Float) -> Result<Option<{ root: Complex, backward_error: Float }>, OpError>
 sig num_complex_polynomial_isolate_verified as isolate_verified(coefficients: Tensor<1, Complex>, tolerance: Float) -> Result<{ disks: Tensor<2, Float>, complete: Bool, degree: Int }, OpError>
+sig num_complex_polynomial_count_verified as count_verified(coefficients: Tensor<1, Complex>, disk: Tensor<1, Float>, steps: Int) -> Result<Option<{ disk: Tensor<1, Float>, evidence: Tensor<1, Int> }>, OpError>
+sig num_complex_polynomial_verify_count as verify_count(coefficients: Tensor<1, Complex>, disk: Tensor<1, Float>, evidence: Tensor<1, Int>) -> Result<Bool, OpError>
+sig num_complex_polynomial_isolate_clusters_verified as isolate_clusters_verified(coefficients: Tensor<1, Complex>, iterations: Int, tolerance: Float) -> Result<{ disks: Tensor<2, Float>, evidence: Tensor<2, Int>, unresolved: Int }, OpError>
+sig num_complex_polynomial_verify_clusters as verify_clusters(coefficients: Tensor<1, Complex>, disks: Tensor<2, Float>, evidence: Tensor<2, Int>, unresolved: Int) -> Result<Bool, OpError>
+
+# --- Certified algebraic and numerical continuation ---------------------------
+mode AlgebraicCurve typed
+codec AlgebraicCurve algebraic_curve_to_wire algebraic_curve_from_wire
+codec AlgebraicBranch algebraic_branch_to_wire algebraic_branch_from_wire
+codec AlgebraicSection algebraic_section_to_wire algebraic_section_from_wire
+codec NewtonChart newton_chart_to_wire newton_chart_from_wire
+codec DifferentialOperator differential_operator_to_wire differential_operator_from_wire
+prelude AlgebraicCurve
+| type AlgebraicCurve = | AlgebraicCurve(Value)
+| fn algebraic_curve_to_wire(handle: AlgebraicCurve): Value =
+|     match handle with
+|     | AlgebraicCurve(wire) -> wire
+| fn algebraic_curve_from_wire(wire: Value): Result<AlgebraicCurve, OpError> = Ok(AlgebraicCurve(wire))
+|
+| type AlgebraicBranch = | AlgebraicBranch(Value)
+| fn algebraic_branch_to_wire(handle: AlgebraicBranch): Value =
+|     match handle with
+|     | AlgebraicBranch(wire) -> wire
+| fn algebraic_branch_from_wire(wire: Value): Result<AlgebraicBranch, OpError> = Ok(AlgebraicBranch(wire))
+|
+| type AlgebraicSection = | AlgebraicSection(Value)
+| fn algebraic_section_to_wire(handle: AlgebraicSection): Value =
+|     match handle with
+|     | AlgebraicSection(wire) -> wire
+| fn algebraic_section_from_wire(wire: Value): Result<AlgebraicSection, OpError> = Ok(AlgebraicSection(wire))
+|
+| type NewtonChart = | NewtonChart(Value)
+| fn newton_chart_to_wire(handle: NewtonChart): Value =
+|     match handle with
+|     | NewtonChart(wire) -> wire
+| fn newton_chart_from_wire(wire: Value): Result<NewtonChart, OpError> = Ok(NewtonChart(wire))
+|
+| type DifferentialOperator = | DifferentialOperator(Value)
+| fn differential_operator_to_wire(handle: DifferentialOperator): Value =
+|     match handle with
+|     | DifferentialOperator(wire) -> wire
+| fn differential_operator_from_wire(wire: Value): Result<DifferentialOperator, OpError> = Ok(DifferentialOperator(wire))
+|
+| type PuiseuxSeries = { first: Int, ramification: Int, coefficients: Tensor<1, Real> }
+| type LocalPrimitive = { branch: PuiseuxSeries, first: Int, coefficients: Tensor<1, Real>, residue: Real }
+| type NewtonEdge = { numerator: Int, denominator: Int, weight: Int, characteristic: Tensor<1, Real> }
+| type NewtonStep = { numerator: Int, denominator: Int, weight: Int, characteristic: Tensor<1, Real>, coefficient: Real }
+| type CharacteristicRoot = { coefficient: Real, multiplicity: Int }
+
+sig num_analysis_holonomic_branch_equals as branch_equals(branch: AlgebraicBranch, expression: Value) -> Result<Bool, OpError>
+sig num_analysis_holonomic_branch_operator as branch_operator(branch: AlgebraicBranch) -> Result<DifferentialOperator, OpError>
+sig num_analysis_holonomic_branch_series as branch_series(branch: AlgebraicBranch, count: Int) -> Result<Tensor<1, Real>, OpError>
+sig num_analysis_holonomic_curve_branch as curve_branch(curve: AlgebraicCurve, origin: Real) -> Result<AlgebraicBranch, OpError>
+sig num_analysis_holonomic_curve_degree as curve_degree(curve: AlgebraicCurve) -> Result<Int, OpError>
+sig num_analysis_holonomic_curve_new as curve_new(equation: Tensor<1, Value>, bounds: Tensor<1, Int>) -> Result<AlgebraicCurve, OpError>
+sig num_analysis_holonomic_curve_newton_chart as curve_newton_chart(curve: AlgebraicCurve) -> Result<NewtonChart, OpError>
+sig num_analysis_holonomic_curve_pullback as curve_pullback(curve: AlgebraicCurve, outer: DifferentialOperator) -> Result<AlgebraicSection, OpError>
+sig num_analysis_holonomic_curve_rational as curve_rational(curve: AlgebraicCurve, numerator: Tensor<1, Value>, denominator: Tensor<1, Value>) -> Result<AlgebraicSection, OpError>
+sig num_analysis_holonomic_curve_root as curve_root(curve: AlgebraicCurve) -> Result<AlgebraicSection, OpError>
+sig num_analysis_holonomic_newton_edges as newton_edges(chart: NewtonChart) -> Result<Tensor<1, NewtonEdge>, OpError>
+sig num_analysis_holonomic_newton_has_zero_tail as newton_has_zero_tail(chart: NewtonChart) -> Result<Bool, OpError>
+sig num_analysis_holonomic_newton_is_simple as newton_is_simple(chart: NewtonChart) -> Result<Bool, OpError>
+sig num_analysis_holonomic_newton_path as newton_path(chart: NewtonChart) -> Result<Tensor<1, NewtonStep>, OpError>
+sig num_analysis_holonomic_newton_rational_roots as newton_rational_roots(chart: NewtonChart, position: Int) -> Result<Tensor<1, CharacteristicRoot>, OpError>
+sig num_analysis_holonomic_newton_refine as newton_refine(chart: NewtonChart, position: Int, coefficient: Real) -> Result<NewtonChart, OpError>
+sig num_analysis_holonomic_newton_series as newton_series(chart: NewtonChart, count: Int, zero_tail: Bool) -> Result<PuiseuxSeries, OpError>
+sig num_analysis_holonomic_newton_verify_puiseux as newton_verify_puiseux(chart: NewtonChart, zero_tail: Bool, report: PuiseuxSeries) -> Result<Bool, OpError>
+sig num_analysis_holonomic_section_annihilator as section_annihilator(section: AlgebraicSection) -> Result<DifferentialOperator, OpError>
+sig num_analysis_holonomic_section_local_primitive as section_local_primitive(section: AlgebraicSection, chart: NewtonChart, zero_tail: Bool, through: Int) -> Result<LocalPrimitive, OpError>
+sig num_analysis_holonomic_section_verify as section_verify(section: AlgebraicSection, annihilator: DifferentialOperator) -> Result<Bool, OpError>
+sig num_analysis_holonomic_section_verify_local_primitive as section_verify_local_primitive(section: AlgebraicSection, chart: NewtonChart, zero_tail: Bool, through: Int, report: LocalPrimitive) -> Result<Bool, OpError>
+
+mode CertifiedTube typed
+codec PolynomialSystem polynomial_system_to_wire polynomial_system_from_wire
+codec TubePath tube_path_to_wire tube_path_from_wire
+codec TubeBatch tube_batch_to_wire tube_batch_from_wire
+codec TubeCycle tube_cycle_to_wire tube_cycle_from_wire
+codec TubeEndpoint tube_endpoint_to_wire tube_endpoint_from_wire
+codec TubePermutation tube_permutation_to_wire tube_permutation_from_wire
+codec TubeFamily tube_family_to_wire tube_family_from_wire
+codec TubeAction tube_action_to_wire tube_action_from_wire
+codec TubeGroup tube_group_to_wire tube_group_from_wire
+prelude CertifiedTube
+| type PolynomialSystem = | PolynomialSystem(Value)
+| fn polynomial_system_to_wire(handle: PolynomialSystem): Value =
+|     match handle with
+|     | PolynomialSystem(wire) -> wire
+| fn polynomial_system_from_wire(wire: Value): Result<PolynomialSystem, OpError> = Ok(PolynomialSystem(wire))
+|
+| type TubePath = | TubePath(Value)
+| fn tube_path_to_wire(handle: TubePath): Value =
+|     match handle with
+|     | TubePath(wire) -> wire
+| fn tube_path_from_wire(wire: Value): Result<TubePath, OpError> = Ok(TubePath(wire))
+|
+| type TubeBatch = | TubeBatch(Value)
+| fn tube_batch_to_wire(handle: TubeBatch): Value =
+|     match handle with
+|     | TubeBatch(wire) -> wire
+| fn tube_batch_from_wire(wire: Value): Result<TubeBatch, OpError> = Ok(TubeBatch(wire))
+|
+| type TubeCycle = | TubeCycle(Value)
+| fn tube_cycle_to_wire(handle: TubeCycle): Value =
+|     match handle with
+|     | TubeCycle(wire) -> wire
+| fn tube_cycle_from_wire(wire: Value): Result<TubeCycle, OpError> = Ok(TubeCycle(wire))
+|
+| type TubeEndpoint = | TubeEndpoint(Value)
+| fn tube_endpoint_to_wire(handle: TubeEndpoint): Value =
+|     match handle with
+|     | TubeEndpoint(wire) -> wire
+| fn tube_endpoint_from_wire(wire: Value): Result<TubeEndpoint, OpError> = Ok(TubeEndpoint(wire))
+|
+| type TubePermutation = | TubePermutation(Value)
+| fn tube_permutation_to_wire(handle: TubePermutation): Value =
+|     match handle with
+|     | TubePermutation(wire) -> wire
+| fn tube_permutation_from_wire(wire: Value): Result<TubePermutation, OpError> = Ok(TubePermutation(wire))
+|
+| type TubeFamily = | TubeFamily(Value)
+| fn tube_family_to_wire(handle: TubeFamily): Value =
+|     match handle with
+|     | TubeFamily(wire) -> wire
+| fn tube_family_from_wire(wire: Value): Result<TubeFamily, OpError> = Ok(TubeFamily(wire))
+|
+| type TubeAction = | TubeAction(Value)
+| fn tube_action_to_wire(handle: TubeAction): Value =
+|     match handle with
+|     | TubeAction(wire) -> wire
+| fn tube_action_from_wire(wire: Value): Result<TubeAction, OpError> = Ok(TubeAction(wire))
+|
+| type TubeGroup = | TubeGroup(Value)
+| fn tube_group_to_wire(handle: TubeGroup): Value =
+|     match handle with
+|     | TubeGroup(wire) -> wire
+| fn tube_group_from_wire(wire: Value): Result<TubeGroup, OpError> = Ok(TubeGroup(wire))
+|
+| type TubeBlock = { points: Tensor<1, Int>, alternating: Bool }
+|
+| ## Independent coordinate and residual references stay attached to the system.
+| fn system<d: Dim, e: Dim>(coefficients: Tensor<1, Float>, exponents: Tensor<2, Int>, offsets: Tensor<1, Int>, coordinate: Float[d], residual: Float[e]): Result<PolynomialSystem, OpError> =
+|     match Rssn.dynamic("num_native_polynomial_system_new", [to_value(coefficients), to_value(exponents), to_value(offsets), to_value(coordinate), to_value(residual)]) with
+|     | Ok(wire) -> polynomial_system_from_wire(wire)
+|     | Err(failure) -> Err(failure)
+
+sig num_native_tube_affine as affine(endpoint: TubeEndpoint) -> Result<Option<Tensor<1, Value>>, OpError>
+sig num_native_tube_batch_path as batch_path(batch: TubeBatch, position: Int) -> Result<TubePath, OpError>
+sig num_native_tube_blocks as blocks(action: TubeAction) -> Result<Tensor<1, TubeBlock>, OpError>
+sig num_native_tube_certify_cycle as certify_cycle(system: PolynomialSystem, seed: Int, position: Int, radius: Float, max_turns: Int, attempts: Int) -> Result<TubeCycle, OpError>
+sig num_native_tube_certify_path as certify_path(system: PolynomialSystem, seed: Int, position: Int, vertices: Tensor<1, Complex>, attempts: Int) -> Result<TubePath, OpError>
+sig num_native_tube_certify_paths as certify_paths(system: PolynomialSystem, seed: Int, indices: Tensor<1, Int>, vertices: Tensor<1, Complex>, attempts: Int) -> Result<TubeBatch, OpError>
+sig num_native_tube_certify_permutation as certify_permutation(system: PolynomialSystem, seed: Int, vertices: Tensor<1, Complex>, attempts: Int) -> Result<TubePermutation, OpError>
+sig num_native_tube_cycle_turns as cycle_turns(certificate: TubeCycle) -> Result<Int, OpError>
+sig num_native_tube_cycles as cycles(certificate: TubePermutation) -> Result<Tensor<1, Tensor<1, Int>>, OpError>
+sig num_native_tube_family_decompose as family_decompose(family: TubeFamily) -> Result<TubeAction, OpError>
+sig num_native_tube_family_insert as family_insert(family: TubeFamily, certificate: TubePermutation) -> Result<TubeFamily, OpError>
+sig num_native_tube_family_new as family_new(system: PolynomialSystem, seed: Int) -> Result<TubeFamily, OpError>
+sig num_native_tube_group as group(action: TubeAction, limit_degree: Int) -> Result<TubeGroup, OpError>
+sig num_native_tube_group_contains as group_contains(group: TubeGroup, images: Tensor<1, Int>) -> Result<Bool, OpError>
+sig num_native_tube_group_order as group_order(group: TubeGroup) -> Result<Int, OpError>
+sig num_native_tube_kernel_order as kernel_order(action: TubeAction) -> Result<Int, OpError>
+sig num_native_tube_orbits as orbits(action: TubeAction) -> Result<Tensor<1, Tensor<1, Int>>, OpError>
+sig num_native_tube_quotient_degree as quotient_degree(action: TubeAction) -> Result<Int, OpError>
+sig num_native_tube_replay_cycle as replay_cycle(system: PolynomialSystem, seed: Int, position: Int, radius: Float, certificate: TubeCycle) -> Result<TubeEndpoint, OpError>
+sig num_native_tube_replay_path as replay_path(system: PolynomialSystem, seed: Int, position: Int, vertices: Tensor<1, Complex>, certificate: TubePath) -> Result<TubeEndpoint, OpError>
+sig num_native_tube_replay_permutation as replay_permutation(system: PolynomialSystem, seed: Int, vertices: Tensor<1, Complex>, certificate: TubePermutation) -> Result<Tensor<1, Int>, OpError>
+
+codec TaylorPlan taylor_plan_to_wire taylor_plan_from_wire
+codec RecycleSpace recycle_space_to_wire recycle_space_from_wire
+prelude Numeric
+| type TaylorPlan = | TaylorPlan(Value)
+| fn taylor_plan_to_wire(handle: TaylorPlan): Value =
+|     match handle with
+|     | TaylorPlan(wire) -> wire
+| fn taylor_plan_from_wire(wire: Value): Result<TaylorPlan, OpError> = Ok(TaylorPlan(wire))
+|
+| type RecycleSpace = | RecycleSpace(Value)
+| fn recycle_space_to_wire(handle: RecycleSpace): Value =
+|     match handle with
+|     | RecycleSpace(wire) -> wire
+| fn recycle_space_from_wire(wire: Value): Result<RecycleSpace, OpError> = Ok(RecycleSpace(wire))
+|
+
+sig num_native_taylor_plan as taylor_plan(orders: Tensor<1, Int>, capacity: Int) -> Result<TaylorPlan, OpError>
+sig num_native_taylor_index as taylor_index(plan: TaylorPlan, powers: Tensor<1, Int>) -> Result<Option<Int>, OpError>
+sig num_native_taylor_total_degree as taylor_total_degree(plan: TaylorPlan, position: Int) -> Result<Option<Int>, OpError>
+sig num_native_taylor_width as taylor_width(plan: TaylorPlan) -> Result<Int, OpError>
+sig num_linear_recycle_space as recycle_space(directions: Tensor<2, Float>) -> Result<RecycleSpace, OpError>
+sig num_linear_recycle_directions as recycle_directions(space: RecycleSpace) -> Result<Tensor<2, Float>, OpError>
+sig num_linear_recycle_clear as recycle_clear(space: RecycleSpace) -> Result<Int, OpError>
+
+# The native tape carries component units independently. Decode each derivative
+# or state component with its own dimension at the point of use.
+sig num_native_taylor_mixed_gradient as taylor_mixed_gradient<d>(plan: TaylorPlan, tape: Value, point: Tensor<1, Value>, parameters: Tensor<1, Value>, weights: Tensor<1, Value>, functional_scale: Float[d], directions: Tensor<2, Float>) -> Result<Tensor<1, Value>, OpError>
+sig num_linear_fgcrot as fgcrot(matrix: Value, rhs: Value, space: RecycleSpace, initial: Option<Tensor<1, Float>>, tolerance: Float, max_iterations: Int, restart: Int, recycle: Int, preserve_correction: Bool) -> Result<{ solve: RecycledSolve, stop: String, matvecs: Int, cycles: Int, loaded: Int, rejected: Int, resets: Int }, OpError>
+sig num_linear_phi_krylov as phi_krylov<d>(matrix: Value, coefficients: Tensor<2, Float>, exposure: Float[d], space: Int, tolerance: Float) -> Result<{ value: Tensor<1, Float>, error_estimate: Float, steps: Int, shortened_steps: Int, matvecs: Int }, OpError>
+sig num_linear_train_contract_product as train_contract_product(train: Value, weights: Tensor<1, Float>) -> Result<Value, OpError>
+
+codec FilonPlan filon_plan_to_wire filon_plan_from_wire
+prelude Numeric
+| type RecycledSolve = { solution: Tensor<1, Float>, reference: Value, iterations: Int, residual: Float, converged: Bool }
+| type ExtrapolationSettings<t> = { rtol: Float, atol: Float, h0: t, hmin: t, hmax: t, max_steps: Int, min_order: Int, max_order: Int }
+| type PararealSettings<t> = { rtol: Float, atol: Float, h0: t, hmin: t, hmax: t, max_steps: Int, min_order: Int, max_order: Int, coarse_steps: Int, max_iterations: Int }
+| type PararealSweep = { locked: Int, fine_solves: Int, fine_evaluations: Int, longest_fine_solve: Int, exact_prefix: Int, max_defect: Float, transport_ratio: Option<Float>, transport_unbounded: Bool }
+|
+| ## A retained plan has frequency and integral units checked by the kernel.
+| type FilonPlan = | FilonPlan(Value)
+| fn filon_plan_to_wire(plan: FilonPlan): Value =
+|     match plan with
+|     | FilonPlan(wire) -> wire
+| fn filon_plan_from_wire(wire: Value): Result<FilonPlan, OpError> = Ok(FilonPlan(wire))
+|
+| type FilonSettings<f, r> = { abs_tol: r, min_frequency: f, coarse_degree: Int, max_panels: Int }
+| type FilonEstimate = { value: Value, error: Value }
+| type LevinSettings<r> = { abs_tol: r, rel_tol: Float, modes: Int, rank_tolerance: Float, max_panels: Int, max_matrix_entries: Int }
+| type LevinReport<c, r> = { value: c, error: r, joint_error: r, panels: Int, factorizations: Int, columns: Int, minimum_rank: Int, truncated_factorizations: Int }
+|
+
+sig num_analysis_ode_extrapolation as ode_extrapolation<d>(rhs: Value, initial: Tensor<1, Value>, start: Float[d], finish: Float[d], config: ExtrapolationSettings<Float[d]>, maxeval: Int) -> Result<{ times: Tensor<1, Float[d]>, states: Tensor<1, Tensor<1, Value>>, orders: Tensor<1, Int>, error_ratios: Tensor<1, Float>, rejected: Int, evaluations: Int }, OpError>
+sig num_analysis_ode_extrapolation_final as ode_extrapolation_final<d>(rhs: Value, initial: Tensor<1, Value>, start: Float[d], finish: Float[d], config: ExtrapolationSettings<Float[d]>, maxeval: Int) -> Result<{ state: Tensor<1, Value>, accepted: Int, rejected: Int, max_error_ratio: Float, evaluations: Int }, OpError>
+sig num_analysis_ode_parareal as ode_parareal<d>(rhs: Value, initial: Tensor<1, Value>, times: Tensor<1, Float[d]>, config: PararealSettings<Float[d]>, transport: Tensor<1, Float>, memory: Int, max_gain: Float, maxeval: Int) -> Result<{ times: Tensor<1, Float[d]>, states: Tensor<1, Tensor<1, Value>>, sweeps: Tensor<1, PararealSweep>, evaluations: Int, coarse_evaluations: Int, fine_rejections: Int, accelerated_corrections: Int, discarded_directions: Int }, OpError>
+sig num_analysis_filon_plan_new as filon_plan<d,e>(lo: Float[d], hi: Float[d], amplitude: Value, config: FilonSettings<Float[1/d], Float[e]>, budget: Int) -> Result<FilonPlan, OpError>
+sig num_analysis_filon_plan_piecewise as filon_piecewise<d,e>(lo: Float[d], hi: Float[d], breakpoints: Tensor<1, Float[d]>, amplitudes: Tensor<1, Value>, config: FilonSettings<Float[1/d], Float[e]>, budget: Int) -> Result<FilonPlan, OpError>
+sig num_analysis_filon_plan_evaluate as filon_evaluate<d>(plan: FilonPlan, frequency: Float[d]) -> Result<FilonEstimate, OpError>
+sig num_analysis_filon_plan_evaluate_many as filon_evaluate_many<d>(plan: FilonPlan, frequencies: Tensor<1, Float[d]>) -> Result<Tensor<1, FilonEstimate>, OpError>
+sig num_analysis_filon_plan_report as filon_report(plan: FilonPlan) -> Result<{ panels: Int, evaluations: Int, estimated_error: Value, roundoff: Value }, OpError>
+sig num_analysis_levin_stationary_compiled as levin_stationary<d,e>(lo: Float[d], hi: Float[d], amplitude: Value, angle: Value, slope: Value, config: LevinSettings<Float[e]>, budget: Int) -> Result<LevinReport<Complex[e], Float[e]>, OpError>
+sig num_analysis_levin_bessel_j01_compiled as levin_bessel_j01<d,e>(lo: Float[d], hi: Float[d], frequency: Float[1/d], amplitude0: Value, amplitude1: Value, config: LevinSettings<Float[e]>, budget: Int) -> Result<LevinReport<Complex[e], Float[e]>, OpError>
+
+dynamic num_analysis_integrate_adaptive_scaled num_analysis_quadrature_integrate_hp_scaled num_analysis_quadrature_integrate_hp_breakpoints_scaled num_analysis_quadrature_cubature_smolyak_scaled | Rssn_numerical_callback provides the scoped typed callbacks and restores the physical integral units.
 
 # --- Numeric ----------------------------------------------------------------
 # The Numeric domain is not `typed`: an operator without a line here is still
@@ -936,7 +1170,98 @@ prelude Statrs
 |     | Ok(value) -> from_value<Bool>(value)
 |     | Err(failure) -> Err(failure)
 
+# An undecided proposition is still a term. Preserve it for exact_ite rather
+# than converting it to a host Bool. Function and measure names are symbols.
+sig assumption_absolutely_integrable(identifier: Real) -> Result<Value, OpError>
+sig assumption_c1(identifier: Real) -> Result<Value, OpError>
+sig assumption_continuous(identifier: Real) -> Result<Value, OpError>
+sig assumption_geometric(identifier: Real, index: Int, a: Real, b: Real, c: Real, d: Real) -> Result<Value, OpError>
+sig assumption_integer(scalar: Real) -> Result<Value, OpError>
+sig assumption_measurable(identifier: Real) -> Result<Value, OpError>
+sig assumption_measure_lebesgue_dominated(identifier: Real, bound: Real) -> Result<Value, OpError>
+sig assumption_measure_mass_at_most(identifier: Real, bound: Real) -> Result<Value, OpError>
+sig assumption_measure_sigma_finite(identifier: Real) -> Result<Value, OpError>
+sig assumption_nonnegative(identifier: Real) -> Result<Value, OpError>
+sig assumption_real(scalar: Real) -> Result<Value, OpError>
+sig assumption_scalar_nonzero(scalar: Real) -> Result<Value, OpError>
+sig exact_ite<A,B>(condition: Value, yes: A, no: B) -> Result<Value, OpError>
+
+# A measure is a symbolic constructor, distinct from a scalar integrand.
+codec Measure measure_to_wire measure_from_wire
+codec MeasureAtom atom_to_wire atom_from_wire
+prelude Calculus
+| type Measure = | Measure(Value)
+| type MeasureAtom = | MeasureAtom(Value)
+| fn atom_to_wire(atom: MeasureAtom): Value =
+|     match atom with
+|     | MeasureAtom(wire) -> wire
+| fn atom_from_wire(wire: Value): Result<MeasureAtom, OpError> = Ok(MeasureAtom(wire))
+| ## One kernel argument per atom, preserving exact coordinates and weights.
+| fn atomic_measure(atoms: Tensor<1, MeasureAtom>): Result<Measure, OpError> =
+|     match Rssn.dynamic("measure_atomic", map(atom_to_wire, atoms)) with
+|     | Ok(wire) -> Ok(Measure(wire))
+|     | Err(failure) -> Err(failure)
+| fn measure_to_wire(measure: Measure): Value =
+|     match measure with
+|     | Measure(wire) -> wire
+| fn measure_from_wire(wire: Value): Result<Measure, OpError> = Ok(Measure(wire))
+
+sig measure_counting() -> Result<Measure, OpError>
+sig measure_lebesgue() -> Result<Measure, OpError>
+sig measure_named(identifier: Real) -> Result<Measure, OpError>
+sig measure_restrict(measure: Measure, region: Value) -> Result<Measure, OpError>
+sig measure_weighted(measure: Measure, density: Real) -> Result<Measure, OpError>
+sig measure_atom(point: Real, mass: Real) -> Result<MeasureAtom, OpError>
+sig measure_fiber(label: Real, variable: Real, measure: Measure) -> Result<Value, OpError>
+sig measure_integral<A>(body: A, variable: Real, measure: Measure, lower: Real, upper: Real) -> Result<Value, OpError>
+sig counting_integral<A>(body: A, variable: Real, lower: Real, upper: Real) -> Result<Value, OpError>
+sig lebesgue_integral<A>(body: A, variable: Real, lower: Real, upper: Real) -> Result<Value, OpError>
+sig evaluate_at<A,B>(body: A, variable: Real, point: B) -> Result<Value, OpError>
+sig joint_label_integral(body: Value, variable: Real, joint: Value) -> Result<Value, OpError>
+sig joint_observation_integral(body: Value, variable: Real, joint: Value) -> Result<Value, OpError>
+sig joint_label_posterior<A>(body: A, variable: Real) -> Result<Value, OpError>
+sig joint_observation_given_label<A>(body: A, variable: Real) -> Result<Value, OpError>
+
+sig cbrt(x: Real) -> Result<Real, OpError>
+sig trigsimp(expression: Real) -> Result<Real, OpError>
+sig cfactor(expression: Real) -> Result<Value, OpError>
+sig elliptic_e(phi: Real, m: Real) -> Result<Real, OpError>
+sig elliptic_f(phi: Real, m: Real) -> Result<Real, OpError>
+sig gamma_inc(s: Real, z: Real) -> Result<Real, OpError>
+
+# Separate finite call forms that RSSN registers under one variadic name.
+sig exp_map(matrix: Tensor<2, Real>) -> Result<Tensor<2, Real>, OpError>
+sig exp_map as exp_map_taylor(matrix: Tensor<2, Real>, order: Int) -> Result<Tensor<2, Real>, OpError>
+sig lie_bracket(left: Tensor<2, Real>, right: Tensor<2, Real>) -> Result<Tensor<2, Real>, OpError>
+sig lie_bracket as vector_field_bracket(left: Tensor<1, Real>, right: Tensor<1, Real>, coordinates: Tensor<1, Real>) -> Result<Tensor<1, Real>, OpError>
+sig eigenvals(matrix: Tensor<2, Real>) -> Result<Tensor<1, Value>, OpError>
+sig cubical_betti(image: Tensor<2, Int>) -> Result<Tensor<1, Int>, OpError>
+sig cubical_betti as cubical_betti_connected(image: Tensor<2, Int>, connectivity: Int) -> Result<Tensor<1, Int>, OpError>
+sig cubical_euler_characteristic(image: Tensor<2, Int>) -> Result<Int, OpError>
+sig cubical_euler_characteristic as cubical_euler_connected(image: Tensor<2, Int>, connectivity: Int) -> Result<Int, OpError>
+sig crystallographic_restriction(order: Int) -> Result<Bool, OpError>
+sig crystallographic_restriction as crystallographic_restriction_in(order: Int, spatial_dim: Int) -> Result<Bool, OpError>
+sig lorenz(sigma: Real, rho: Real, beta: Real) -> Result<Tensor<1, Real>, OpError>
+sig lorenz as lorenz_symbolic() -> Result<Tensor<1, Real>, OpError>
+
+sig nnz(matrix: Value) -> Result<Int, OpError>
+
+# Rouillier representation, with all four components in the same symbolic session.
+sig rur(polynomials: Tensor<1, Real>, variables: Tensor<1, Real>) -> Result<{ polynomial: Value, derivative: Value, numerators: Tensor<1, Value>, separator: Value }, OpError>
+
+sig mode(samples: Tensor<1, Int>) -> Result<Int, OpError>
+sig mode as mode_real(samples: Tensor<1, Real>) -> Result<Real, OpError>
+
 prelude Statistics
+| ## A tie among concrete integer samples has no unique mode.
+| fn mode_option(samples: Tensor<1, Int>): Result<Option<Int>, OpError> =
+|     match Rssn.dynamic("mode", [to_value(samples)]) with
+|     | Err(failure) -> Err(failure)
+|     | Ok(wire) ->
+|         match from_value<Int>(wire) with
+|         | Ok(winner) -> Ok(Some(winner))
+|         | Err(_) -> from_value<Option<Int>>(wire)
+|
 | ## Portable fitted GLM diagnostics. Coefficients place the intercept first.
 | type GlmFit = { beta: Tensor<1, Float>, se: Tensor<1, Float>, deviance: Float, null_deviance: Float, iterations: Int, converged: Bool, aic: Float, dispersion: Float, fitted: Tensor<1, Float> }
 | type GlmModel = { estimation: GlmFit, link: String }
@@ -1044,6 +1369,7 @@ sig num_special_complex_anger_j as complex_anger_j(order: Float, z: Complex) -> 
 sig num_special_complex_weber_e as complex_weber_e(order: Float, z: Complex) -> Result<Complex, OpError>
 sig num_special_complex_kelvin as complex_kelvin(order: Float, z: Complex) -> Result<{ ber: Complex, bei: Complex, ker: Complex, kei: Complex }, OpError>
 sig num_special_complex_exp_integral_en as complex_exp_integral_en(order: Int, z: Complex) -> Result<Complex, OpError>
+sig num_special_complex_exp_integral_en_signed as complex_exp_integral_en_signed(order: Int, z: Complex) -> Result<Complex, OpError>
 sig num_special_complex_legendre_q as complex_legendre_q(degree: Int, z: Complex) -> Result<Complex, OpError>
 sig num_conformal_joukowsky as joukowsky(point: Complex) -> Result<Complex, OpError>
 sig num_conformal_joukowsky_inverse as joukowsky_inverse(point: Complex) -> Result<JoukowskyBranches, OpError>
@@ -1556,6 +1882,16 @@ codec BezoutBig - bezout_big_from_value
 codec CrtSolution - crt_solution_from_value
 
 prelude NumberTheory
+| ## Distinguish a noncyclic unit group from a failed computation.
+| ## The scalar primitive_root wrapper requires a generator to exist.
+| fn primitive_root_option(n: Int): Result<Option<Int>, OpError> =
+|     match Rssn.dynamic("primitive_root", [to_value(n)]) with
+|     | Err(failure) -> Err(failure)
+|     | Ok(wire) ->
+|         match from_value<Int>(wire) with
+|         | Ok(root) -> Ok(Some(root))
+|         | Err(_) -> from_value<Option<Int>>(wire)
+|
 | ## Nonnegative gcd and the two coefficients in a * x + b * y = gcd.
 | type BezoutBig = { gcd: Int, x: Int, y: Int }
 |
@@ -1682,6 +2018,14 @@ prelude Group
 |
 | fn group_from_value(v: Value): Result<Group, OpError> = Ok(Group(v))
 |
+| ## Present a finite group by generators and words of unequal lengths. Wrap
+| ## each word with to_value. Signed indices count from one and a negative
+| ## index denotes the inverse generator.
+| fn fp_group_words(generators: Tensor<1, Real>, relators: Tensor<1, Value>): Result<Group, OpError> =
+|     match Rssn.dynamic("fp_group", [to_value(generators), to_value(relators)]) with
+|     | Ok(wire) -> group_from_value(wire)
+|     | Err(failure) -> Err(failure)
+|
 | ## A permutation group given by generators, one 0-based permutation per row. The
 | ## kernel counts points from 1; the codec shifts at the boundary.
 | type PermGroup = | PermGroup(Tensor<2, Int>)
@@ -1709,11 +2053,14 @@ sig graph_in_degree(g: Graph, u: Int) -> Result<Int, OpError>
 sig graph_adjacency(g: Graph) -> Result<Tensor<2, Int>, OpError>
 sig graph_laplacian(g: Graph) -> Result<Tensor<2, Int>, OpError>
 sig graph_bfs(g: Graph, start: Int) -> Result<Tensor<1, Int>, OpError>
+sig graph_shortest_path_unweighted(g: Graph, start: Int) -> Result<Tensor<2, Int>, OpError>
 sig graph_dfs(g: Graph, start: Int) -> Result<Tensor<1, Int>, OpError>
 sig graph_is_connected(g: Graph) -> Result<Bool, OpError>
 sig graph_has_cycle(g: Graph) -> Result<Bool, OpError>
 sig graph_chromatic_number(g: Graph) -> Result<Int, OpError>
 sig graph_isomorphic(g: Graph, h: Graph) -> Result<Bool, OpError>
+sig graph_canonical_form(g: Graph) -> Result<{ order: Tensor<1, Int>, adjacency: Tensor<2, Int> }, OpError>
+sig graph_canonical_labeling(g: Graph) -> Result<{ order: Tensor<1, Int>, adjacency: Tensor<2, Int> }, OpError>
 sig graph_complement(g: Graph) -> Result<Graph, OpError>
 sig graph_disjoint_union(g: Graph, h: Graph) -> Result<Graph, OpError>
 sig graph_join(g: Graph, h: Graph) -> Result<Graph, OpError>
