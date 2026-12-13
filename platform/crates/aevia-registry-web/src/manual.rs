@@ -217,5 +217,7 @@ pub fn manual_download(
             </html>
         }
     });
-    format!("<!DOCTYPE html>{document}")
+    let mut html = format!("<!DOCTYPE html>{document}");
+    crate::diagrams::embed(&mut html);
+    html
 }

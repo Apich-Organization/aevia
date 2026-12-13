@@ -42,6 +42,7 @@
 mod account;
 mod cli;
 mod crates;
+mod diagrams;
 mod docs;
 mod error;
 mod home;

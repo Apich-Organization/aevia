@@ -2,6 +2,8 @@
 """Check bilingual manuals and registry API examples and run book programs."""
 
 import argparse
+import base64
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -203,10 +205,27 @@ def verify_documented_operators(operators: set[str], paths: list[Path]) -> None:
     print(f"checked {len(seen)} numerical operator references across {len(paths)} documentation and example sources")
 
 
+def verify_diagram_scripts() -> None:
+    """Only allow the two exact local scripts in the CLI's offline pages."""
+    assets = ROOT / "platform/crates/aevia-registry-web/assets"
+    renderer = (ROOT / "crates/aevia-cli/src/offline.rs").read_text(encoding="utf-8")
+    hashes = []
+    for name in ("mermaid.min.js", "offline-mermaid.js"):
+        script = (assets / name).read_bytes()
+        if b"</script" in script.lower():
+            raise ValueError(f"{name} cannot be embedded in an HTML script element")
+        digest = base64.b64encode(hashlib.sha256(script).digest()).decode("ascii")
+        hashes.append(f"'sha256-{digest}'")
+    policy = "script-src " + " ".join(hashes) + ";"
+    if policy not in renderer:
+        raise ValueError(f"update the offline CLI script policy to {policy}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aevia", type=Path, help="path to a built aevia executable")
     args = parser.parse_args()
+    verify_diagram_scripts()
     verify_registry_api(REGISTRY_DOCS)
     verify_lsp_capabilities(args.aevia)
     reference = ROOT / "platform/stdlib-docs/stdlib-docs.json"

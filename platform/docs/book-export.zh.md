@@ -22,4 +22,4 @@ cargo run --manifest-path platform/Cargo.toml -p aevia-registry-web --bin aevia-
 
 多页版需复制整个目录，包括 `mermaid.min.js`、`site.css` 和 `app.js`。验证单文件版时，将一份独立 HTML 复制到空目录，断网打开并点击章节链接。访问在线实验环境等服务仍需联网。
 
-将 `AEVIA_DOCS` 指向导出目录后，运行 `aevia docs --local --section book --lang en --open`。如需规范，从仓库根目录复制 `Aevia-Language-Specification.en.html` 和 `Aevia-Language-Specification.html`。CLI 也能直接渲染手册源文件，此时图表显示为代码。包 API 页面由 `aevia doc` 生成。
+将 `AEVIA_DOCS` 指向导出目录后，运行 `aevia docs --local --section book --lang en --open`。如需规范，从仓库根目录复制 `Aevia-Language-Specification.en.html` 和 `Aevia-Language-Specification.html`。平台下载的单文件、CLI 安装的手册和 `aevia doc` 生成的包页面在含有 Mermaid 代码块时会内嵌渲染器。用浏览器断网打开架构手册，检查图表并切换系统明暗主题。禁用 JavaScript 或图表语法有误时，页面保留对应源代码。
