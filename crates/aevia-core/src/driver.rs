@@ -778,7 +778,7 @@ pub struct LoadStats {
 ///
 /// A package-wide `check --all` has N entry files that often import the same
 /// modules; loading each entry separately parses and checks the shared modules N
-/// times. This shares one [`SourceMap`] and one [`Loader`], so each file is
+/// times. This shares one [`SourceMap`] and one loader, so each file is
 /// parsed once and each module checked once in post-order, and the caller can
 /// assert the work is linear with [`LoadStats::checks`].
 ///

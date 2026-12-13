@@ -322,7 +322,7 @@ impl SharedSlice {
 /// A stride is stored as a magnitude plus a per-axis direction, not as a
 /// signed number, because the sign is orthogonal to every question the rest of
 /// the module asks of a stride: [`TensorData::dense`] compares the magnitudes
-/// against [`row_major_strides`] to decide whether a window is contiguous, and
+/// against `row_major_strides` to decide whether a window is contiguous, and
 /// [`TensorData::strides`] publishes them as `&[usize]`. Coordinate movement
 /// uses checked offsets in the stored direction.
 ///

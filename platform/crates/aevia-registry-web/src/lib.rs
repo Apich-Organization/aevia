@@ -12,7 +12,7 @@
 //! # Rendering model
 //!
 //! Leptos 0.8 removed the `leptos::ssr::render_to_string` helper that earlier
-//! versions exposed; the equivalent is `RenderHtml::to_html`. [`render`] wraps
+//! versions exposed; the equivalent is `RenderHtml::to_html`. The private `render` helper wraps
 //! that in the closure shape the pages are written against, and installs an
 //! owner scope so that a view built inside the closure has a reactive scope to
 //! attach to. Nothing here is reactive — the view models are plain data — but

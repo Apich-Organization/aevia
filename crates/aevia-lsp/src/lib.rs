@@ -38,7 +38,7 @@
 //! (`untitled:`, a scratch buffer) uses single-file analysis; the `initialize`
 //! result states this under `experimental.multiModuleAnalysis`.
 //!
-//! Loaded programs are kept in a per-server [`AnalysisCache`]: a request for the
+//! Loaded programs are kept in a per-server [`aevia_analysis::AnalysisCache`]: a request for the
 //! same file reuses the program while observed source contents, import
 //! candidates and package resolution are unchanged. It scans no unrelated
 //! directories and notices same-size edits even with restored mtimes.

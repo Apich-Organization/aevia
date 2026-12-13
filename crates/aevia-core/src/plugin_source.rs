@@ -174,7 +174,7 @@ impl Interp {
     ///    checked parameter and result dimensions as the operator's
     ///    dimension signature;
     /// 2. each traced function's binding is replaced by a wrapper
-    ///    ([`operator_wrapper`]): on numeric arguments it runs the Aevia body,
+    ///    (`operator_wrapper`): on numeric arguments it runs the Aevia body,
     ///    on symbolic ones it builds the operator node `name(args…)`, so the
     ///    symbolic layer and the kernel see `demo/softplus(x)` rather than its
     ///    expansion;

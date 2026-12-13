@@ -828,10 +828,13 @@ def dispatch(build, workflow, args):
         build.cargo(["check", *(args or ["--workspace", "--all-targets"])])
     elif workflow == "fmt":
         format_workspaces(build, build.settings["build"] + args)
-    elif workflow == "rustdoc":
-        build.cargo(["doc", "--workspace", "--no-deps"])
-    elif workflow == "platform-rustdoc":
-        build.cargo(["doc", "--workspace", "--all-features", "--no-deps"], cwd=build.root / "platform")
+    elif workflow in ("rustdoc", "platform-rustdoc"):
+        platform = workflow == "platform-rustdoc"
+        flags = ["--all-features"] if platform else []
+        build.cargo(["doc", "--workspace", *flags, "--no-deps", "--keep-going"],
+                    cwd=build.root / "platform" if platform else build.root,
+                    env={"RUSTDOCFLAGS": "-D rustdoc::broken_intra_doc_links "
+                         "-D rustdoc::private_intra_doc_links -D rustdoc::redundant_explicit_links"})
     elif workflow == "profiler-clippy":
         build.cargo(["clippy", "-p", "aevia-prof", "--all-targets", "--", "-D", "warnings"])
     elif workflow == "platform-dev":
