@@ -117,7 +117,9 @@ solve(fn x => x^2 - 4)
 let solve_complex = solve_complex
 ```
 
-Like solve, but for a function that returns a Complex value: it finds all roots of f(x) = 0, including non-real ones, as a Result holding the same record as solve.
+Finds the complex roots of a polynomial with real or complex coefficients.
+
+**Signature:** `solve_complex : (Real[d] -> Real[e]) -> Result<Solutions<Complex,d>, MathError>`
 
 **Signature:** `solve_complex : (Real[d] -> Complex[e]) -> Result<Solutions<Complex,d>, MathError>`
 
@@ -127,9 +129,11 @@ Like solve, but for a function that returns a Complex value: it finds all roots 
 
 **Dimensions:** the result has the dimension of argument 2
 
+The returned Solutions record includes multiplicities when known and a completeness flag.
+
 **Examples:**
 ```text
-solve_complex(fn x => complex(x^2 + 1, 0))
+solve_complex(fn x => x^2 + 1)
 ```
 
 *Source: Aevia standard library guide.*

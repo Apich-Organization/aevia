@@ -383,11 +383,11 @@ Matrix product of an n x k and a k x m matrix.
 
 **Signature:** `matmul : (Sparse<F, [m,k], Scalar<ρ,d>>, Sparse<G, [k,n], Scalar<ρ,e>>) -> Sparse<Csr, [m,n], Scalar<ρ,d*e>>`
 
-**Kernel signature** (derived):
-- `matmul : () -> Dyn<term> with 0... x Dyn<term>`
-- `matmul : () -> Tensor<2, Dyn<term>> with 0... x Tensor<2, Dyn<term>>`
-- `matmul : () -> Tensor<2, Int> with 0... x Tensor<2, Int>`
-- `matmul : () -> Tensor<2, Real> with 0... x Tensor<2, Real>`
+**Kernel signature** (overlay):
+- `matmul : () -> Tensor<2, Int> with 2... x Tensor<2, Int>`
+- `matmul : () -> Tensor<2, Real> with 2... x Tensor<2, Real>`
+- `matmul : () -> Tensor<2, Dyn<term>> with 2... x Tensor<2, Dyn<term>>`
+- `matmul : () -> Dyn<term> with 2... x Dyn<term>`
 
 **Dimensions:** the result is the product of the argument dimensions
 

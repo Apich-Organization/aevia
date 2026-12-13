@@ -7,49 +7,49 @@ The `Ode` module of §8.20.
 ## `type OdeMethod`
 
 ```aevia
-type OdeMethod
+type OdeMethod = | Rk4 | Dopri5 | Radau | Bdf | Rosenbrock23 | AutoSwitch | StormerVerlet | Ruth4 | GaussLegendre4 | GaussLegendre6 | ImplicitMidpoint | AdaptiveRk4 | AdaptiveStormerVerlet | AdaptiveRuth4 | AdaptiveImplicitMidpoint | AdaptiveGaussLegendre4 | AdaptiveGaussLegendre6
 ```
 
 The integration scheme for an ODE solver. Dopri5 is the adaptive default for smooth problems; Rk4 is a fixed-step classical method. Radau, Bdf and Rosenbrock23 are for stiff problems, and AutoSwitch starts with Dopri5 and falls back to Radau. StormerVerlet, Ruth4 and the GaussLegendre and ImplicitMidpoint methods are geometric integrators that preserve the structure of Hamiltonian systems, and the Adaptive* forms vary the step while keeping that method.
 ## `type OdeOpts`
 
 ```aevia
-type OdeOpts<s>
+type OdeOpts<s> = { rtol: Float, atol: Float, method: OdeMethod, steps: Option<Int>, events: Option<(Float[T], s) -> Float> }
 ```
 
 Options for odeint_with, solve_ivp and ode_solve with a fixed or automatically chosen step: rtol and atol are the relative and absolute error tolerances, method is an OdeMethod, steps is the number of sub-steps for fixed-step methods (or None), and events is an optional function whose sign change stops the integration.
 ## `type OdeAdaptiveOpts`
 
 ```aevia
-type OdeAdaptiveOpts<s>
+type OdeAdaptiveOpts<s> = { rtol: Float, atol: Float, method: OdeMethod, steps: Option<Int>, events: Option<(Float[T], s) -> Float>, h0: Float[T], h_min: Float[T], h_max: Float[T], max_steps: Int, max_evaluations: Int }
 ```
 
 Options for adaptive stepping: the same fields as OdeOpts plus the starting step h0 (zero lets the solver choose), the smallest and largest steps h_min and h_max, and limits on the number of steps (max_steps, counting rejected attempts) and right-hand-side evaluations (max_evaluations). Running out of either limit is an error.
 ## `type OdePhysicalOpts`
 
 ```aevia
-type OdePhysicalOpts<s>
+type OdePhysicalOpts<s> = { rtol: Float, atol: s, method: OdeMethod, steps: Option<Int>, events: Option<(Float[T], s) -> Float>, h0: Float[T], h_min: Float[T], h_max: Float[T], max_steps: Int, max_evaluations: Int }
 ```
 
 Like OdeAdaptiveOpts, but atol has the same structure and units as the state, so each component gets a tolerance in its own unit instead of a single dimensionless number.
 ## `type OdeEvent`
 
 ```aevia
-type OdeEvent<s>
+type OdeEvent<s> = { g: (Float[T], s) -> Float, terminal: Bool, direction: Int }
 ```
 
 An event for ode_solve: g(t, y) is a dimensionless function whose sign change marks the event, terminal says whether the integration stops there, and direction is -1 to react only to falling crossings, 1 for rising crossings and 0 for both.
 ## `type OdeHit`
 
 ```aevia
-type OdeHit<s>
+type OdeHit<s> = { index: Int, t: Float[T], y: s }
 ```
 
 One event that fired during ode_solve: the index of the event in the list you supplied, the time t it happened and the state y at that time.
 ## `type OdeSolution`
 
 ```aevia
-type OdeSolution<s>
+type OdeSolution<s> = { t: Tensor<1, Float[T]>, y: Tensor<1, s>, at: Float[T] -> s, events: Tensor<1, OdeHit<s>>, nfev: Int, rejected: Int, method: String }
 ```
 
 The result of ode_solve. It holds the accepted times t and states y, a function at(t) that gives the state at any time in the span, the events that fired (events), the number of right-hand-side evaluations (nfev), the number of rejected steps (rejected) and the name of the method that finished the run.

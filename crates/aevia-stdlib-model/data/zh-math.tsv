@@ -203,7 +203,7 @@ Solve	nsolve	从 `x0` 出发数值搜索函数的一个根。收敛时返回 `Ok
 Solve	nsolve_f	从浮点起始点数值搜索浮点函数的一个根。迭代未收敛时返回 `Err(MathError)`。
 Solve	root	从 `x0` 附近数值搜索函数的一个根，返回 `Result`。它是 `nsolve` 的别名。
 Solve	solve	以符号方式求 `f(x) = 0` 的实根。成功时的记录包含根、重数、所依赖的条件（如 `a != 0`）以及表示是否列全的 `complete` 标志。需要数值搜索时使用 `nsolve`。
-Solve	solve_complex	以符号方式求复值函数 `f(x) = 0` 的根，包括非实根。结果沿用 `solve` 的记录结构，给出根、重数、依赖条件和表示是否列全的 `complete` 标志。
+Solve	solve_complex	求实系数或复系数多项式的全部复根。结果沿用 `solve` 的记录结构，给出根、重数、依赖条件和表示是否列全的 `complete` 标志。
 Solve	solve_system	从初始向量 `x0` 出发求方程组 `f(x) = 0`。函数 `f` 的输入向量和输出向量须等长。成功时返回 `Ok(solution)`，失败时返回 `Err(MathError)`。
 Optimize	least_squares	从 `x0` 出发寻找使残差向量各分量的平方和最小的一组参数，适合用观测数据拟合模型。线性模型可直接用 `lstsq`，其精确输入可走精确计算路径。
 Optimize	maximize	从给定起点搜索向量输入的标量函数的局部最大值点。成功时的 `Result` 包含取得最大值的参数向量。
@@ -244,3 +244,34 @@ Stats.Distributions	dist_quantile	返回给定概率下的分布分位数，结�
 Stats.Distributions	pdf	计算分布在 `x` 处的概率密度，或者离散分布在该点的概率质量。密度量纲是 `x` 量纲的倒数，概率质量无量纲。分布可用 `Normal`、`Uniform` 等构造器创建。
 Stats.Distributions	sample	从分布中随机抽取一个值，返回一个 IO 操作。需要重现抽样序列时，使用带种子的 `sample_n`。
 Stats.Distributions	sample_n	从分布中抽取 `n` 个值。传入 `Some(seed)` 可重现抽样序列，传入 `None` 则随机抽样。
+Prelude	absolutely_integrable	声明二元函数在实平面上博雷尔可测，且其绝对值的勒贝格积分有限。
+Prelude	c1	声明二元函数在实平面上连续可微，因而也连续。
+Prelude	continuous	声明二元函数关于两个实变量联合连续。
+Prelude	explain_convergence	根据当前假设检查积分序列能否使用控制收敛或单调收敛定理，并解释检查结果。
+Prelude	explain_interchange	检查两个嵌套积分能否交换次序。返回适用的定理或缺失的前提，对不识别的表达式返回 `None`。
+Prelude	explain_series_convergence	检查当前假设是否允许对无穷级数逐项积分，并解释检查结果。
+Prelude	geometric_majorant	声明对区间内所有实数 t 和从 first 起的整数 k，绝对值 `abs(f(k,t))` 不超过 `coefficient * ratio^(k-first)`，其中系数非负且公比在 [0,1) 内。
+Prelude	measurable	声明二元函数在实平面上联合博雷尔可测。
+Prelude	nonnegative	声明二元函数在实平面上处处非负。
+Prelude	symfun2	创建一个新的无量纲二元符号函数。同名的两次调用具有不同的符号身份。
+Calculus	counting_integral	按计数测度对闭区间内的整数求和。支持无穷端点，反向区间为空。
+Calculus	lebesgue_integral	按勒贝格测度在闭区间上积分。支持无穷端点，反向区间为空。
+Prelude	args	按原顺序返回命令行分隔符 `--` 后的字符串参数，没有参数时返回空张量。
+Prelude	set_of	将张量中的元素去重，按全序构造持久集合。
+Prelude	elements	按升序返回集合元素组成的一阶张量。
+Prelude	member	判断给定元素是否属于集合。
+Prelude	set_insert	返回包含指定元素的新集合，原集合保持不变。
+Prelude	set_remove	返回移除指定元素后的集合，元素不存在时集合不变。
+Prelude	union	返回两个集合的并集。
+Prelude	intersection	返回同时属于两个集合的元素组成的集合。
+Prelude	difference	返回属于第一个集合且不属于第二个集合的元素组成的集合。
+Prelude	is_subset	判断第一个集合是否为第二个集合的子集。
+Prelude	map_empty	创建一个空的持久有序映射。
+Prelude	map_of	从键值对张量构造有序映射。键重复时使用最后一个值。
+Prelude	map_contains	判断映射中是否存在指定键。
+Prelude	map_get	按键查找值。找到时返回 `Some(value)`，否则返回 `None`。
+Prelude	map_insert	返回写入键值对后的新映射，已有键的值会被替换。
+Prelude	map_remove	返回删除指定键后的新映射。键不存在时映射不变。
+Prelude	map_keys	按升序返回所有键组成的一阶张量。
+Prelude	map_values	按键的升序返回所有值组成的一阶张量。
+Prelude	map_entries	按键的升序返回所有键值对组成的一阶张量。

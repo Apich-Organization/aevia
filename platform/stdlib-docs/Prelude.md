@@ -30,6 +30,23 @@ abs(-2.5 m)
 ```
 
 *Source: Aevia standard library guide.*
+## `let absolutely_integrable`
+
+```aevia
+let absolutely_integrable = absolutely_integrable
+```
+
+Declares that a symbolic two-argument function is Borel measurable and absolutely integrable over the plane.
+
+**Signature:** `absolutely_integrable : ((Real, Real) -> Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming absolutely_integrable(f) { 1 }
+```
+
+*Source: Aevia standard library guide.*
 ## `let all`
 
 ```aevia
@@ -140,6 +157,24 @@ argmin([4, 1, 7])
 ```
 
 *Source: Aevia standard library guide.*
+## `let args`
+
+```aevia
+let args = args
+```
+
+Return the program arguments supplied after -- on the command line.
+
+**Signature:** `args : () -> Tensor<1, String>`
+
+In an interactive session the list is normally empty.
+
+**Examples:**
+```text
+args()
+```
+
+*Source: Aevia standard library guide.*
 ## `let argsort`
 
 ```aevia
@@ -168,6 +203,8 @@ assuming(p, thunk) runs the zero-argument function thunk with the proposition p 
 
 **Signature:** `assuming : (Prop, () -> a) -> a`
 
+**Signature:** `assuming : (Bool, () -> a) -> a`
+
 Only simple predicates such as x > 0 are supported.
 
 **Examples:**
@@ -186,11 +223,30 @@ by_cases(p, yes, no) picks yes() or no() when p can be decided, and otherwise bu
 
 **Signature:** `by_cases : (Prop, () -> Real[d], () -> Real[d]) -> Real[d]`
 
+**Signature:** `by_cases : (Bool, () -> a, () -> a) -> a`
+
 Use it for piecewise definitions in symbolic code.
 
 **Examples:**
 ```text
 by_cases(sym_lt(1, 2), fn () => 10, fn () => 20)
+```
+
+*Source: Aevia standard library guide.*
+## `let c1`
+
+```aevia
+let c1 = c1
+```
+
+Declares that a symbolic two-argument function is jointly continuously differentiable on the real plane.
+
+**Signature:** `c1 : ((Real, Real) -> Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming c1(f) { 1 }
 ```
 
 *Source: Aevia standard library guide.*
@@ -327,6 +383,23 @@ contains("hello", "ell")
 ```
 
 *Source: Aevia standard library guide.*
+## `let continuous`
+
+```aevia
+let continuous = continuous
+```
+
+Declares that a symbolic two-argument function is jointly continuous on the real plane.
+
+**Signature:** `continuous : ((Real, Real) -> Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming continuous(f) { 1 }
+```
+
+*Source: Aevia standard library guide.*
 ## `let cumprod`
 
 ```aevia
@@ -395,6 +468,28 @@ decide(sym_lt(1, 2))
 ```
 
 *Source: Aevia standard library guide.*
+## `let difference`
+
+```aevia
+let difference = difference
+```
+
+The elements of the first set that are not in the second.
+
+**Signature:** `difference : (Set<a>, Set<a>) -> Set<a>`
+
+**Kernel signature** (overlay):
+- `difference : (Tensor<1, Real>, Int) -> Tensor<1, Real>`
+- `difference : (Dyn<term>, Dyn<term>) -> Dyn<term>`
+
+**Dimensions:** the result has the dimension of argument 1
+
+**Examples:**
+```text
+difference(set_of([1, 2, 3]), set_of([2]))
+```
+
+*Source: Aevia standard library guide.*
 ## `let div`
 
 ```aevia
@@ -430,6 +525,22 @@ On a matrix it removes rows.
 **Examples:**
 ```text
 drop(1, [1, 2, 3])
+```
+
+*Source: Aevia standard library guide.*
+## `let elements`
+
+```aevia
+let elements = elements
+```
+
+The members of a set as a vector, in ascending order.
+
+**Signature:** `elements : Set<a> -> Tensor<1, a>`
+
+**Examples:**
+```text
+elements(set_of([3, 1, 2]))
 ```
 
 *Source: Aevia standard library guide.*
@@ -482,6 +593,57 @@ Useful for progress and diagnostics while standard output carries results.
 **Examples:**
 ```text
 eprintln("checking inputs")
+```
+
+*Source: Aevia standard library guide.*
+## `let explain_convergence`
+
+```aevia
+let explain_convergence = explain_convergence
+```
+
+Checks and explains dominated or monotone convergence for a sequence of integrals under active assumptions.
+
+**Signature:** `explain_convergence : Real[d] -> Option<String>`
+
+**Signature:** `explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>`
+
+**Examples:**
+```text
+explain_convergence(fn (n: Real) => n, 0, 1)
+```
+
+*Source: Aevia standard library guide.*
+## `let explain_interchange`
+
+```aevia
+let explain_interchange = explain_interchange
+```
+
+Checks and explains whether swapping the order of two nested integrals is justified under active assumptions.
+
+**Signature:** `explain_interchange : Real[d] -> Option<String>`
+
+**Examples:**
+```text
+let x: Real = 0
+explain_interchange(x)
+```
+
+*Source: Aevia standard library guide.*
+## `let explain_series_convergence`
+
+```aevia
+let explain_series_convergence = explain_series_convergence
+```
+
+Checks and explains term-by-term integration of an infinite series under active assumptions.
+
+**Signature:** `explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>`
+
+**Examples:**
+```text
+explain_series_convergence(fn (x: Real) => x, 0, 1)
 ```
 
 *Source: Aevia standard library guide.*
@@ -707,6 +869,23 @@ gcd(12, 18)
 ```
 
 *Source: Aevia standard library guide.*
+## `let geometric_majorant`
+
+```aevia
+let geometric_majorant = geometric_majorant
+```
+
+Declares a geometric upper bound on a two-argument symbolic function over a closed interval for series interchange.
+
+**Signature:** `geometric_majorant : (((Real, Real) -> Real), Int, Real, Real, Real, Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming geometric_majorant(f, 0, 0, 1, 1, 1 / 2) { 1 }
+```
+
+*Source: Aevia standard library guide.*
 ## `let id`
 
 ```aevia
@@ -722,6 +901,22 @@ Handy as a default function argument.
 **Examples:**
 ```text
 id(5)
+```
+
+*Source: Aevia standard library guide.*
+## `let intersection`
+
+```aevia
+let intersection = intersection
+```
+
+The set of elements that are in both sets.
+
+**Signature:** `intersection : (Set<a>, Set<a>) -> Set<a>`
+
+**Examples:**
+```text
+intersection(set_of([1, 2]), set_of([2, 3]))
 ```
 
 *Source: Aevia standard library guide.*
@@ -843,6 +1038,22 @@ is_some(Some(3))
 ```
 
 *Source: Aevia standard library guide.*
+## `let is_subset`
+
+```aevia
+let is_subset = is_subset
+```
+
+is_subset(a, b) is true when every element of a is also in b.
+
+**Signature:** `is_subset : (Set<a>, Set<a>) -> Bool`
+
+**Examples:**
+```text
+is_subset(set_of([1]), set_of([1, 2]))
+```
+
+*Source: Aevia standard library guide.*
 ## `let join`
 
 ```aevia
@@ -923,6 +1134,8 @@ Return the collection length.
 
 **Signature:** `length : Set<a> -> Int`
 
+**Signature:** `length : Map<k, v> -> Int`
+
 For strings, count Unicode grapheme clusters rather than UTF-8 bytes.
 
 **Examples:**
@@ -986,6 +1199,54 @@ map2(fn (x, y) => x + y, [1, 2, 3], [10, 20, 30])
 ```
 
 *Source: Aevia standard library guide.*
+## `let map_contains`
+
+```aevia
+let map_contains = map_contains
+```
+
+Returns true if a map contains the given key.
+
+**Signature:** `map_contains : (k, Map<k, v>) -> Bool`
+
+**Examples:**
+```text
+map_contains("a", map_of([("a", 1)]))
+```
+
+*Source: Aevia standard library guide.*
+## `let map_empty`
+
+```aevia
+let map_empty = map_empty
+```
+
+Returns an empty persistent ordered map.
+
+**Signature:** `map_empty : () -> Map<k, v>`
+
+**Examples:**
+```text
+map_empty()
+```
+
+*Source: Aevia standard library guide.*
+## `let map_entries`
+
+```aevia
+let map_entries = map_entries
+```
+
+Returns the key-value pairs of a map in ascending key order as a rank-1 tensor.
+
+**Signature:** `map_entries : Map<k, v> -> Tensor<1, (k, v)>`
+
+**Examples:**
+```text
+map_entries(map_of([("a", 1)]))
+```
+
+*Source: Aevia standard library guide.*
 ## `let map_err`
 
 ```aevia
@@ -1001,6 +1262,102 @@ Useful for converting one error type into another before using ?.
 **Examples:**
 ```text
 map_err(fn e => "failed: {e}", parse_int("x"))
+```
+
+*Source: Aevia standard library guide.*
+## `let map_get`
+
+```aevia
+let map_get = map_get
+```
+
+Looks up a key in a map, returning Some(value) if present or None otherwise.
+
+**Signature:** `map_get : (k, Map<k, v>) -> Option<v>`
+
+**Examples:**
+```text
+map_get("a", map_of([("a", 1)]))
+```
+
+*Source: Aevia standard library guide.*
+## `let map_insert`
+
+```aevia
+let map_insert = map_insert
+```
+
+Returns a new map with the given key mapped to the given value.
+
+**Signature:** `map_insert : (Map<k, v>, k, v) -> Map<k, v>`
+
+**Examples:**
+```text
+map_insert(map_empty(), "a", 1)
+```
+
+*Source: Aevia standard library guide.*
+## `let map_keys`
+
+```aevia
+let map_keys = map_keys
+```
+
+Returns the sorted keys of a map as a rank-1 tensor.
+
+**Signature:** `map_keys : Map<k, v> -> Tensor<1, k>`
+
+**Examples:**
+```text
+map_keys(map_of([("a", 1), ("b", 2)]))
+```
+
+*Source: Aevia standard library guide.*
+## `let map_of`
+
+```aevia
+let map_of = map_of
+```
+
+Builds a persistent ordered map from a rank-1 tensor of key-value pairs.
+
+**Signature:** `map_of : TotalOrd k => Tensor<1, (k, v)> -> Map<k, v>`
+
+**Examples:**
+```text
+map_of([("a", 1), ("b", 2)])
+```
+
+*Source: Aevia standard library guide.*
+## `let map_remove`
+
+```aevia
+let map_remove = map_remove
+```
+
+Returns a new map with the given key removed if it was present.
+
+**Signature:** `map_remove : (Map<k, v>, k) -> Map<k, v>`
+
+**Examples:**
+```text
+map_remove(map_of([("a", 1)]), "a")
+```
+
+*Source: Aevia standard library guide.*
+## `let map_values`
+
+```aevia
+let map_values = map_values
+```
+
+Returns the values of a map in ascending key order as a rank-1 tensor.
+
+**Signature:** `map_values : Map<k, v> -> Tensor<1, v>`
+
+**Examples:**
+```text
+map_values(map_of([("a", 1), ("b", 2)]))
 ```
 
 *Source: Aevia standard library guide.*
@@ -1047,6 +1404,39 @@ mean([1.0 m, 2.0 m, 3.0 m])
 ```
 
 *Source: Aevia standard library guide.*
+## `let measurable`
+
+```aevia
+let measurable = measurable
+```
+
+Declares that a symbolic two-argument function is jointly Borel measurable on the real plane.
+
+**Signature:** `measurable : ((Real, Real) -> Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming measurable(f) { 1 }
+```
+
+*Source: Aevia standard library guide.*
+## `let member`
+
+```aevia
+let member = member
+```
+
+member(x, set) is true when x is in the set.
+
+**Signature:** `member : (a, Set<a>) -> Bool`
+
+**Examples:**
+```text
+member(2, set_of([1, 2, 3]))
+```
+
+*Source: Aevia standard library guide.*
 ## `let min`
 
 ```aevia
@@ -1089,6 +1479,23 @@ For a positive divisor the result is always in [0, b), which suits wrapping an i
 ```text
 mod(-7, 3)
 mod(7.5, 2.0)
+```
+
+*Source: Aevia standard library guide.*
+## `let nonnegative`
+
+```aevia
+let nonnegative = nonnegative
+```
+
+Declares that a symbolic two-argument function is nonnegative everywhere on the real plane.
+
+**Signature:** `nonnegative : ((Real, Real) -> Real) -> Prop`
+
+**Examples:**
+```text
+let f = symfun2("f")
+assuming nonnegative(f) { 1 }
 ```
 
 *Source: Aevia standard library guide.*
@@ -1469,6 +1876,60 @@ round(1234, -2)
 ```
 
 *Source: Aevia standard library guide.*
+## `let set_insert`
+
+```aevia
+let set_insert = set_insert
+```
+
+Returns a new set with the element added.
+
+**Signature:** `set_insert : (Set<a>, a) -> Set<a>`
+
+The original set is unchanged.
+
+**Examples:**
+```text
+set_insert(set_of([1, 2]), 3)
+```
+
+*Source: Aevia standard library guide.*
+## `let set_of`
+
+```aevia
+let set_of = set_of
+```
+
+Builds a set from a vector, dropping duplicates.
+
+**Signature:** `set_of : TotalOrd a => Tensor<1, a> -> Set<a>`
+
+Elements must have a total order, so Int and String work but Float does not.
+
+**Examples:**
+```text
+set_of([3, 1, 2, 3])
+```
+
+*Source: Aevia standard library guide.*
+## `let set_remove`
+
+```aevia
+let set_remove = set_remove
+```
+
+Returns a new set without the element.
+
+**Signature:** `set_remove : (Set<a>, a) -> Set<a>`
+
+Removing something that is absent returns the same set.
+
+**Examples:**
+```text
+set_remove(set_of([1, 2]), 2)
+```
+
+*Source: Aevia standard library guide.*
 ## `let shape`
 
 ```aevia
@@ -1742,6 +2203,22 @@ sym_ne(1, 2)
 ```
 
 *Source: Aevia standard library guide.*
+## `let symfun2`
+
+```aevia
+let symfun2 = symfun2
+```
+
+Creates a fresh two-argument symbolic real function for calculus and interchange proofs.
+
+**Signature:** `symfun2 : String -> ((Real, Real) -> Real)`
+
+**Examples:**
+```text
+symfun2("f")
+```
+
+*Source: Aevia standard library guide.*
 ## `let take`
 
 ```aevia
@@ -1934,6 +2411,22 @@ uncurry(f) turns a function of the form a => b => c into one that takes both arg
 **Examples:**
 ```text
 uncurry(fn a => fn b => a + b)(1, 2)
+```
+
+*Source: Aevia standard library guide.*
+## `let union`
+
+```aevia
+let union = union
+```
+
+The set of elements that are in either set.
+
+**Signature:** `union : (Set<a>, Set<a>) -> Set<a>`
+
+**Examples:**
+```text
+union(set_of([1, 2]), set_of([2, 3]))
 ```
 
 *Source: Aevia standard library guide.*

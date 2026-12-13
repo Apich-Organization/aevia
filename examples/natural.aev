@@ -19,4 +19,4 @@ fn main(): IO Unit = do
     println("1 fm         = {approx(fermi)}")
     println("lambda_e     = {approx(from_system<L>("natural", compton(m_e)))}")
     println("gamma(0.6 c) = {approx(lorentz(0.6))}")
-    println("1/M_Planck^2 = {approx(Nat.g)}")
+    println("1/M_Planck^2 = {approx(Nat.G)}")

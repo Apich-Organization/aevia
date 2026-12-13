@@ -245,6 +245,8 @@ aevia run examples/point_cloud_persistence.aev -- examples/data/ring_survey.csv
 
 `Rssn_numerical_special` 提供 `num_special_ext_carlson_rg`、`num_special_ext_jacobi_amplitude`
 和 `num_special_ext_jacobi_elliptic_batch`。批量函数按输入逐行返回，三列为 `sn`、`cn`、`dn`。
+[自适应积分示例](native_adaptive_quadrature.aev) 分别计算多项式积分、使用单侧极限的阶跃函数积分和稀疏网格上的二维乘积积分。每个结果都恢复参考尺度并检查收敛性。
+
 已知内部间断点时，可使用 `num_analysis_quadrature_gk_breakpoints_scaled`，传入归一化区间、断点及输入输出的物理参考量。
 `num_grid_dimensional_solve_transport_sampled_nd` 推进全部时间步并保存所选快照及端点。
 `num_grid_physics_fvm_burgers_nd_with_boundaries` 使用速度参考系演化单元平均值。每轴可选 `Periodic` 或 `Outflow`，时间步须满足算子文档中的逐轴 CFL 条件。全周期网格保持单元平均值之和。[可运行示例](native_flow_conservation.aev)

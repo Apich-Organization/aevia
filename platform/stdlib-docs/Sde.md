@@ -7,49 +7,49 @@ The `Sde` module of §8.20.
 ## `type SdeMethod`
 
 ```aevia
-type SdeMethod
+type SdeMethod = | EulerMaruyama | Milstein | MilsteinStratonovich | HeunStratonovich | SrkPlaten | MilsteinNoncommutative | MilsteinNoncommutativeStratonovich | DriftImplicitEuler | ThetaMaruyama | DriftImplicitMilstein
 ```
 
 The scheme for a stochastic differential equation. The name fixes the stochastic calculus: names containing Stratonovich converge to the Stratonovich solution and the rest to the Ito solution. EulerMaruyama is the simplest (strong order 1/2); Milstein, SrkPlaten and their variants reach strong order 1; DriftImplicitEuler, ThetaMaruyama and DriftImplicitMilstein treat the drift implicitly for stiff drifts.
 ## `type SdeStructure`
 
 ```aevia
-type SdeStructure
+type SdeStructure = | Diagonal | General(Int) | GeneralNoncommutative(Int)
 ```
 
 How the noise enters the state: Diagonal gives each component its own noise channel, General(m) uses m channels that commute, and GeneralNoncommutative(m) uses m channels that do not commute, which needs extra Levy-area terms in the higher-order schemes.
 ## `type SdeFixedOpts`
 
 ```aevia
-type SdeFixedOpts<T>
+type SdeFixedOpts<T> = { structure: SdeStructure, method: SdeMethod, seed: Int, t0: Float[T], dt: Float[T], steps: Int, terms: Int }
 ```
 
 Options for a fixed-step SDE run: the noise structure, the method, the seed (the same seed always gives the same path), the start time t0, the step dt and the number of steps, and terms, the number of Fourier terms for Levy areas (0 picks a default).
 ## `type SdeAdaptiveOpts`
 
 ```aevia
-type SdeAdaptiveOpts<T>
+type SdeAdaptiveOpts<T> = { structure: SdeStructure, method: SdeMethod, seed: Int, t0: Float[T], t1: Float[T], rtol: Float, atol: Float, max_steps: Int, cells: Int, terms: Int }
 ```
 
 Options for an adaptive-step SDE run: the noise structure, method and seed, the time span t0 to t1, tolerances rtol and atol, a limit max_steps, and cells, the finest noise resolution (0 picks 4096; other values round up to a power of two).
 ## `type SdeOpts`
 
 ```aevia
-type SdeOpts<T>
+type SdeOpts<T> = | Fixed(SdeFixedOpts<T>) | Adaptive(SdeAdaptiveOpts<T>)
 ```
 
 Chooses the stepping of an SDE run: Fixed(options) for a uniform grid or Adaptive(options) for error-controlled steps.
 ## `type SdeEvent`
 
 ```aevia
-type SdeEvent<s>
+type SdeEvent<s> = { g: (Float[T], s) -> Float, terminal: Bool, direction: Int }
 ```
 
 An event for sde_events: g(t, y) is a dimensionless function whose sign change marks the event, terminal says whether the path stops there, and direction is -1 for falling crossings, 1 for rising and 0 for both.
 ## `type SdeHit`
 
 ```aevia
-type SdeHit<s>
+type SdeHit<s> = { index: Int, t: Float[T], y: s }
 ```
 
 One event found on an SDE path: the index of the event, the time t it happened and the interpolated state y.

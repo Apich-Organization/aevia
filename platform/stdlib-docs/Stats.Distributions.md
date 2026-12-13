@@ -7,112 +7,112 @@ The `Stats/Distributions` module of §8.20.
 ## `type Normal`
 
 ```aevia
-type Normal<d>
+type Normal<d> = { mu: Real[d], sigma: Real[d] }
 ```
 
 The normal (Gaussian) distribution with mean mu and standard deviation sigma, both in the dimension of the variable.
 ## `type Uniform`
 
 ```aevia
-type Uniform<d>
+type Uniform<d> = { lo: Real[d], hi: Real[d] }
 ```
 
 The continuous uniform distribution on the interval from lo to hi, both in the dimension of the variable.
 ## `type Exponential`
 
 ```aevia
-type Exponential<d>
+type Exponential<d> = { rate: Real[1/d] }
 ```
 
 The exponential distribution with the given rate, whose dimension is the reciprocal of the variable's. Its mean is 1/rate.
 ## `type Gamma`
 
 ```aevia
-type Gamma<d>
+type Gamma<d> = { shape: Real, rate: Real[1/d] }
 ```
 
 The gamma distribution with a dimensionless shape and a rate whose dimension is the reciprocal of the variable's.
 ## `type Beta`
 
 ```aevia
-type Beta
+type Beta = { alpha: Real, beta: Real }
 ```
 
 The beta distribution on the interval from 0 to 1 with dimensionless shape parameters alpha and beta.
 ## `type ChiSquared`
 
 ```aevia
-type ChiSquared
+type ChiSquared = { df: Real }
 ```
 
 The chi-squared distribution with df degrees of freedom.
 ## `type StudentT`
 
 ```aevia
-type StudentT
+type StudentT = { df: Real }
 ```
 
 Student's t distribution with df degrees of freedom.
 ## `type Poisson`
 
 ```aevia
-type Poisson
+type Poisson = { lambda: Real }
 ```
 
 The Poisson distribution of counts with mean lambda.
 ## `type Binomial`
 
 ```aevia
-type Binomial
+type Binomial = { n: Int, p: Real }
 ```
 
 The binomial distribution: the number of successes in n independent trials that each succeed with probability p.
 ## `type LogNormal`
 
 ```aevia
-type LogNormal
+type LogNormal = { mu: Real, sigma: Real }
 ```
 
 The log-normal distribution: the variable's logarithm is normal with mean mu and standard deviation sigma, both dimensionless.
 ## `type Weibull`
 
 ```aevia
-type Weibull<d>
+type Weibull<d> = { shape: Real, scale: Real[d] }
 ```
 
 The Weibull distribution with a dimensionless shape and a scale in the dimension of the variable.
 ## `type Cauchy`
 
 ```aevia
-type Cauchy<d>
+type Cauchy<d> = { loc: Real[d], scale: Real[d] }
 ```
 
 The Cauchy distribution with location loc and scale, both in the dimension of the variable. It has no mean or variance.
 ## `type F`
 
 ```aevia
-type F
+type F = { df1: Real, df2: Real }
 ```
 
 The F distribution with df1 and df2 degrees of freedom, used for ratios of variances.
 ## `type NegativeBinomial`
 
 ```aevia
-type NegativeBinomial
+type NegativeBinomial = { r: Real, p: Real }
 ```
 
 The negative binomial distribution: the number of failures before r successes, each trial succeeding with probability p. Counts start at 0.
 ## `type Geometric`
 
 ```aevia
-type Geometric
+type Geometric = { p: Real }
 ```
 
 The geometric distribution: the number of failures before the first success, each trial succeeding with probability p. Counts start at 0.
 ## `type Distribution`
 
 ```aevia
-type Distribution<d>
+type Distribution<d> = | Normal(Normal<d>) | Uniform(Uniform<d>) | Exponential(Exponential<d>) | Gamma(Gamma<d>) | Beta(Beta) | ChiSquared(ChiSquared) | StudentT(StudentT) | Poisson(Poisson) | Binomial(Binomial) | LogNormal(LogNormal) | Weibull(Weibull<d>) | Cauchy(Cauchy<d>) | F(F) | NegativeBinomial(NegativeBinomial) | Geometric(Geometric)
 ```
 
 A probability distribution, built with one of its constructors, for example Normal({ mu = 0.0, sigma = 1.0 }). Pass it to pdf, cdf, cdf_batch, dist_quantile, sample or sample_n. Parameters carry dimensions, so a Normal of lengths has mu and sigma in metres and its density is per metre.

@@ -108,6 +108,7 @@ chebyshev_t(n, x) is the Chebyshev polynomial of the first kind T_n(x); on [-1, 
 - `chebyshev_t : (Dyn<term>, Dyn<term>) -> Dyn<term>`
 - `chebyshev_t : (Int, Real) -> Real`
 - `chebyshev_t : (Int, Int) -> Int`
+- ... and 1 more overloads
 
 **Dimensions:** the result is dimensionless
 
@@ -131,6 +132,7 @@ chebyshev_u(n, x) is the Chebyshev polynomial of the second kind U_n(x).
 - `chebyshev_u : (Real, Real) -> Real`
 - `chebyshev_u : (Dyn<term>, Dyn<term>) -> Dyn<term>`
 - `chebyshev_u : (Int, Real) -> Real`
+- `chebyshev_u : (Int, Float) -> Float`
 
 **Dimensions:** the result is dimensionless
 
@@ -246,11 +248,10 @@ The gamma function, which extends factorial: gamma(n) == factorial(n - 1) for po
 
 **Signature:** `gamma : Scalar<ρ,1> -> Scalar<ρ,1>`
 
-**Kernel signature** (derived):
-- `gamma : (Real) -> Real`
-- `gamma : (Dyn<term>) -> Dyn<term>`
+**Kernel signature** (overlay):
 - `gamma : (Int) -> Int`
 - `gamma : (Float) -> Float`
+- `gamma : (Dyn<term>) -> Dyn<term>`
 
 **Dimensions:** the result is dimensionless
 
@@ -336,7 +337,7 @@ Natural logarithm of the absolute value of gamma.
 
 **Signature:** `lgamma : Scalar<ρ,1> -> Scalar<ρ,1>`
 
-**Kernel signature** (derived):
+**Kernel signature** (overlay):
 - `lgamma : (Real) -> Real`
 - `lgamma : (Dyn<term>) -> Dyn<term>`
 - `lgamma : (Float) -> Float`

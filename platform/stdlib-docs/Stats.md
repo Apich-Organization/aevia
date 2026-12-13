@@ -82,9 +82,9 @@ Sample kurtosis of a vector, a dimensionless measure of how heavy the tails are.
 
 **Signature:** `kurtosis : Tensor<1, Scalar<ρ,d>> -> Scalar<ρ,1>`
 
-**Kernel signature** (derived):
+**Kernel signature** (overlay):
+- `kurtosis : (Tensor<1, Int>) -> Dyn<term>`
 - `kurtosis : (Dyn<term>) -> Dyn<term>`
-- `kurtosis : (Tensor<1, Int>) -> Real`
 
 **Dimensions:** the result is dimensionless
 
@@ -154,10 +154,9 @@ The most frequent value of a vector; ties go to the smallest value.
 
 **Signature:** `mode : Tensor<1, Scalar<ρ,d>> -> Scalar<ρ,d>`
 
-**Kernel signature** (derived):
+**Kernel signature** (overlay):
 - `mode : (Dyn<term>) -> Dyn<term>`
-- `mode : (Tensor<1, Int>) -> Int`
-- `mode : (Tensor<1, Symbol>) -> Symbol`
+- `mode : (Tensor<1, Dyn<term>>) -> Dyn<term>`
 
 **Dimensions:** the result has the dimension of argument 1
 

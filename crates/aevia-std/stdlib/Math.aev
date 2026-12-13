@@ -141,7 +141,7 @@ let atanh = atanh
 ##
 ## **Signature:** `cbrt : Scalar<ρ,d> -> Scalar<ρ,d^(1/3)>`
 ##
-## **Kernel signature** (derived):
+## **Kernel signature** (overlay):
 ## - `cbrt : (Real) -> Real`
 ## - `cbrt : (Dyn<term>) -> Dyn<term>`
 ##
@@ -270,7 +270,7 @@ let i = i
 ##
 ## **Signature:** `ln : Scalar<ρ,1> -> Scalar<ρ,1>`
 ##
-## **Kernel signature** (derived):
+## **Kernel signature** (overlay):
 ## - `ln : (Real) -> Real`
 ## - `ln : (Dyn<term>) -> Dyn<term>`
 ## - `ln : (Float) -> Float`

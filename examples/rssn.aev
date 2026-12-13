@@ -13,5 +13,10 @@ fn main(): IO Unit = do
 
     let answer = Rssn.dynamic("cos", [to_value(0.0)])
     match answer with
-    | Ok(v) -> println("dynamic cos  = {v}")
+    | Ok(v) -> println("dynamic cos  = {from_value<Float>(v)}")
     | Err(e) -> println("dynamic cos  = failed: {e}")
+
+test "dynamic values support display while repr stays opaque" =
+    match Rssn.dynamic("cos", [to_value(0.0)]) with
+    | Ok(v) -> "{v}" == show(v) && repr(v) == "<Value>"
+    | Err(_) -> false

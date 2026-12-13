@@ -7,7 +7,7 @@ The `LinearAlgebra/Sparse` module of §8.20.
 ## `type Precond`
 
 ```aevia
-type Precond
+type Precond = | Identity | Jacobi | BlockJacobi | Ilu0 | Ic0 | Auto
 ```
 
 The preconditioner an iterative sparse solver applies before iterating: Identity (none), Jacobi (diagonal scaling), BlockJacobi (inverted diagonal blocks), Ilu0 (incomplete LU with no fill), Ic0 (incomplete Cholesky for symmetric positive-definite matrices) or Auto (let the solver choose). A good preconditioner can cut the iteration count a great deal.
@@ -247,11 +247,11 @@ Matrix product of an n x k and a k x m matrix.
 
 **Signature:** `matmul : (Sparse<F, [m,k], Scalar<ρ,d>>, Sparse<G, [k,n], Scalar<ρ,e>>) -> Sparse<Csr, [m,n], Scalar<ρ,d*e>>`
 
-**Kernel signature** (derived):
-- `matmul : () -> Dyn<term> with 0... x Dyn<term>`
-- `matmul : () -> Tensor<2, Dyn<term>> with 0... x Tensor<2, Dyn<term>>`
-- `matmul : () -> Tensor<2, Int> with 0... x Tensor<2, Int>`
-- `matmul : () -> Tensor<2, Real> with 0... x Tensor<2, Real>`
+**Kernel signature** (overlay):
+- `matmul : () -> Tensor<2, Int> with 2... x Tensor<2, Int>`
+- `matmul : () -> Tensor<2, Real> with 2... x Tensor<2, Real>`
+- `matmul : () -> Tensor<2, Dyn<term>> with 2... x Tensor<2, Dyn<term>>`
+- `matmul : () -> Dyn<term> with 2... x Dyn<term>`
 
 **Dimensions:** the result is the product of the argument dimensions
 
@@ -272,6 +272,12 @@ let nnz = nnz
 The number of stored (non-zero) entries of a sparse tensor.
 
 **Signature:** `nnz : Sparse<F, shape, τ> -> Int`
+
+**Kernel signature** (overlay):
+- `nnz : (sparse) -> Int`
+- `nnz : (Dyn<term>) -> Dyn<term>`
+
+**Dimensions:** kernel rule `NonMetric`
 
 **Examples:**
 ```text

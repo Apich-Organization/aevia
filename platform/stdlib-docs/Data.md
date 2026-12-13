@@ -302,7 +302,7 @@ write_npy("matrix.npy", [[1.0, 2.0], [3.0, 4.0]])
 ## `type Table`
 
 ```aevia
-type Table<a>
+type Table<a> = Table<a>
 ```
 
 A table with named columns and a row type parameter. Table<{ time: Float }> provides a static row type for operations such as row. For a table read from a file, the header supplies the actual column names and optional unit metadata. Use schema to inspect that metadata and column_dyn to read cells whose types are determined at run time.

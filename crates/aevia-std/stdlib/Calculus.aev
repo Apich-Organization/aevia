@@ -16,16 +16,21 @@ module Calculus
 ##
 ## *Source: Aevia standard library guide.*
 let antiderivative = antiderivative
-## Extended-real integral with counting measure on the integers in an interval.
+## Evaluates or represents the counting-measure integral (summation) over an integer range.
 ##
 ## **Signature:** `counting_integral : (Real -> Real[e], Real, Real) -> Result<Real[e], MathError>`
 ##
-## **Kernel signature** (derived):
+## **Kernel signature** (declared):
 ## - `counting_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
 ##
 ## **Dimensions:** kernel rule `SumOver { f: 0, index: 1 }`
 ##
-## *Source: rssn operator `calculus.counting_integral`.*
+## **Examples:**
+## ```text
+## counting_integral(fn (k: Real) => k, 1, 3)
+## ```
+##
+## *Source: Aevia standard library guide.*
 let counting_integral = counting_integral
 ## The curl of a three-component vector field at a point.
 ##
@@ -111,8 +116,8 @@ let divergence = divergence
 ##
 ## **Kernel signature** (derived):
 ## - `grad : (Dyn<term>, Dyn<term>) -> Dyn<term>`
-## - `grad : (Int, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
 ## - `grad : (Dyn<term>, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
+## - `grad : (Int, Tensor<1, Symbol>) -> Tensor<1, Dyn<term>>`
 ##
 ## **Dimensions:** argument 1 divided by argument 2
 ##
@@ -192,16 +197,21 @@ let jacobian = jacobian
 ##
 ## *Source: Aevia standard library guide.*
 let laplacian = laplacian
-## Extended-real Lebesgue integral over a possibly unbounded closed interval.
+## Evaluates or represents the Lebesgue integral of a function over an interval.
 ##
 ## **Signature:** `lebesgue_integral : (Real[d] -> Real[e], Real[d], Real[d]) -> Result<Real[e*d], MathError>`
 ##
-## **Kernel signature** (derived):
+## **Kernel signature** (declared):
 ## - `lebesgue_integral : (Dyn<term>, Symbol, Dyn<term>, Dyn<term>) -> Dyn<term>`
 ##
 ## **Dimensions:** argument 1 multiplied by argument 2
 ##
-## *Source: rssn operator `calculus.lebesgue_integral`.*
+## **Examples:**
+## ```text
+## lebesgue_integral(fn (x: Real) => x, 0, 1)
+## ```
+##
+## *Source: Aevia standard library guide.*
 let lebesgue_integral = lebesgue_integral
 ## limit(f, x) is the limit of f as its argument approaches x, as a Result; use oo or -oo for limits at infinity.
 ##

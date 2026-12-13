@@ -1,0 +1,31 @@
+## Run: aevia test examples/native_adaptive_quadrature.aev
+## The coordinate (or box volume) and integrand scales restore physical units.
+open Units.SI
+
+type IntegralReport = { value: Float[Length*Time], error: Option<Float[Length*Time]>, evaluations: Int, converged: Option<Bool> }
+
+fn accurate(report: Value, expected: Float[Length*Time]): Bool =
+    match from_value<IntegralReport>(report) with
+    | Ok(r) -> r.converged == Some(true) && r.evaluations > 0 && approx_eq(r.value, expected, 1e-9 m*s)
+    | Err(_) -> false
+
+test "adaptive polynomial integration restores physical units" =
+    let args = [to_value([0.0, 1.0, 1e-10, 1e-10]), to_value([4096]), to_value(2.0 s), to_value(3.0 m), to_value(4096)]
+    let square = to_callback(fn (x: Float) => x*x)
+    match Rssn.call_ho("num_analysis_quadrature_integrate_hp_scaled", args, [square]) with
+    | Ok(report) -> accurate(report, 2.0 m*s)
+    | Err(_) -> false
+
+test "one-sided samples resolve a step at the supplied breakpoint" =
+    let args = [to_value([0.0, 1.0, 1e-10, 1e-10, 0.25]), to_value([4096]), to_value(2.0 s), to_value(3.0 m), to_value(4096)]
+    let step = to_callback(fn (x: Float, side: Int) => if x > 0.25 || (x == 0.25 && side == 1) then 1.0 else 0.0)
+    match Rssn.call_ho("num_analysis_quadrature_integrate_hp_breakpoints_scaled", args, [step]) with
+    | Ok(report) -> accurate(report, 4.5 m*s)
+    | Err(_) -> false
+
+test "sparse grid integrates a bilinear function over a square" =
+    let args = [to_value([1e-10, 1e-10, 0.0, 0.0, 1.0, 1.0]), to_value([4096]), to_value(2.0 s), to_value(3.0 m), to_value(4096)]
+    let product = to_callback(fn (p: Tensor<1, Float>) => p[0]*p[1])
+    match Rssn.call_ho("num_analysis_quadrature_cubature_smolyak_scaled", args, [product]) with
+    | Ok(report) -> accurate(report, 1.5 m*s)
+    | Err(_) -> false

@@ -106,11 +106,11 @@ fn bessel_airy_lambert_elliptic_and_inverse_erf_identities() {
     }
     // Large-argument Bessel J0/J1/Y0/Y1 keep phase precision (Payne-Hanek reduction).
     for (x, expected_j0) in [
-        (1e10, 2.175_591_750_246_891_7e-6),
+        (1e10, 2.175_591_750_246_892e-6),
         (1e12, 1.016_712_505_004_068_2e-7),
-        (1e14, -6.698_265_203_680_452_2e-8),
-        (1e15, 6.156_638_646_885_021_7e-9),
-        (1e16, 8.661_427_680_921_677_0e-10),
+        (1e14, -6.698_265_203_680_453e-8),
+        (1e15, 6.156_638_646_885_021e-9),
+        (1e16, 8.661_427_680_921_677e-10),
     ] {
         let got = special::bessel_j0(x);
         assert!(
