@@ -4,6 +4,37 @@
 
 The registry needs PostgreSQL 18, durable package storage, and network access to any identity providers you enable. The registry applies its database migrations before accepting requests. A typical deployment uses rootless Podman and Caddy on an x86-64 or ARM64 Linux host. [System design](../manuals/architecture/en/05-registry.md) · [Operations design](../manuals/architecture/en/06-operations.md)
 
+## Check an existing database before rebuilding
+
+The v0.1.0 release and current build use PostgreSQL 18. Some intervening
+source builds packaged PostgreSQL 19 under the local `18-trixie` tag.
+Before rebuilding or running `up` or `upgrade`, identify the running database
+container with `podman ps` and replace `DB_CONTAINER` below with its name.
+Compare the cluster major version with the binary in the cached image.
+
+```sh
+podman exec DB_CONTAINER sh -c 'cat "$PGDATA/PG_VERSION"'
+podman run --rm --pull=never --entrypoint postgres localhost/aevia/postgres:18-trixie --version
+```
+
+For a stopped database, read `PG_VERSION` at the root of the existing
+database volume using a read-only mount. If the version is unknown, stop
+here. Preserve the running image by ID and the volume. Stop registry writes
+and back up the database and archives with the matching deployment.
+
+- **Cluster 18** — use a verified 18 image. If the cached image is 19,
+  preserve it under a separate tag before rebuilding with
+  `bazel run //:postgres_image` from the repository root. Recheck the binary.
+- **Cluster 19** — keep the matching 19 deployment. Pin its preserved image
+  under a separate tag in Compose or Quadlet before any rebuild. Never start
+  18 on that volume. PostgreSQL does not guarantee that a
+  [dump](https://www.postgresql.org/docs/current/app-pgdump.html) loads into
+  an older major version. Rehearse restores on a separate volume with 19.
+
+Renovate skips lookups for the two locally built images. PostgreSQL major
+updates to `Containerfile.postgres` require a coordinated change to the local
+tags and a tested [migration](https://www.postgresql.org/docs/current/upgrading.html).
+
 ## Start the registry
 
 From the Aevia checkout, prepare the configuration and build the image. Install Python 3.11 or later and a Podman Compose provider. The host must allow the rootless edge process to listen on TCP ports 80 and 443, and on UDP 443 if you want HTTP/3. Point the public DNS name to the edge before enabling automatic TLS.

@@ -10,6 +10,7 @@
 | 查询库、函数或单位 | [标准库概览](../spec/08-stdlib.md) · [语言规范](../spec/README.md) |
 | 查找、核验或发布包 | [包注册中心](https://aevia.apich.org/crates?lang=zh) · [命令行指南](https://aevia.apich.org/cli?lang=zh) · [托管包文档](https://aevia.apich.org/docs?lang=zh) |
 | 集成或运维注册中心 | [HTTP API](docs/API.zh.md) · [部署](docs/DEPLOY.zh.md) · [安全](docs/SECURITY.zh.md) |
+| 查看服务可用性和故障进展 | [服务状态](https://status.apich.org) |
 
 发布者签署的声明包含包名、版本与归档摘要。读者可以用 `aevia-pkg verify owner/name@version` 核验下载的归档。默认配置下，后台任务会读取已发布源码，为该版本生成文档。[注册中心架构](manuals/architecture/zh/05-registry.md)
 

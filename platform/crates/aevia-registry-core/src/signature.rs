@@ -357,18 +357,29 @@ fn created(signature: &Signature) -> Option<i64> {
     signature.created().map(|at| i64::from(at.as_secs()))
 }
 
+// pgp 0.22 represents an explicit NoExpiration as None seconds.
+// A missing expiration subpacket has the same lifetime.
+fn current_at(
+    created: i64,
+    lifetime: Option<u32>,
+    now: i64,
+) -> bool {
+    created <= now
+        && lifetime.is_none_or(|seconds| now < created.saturating_add(i64::from(seconds)))
+}
+
 fn signature_current(
     signature: &Signature,
     now: i64,
 ) -> bool {
     created(signature).is_some_and(|created| {
-        created <= now
-            && signature
+        current_at(
+            created,
+            signature
                 .signature_expiration_time()
-                .is_none_or(|duration| {
-                    duration.as_secs() == 0
-                        || now < created.saturating_add(i64::from(duration.as_secs()))
-                })
+                .and_then(pgp::types::ExpirationDuration::as_secs),
+            now,
+        )
     })
 }
 
@@ -377,11 +388,13 @@ fn key_current(
     binding: &Signature,
     now: i64,
 ) -> bool {
-    let created = i64::from(key.created_at().as_secs());
-    created <= now
-        && binding.key_expiration_time().is_none_or(|duration| {
-            duration.as_secs() == 0 || now < created.saturating_add(i64::from(duration.as_secs()))
-        })
+    current_at(
+        i64::from(key.created_at().as_secs()),
+        binding
+            .key_expiration_time()
+            .and_then(pgp::types::ExpirationDuration::as_secs),
+        now,
+    )
 }
 
 fn openpgp_key(armored: &str) -> Result<pgp::composed::SignedPublicKey> {
@@ -687,6 +700,16 @@ mod tests {
         )
         .expect("detected");
         assert_eq!(key.kind, KeyKind::OpenPgp);
+    }
+
+    #[test]
+    fn openpgp_lifetime_includes_creation_but_excludes_expiration() {
+        assert!(!super::current_at(100, None, 99));
+        assert!(super::current_at(100, None, i64::MAX));
+        assert!(super::current_at(100, Some(10), 100));
+        assert!(super::current_at(100, Some(10), 109));
+        assert!(!super::current_at(100, Some(10), 110));
+        assert!(!super::current_at(100, Some(10), 111));
     }
 
     #[test]

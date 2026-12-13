@@ -10,6 +10,7 @@ Start with the [Playground](https://aevia.apich.org/playground?lang=en). Choose 
 | Look up a library, function or unit | [Standard library](stdlib-docs/stdlib.md) · [Language specification](../spec/en/README.md) |
 | Find, verify or publish a package | [Package registry](https://aevia.apich.org/crates) · [CLI guide](https://aevia.apich.org/cli) · [Hosted package docs](https://aevia.apich.org/docs) |
 | Integrate or operate the registry | [HTTP API](docs/API.md) · [Deployment](docs/DEPLOY.md) · [Security](docs/SECURITY.md) |
+| Check service availability and incident updates | [Service status](https://status.apich.org) |
 
 The publisher signs a statement that names the package, version and archive digest. Readers can verify those same bytes with `aevia-pkg verify owner/name@version`. In the default configuration, a separate job reads the published sources and renders documentation for that version. [Registry architecture](manuals/architecture/en/05-registry.md)
 

@@ -3,6 +3,7 @@
 
 import gzip
 import io
+import json
 import os
 from pathlib import Path
 import shutil
@@ -107,6 +108,33 @@ def write_archive(path, payload):
         entry = tarfile.TarInfo("package.aevpkg")
         entry.size = len(payload)
         archive.addfile(entry, io.BytesIO(payload))
+
+
+class ImageTests(unittest.TestCase):
+    def test_local_image_lookups_and_postgres_major(self):
+        infra = DEPLOY.parent
+        root = infra.parents[1]
+        compose = {line.split()[1] for line in (infra / "compose.yaml").read_text(encoding="utf-8").splitlines()
+                   if line.strip().startswith("image: localhost/")}
+        quadlet = {line.removeprefix("Image=") for path in (infra / "quadlet").glob("*.container")
+                   for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("Image=localhost/")}
+        self.assertEqual(compose, quadlet)
+        config = json.loads((root / "renovate.json").read_text(encoding="utf-8"))
+        rules = [rule for rule in config["packageRules"]
+                 if rule.get("enabled") is False and rule.get("matchDatasources") == ["docker"]]
+        ignored = {name for rule in rules if "matchUpdateTypes" not in rule
+                   for name in rule["matchPackageNames"]}
+        self.assertEqual(ignored, {image.rsplit(":", 1)[0] for image in compose})
+
+        containerfile = infra / "Containerfile.postgres"
+        image = next(line.split("=", 1)[1] for line in containerfile.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("ARG POSTGRES_IMAGE="))
+        package, tag = image.rsplit(":", 1)
+        self.assertIn(f"localhost/aevia/postgres:{tag}", compose)
+        self.assertTrue(any(package in rule["matchPackageNames"]
+                            and rule.get("matchUpdateTypes") == ["major"]
+                            and rule.get("matchFileNames") == [containerfile.relative_to(root).as_posix()]
+                            for rule in rules))
 
 
 class BackupTests(unittest.TestCase):
