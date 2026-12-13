@@ -108,3 +108,36 @@ let scoped = assuming x > 0 { prove_report(x > 0) }
         assert!(src.is_some(), "{mode:?}");
     }
 }
+
+#[test]
+fn nonlinear_proofs_cover_every_lexical_case_in_both_evaluators() {
+    let source = r#"
+let x = symbol("x")
+let y = symbol("y")
+let oblique = assuming (x+y > 2) && (x-y > 1) { prove_report((x+y)^2*(x-y)^2 > 4) }
+let both = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+let one = assuming (x > 2) || (x < 0) { prove_report(x^4 > 16) }
+let outside = prove_report(x^4 > 16)
+let lifted = assuming x > 0 { prove_report(x^4 - 2*x^2*y^2 + y^4 + 1 > 0) }
+"#;
+    for mode in [Mode::Ast, Mode::Ir] {
+        let mut interp = load(source, mode);
+        let (status, src, diag) = report(interp.eval_toplevel("oblique").unwrap());
+        assert_eq!(status, "Proven", "{mode:?}: {diag}");
+        assert!(!source_field(&src.unwrap(), "premises").is_empty());
+        let (status, src, diag) = report(interp.eval_toplevel("both").unwrap());
+        assert_eq!(status, "Proven", "{mode:?}: {diag}");
+        let used = src.unwrap();
+        assert!(!source_field(&used, "premises").is_empty());
+        for name in ["one", "outside"] {
+            let (status, src, _) = report(interp.eval_toplevel(name).unwrap());
+            assert_eq!(status, "Unresolved", "{mode:?}: {name}");
+            assert!(src.is_none());
+        }
+        let (status, src, diag) = report(interp.eval_toplevel("lifted").unwrap());
+        assert_eq!(status, "Proven", "{mode:?}: {diag}");
+        let used = src.unwrap();
+        assert_eq!(source_field(&used, "premises"), "");
+        assert!(source_field(&used, "theorems").contains("SOS"));
+    }
+}
