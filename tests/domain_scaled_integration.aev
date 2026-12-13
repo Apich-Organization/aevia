@@ -1,0 +1,30 @@
+import Rssn_numerical_callback as Quad
+
+fn square(x: Float): Float = x*x
+
+fn jump(x: Float, side: Int): Float =
+    if x < 0.5 || (x == 0.5 && side == -1) then 1.0 else 3.0
+
+fn surface(point: Tensor<1, Float>): Float = point[0] + point[1]
+
+test "adaptive formulas restore both coordinate and integrand scales" =
+    let controls: Tensor<1, Int> = []
+    let hp = Quad.num_analysis_quadrature_integrate_hp_scaled_typed([0.0, 1.0, 1e-8, 1e-8], [4096], 2.0 m, 3.0 N, 4096, square)
+    let adaptive = Quad.num_analysis_integrate_adaptive_scaled_typed([0.0, 1.0, 1e-8], controls, 2.0 m, 3.0 N, 4096, square)
+    match (hp, adaptive) with
+    | (Ok(a), Ok(b)) -> a.converged == Some(true) && b.converged == Some(true) && approx_eq(a.value, 2.0 J, 1e-7 J) && approx_eq(b.value, 2.0 J, 1e-7 J)
+    | _ -> false
+
+test "hp breakpoints retain one-sided samples and reject a zero callback budget" =
+    let bounds = [0.0, 1.0, 1e-8, 1e-8, 0.5]
+    let ok = Quad.num_analysis_quadrature_integrate_hp_breakpoints_scaled_typed(bounds, [4096], 2.0 m, 3.0 N, 4096, jump)
+    let limited = Quad.num_analysis_quadrature_integrate_hp_breakpoints_scaled_typed(bounds, [4096], 2.0 m, 3.0 N, 0, jump)
+    match ok with
+    | Ok(report) -> is_err(limited) && approx_eq(report.value, 12.0 J, 1e-7 J)
+    | Err(_) -> false
+
+test "Smolyak cubature uses one scale for the entire volume" =
+    let box = [1e-8, 1e-8, 0.0, 0.0, 1.0, 1.0]
+    match Quad.num_analysis_quadrature_cubature_smolyak_scaled_typed(box, [4096], 2.0 m, 3.0 N, 4096, surface) with
+    | Ok(report) -> report.evaluations > 0 && approx_eq(report.value, 6.0 J, 1e-7 J)
+    | Err(_) -> false

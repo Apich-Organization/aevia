@@ -159,25 +159,132 @@ fn type_reason(
     }
 }
 
-fn collect_parent_imports(
-    tree: &syn::UseTree,
-    parent_types: &BTreeSet<String>,
-    aliases: &mut BTreeMap<String, String>,
-) {
-    match tree {
-        | syn::UseTree::Name(name) if parent_types.contains(&name.ident.to_string()) => {
-            aliases.insert(name.ident.to_string(), name.ident.to_string());
-        },
-        | syn::UseTree::Rename(name) if parent_types.contains(&name.ident.to_string()) => {
-            aliases.insert(name.rename.to_string(), name.ident.to_string());
-        },
-        | syn::UseTree::Group(group) => {
-            for item in &group.items {
-                collect_parent_imports(item, parent_types, aliases);
-            }
-        },
-        | _ => {},
+fn module_path(module: &syn::ItemMod) -> Option<String> {
+    module.attrs.iter().find_map(|a| {
+        if a.path().is_ident("path") {
+            a.parse_args::<syn::LitStr>()
+                .ok()
+                .map(|x| x.value())
+                .or_else(|| {
+                    let syn::Meta::NameValue(n) = &a.meta else {
+                        return None;
+                    };
+                    let syn::Expr::Lit(l) = &n.value else {
+                        return None;
+                    };
+                    let syn::Lit::Str(v) = &l.lit else {
+                        return None;
+                    };
+                    Some(v.value())
+                })
+        } else {
+            None
+        }
+    })
+}
+
+// Follow only named parent imports. A private implementation module can
+// forward the receiver to another child under an alias. None of its other
+// declarations become part of the public interface.
+fn imported_impls(
+    sources: &mut Sources,
+    module: &syn::ItemMod,
+    dir: &Path,
+    parents: &BTreeMap<String, String>,
+    inherited_cfg: &str,
+    depth: usize,
+) -> Result<Vec<(syn::ItemImpl, String)>, String> {
+    if depth > 32 {
+        return Err(format!(
+            "excessive implementation nesting at {}",
+            module.ident
+        ));
     }
+    let name = module.ident.to_string();
+    let mut child_dir = dir.join(&name);
+    let parsed;
+    let items = if let Some((_, children)) = &module.content {
+        children.as_slice()
+    } else {
+        let explicit = module_path(module);
+        let file = if let Some(path) = explicit {
+            let file = dir.parent().unwrap_or(dir).join(path);
+            child_dir = file.parent().unwrap_or(dir).to_path_buf();
+            file
+        } else {
+            let direct = dir.join(format!("{name}.rs"));
+            if direct.exists() {
+                direct
+            } else {
+                child_dir.join("mod.rs")
+            }
+        };
+        if !file.exists() {
+            return Ok(Vec::new());
+        }
+        parsed = sources.parse(&file)?;
+        parsed.items.as_slice()
+    };
+    let mut aliases = BTreeMap::new();
+    for item in items {
+        let Item::Use(import) = item else {
+            continue;
+        };
+        let mut names = Vec::new();
+        named_uses(&import.tree, &mut Vec::new(), &mut names);
+        for (path, alias) in names {
+            if let [root, ident] = path.as_slice()
+                && root == "super"
+                && let Some(original) = parents.get(ident)
+            {
+                aliases.insert(alias, original.clone());
+            }
+        }
+    }
+    if aliases.is_empty() {
+        return Ok(Vec::new());
+    }
+    let child_cfg = [inherited_cfg, &cfg(&module.attrs)]
+        .join(" ")
+        .trim()
+        .to_string();
+    let mut result = Vec::new();
+    for item in items {
+        match item {
+            | Item::Impl(i) if i.trait_.is_none() => {
+                let syn::Type::Path(path) = i.self_ty.as_ref() else {
+                    continue;
+                };
+                if path.qself.is_some() || path.path.segments.len() != 1 {
+                    continue;
+                }
+                let mut receiver = path.clone();
+                let Some(segment) = receiver.path.segments.first_mut() else {
+                    continue;
+                };
+                let Some(original) = aliases.get(&segment.ident.to_string()) else {
+                    continue;
+                };
+                segment.ident =
+                    syn::parse_str(original).map_err(|e| format!("invalid parent type: {e}"))?;
+                let mut implementation = i.clone();
+                *implementation.self_ty = syn::Type::Path(receiver);
+                result.push((implementation, child_cfg.clone()));
+            },
+            | Item::Mod(child) if !public(&child.vis) => {
+                result.extend(imported_impls(
+                    sources,
+                    child,
+                    &child_dir,
+                    &aliases,
+                    &child_cfg,
+                    depth.saturating_add(1),
+                )?);
+            },
+            | _ => {},
+        }
+    }
+    Ok(result)
 }
 
 // Collect named import paths and remember whether the statement has a glob.
@@ -382,8 +489,24 @@ fn resolve_local_methods(
         });
         if visible {
             let mut result = Vec::new();
+            let parents = BTreeMap::from([(head.clone(), head.clone())]);
+            let mut imported = Vec::new();
             for item in items {
-                let Item::Impl(i) = item else { continue };
+                if let Item::Mod(child) = item
+                    && !public(&child.vis)
+                {
+                    imported.extend(imported_impls(
+                        sources, child, dir, &parents, cfg_so_far, 0,
+                    )?);
+                }
+            }
+            let local = items.iter().filter_map(|item| {
+                match item {
+                    | Item::Impl(i) => Some((i, cfg_so_far)),
+                    | _ => None,
+                }
+            });
+            for (i, origin_cfg) in local.chain(imported.iter().map(|(i, c)| (i, c.as_str()))) {
                 if i.trait_.is_some() {
                     continue;
                 }
@@ -403,7 +526,7 @@ fn resolve_local_methods(
                     if let syn::ImplItem::Fn(f) = f
                         && public(&f.vis)
                     {
-                        let c = [cfg_so_far, &cfg(&i.attrs), &cfg(&f.attrs)]
+                        let c = [origin_cfg, &cfg(&i.attrs), &cfg(&f.attrs)]
                             .join(" ")
                             .trim()
                             .to_string();
@@ -463,27 +586,7 @@ fn resolve_local_methods(
                 module_depth.saturating_add(1),
             );
         }
-        let explicit = module.attrs.iter().find_map(|a| {
-            if a.path().is_ident("path") {
-                a.parse_args::<syn::LitStr>()
-                    .ok()
-                    .map(|x| x.value())
-                    .or_else(|| {
-                        let syn::Meta::NameValue(n) = &a.meta else {
-                            return None;
-                        };
-                        let syn::Expr::Lit(l) = &n.value else {
-                            return None;
-                        };
-                        let syn::Lit::Str(v) = &l.lit else {
-                            return None;
-                        };
-                        Some(v.value())
-                    })
-            } else {
-                None
-            }
-        });
+        let explicit = module_path(module);
         let file = explicit.map_or_else(
             || {
                 let direct = dir.join(format!("{head}.rs"));
@@ -530,7 +633,7 @@ fn visit_items(
     inherited_cfg: &str,
     out: &mut Vec<Entry>,
 ) -> Result<(), String> {
-    let parent_types: BTreeSet<String> = items
+    let parent_types: BTreeMap<String, String> = items
         .iter()
         .filter_map(|item| {
             match item {
@@ -539,6 +642,7 @@ fn visit_items(
                 | _ => None,
             }
         })
+        .map(|name| (name.clone(), name))
         .collect();
     for item in items {
         match item {
@@ -694,88 +798,18 @@ fn visit_items(
                     reason,
                 });
             },
-            // Inherent implementations may live in a private child module while
-            // their methods remain public through a public parent type. Resolve
-            // direct `use super::Type` imports; do not expose the child's own API.
             | Item::Mod(m) if !public(&m.vis) && !parent_types.is_empty() => {
-                let name = m.ident.to_string();
-                let child_cfg = [inherited_cfg, &cfg(&m.attrs)].join(" ").trim().to_string();
-                let parsed;
-                let child_items = if let Some((_, items)) = &m.content {
-                    items.as_slice()
-                } else {
-                    let direct = dir.join(format!("{name}.rs"));
-                    let nested = dir.join(&name).join("mod.rs");
-                    let explicit = m.attrs.iter().find_map(|attr| {
-                        if !attr.path().is_ident("path") {
-                            return None;
-                        }
-                        let syn::Meta::NameValue(n) = &attr.meta else {
-                            return None;
-                        };
-                        let syn::Expr::Lit(l) = &n.value else {
-                            return None;
-                        };
-                        let syn::Lit::Str(v) = &l.lit else {
-                            return None;
-                        };
-                        Some(v.value())
-                    });
-                    let file = if let Some(p) = explicit {
-                        dir.parent().unwrap_or(dir).join(p)
-                    } else if direct.exists() {
-                        direct
-                    } else if nested.exists() {
-                        nested
-                    } else {
-                        continue;
-                    };
-                    parsed = sources.parse(&file)?;
-                    parsed.items.as_slice()
-                };
-                let mut aliases = BTreeMap::new();
-                for child in child_items {
-                    if let Item::Use(u) = child
-                        && let syn::UseTree::Path(path) = &u.tree
-                        && path.ident == "super"
-                    {
-                        collect_parent_imports(&path.tree, &parent_types, &mut aliases);
-                    }
-                }
-                for child in child_items {
-                    if let Item::Impl(implementation) = child {
-                        if implementation.trait_.is_some() {
-                            continue;
-                        }
-                        let syn::Type::Path(path) = implementation.self_ty.as_ref() else {
-                            continue;
-                        };
-                        if path.qself.is_some() || path.path.segments.len() != 1 {
-                            continue;
-                        }
-                        let Some(segment) = path.path.segments.first() else {
-                            continue;
-                        };
-                        let Some(original) = aliases.get(&segment.ident.to_string()) else {
-                            continue;
-                        };
-                        let mut implementation = implementation.clone();
-                        let mut receiver = path.clone();
-                        let Some(segment) = receiver.path.segments.first_mut() else {
-                            continue;
-                        };
-                        segment.ident = syn::parse_str(original)
-                            .map_err(|e| format!("invalid parent type: {e}"))?;
-                        implementation.self_ty = Box::new(syn::Type::Path(receiver));
-                        visit_items(
-                            sources,
-                            &[Item::Impl(implementation)],
-                            prefix,
-                            dir,
-                            &child_cfg,
-                            out,
-                        )?;
-                    }
+                for (implementation, child_cfg) in
+                    imported_impls(sources, m, dir, &parent_types, inherited_cfg, 0)?
+                {
+                    visit_items(
+                        sources,
+                        &[Item::Impl(implementation)],
+                        prefix,
+                        dir,
+                        &child_cfg,
+                        out,
+                    )?;
                 }
             },
             | Item::Mod(m) if public(&m.vis) => {
@@ -1702,6 +1736,55 @@ mod tests {
         .unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].path, "crate::backend::tape::Tape::vjp");
+    }
+    #[test]
+    fn private_grandchild_methods_follow_imports_and_named_reexports() {
+        let source = syn::parse_file(
+            r#"
+            pub struct Curve;
+            mod charts {
+                use super::Curve as Local;
+                pub struct Chart;
+                struct Internal;
+                #[cfg(feature = "series")]
+                mod expansion {
+                    use super::{Local as Parent, Chart, Internal};
+                    impl Parent { pub fn verify(&self) {} }
+                    impl Chart { pub fn series(&self) {} fn private(&self) {} }
+                    impl Internal { pub fn leak(&self) {} }
+                    pub fn unrelated() {}
+                }
+            }
+            pub use charts::Chart as Newton;
+        "#,
+        )
+        .unwrap();
+        let mut entries = Vec::new();
+        visit_items(
+            &mut Sources::default(),
+            &source.items,
+            "crate::kernels",
+            Path::new("."),
+            "",
+            &mut entries,
+        )
+        .unwrap();
+        let methods: Vec<_> = entries
+            .iter()
+            .filter(|e| e.reason == "associated-method")
+            .collect();
+        assert_eq!(methods.len(), 2);
+        for path in [
+            "crate::kernels::Curve::verify",
+            "crate::kernels::Newton::series",
+        ] {
+            assert!(
+                methods
+                    .iter()
+                    .any(|e| e.path == path && e.cfg.contains("series"))
+            );
+        }
+        assert!(!entries.iter().any(|e| e.path.ends_with("::unrelated")));
     }
     #[test]
     fn adding_a_public_kernel_function_invalidates_the_snapshot() {

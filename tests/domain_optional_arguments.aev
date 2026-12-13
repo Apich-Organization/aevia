@@ -1,0 +1,81 @@
+## Finite call forms of variadic RSSN operators.
+import Rssn_Topology as T
+import Rssn_Crystallography as Crystal
+import Rssn_LieAlgebra as Lie
+import Rssn_LinearAlgebra as LA
+import Rssn_Chaos as Chaos
+
+fn failed<A>(result: Result<A, OpError>): Bool =
+    match result with
+    | Ok(_) -> false
+    | Err(_) -> true
+
+let pixels = [[1, 0], [0, 1]]
+test "default eight connectivity joins diagonal pixels" =
+    match T.cubical_betti(pixels) with
+    | Ok(b) -> b == [1, 0]
+    | Err(_) -> false
+
+test "four connectivity separates diagonal pixels" =
+    match T.cubical_betti_connected(pixels, 4) with
+    | Ok(b) -> b == [2, 0]
+    | Err(_) -> false
+
+test "Euler characteristic uses the selected connectivity" =
+    match T.cubical_euler_connected(pixels, 4) with
+    | Ok(e) -> e == 2
+    | Err(_) -> false
+
+test "invalid connectivity does not default to eight" = failed(T.cubical_betti_connected(pixels, 6))
+
+test "a fivefold rotation needs four dimensions" =
+    match Crystal.crystallographic_restriction_in(5, 4) with
+    | Ok(b) -> b
+    | Err(_) -> false
+
+test "a fivefold rotation is excluded in three dimensions" =
+    match Crystal.crystallographic_restriction(5) with
+    | Ok(b) -> !b
+    | Err(_) -> false
+
+test "matrix exponential truncation preserves rational entries" =
+    match Lie.exp_map_taylor([[1, 0], [0, 0]], 2) with
+    | Ok(m) -> m == [[5 / 2, 0], [0, 1]]
+    | Err(_) -> false
+
+test "the matrix commutator is ordered" =
+    match Lie.lie_bracket([[0, 1], [0, 0]], [[0, 0], [1, 0]]) with
+    | Ok(m) -> m == [[1, 0], [0, -1]]
+    | Err(_) -> false
+
+test "complex eigenvalues of real matrices remain values" =
+    match LA.eigenvals([[0, -1], [1, 0]]) with
+    | Ok(v) -> length(v) == 2
+    | Err(_) -> false
+
+test "the symbolic Lorenz vector has three components" =
+    match Chaos.lorenz_symbolic() with
+    | Ok(v) -> length(v) == 3
+    | Err(_) -> false
+
+test "Lorenz parameters are three distinct arguments" =
+    match Chaos.lorenz(10, 28, 8 / 3) with
+    | Ok(v) -> length(v) == 3
+    | Err(_) -> false
+
+test "the default exponential terminates for a nilpotent matrix" =
+    match Lie.exp_map([[0, 1], [0, 0]]) with
+    | Ok(m) -> m == [[1, 1], [0, 1]]
+    | Err(_) -> false
+
+test "Euler characteristic defaults to eight connectivity" =
+    match T.cubical_euler_characteristic(pixels) with
+    | Ok(e) -> e == 1
+    | Err(_) -> false
+
+let x = symbol("x")
+let y = symbol("y")
+test "vector field brackets differentiate along the supplied coordinates" =
+    match Lie.vector_field_bracket([x, 0], [0, x], [x, y]) with
+    | Ok(v) -> length(v) == 2 && decide(at(v, 0) == 0) == Some(true) && decide(at(v, 1) == x) == Some(true)
+    | Err(_) -> false

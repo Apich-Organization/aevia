@@ -103,14 +103,19 @@ fn tensordot_with_an_axis_past_the_rank_is_refused_with_the_argument() {
         list(vec![int(2)]),
         list(vec![int(0)]),
     ];
-    let error = kernel::kernel()
-        .call_key(&tensordot.keys[0], &args)
-        .expect_err("axis 2 does not exist in a matrix");
-    assert_eq!(error.code, "rssn.diag.domain");
-    assert_eq!(error.kind, Failure::Other);
-    let found = error.diag.as_deref().expect("the kernel's reason");
-    assert_eq!(found.op, "tensordot");
-    assert_eq!(found.arg, Some(2), "`axes_a` is the third argument");
+    let kernel = kernel::kernel();
+    for result in [
+        kernel.call_key(&tensordot.keys[0], &args),
+        kernel.call_key_diagnosed(&tensordot.keys[0], &args),
+        kernel.call("tensordot", &args),
+    ] {
+        let error = result.expect_err("axis 2 does not exist in a matrix");
+        assert_eq!(error.code, "rssn.diag.domain");
+        assert_eq!(error.kind, Failure::Other);
+        let found = error.diag.as_deref().expect("the kernel's reason");
+        assert_eq!(found.op, "tensordot");
+        assert_eq!(found.arg, Some(2), "`axes_a` is the third argument");
+    }
 }
 
 #[test]

@@ -17,3 +17,21 @@ test "repeated roots keep the result partial and constants retain a zero-row sha
         let empty = constant.complete && constant.degree == 0 && shape(constant.disks) == [0, 3]
         definite && empty
     | _ -> false
+
+test "disk counts include repeated roots and replay rejects forged multiplicities" =
+    let coefficients = [zero, zero, one]
+    match Polynomial.count_verified(coefficients, [0.0, 0.0, 0.25], 0) with
+    | Ok(Some(report)) ->
+        let valid = Polynomial.verify_count(coefficients, report.disk, report.evidence)
+        let forged = Polynomial.verify_count(coefficients, report.disk, [1, 2, 0])
+        report.evidence[0] == 2 && report.evidence[1] == 2 && valid == Ok(true) && forged == Ok(false)
+    | _ -> false
+
+test "cluster replay checks the number of unaccounted roots" =
+    let coefficients = [zero, zero, one]
+    match Polynomial.isolate_clusters_verified(coefficients, 64, 1e-8) with
+    | Ok(report) ->
+        let valid = Polynomial.verify_clusters(coefficients, report.disks, report.evidence, report.unresolved)
+        let forged = Polynomial.verify_clusters(coefficients, report.disks, report.evidence, 1)
+        report.unresolved == 0 && report.evidence[0, 0] == 2 && valid == Ok(true) && forged == Ok(false)
+    | _ -> false

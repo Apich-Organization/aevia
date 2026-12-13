@@ -9,116 +9,119 @@ RSSN 0.3.0, kernel API 2.
 
 | | operators |
 |---|---:|
-| in the manifest | 6255 |
-| typed in a domain module (curated `sig`, `Result` channel) | 815 |
-| typed in a domain module from kernel evidence (witnessed overload, `Result` channel) | 1305 |
-| dynamic in a domain module (generated, `Result<Value, OpError>`) | 4135 |
+| in the manifest | 6373 |
+| typed in a domain module (curated `sig`, `Result` channel) | 931 |
+| typed in a domain module from a reviewed RSSN overlay (`Result` channel) | 965 |
+| typed in a domain module from kernel evidence (witnessed overload, `Result` channel) | 368 |
+| dynamic in a domain module (generated, `Result<Value, OpError>`) | 4109 |
 | excluded from domain modules (with reason) | 0 |
 | unclassified (must be 0) | 0 |
-| exact-typed in the flat `Rssn.<op>` facade (some overload pinned to a declared/overlay signature) | 1962 |
-| with a same-named chapter-8 standard-library entry | 103 |
+| exact-typed in the flat `Rssn.<op>` facade (some overload pinned to a declared/overlay signature) | 1995 |
+| with a same-named chapter-8 standard-library entry | 108 |
 
-Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<Int, OpError>`, curated), **witnessed** (the same shape of wrapper, generated from an overload the kernel observed and can replay), **dynamic** (`Rssn_<Domain>.f(a, b): Result<Value, OpError>`), and the always-available escape hatch `Rssn.dynamic("f", [..])`. Nothing in the manifest is unreachable.
+Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<Int, OpError>`, curated), **kernel overlay** (generated from a reviewed RSSN signature), **witnessed** (the same shape of wrapper, generated from an overload the kernel observed and can replay), **dynamic** (`Rssn_<Domain>.f(a, b): Result<Value, OpError>`), and the always-available escape hatch `Rssn.dynamic("f", [..])`. Nothing in the manifest is unreachable.
 
 ## By domain
 
-| module | mode | ops | typed | witnessed | dynamic | excluded | kernel rule sets |
-|---|---|---:|---:|---:|---:|---:|---|
-| `Rssn_NumberTheory` | typed-required | 73 | 70 | 0 | 3 | 0 | number_theory, numerical_special |
-| `Rssn_Combinatorics` | typed-required | 50 | 43 | 0 | 7 | 0 | combinatorics |
-| `Rssn_Group` | dynamic-ok | 108 | 23 | 79 | 6 | 0 | discrete |
-| `Rssn_Modular` | typed-required | 39 | 39 | 0 | 0 | 0 | numerical_special |
-| `Rssn_FiniteField` | typed-required | 64 | 53 | 0 | 11 | 0 | discrete, numerical_vector |
-| `Rssn_Coding` | dynamic-ok | 22 | 0 | 21 | 1 | 0 | discrete |
-| `Rssn_Crypto` | dynamic-ok | 19 | 0 | 19 | 0 | 0 | discrete |
-| `Rssn_Graph` | dynamic-ok | 60 | 21 | 27 | 12 | 0 | discrete |
-| `Rssn_Topology` | dynamic-ok | 57 | 0 | 35 | 22 | 0 | discrete |
-| `Rssn_Crystallography` | dynamic-ok | 29 | 0 | 22 | 7 | 0 | discrete |
-| `Rssn_Chaos` | dynamic-ok | 31 | 0 | 29 | 2 | 0 | discrete |
-| `Rssn_ComplexDynamics` | typed-required | 12 | 10 | 0 | 2 | 0 | numerical_callback, numerical_special |
-| `Rssn_Graphics` | dynamic-ok | 44 | 0 | 42 | 2 | 0 | discrete |
-| `Rssn_Meshgen` | typed-required | 7 | 2 | 0 | 5 | 0 | numerical_vector |
-| `Rssn_Cad` | typed-required | 16 | 16 | 0 | 0 | 0 | numerical_vector |
-| `Rssn_Discrete` | dynamic-ok | 5 | 0 | 4 | 1 | 0 | discrete |
-| `Rssn_LieAlgebra` | dynamic-ok | 61 | 0 | 54 | 7 | 0 | lie, lie_structure |
-| `Rssn_Polynomial` | dynamic-ok | 29 | 0 | 23 | 6 | 0 | poly |
-| `Rssn_ComplexPolynomial` | typed-required | 4 | 4 | 0 | 0 | 0 | numerical_vector |
-| `Rssn_ComplexRootContours` | typed-required | 7 | 0 | 0 | 7 | 0 | numerical_callback |
-| `Rssn_Saddle` | typed-required | 4 | 0 | 0 | 4 | 0 | numerical_callback |
-| `Rssn_Logic` | dynamic-ok | 31 | 0 | 28 | 3 | 0 | logic |
-| `Rssn_GeometricAlgebra` | dynamic-ok | 31 | 0 | 15 | 16 | 0 | geometric_algebra |
-| `Rssn_DifferentialGeometry` | dynamic-ok | 48 | 0 | 46 | 2 | 0 | geometry |
-| `Rssn_Functional` | dynamic-ok | 32 | 0 | 30 | 2 | 0 | functional |
-| `Rssn_Special` | dynamic-ok | 351 | 86 | 74 | 191 | 0 | numerical_special, special |
-| `Rssn_Univalent` | typed-required | 11 | 7 | 0 | 4 | 0 | numerical_callback, numerical_special |
-| `Rssn_ConformalDiagnostics` | typed-required | 8 | 0 | 0 | 8 | 0 | numerical_callback |
-| `Rssn_Mcmc` | typed-required | 14 | 9 | 0 | 5 | 0 | numerical_stats |
-| `Rssn_Statrs` | typed-required | 9 | 9 | 0 | 0 | 0 | numerical_stats |
-| `Rssn_Statistics` | dynamic-ok | 180 | 10 | 96 | 74 | 0 | numerical_stats, stats |
-| `Rssn_Calculus` | dynamic-ok | 45 | 0 | 43 | 2 | 0 | calculus, holonomic, variational, verify |
-| `Rssn_ComplexDisk` | typed-required | 63 | 60 | 0 | 3 | 0 | numerical_callback, numerical_special |
-| `Rssn_Multiprecision` | typed-required | 146 | 146 | 0 | 0 | 0 | numerical_special |
-| `Rssn_Elementary` | dynamic-ok | 126 | 2 | 123 | 1 | 0 | complex, elementary, numerical_callback, radicals |
-| `Rssn_Core` | dynamic-ok | 21 | 0 | 8 | 13 | 0 | arith, cse, kernel, rewriting, units |
-| `Rssn_Control` | typed-required | 28 | 28 | 0 | 0 | 0 | numerical_vector |
-| `Rssn_Numeric` | dynamic-ok | 3890 | 106 | 177 | 3607 | 0 | numeric, numerical_callback, numerical_matrix, numerical_vector |
-| `Rssn_SparseExact` | typed-required | 18 | 18 | 0 | 0 | 0 | numerical_matrix |
-| `Rssn_RiemannHilbert` | typed-required | 14 | 10 | 0 | 4 | 0 | numerical_callback, numerical_matrix |
-| `Rssn_LinearAlgebra` | dynamic-ok | 91 | 0 | 82 | 9 | 0 | linalg, sparse_symbolic |
-| `Rssn_Differential` | dynamic-ok | 103 | 2 | 55 | 46 | 0 | ode, pde, sde |
-| `Rssn_Physics` | dynamic-ok | 147 | 0 | 146 | 1 | 0 | physics, physics_quantum |
-| `Rssn_Optimizer` | typed-required | 33 | 25 | 0 | 8 | 0 | numerical_callback, numerical_vector |
-| `Rssn_Solving` | dynamic-ok | 24 | 0 | 12 | 12 | 0 | optimize, solve |
-| `Rssn_Contour` | typed-required | 17 | 8 | 0 | 9 | 0 | numerical_callback, numerical_special |
-| `Rssn_NumericalTransforms` | typed-required | 13 | 3 | 0 | 10 | 0 | numerical_callback |
-| `Rssn_ParallelQuadrature` | typed-required | 3 | 3 | 0 | 0 | 0 | numerical_vector |
-| `Rssn_Interpolation` | typed-required | 2 | 2 | 0 | 0 | 0 | numerical_vector |
-| `Rssn_Transforms` | dynamic-ok | 15 | 0 | 15 | 0 | 0 | transforms |
+| module | mode | ops | typed | kernel overlay | witnessed | dynamic | excluded | kernel rule sets |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `Rssn_NumberTheory` | typed-required | 73 | 70 | 0 | 0 | 3 | 0 | number_theory, numerical_special |
+| `Rssn_Combinatorics` | typed-required | 50 | 43 | 0 | 0 | 7 | 0 | combinatorics |
+| `Rssn_Group` | dynamic-ok | 108 | 23 | 46 | 34 | 5 | 0 | discrete |
+| `Rssn_Modular` | typed-required | 39 | 39 | 0 | 0 | 0 | 0 | numerical_special |
+| `Rssn_FiniteField` | typed-required | 64 | 53 | 0 | 0 | 11 | 0 | discrete, numerical_vector |
+| `Rssn_Coding` | dynamic-ok | 22 | 0 | 6 | 15 | 1 | 0 | discrete |
+| `Rssn_Crypto` | dynamic-ok | 19 | 0 | 13 | 6 | 0 | 0 | discrete |
+| `Rssn_Graph` | dynamic-ok | 61 | 24 | 14 | 12 | 11 | 0 | discrete |
+| `Rssn_Topology` | dynamic-ok | 57 | 2 | 12 | 24 | 19 | 0 | discrete |
+| `Rssn_Crystallography` | dynamic-ok | 29 | 1 | 27 | 1 | 0 | 0 | discrete |
+| `Rssn_Chaos` | dynamic-ok | 31 | 1 | 12 | 17 | 1 | 0 | discrete |
+| `Rssn_ComplexDynamics` | typed-required | 12 | 10 | 0 | 0 | 2 | 0 | numerical_callback, numerical_special |
+| `Rssn_Graphics` | dynamic-ok | 44 | 0 | 13 | 29 | 2 | 0 | discrete |
+| `Rssn_Meshgen` | typed-required | 7 | 2 | 0 | 0 | 5 | 0 | numerical_vector |
+| `Rssn_Cad` | typed-required | 16 | 16 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_Discrete` | dynamic-ok | 5 | 0 | 2 | 3 | 0 | 0 | discrete |
+| `Rssn_LieAlgebra` | dynamic-ok | 61 | 2 | 48 | 9 | 2 | 0 | lie, lie_structure |
+| `Rssn_Polynomial` | dynamic-ok | 32 | 3 | 22 | 2 | 5 | 0 | poly |
+| `Rssn_ComplexPolynomial` | typed-required | 8 | 8 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_ComplexRootContours` | typed-required | 7 | 0 | 0 | 0 | 7 | 0 | numerical_callback |
+| `Rssn_Saddle` | typed-required | 4 | 0 | 0 | 0 | 4 | 0 | numerical_callback |
+| `Rssn_Logic` | dynamic-ok | 46 | 13 | 19 | 9 | 5 | 0 | logic |
+| `Rssn_GeometricAlgebra` | dynamic-ok | 31 | 0 | 5 | 10 | 16 | 0 | geometric_algebra |
+| `Rssn_DifferentialGeometry` | dynamic-ok | 48 | 0 | 18 | 28 | 2 | 0 | geometry |
+| `Rssn_Functional` | dynamic-ok | 32 | 0 | 23 | 7 | 2 | 0 | functional |
+| `Rssn_Special` | dynamic-ok | 355 | 90 | 57 | 17 | 191 | 0 | numerical_special, special |
+| `Rssn_Univalent` | typed-required | 11 | 7 | 0 | 0 | 4 | 0 | numerical_callback, numerical_special |
+| `Rssn_ConformalDiagnostics` | typed-required | 8 | 0 | 0 | 0 | 8 | 0 | numerical_callback |
+| `Rssn_Mcmc` | typed-required | 14 | 9 | 0 | 0 | 5 | 0 | numerical_stats |
+| `Rssn_Statrs` | typed-required | 9 | 9 | 0 | 0 | 0 | 0 | numerical_stats |
+| `Rssn_Statistics` | dynamic-ok | 180 | 11 | 60 | 35 | 74 | 0 | numerical_stats, stats |
+| `Rssn_Calculus` | dynamic-ok | 64 | 15 | 36 | 7 | 6 | 0 | calculus, holonomic, variational, verify |
+| `Rssn_ComplexDisk` | typed-required | 63 | 60 | 0 | 0 | 3 | 0 | numerical_callback, numerical_special |
+| `Rssn_Multiprecision` | typed-required | 146 | 146 | 0 | 0 | 0 | 0 | numerical_special |
+| `Rssn_Elementary` | dynamic-ok | 127 | 3 | 114 | 9 | 1 | 0 | complex, elementary, numerical_callback, radicals |
+| `Rssn_Core` | dynamic-ok | 23 | 0 | 6 | 3 | 14 | 0 | arith, cse, kernel, rewriting, units |
+| `Rssn_Control` | typed-required | 28 | 28 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_AlgebraicCurve` | typed-required | 22 | 22 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_CertifiedTube` | typed-required | 21 | 21 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_Numeric` | dynamic-ok | 3914 | 127 | 177 | 0 | 3610 | 0 | numeric, numerical_callback, numerical_matrix, numerical_vector |
+| `Rssn_SparseExact` | typed-required | 18 | 18 | 0 | 0 | 0 | 0 | numerical_matrix |
+| `Rssn_RiemannHilbert` | typed-required | 14 | 10 | 0 | 0 | 4 | 0 | numerical_callback, numerical_matrix |
+| `Rssn_LinearAlgebra` | dynamic-ok | 92 | 2 | 23 | 58 | 9 | 0 | linalg, sparse_symbolic |
+| `Rssn_Differential` | dynamic-ok | 103 | 2 | 65 | 6 | 30 | 0 | ode, pde, sde |
+| `Rssn_Physics` | dynamic-ok | 148 | 0 | 125 | 22 | 1 | 0 | physics, physics_quantum |
+| `Rssn_Optimizer` | typed-required | 33 | 25 | 0 | 0 | 8 | 0 | numerical_callback, numerical_vector |
+| `Rssn_Solving` | dynamic-ok | 24 | 0 | 7 | 5 | 12 | 0 | optimize, solve |
+| `Rssn_Contour` | typed-required | 17 | 8 | 0 | 0 | 9 | 0 | numerical_callback, numerical_special |
+| `Rssn_NumericalTransforms` | typed-required | 13 | 3 | 0 | 0 | 10 | 0 | numerical_callback |
+| `Rssn_ParallelQuadrature` | typed-required | 3 | 3 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_Interpolation` | typed-required | 2 | 2 | 0 | 0 | 0 | 0 | numerical_vector |
+| `Rssn_Transforms` | dynamic-ok | 15 | 0 | 15 | 0 | 0 | 0 | transforms |
 
 ## By kernel rule set
 
-| rule set | ops | declared/overlay sig | derived sig | kernel-witnessed | flat-facade exact | domain typed | domain witnessed | domain dynamic | excluded | domains |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `arith` | 3 | 3 | 0 | 0 | 3 | 0 | 0 | 3 | 0 | Core |
-| `calculus` | 21 | 21 | 0 | 21 | 1 | 0 | 20 | 1 | 0 | Calculus |
-| `combinatorics` | 50 | 7 | 43 | 50 | 4 | 43 | 0 | 7 | 0 | Combinatorics |
-| `complex` | 91 | 84 | 7 | 91 | 1 | 1 | 90 | 0 | 0 | Elementary |
-| `cse` | 2 | 0 | 2 | 2 | 0 | 0 | 1 | 1 | 0 | Core |
-| `discrete` | 428 | 175 | 253 | 428 | 46 | 86 | 278 | 64 | 0 | Chaos, Coding, Crypto, Crystallography, Discrete, FiniteField, Graph, Graphics, Group, Topology |
-| `elementary` | 32 | 29 | 3 | 32 | 29 | 1 | 31 | 0 | 0 | Elementary |
-| `functional` | 32 | 25 | 7 | 32 | 0 | 0 | 30 | 2 | 0 | Functional |
-| `geometric_algebra` | 31 | 5 | 26 | 31 | 0 | 0 | 15 | 16 | 0 | GeometricAlgebra |
-| `geometry` | 48 | 18 | 30 | 48 | 0 | 0 | 46 | 2 | 0 | DifferentialGeometry |
-| `holonomic` | 5 | 4 | 1 | 5 | 0 | 0 | 5 | 0 | 0 | Calculus |
-| `kernel` | 8 | 8 | 0 | 1 | 2 | 0 | 0 | 8 | 0 | Core |
-| `lie` | 13 | 7 | 6 | 13 | 6 | 0 | 8 | 5 | 0 | LieAlgebra |
-| `lie_structure` | 48 | 37 | 11 | 48 | 25 | 0 | 46 | 2 | 0 | LieAlgebra |
-| `linalg` | 70 | 19 | 51 | 70 | 5 | 0 | 64 | 6 | 0 | LinearAlgebra |
-| `logic` | 31 | 19 | 12 | 31 | 9 | 0 | 28 | 3 | 0 | Logic |
-| `number_theory` | 47 | 12 | 35 | 46 | 6 | 44 | 0 | 3 | 0 | NumberTheory |
-| `numeric` | 267 | 260 | 7 | 267 | 242 | 90 | 177 | 0 | 0 | Numeric |
-| `numerical_callback` | 215 | 215 | 0 | 0 | 15 | 5 | 0 | 210 | 0 | ComplexDisk, ComplexDynamics, ComplexRootContours, ConformalDiagnostics, Contour, Elementary, Numeric, NumericalTransforms, Optimizer, RiemannHilbert, Saddle, Univalent |
-| `numerical_matrix` | 486 | 486 | 0 | 0 | 217 | 34 | 0 | 452 | 0 | Numeric, RiemannHilbert, SparseExact |
-| `numerical_special` | 571 | 571 | 0 | 0 | 525 | 382 | 0 | 189 | 0 | ComplexDisk, ComplexDynamics, Contour, Modular, Multiprecision, NumberTheory, Special, Univalent |
-| `numerical_stats` | 107 | 107 | 0 | 0 | 87 | 28 | 0 | 79 | 0 | Mcmc, Statistics, Statrs |
-| `numerical_vector` | 3109 | 3109 | 0 | 0 | 637 | 99 | 0 | 3010 | 0 | Cad, ComplexPolynomial, Control, FiniteField, Interpolation, Meshgen, Numeric, Optimizer, ParallelQuadrature |
-| `ode` | 16 | 12 | 4 | 16 | 3 | 0 | 11 | 5 | 0 | Differential |
-| `optimize` | 16 | 3 | 13 | 16 | 0 | 0 | 6 | 10 | 0 | Solving |
-| `pde` | 84 | 78 | 6 | 84 | 16 | 2 | 43 | 39 | 0 | Differential |
-| `physics` | 138 | 115 | 23 | 138 | 20 | 0 | 137 | 1 | 0 | Physics |
-| `physics_quantum` | 9 | 9 | 0 | 9 | 1 | 0 | 9 | 0 | 0 | Physics |
-| `poly` | 29 | 26 | 3 | 28 | 7 | 0 | 23 | 6 | 0 | Polynomial |
-| `radicals` | 2 | 2 | 0 | 2 | 2 | 0 | 2 | 0 | 0 | Elementary |
-| `rewriting` | 3 | 1 | 2 | 3 | 0 | 0 | 2 | 1 | 0 | Core |
-| `sde` | 3 | 3 | 0 | 3 | 3 | 0 | 1 | 2 | 0 | Differential |
-| `solve` | 8 | 4 | 4 | 8 | 0 | 0 | 6 | 2 | 0 | Solving |
-| `sparse_symbolic` | 21 | 2 | 19 | 21 | 0 | 0 | 18 | 3 | 0 | LinearAlgebra |
-| `special` | 76 | 57 | 19 | 76 | 47 | 0 | 74 | 2 | 0 | Special |
-| `stats` | 96 | 57 | 39 | 96 | 2 | 0 | 96 | 0 | 0 | Statistics |
-| `transforms` | 15 | 15 | 0 | 15 | 1 | 0 | 15 | 0 | 0 | Transforms |
-| `units` | 5 | 4 | 1 | 5 | 0 | 0 | 5 | 0 | 0 | Core |
-| `variational` | 12 | 9 | 3 | 12 | 0 | 0 | 12 | 0 | 0 | Calculus |
-| `verify` | 7 | 4 | 3 | 6 | 0 | 0 | 6 | 1 | 0 | Calculus |
+| rule set | ops | declared | overlay | witnessed | other | flat-facade exact | domain typed | domain kernel overlay | domain witnessed | domain dynamic | excluded | domains |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `arith` | 4 | 4 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 | 0 | Core |
+| `calculus` | 40 | 18 | 22 | 0 | 0 | 1 | 15 | 20 | 0 | 5 | 0 | Calculus |
+| `combinatorics` | 50 | 0 | 7 | 43 | 0 | 4 | 43 | 0 | 0 | 7 | 0 | Combinatorics |
+| `complex` | 91 | 0 | 84 | 7 | 0 | 1 | 1 | 83 | 7 | 0 | 0 | Elementary |
+| `cse` | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | Core |
+| `discrete` | 429 | 0 | 197 | 232 | 0 | 56 | 93 | 145 | 141 | 50 | 0 | Chaos, Coding, Crypto, Crystallography, Discrete, FiniteField, Graph, Graphics, Group, Topology |
+| `elementary` | 33 | 0 | 31 | 2 | 0 | 31 | 2 | 29 | 2 | 0 | 0 | Elementary |
+| `functional` | 32 | 0 | 25 | 7 | 0 | 0 | 0 | 23 | 7 | 2 | 0 | Functional |
+| `geometric_algebra` | 31 | 0 | 6 | 25 | 0 | 0 | 0 | 5 | 10 | 16 | 0 | GeometricAlgebra |
+| `geometry` | 48 | 0 | 18 | 30 | 0 | 0 | 0 | 18 | 28 | 2 | 0 | DifferentialGeometry |
+| `holonomic` | 5 | 0 | 4 | 1 | 0 | 0 | 0 | 4 | 1 | 0 | 0 | Calculus |
+| `kernel` | 9 | 8 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 9 | 0 | Core |
+| `lie` | 13 | 0 | 13 | 0 | 0 | 8 | 2 | 11 | 0 | 0 | 0 | LieAlgebra |
+| `lie_structure` | 48 | 0 | 37 | 11 | 0 | 25 | 0 | 37 | 9 | 2 | 0 | LieAlgebra |
+| `linalg` | 70 | 0 | 23 | 47 | 0 | 6 | 1 | 20 | 43 | 6 | 0 | LinearAlgebra |
+| `logic` | 46 | 15 | 22 | 9 | 0 | 12 | 13 | 19 | 9 | 5 | 0 | Logic |
+| `number_theory` | 47 | 1 | 11 | 35 | 0 | 6 | 44 | 0 | 0 | 3 | 0 | NumberTheory |
+| `numeric` | 267 | 0 | 260 | 7 | 0 | 242 | 90 | 177 | 0 | 0 | 0 | Numeric |
+| `numerical_callback` | 218 | 218 | 0 | 0 | 0 | 15 | 5 | 0 | 0 | 213 | 0 | ComplexDisk, ComplexDynamics, ComplexRootContours, ConformalDiagnostics, Contour, Elementary, Numeric, NumericalTransforms, Optimizer, RiemannHilbert, Saddle, Univalent |
+| `numerical_matrix` | 492 | 492 | 0 | 0 | 0 | 217 | 40 | 0 | 0 | 452 | 0 | Numeric, RiemannHilbert, SparseExact |
+| `numerical_special` | 572 | 572 | 0 | 0 | 0 | 526 | 383 | 0 | 0 | 189 | 0 | ComplexDisk, ComplexDynamics, Contour, Modular, Multiprecision, NumberTheory, Special, Univalent |
+| `numerical_stats` | 107 | 107 | 0 | 0 | 0 | 87 | 28 | 0 | 0 | 79 | 0 | Mcmc, Statistics, Statrs |
+| `numerical_vector` | 3171 | 3171 | 0 | 0 | 0 | 641 | 161 | 0 | 0 | 3010 | 0 | AlgebraicCurve, Cad, CertifiedTube, ComplexPolynomial, Control, FiniteField, Interpolation, Meshgen, Numeric, Optimizer, ParallelQuadrature |
+| `ode` | 16 | 0 | 13 | 3 | 0 | 4 | 0 | 10 | 2 | 4 | 0 | Differential |
+| `optimize` | 16 | 0 | 3 | 13 | 0 | 0 | 0 | 3 | 3 | 10 | 0 | Solving |
+| `pde` | 84 | 0 | 79 | 5 | 0 | 16 | 2 | 54 | 4 | 24 | 0 | Differential |
+| `physics` | 139 | 0 | 116 | 23 | 0 | 21 | 0 | 116 | 22 | 1 | 0 | Physics |
+| `physics_quantum` | 9 | 0 | 9 | 0 | 0 | 1 | 0 | 9 | 0 | 0 | 0 | Physics |
+| `poly` | 32 | 1 | 29 | 2 | 0 | 9 | 3 | 22 | 2 | 5 | 0 | Polynomial |
+| `radicals` | 2 | 0 | 2 | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | Elementary |
+| `rewriting` | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | Core |
+| `sde` | 3 | 0 | 3 | 0 | 0 | 3 | 0 | 1 | 0 | 2 | 0 | Differential |
+| `solve` | 8 | 0 | 4 | 4 | 0 | 0 | 0 | 4 | 2 | 2 | 0 | Solving |
+| `sparse_symbolic` | 22 | 0 | 4 | 18 | 0 | 0 | 1 | 3 | 15 | 3 | 0 | LinearAlgebra |
+| `special` | 79 | 0 | 62 | 17 | 0 | 52 | 3 | 57 | 17 | 2 | 0 | Special |
+| `stats` | 96 | 0 | 61 | 35 | 0 | 3 | 1 | 60 | 35 | 0 | 0 | Statistics |
+| `transforms` | 15 | 0 | 15 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | Transforms |
+| `units` | 5 | 0 | 4 | 1 | 0 | 0 | 0 | 4 | 1 | 0 | 0 | Core |
+| `variational` | 12 | 0 | 9 | 3 | 0 | 0 | 0 | 9 | 3 | 0 | 0 | Calculus |
+| `verify` | 7 | 1 | 3 | 3 | 0 | 0 | 0 | 3 | 3 | 1 | 0 | Calculus |
 
 ## Typed operators
 
@@ -127,23 +130,33 @@ Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<
 * `Rssn_Group`: cyclic_group, dihedral_group, group_class_count, group_exponent, group_is_abelian, group_is_nilpotent, group_is_simple, group_is_solvable, group_is_valid, group_order, group_sylow_count, klein_four_group, perm_compose, perm_group_contains, perm_group_is_abelian, perm_group_is_nilpotent, perm_group_is_solvable, perm_group_is_transitive, perm_group_order, perm_inverse, perm_order, perm_sign, symmetric_group
 * `Rssn_Modular`: num_modular_barrett_add, num_modular_barrett_div, num_modular_barrett_inv, num_modular_barrett_modulus, num_modular_barrett_mu, num_modular_barrett_mul, num_modular_barrett_neg, num_modular_barrett_new, num_modular_barrett_new_prime, num_modular_barrett_pow, num_modular_barrett_reduce_u128, num_modular_barrett_reduce_u64, num_modular_barrett_sub, num_modular_montgomery_add, num_modular_montgomery_add_mont, num_modular_montgomery_div, num_modular_montgomery_fma_mont, num_modular_montgomery_from_mont, num_modular_montgomery_half, num_modular_montgomery_inv, num_modular_montgomery_modulus, num_modular_montgomery_mul, num_modular_montgomery_mul_mont, num_modular_montgomery_n_prime, num_modular_montgomery_neg, num_modular_montgomery_neg_mont, num_modular_montgomery_new, num_modular_montgomery_new_prime, num_modular_montgomery_one, num_modular_montgomery_one_mont, num_modular_montgomery_pow, num_modular_montgomery_pow_mont, num_modular_montgomery_r2_mod, num_modular_montgomery_r_mod, num_modular_montgomery_redc, num_modular_montgomery_sub, num_modular_montgomery_sub_mont, num_modular_montgomery_to_mont, num_modular_montgomery_to_mont_u128
 * `Rssn_FiniteField`: gf256_add, gf256_div, gf256_exp, gf256_inv, gf256_log, gf256_mul, gf256_poly_add, gf256_poly_derivative, gf256_poly_eval, gf256_poly_gcd, gf256_poly_mod, gf256_poly_mul, gf256_poly_scale, gf256_pow, gf_add, gf_div, gf_inv, gf_is_one, gf_is_zero, gf_mul, gf_neg, gf_pow, gf_sub, gfp_add, gfp_degree, gfp_derivative, gfp_eval, gfp_gcd, gfp_invmod, gfp_isirreducible, gfp_monic, gfp_mul, gfp_powmod, gfp_sub, gfx_add, gfx_div, gfx_inv, gfx_mul, gfx_neg, gfx_pow, gfx_reduce, gfx_sub, num_finite_field_batch_inverse_mod, num_finite_field_batch_inverse_skip_zeros, num_finite_field_dot_mod, num_finite_field_ntt_plan, num_finite_field_ntt_transform, num_finite_field_poly_mul_ntt_mod, num_finite_field_primitive_root_prime, num_finite_field_slice_add_mod, num_finite_field_slice_axpy_mod, num_finite_field_slice_scale_mod, num_finite_field_slice_sub_mod
-* `Rssn_Graph`: graph_add_edge, graph_add_node, graph_adjacency, graph_bfs, graph_chromatic_number, graph_complement, graph_complete, graph_cycle, graph_dfs, graph_disjoint_union, graph_empty, graph_has_cycle, graph_in_degree, graph_is_connected, graph_is_directed, graph_isomorphic, graph_join, graph_laplacian, graph_node_count, graph_out_degree, graph_path
+* `Rssn_Graph`: graph_add_edge, graph_add_node, graph_adjacency, graph_bfs, graph_canonical_form, graph_canonical_labeling, graph_chromatic_number, graph_complement, graph_complete, graph_cycle, graph_dfs, graph_disjoint_union, graph_empty, graph_has_cycle, graph_in_degree, graph_is_connected, graph_is_directed, graph_isomorphic, graph_join, graph_laplacian, graph_node_count, graph_out_degree, graph_path, graph_shortest_path_unweighted
+* `Rssn_Topology`: cubical_betti (cubical_betti, cubical_betti_connected), cubical_euler_characteristic (cubical_euler_characteristic, cubical_euler_connected)
+* `Rssn_Crystallography`: crystallographic_restriction (crystallographic_restriction, crystallographic_restriction_in)
+* `Rssn_Chaos`: lorenz (lorenz, lorenz_symbolic)
 * `Rssn_ComplexDynamics`: num_complex_dynamics_bottcher, num_complex_dynamics_external_ray, num_complex_dynamics_in_main_components, num_complex_dynamics_julia_escape, num_complex_dynamics_mandelbrot_distance, num_complex_dynamics_mandelbrot_escape, num_complex_dynamics_quadratic_lyapunov, num_complex_dynamics_quadratic_multiplier, num_complex_dynamics_quadratic_orbit, num_complex_dynamics_quadratic_periodic_points
 * `Rssn_Meshgen`: num_meshgen_advancing_front_2d, num_meshgen_constrained_delaunay_2d
 * `Rssn_Cad`: num_cad_mesh_arrays, num_cad_mesh_boolean, num_cad_mesh_euler_characteristic, num_cad_mesh_is_closed, num_cad_mesh_is_manifold, num_cad_mesh_new, num_cad_mesh_repair, num_cad_mesh_signed_volume, num_cad_mesh_triangle_count, num_cad_mesh_vertex_count, num_cad_mesh_weld, num_cad_step_read_text, num_cad_stl_read, num_cad_stl_read_text, num_cad_stl_write_ascii, num_cad_stl_write_binary
-* `Rssn_ComplexPolynomial`: num_complex_polynomial_aberth_ehrlich, num_complex_polynomial_durand_kerner, num_complex_polynomial_isolate_verified, num_complex_polynomial_laguerre
-* `Rssn_Special`: num_complex_coords_abs_sq, num_complex_coords_arg_branch, num_complex_coords_chordal_distance, num_complex_coords_cis, num_complex_coords_continue_root, num_complex_coords_from_polar, num_complex_coords_from_riemann_sphere, num_complex_coords_log_cut, num_complex_coords_pow_cut, num_complex_coords_sign, num_complex_coords_spherical_metric_factor, num_complex_coords_sqrt_cut, num_complex_coords_to_polar, num_complex_coords_to_riemann_sphere, num_complex_coords_unwrap_phase, num_complex_surface_hyperelliptic, num_complex_surface_monodromy_checked, num_complex_surface_superelliptic, num_conformal_bergman_kernel_disk, num_conformal_bergman_polynomial_basis, num_conformal_cayley_transform, num_conformal_classify_mobius, num_conformal_cross_ratio, num_conformal_disk_automorphism, num_conformal_joukowsky, num_conformal_joukowsky_inverse, num_conformal_karman_trefftz, num_conformal_koebe_map, num_conformal_mobius_fixed_points, num_conformal_mobius_three_points, num_conformal_schwarz_christoffel_evaluate, num_conformal_schwarz_christoffel_solve, num_conformal_szego_evaluate, num_conformal_szego_evaluate_bergman, num_conformal_szego_evaluate_map, num_conformal_szego_prepare_sampled, num_continuation_borel_pade, num_continuation_eval_pade, num_continuation_holonomic_follow, num_continuation_holonomic_monodromy, num_continuation_holonomic_order, num_continuation_pade, num_continuation_recenter, num_continuation_wynn, num_disk_to_uhp, num_harmonic, num_inverse_beta_reg, num_ln_binomial, num_multinomial, num_poincare_disk_distance, num_real_polynomial_barycentric_eval, num_real_polynomial_gcd, num_real_polynomial_power, num_special_complex_anger_j, num_special_complex_associated_legendre_p, num_special_complex_bernoulli, num_special_complex_bessel_i_order, num_special_complex_bessel_j_order, num_special_complex_carlson_rc, num_special_complex_carlson_rd, num_special_complex_carlson_rf, num_special_complex_carlson_rg, num_special_complex_carlson_rj, num_special_complex_chebyshev_t, num_special_complex_chebyshev_u, num_special_complex_clausen, num_special_complex_euler, num_special_complex_exp_integral_en, num_special_complex_fresnel_auxiliary, num_special_complex_gegenbauer_c, num_special_complex_hermite_h, num_special_complex_jacobi_p, num_special_complex_kelvin, num_special_complex_laguerre_l, num_special_complex_legendre_p, num_special_complex_legendre_q, num_special_complex_log_barnes_g, num_special_complex_spherical_harmonic, num_special_complex_weber_e, num_uhp_distance, num_uhp_to_disk, num_weierstrass_invariants_complex, num_weierstrass_modular_discriminant_complex, num_weierstrass_p_prime_complex, num_weierstrass_sigma_complex, num_weierstrass_zeta_complex
+* `Rssn_LieAlgebra`: exp_map (exp_map, exp_map_taylor), lie_bracket (lie_bracket, vector_field_bracket)
+* `Rssn_Polynomial`: cfactor, rur, trigsimp
+* `Rssn_ComplexPolynomial`: num_complex_polynomial_aberth_ehrlich, num_complex_polynomial_count_verified, num_complex_polynomial_durand_kerner, num_complex_polynomial_isolate_clusters_verified, num_complex_polynomial_isolate_verified, num_complex_polynomial_laguerre, num_complex_polynomial_verify_clusters, num_complex_polynomial_verify_count
+* `Rssn_Logic`: assumption_absolutely_integrable, assumption_c1, assumption_continuous, assumption_geometric, assumption_integer, assumption_measurable, assumption_measure_lebesgue_dominated, assumption_measure_mass_at_most, assumption_measure_sigma_finite, assumption_nonnegative, assumption_real, assumption_scalar_nonzero, exact_ite
+* `Rssn_Special`: elliptic_e, elliptic_f, gamma_inc, num_complex_coords_abs_sq, num_complex_coords_arg_branch, num_complex_coords_chordal_distance, num_complex_coords_cis, num_complex_coords_continue_root, num_complex_coords_from_polar, num_complex_coords_from_riemann_sphere, num_complex_coords_log_cut, num_complex_coords_pow_cut, num_complex_coords_sign, num_complex_coords_spherical_metric_factor, num_complex_coords_sqrt_cut, num_complex_coords_to_polar, num_complex_coords_to_riemann_sphere, num_complex_coords_unwrap_phase, num_complex_surface_hyperelliptic, num_complex_surface_monodromy_checked, num_complex_surface_superelliptic, num_conformal_bergman_kernel_disk, num_conformal_bergman_polynomial_basis, num_conformal_cayley_transform, num_conformal_classify_mobius, num_conformal_cross_ratio, num_conformal_disk_automorphism, num_conformal_joukowsky, num_conformal_joukowsky_inverse, num_conformal_karman_trefftz, num_conformal_koebe_map, num_conformal_mobius_fixed_points, num_conformal_mobius_three_points, num_conformal_schwarz_christoffel_evaluate, num_conformal_schwarz_christoffel_solve, num_conformal_szego_evaluate, num_conformal_szego_evaluate_bergman, num_conformal_szego_evaluate_map, num_conformal_szego_prepare_sampled, num_continuation_borel_pade, num_continuation_eval_pade, num_continuation_holonomic_follow, num_continuation_holonomic_monodromy, num_continuation_holonomic_order, num_continuation_pade, num_continuation_recenter, num_continuation_wynn, num_disk_to_uhp, num_harmonic, num_inverse_beta_reg, num_ln_binomial, num_multinomial, num_poincare_disk_distance, num_real_polynomial_barycentric_eval, num_real_polynomial_gcd, num_real_polynomial_power, num_special_complex_anger_j, num_special_complex_associated_legendre_p, num_special_complex_bernoulli, num_special_complex_bessel_i_order, num_special_complex_bessel_j_order, num_special_complex_carlson_rc, num_special_complex_carlson_rd, num_special_complex_carlson_rf, num_special_complex_carlson_rg, num_special_complex_carlson_rj, num_special_complex_chebyshev_t, num_special_complex_chebyshev_u, num_special_complex_clausen, num_special_complex_euler, num_special_complex_exp_integral_en, num_special_complex_exp_integral_en_signed, num_special_complex_fresnel_auxiliary, num_special_complex_gegenbauer_c, num_special_complex_hermite_h, num_special_complex_jacobi_p, num_special_complex_kelvin, num_special_complex_laguerre_l, num_special_complex_legendre_p, num_special_complex_legendre_q, num_special_complex_log_barnes_g, num_special_complex_spherical_harmonic, num_special_complex_weber_e, num_uhp_distance, num_uhp_to_disk, num_weierstrass_invariants_complex, num_weierstrass_modular_discriminant_complex, num_weierstrass_p_prime_complex, num_weierstrass_sigma_complex, num_weierstrass_zeta_complex
 * `Rssn_Univalent`: num_univalent_becker, num_univalent_bieberbach, num_univalent_fekete_szego, num_univalent_grunsky_check, num_univalent_grunsky_matrix, num_univalent_hankel, num_univalent_loewner_step
 * `Rssn_Mcmc`: num_mcmc_autocorrelation, num_mcmc_effective_sample_size, num_mcmc_geweke, num_mcmc_pcg32_new, num_mcmc_pcg32_next_f64, num_mcmc_pcg32_next_u32, num_mcmc_pcg32_normal, num_mcmc_pcg32_seeded, num_mcmc_split_rhat
 * `Rssn_Statrs`: num_statrs_distribution_cdf, num_statrs_distribution_entropy, num_statrs_distribution_is_discrete, num_statrs_distribution_is_signed_discrete, num_statrs_distribution_mean, num_statrs_distribution_new, num_statrs_distribution_pdf, num_statrs_distribution_sf, num_statrs_distribution_variance
-* `Rssn_Statistics`: num_glm_fit, num_glm_inverse_link, num_glm_link, num_glm_link_derivative, num_glm_predict, num_glm_variance, num_survival_fit_cox, num_survival_kaplan_meier, num_survival_median, num_survival_predict_cox
+* `Rssn_Statistics`: mode (mode, mode_real), num_glm_fit, num_glm_inverse_link, num_glm_link, num_glm_link_derivative, num_glm_predict, num_glm_variance, num_survival_fit_cox, num_survival_kaplan_meier, num_survival_median, num_survival_predict_cox
+* `Rssn_Calculus`: counting_integral, evaluate_at, joint_label_integral, joint_label_posterior, joint_observation_given_label, joint_observation_integral, lebesgue_integral, measure_atom, measure_counting, measure_fiber, measure_integral, measure_lebesgue, measure_named, measure_restrict, measure_weighted
 * `Rssn_ComplexDisk`: num_complex_disk_add, num_complex_disk_bessel_j, num_complex_disk_center, num_complex_disk_conj, num_complex_disk_contains, num_complex_disk_contains_zero, num_complex_disk_cot, num_complex_disk_coth, num_complex_disk_csc, num_complex_disk_csch, num_complex_disk_div, num_complex_disk_erf, num_complex_disk_gamma, num_complex_disk_i, num_complex_disk_inside_strictly, num_complex_disk_is_finite, num_complex_disk_jet_acos, num_complex_disk_jet_acosh, num_complex_disk_jet_add, num_complex_disk_jet_asin, num_complex_disk_jet_asinh, num_complex_disk_jet_atan, num_complex_disk_jet_atanh, num_complex_disk_jet_constant, num_complex_disk_jet_cos, num_complex_disk_jet_cosh, num_complex_disk_jet_div, num_complex_disk_jet_exp, num_complex_disk_jet_ln, num_complex_disk_jet_mul, num_complex_disk_jet_pow, num_complex_disk_jet_powi, num_complex_disk_jet_sin, num_complex_disk_jet_sinh, num_complex_disk_jet_sqrt, num_complex_disk_jet_sub, num_complex_disk_jet_tan, num_complex_disk_jet_tanh, num_complex_disk_jet_variable, num_complex_disk_log_gamma, num_complex_disk_matmul, num_complex_disk_matvec, num_complex_disk_modulus_lower, num_complex_disk_modulus_upper, num_complex_disk_mul, num_complex_disk_neg, num_complex_disk_new, num_complex_disk_of, num_complex_disk_one, num_complex_disk_overlaps, num_complex_disk_point, num_complex_disk_radius, num_complex_disk_recip, num_complex_disk_scale, num_complex_disk_sec, num_complex_disk_sech, num_complex_disk_solve, num_complex_disk_square, num_complex_disk_sub, num_complex_disk_zero
 * `Rssn_Multiprecision`: num_mp_ball_abs, num_mp_ball_acos, num_mp_ball_add, num_mp_ball_asin, num_mp_ball_atan, num_mp_ball_atan2, num_mp_ball_contains_zero, num_mp_ball_cos, num_mp_ball_cosh, num_mp_ball_div (dyadic_ball_div, divide_balls), num_mp_ball_endpoints, num_mp_ball_exp, num_mp_ball_exp2, num_mp_ball_lipschitz, num_mp_ball_ln, num_mp_ball_log10, num_mp_ball_log2, num_mp_ball_midpoint, num_mp_ball_mul, num_mp_ball_neg, num_mp_ball_new, num_mp_ball_point, num_mp_ball_pow, num_mp_ball_pow_ratio, num_mp_ball_powi, num_mp_ball_radius, num_mp_ball_sin, num_mp_ball_sinh, num_mp_ball_sqrt, num_mp_ball_sub, num_mp_ball_tan, num_mp_ball_tanh, num_mp_ball_width, num_mp_complex_abs, num_mp_complex_abs_sq, num_mp_complex_acos, num_mp_complex_acosh, num_mp_complex_add, num_mp_complex_arg, num_mp_complex_asin, num_mp_complex_asinh, num_mp_complex_atan, num_mp_complex_atanh, num_mp_complex_bessel_j, num_mp_complex_conj, num_mp_complex_cos, num_mp_complex_cosh, num_mp_complex_digamma, num_mp_complex_div, num_mp_complex_erf, num_mp_complex_erfc, num_mp_complex_exp, num_mp_complex_from_real, num_mp_complex_gamma, num_mp_complex_i, num_mp_complex_ln, num_mp_complex_log_gamma, num_mp_complex_mul, num_mp_complex_neg, num_mp_complex_new, num_mp_complex_one, num_mp_complex_point, num_mp_complex_polylog, num_mp_complex_pow, num_mp_complex_powi, num_mp_complex_recip, num_mp_complex_riemann_zeta, num_mp_complex_sin, num_mp_complex_sinh, num_mp_complex_sqrt, num_mp_complex_sub, num_mp_complex_tan, num_mp_complex_tanh, num_mp_complex_zero, num_mp_decimal_enclose, num_mp_decimal_exponent, num_mp_decimal_format_ball, num_mp_decimal_from_text, num_mp_decimal_from_text_in, num_mp_decimal_round_text, num_mp_decimal_significant_digits, num_mp_decimal_to_text, num_mp_decimal_to_text_in, num_mp_decimal_working_bits, num_mp_expression_enclose, num_mp_real_abs, num_mp_real_acos, num_mp_real_add, num_mp_real_asin, num_mp_real_atan, num_mp_real_atan2, num_mp_real_cbrt, num_mp_real_cbrt_in, num_mp_real_compare, num_mp_real_const_e, num_mp_real_const_enclose, num_mp_real_const_functions, num_mp_real_const_ln2, num_mp_real_const_named, num_mp_real_const_names, num_mp_real_const_phi, num_mp_real_const_pi, num_mp_real_const_pi_scaled, num_mp_real_const_sqrt2, num_mp_real_cos, num_mp_real_cosh, num_mp_real_div (dyadic_div, divide_dyadic), num_mp_real_exp, num_mp_real_exp2, num_mp_real_exponent, num_mp_real_floor_log2, num_mp_real_from_bigint, num_mp_real_from_f64, num_mp_real_from_i64, num_mp_real_hypot, num_mp_real_is_integer, num_mp_real_is_zero, num_mp_real_limits, num_mp_real_ln, num_mp_real_log10, num_mp_real_log2, num_mp_real_mantissa, num_mp_real_mul, num_mp_real_neg, num_mp_real_one, num_mp_real_pow, num_mp_real_pow_ratio, num_mp_real_powi, num_mp_real_precision, num_mp_real_round, num_mp_real_rounding_mode, num_mp_real_scale_decimal, num_mp_real_scale_decimal_in, num_mp_real_scale_pow2, num_mp_real_sign, num_mp_real_sin, num_mp_real_sin_cos, num_mp_real_sinh, num_mp_real_sqrt, num_mp_real_sub, num_mp_real_tan, num_mp_real_tanh, num_mp_real_to_f64, num_mp_real_trunc_to_bigint, num_mp_real_with_precision, num_mp_real_zero
-* `Rssn_Elementary`: E, I
+* `Rssn_Elementary`: E, I, cbrt
 * `Rssn_Control`: num_control_era, num_control_era_matrices, num_control_impulse_response, num_control_mpc_closed_loop, num_control_mpc_prepare, num_control_pid_response, num_control_simulate_pid, num_control_state_space_continuous, num_control_state_space_discrete, num_control_state_space_is_controllable, num_control_state_space_is_observable, num_control_state_space_is_stable, num_control_state_space_new, num_control_state_space_poles, num_control_state_space_simulate_with_dt, num_control_transfer_evaluate, num_control_transfer_feedback, num_control_transfer_gain_margin_phase_margin, num_control_transfer_is_proper, num_control_transfer_is_stable, num_control_transfer_is_strictly_proper, num_control_transfer_new, num_control_transfer_new_proper, num_control_transfer_order, num_control_transfer_parallel, num_control_transfer_series, num_control_transfer_step_response, num_control_transfer_zeros
-* `Rssn_Numeric`: advect_fd (advect_fd, advect_fd_2d, advect_fd_3d), advect_fd_upwind (advect_fd_upwind, advect_fd_upwind_2d, advect_fd_upwind_3d), amg_solve, anderson_fixed_point, bandwidth_scott, bandwidth_silverman, bessel_i_complex, bessel_j_complex, bicgstab_l_solve, biweight_location, blackman_window, bootstrap_basic_ci, bootstrap_ci, coherence, cp_als (cp_als_2, cp_als_3, cp_als_4), cp_dense (cp_dense_2, cp_dense_3, cp_dense_4), cross_correlation, digamma_complex, dwt2, dwt_approx, dwt_detail, ecdf, erf_complex, fft_abs, fft_im, fft_re, fftconv, fgmres_solve, fresnel_c_complex, fresnel_s_complex, frft_im, frft_re, function_inf_norm, function_inner, function_l1_norm, function_l2_norm, function_normalize, function_project, gamma_complex, hamming_window, hann_window, heat_fd (heat_fd, heat_fd_2d, heat_fd_3d), heat_fd_bc (heat_fd_bc, heat_fd_bc_2d, heat_fd_bc_3d), hooi (hooi_2, hooi_3, hooi_4), hosvd (hosvd_2, hosvd_3, hosvd_4), huber_location, idwt, idwt2, ifft_abs, ifft_im, ifft_re, interpolate, inverse_wavelet_packet, kde, lambert_w_complex, lgamma_complex, lobpcg_eigenvalues, mad, mad_sigma, minres_solve, nested_dissection_order, newton_cg_minimize, num_csr_lsqr, num_csr_matmul_dense, num_csr_matmul_sparse, num_csr_transpose, num_native_qlinalg_charpoly, num_native_qlinalg_det_bareiss, num_native_qlinalg_det_modular_int, num_native_qlinalg_hermite_normal_form, num_native_qlinalg_hermite_normal_form_with_transform, num_native_qlinalg_smith_normal_form, num_native_qlinalg_smith_normal_form_diag, num_native_qlinalg_solve_dixon, num_native_qlinalg_solve_mat, num_native_qlinalg_solve_unique, num_qr_thin, num_solve_linear_rows, ode_etdrk4, ode_imex, ode_solve, ode_symplectic, oscillatory_integral, poisson_fd (poisson_fd, poisson_fd_2d, poisson_fd_3d), poisson_fd_bc (poisson_fd_bc, poisson_fd_bc_2d, poisson_fd_bc_3d), polynomial_system_roots, qr_pivoted_diagonal, qr_pivoted_permutation, qr_pivoted_rank, quantile_hf, randomized_singular_values, sparse_solve, tensor_contract (tensor_contract_2, tensor_contract_3, tensor_contract_4), tensor_inner (tensor_inner_1, tensor_inner_2, tensor_inner_3, tensor_inner_4), tensor_norm (tensor_norm_1, tensor_norm_2, tensor_norm_3, tensor_norm_4), tensordot (tensordot_1_1_1, tensordot_1_2_1, tensordot_1_3_1, tensordot_1_4_1, tensordot_2_1_1, tensordot_2_2_1, tensordot_2_2_2, tensordot_2_3_1, tensordot_2_3_2, tensordot_2_4_1, tensordot_2_4_2, tensordot_3_1_1, tensordot_3_2_1, tensordot_3_2_2, tensordot_3_3_1, tensordot_3_3_2, tensordot_3_3_3, tensordot_3_4_2, tensordot_3_4_3, tensordot_4_1_1, tensordot_4_2_1, tensordot_4_2_2, tensordot_4_3_2, tensordot_4_3_3, tensordot_4_4_2, tensordot_4_4_3, tensordot_4_4_4), trimmed_mean, tt_dense (tt_dense_2, tt_dense_3, tt_dense_4), tt_svd (tt_svd_2, tt_svd_3, tt_svd_4), tucker_dense (tucker_dense_2, tucker_dense_3, tucker_dense_4), wave_fd (wave_fd, wave_fd_2d, wave_fd_3d), wave_fd_bc (wave_fd_bc, wave_fd_bc_2d, wave_fd_bc_3d), wavedec, wavelet_packet, waverec, winsorized_mean
+* `Rssn_AlgebraicCurve`: num_analysis_holonomic_branch_equals, num_analysis_holonomic_branch_operator, num_analysis_holonomic_branch_series, num_analysis_holonomic_curve_branch, num_analysis_holonomic_curve_degree, num_analysis_holonomic_curve_new, num_analysis_holonomic_curve_newton_chart, num_analysis_holonomic_curve_pullback, num_analysis_holonomic_curve_rational, num_analysis_holonomic_curve_root, num_analysis_holonomic_newton_edges, num_analysis_holonomic_newton_has_zero_tail, num_analysis_holonomic_newton_is_simple, num_analysis_holonomic_newton_path, num_analysis_holonomic_newton_rational_roots, num_analysis_holonomic_newton_refine, num_analysis_holonomic_newton_series, num_analysis_holonomic_newton_verify_puiseux, num_analysis_holonomic_section_annihilator, num_analysis_holonomic_section_local_primitive, num_analysis_holonomic_section_verify, num_analysis_holonomic_section_verify_local_primitive
+* `Rssn_CertifiedTube`: num_native_tube_affine, num_native_tube_batch_path, num_native_tube_blocks, num_native_tube_certify_cycle, num_native_tube_certify_path, num_native_tube_certify_paths, num_native_tube_certify_permutation, num_native_tube_cycle_turns, num_native_tube_cycles, num_native_tube_family_decompose, num_native_tube_family_insert, num_native_tube_family_new, num_native_tube_group, num_native_tube_group_contains, num_native_tube_group_order, num_native_tube_kernel_order, num_native_tube_orbits, num_native_tube_quotient_degree, num_native_tube_replay_cycle, num_native_tube_replay_path, num_native_tube_replay_permutation
+* `Rssn_Numeric`: advect_fd (advect_fd, advect_fd_2d, advect_fd_3d), advect_fd_upwind (advect_fd_upwind, advect_fd_upwind_2d, advect_fd_upwind_3d), amg_solve, anderson_fixed_point, bandwidth_scott, bandwidth_silverman, bessel_i_complex, bessel_j_complex, bicgstab_l_solve, biweight_location, blackman_window, bootstrap_basic_ci, bootstrap_ci, coherence, cp_als (cp_als_2, cp_als_3, cp_als_4), cp_dense (cp_dense_2, cp_dense_3, cp_dense_4), cross_correlation, digamma_complex, dwt2, dwt_approx, dwt_detail, ecdf, erf_complex, fft_abs, fft_im, fft_re, fftconv, fgmres_solve, fresnel_c_complex, fresnel_s_complex, frft_im, frft_re, function_inf_norm, function_inner, function_l1_norm, function_l2_norm, function_normalize, function_project, gamma_complex, hamming_window, hann_window, heat_fd (heat_fd, heat_fd_2d, heat_fd_3d), heat_fd_bc (heat_fd_bc, heat_fd_bc_2d, heat_fd_bc_3d), hooi (hooi_2, hooi_3, hooi_4), hosvd (hosvd_2, hosvd_3, hosvd_4), huber_location, idwt, idwt2, ifft_abs, ifft_im, ifft_re, interpolate, inverse_wavelet_packet, kde, lambert_w_complex, lgamma_complex, lobpcg_eigenvalues, mad, mad_sigma, minres_solve, nested_dissection_order, newton_cg_minimize, num_analysis_filon_plan_evaluate, num_analysis_filon_plan_evaluate_many, num_analysis_filon_plan_new, num_analysis_filon_plan_piecewise, num_analysis_filon_plan_report, num_analysis_levin_bessel_j01_compiled, num_analysis_levin_stationary_compiled, num_analysis_ode_extrapolation, num_analysis_ode_extrapolation_final, num_analysis_ode_parareal, num_csr_lsqr, num_csr_matmul_dense, num_csr_matmul_sparse, num_csr_transpose, num_linear_fgcrot, num_linear_phi_krylov, num_linear_recycle_clear, num_linear_recycle_directions, num_linear_recycle_space, num_linear_train_contract_product, num_native_qlinalg_charpoly, num_native_qlinalg_det_bareiss, num_native_qlinalg_det_modular_int, num_native_qlinalg_hermite_normal_form, num_native_qlinalg_hermite_normal_form_with_transform, num_native_qlinalg_smith_normal_form, num_native_qlinalg_smith_normal_form_diag, num_native_qlinalg_solve_dixon, num_native_qlinalg_solve_mat, num_native_qlinalg_solve_unique, num_native_taylor_index, num_native_taylor_mixed_gradient, num_native_taylor_plan, num_native_taylor_total_degree, num_native_taylor_width, num_qr_thin, num_solve_linear_rows, ode_etdrk4, ode_imex, ode_solve, ode_symplectic, oscillatory_integral, poisson_fd (poisson_fd, poisson_fd_2d, poisson_fd_3d), poisson_fd_bc (poisson_fd_bc, poisson_fd_bc_2d, poisson_fd_bc_3d), polynomial_system_roots, qr_pivoted_diagonal, qr_pivoted_permutation, qr_pivoted_rank, quantile_hf, randomized_singular_values, sparse_solve, tensor_contract (tensor_contract_2, tensor_contract_3, tensor_contract_4), tensor_inner (tensor_inner_1, tensor_inner_2, tensor_inner_3, tensor_inner_4), tensor_norm (tensor_norm_1, tensor_norm_2, tensor_norm_3, tensor_norm_4), tensordot (tensordot_1_1_1, tensordot_1_2_1, tensordot_1_3_1, tensordot_1_4_1, tensordot_2_1_1, tensordot_2_2_1, tensordot_2_2_2, tensordot_2_3_1, tensordot_2_3_2, tensordot_2_4_1, tensordot_2_4_2, tensordot_3_1_1, tensordot_3_2_1, tensordot_3_2_2, tensordot_3_3_1, tensordot_3_3_2, tensordot_3_3_3, tensordot_3_4_2, tensordot_3_4_3, tensordot_4_1_1, tensordot_4_2_1, tensordot_4_2_2, tensordot_4_3_2, tensordot_4_3_3, tensordot_4_4_2, tensordot_4_4_3, tensordot_4_4_4), trimmed_mean, tt_dense (tt_dense_2, tt_dense_3, tt_dense_4), tt_svd (tt_svd_2, tt_svd_3, tt_svd_4), tucker_dense (tucker_dense_2, tucker_dense_3, tucker_dense_4), wave_fd (wave_fd, wave_fd_2d, wave_fd_3d), wave_fd_bc (wave_fd_bc, wave_fd_bc_2d, wave_fd_bc_3d), wavedec, wavelet_packet, waverec, winsorized_mean
 * `Rssn_SparseExact`: num_linear_rational_sparse_from_dense, num_linear_rational_sparse_to_dense, num_linear_sparse_exact_dixon_multi, num_linear_sparse_exact_field_add, num_linear_sparse_exact_field_batch_inv, num_linear_sparse_exact_field_inv, num_linear_sparse_exact_field_mul, num_linear_sparse_exact_field_new, num_linear_sparse_exact_field_pow, num_linear_sparse_exact_field_prime, num_linear_sparse_exact_field_reduce, num_linear_sparse_exact_field_reducer, num_linear_sparse_exact_field_sub, num_linear_sparse_exact_prime_rref, num_linear_sparse_exact_prime_to_dense, num_linear_sparse_exact_rational_rref, num_linear_sparse_exact_rational_to_prime, num_linear_sparse_exact_rcm_plan
 * `Rssn_RiemannHilbert`: num_riemann_hilbert_matrix_add, num_riemann_hilbert_matrix_identity, num_riemann_hilbert_matrix_inv, num_riemann_hilbert_matrix_mul, num_riemann_hilbert_matrix_new, num_riemann_hilbert_matrix_norm, num_riemann_hilbert_matrix_scale, num_riemann_hilbert_matrix_sub, num_riemann_hilbert_matrix_zero, num_riemann_hilbert_solution_eval
+* `Rssn_LinearAlgebra`: eigenvals, nnz
 * `Rssn_Differential`: bessel_root, bessel_zero
 * `Rssn_Optimizer`: num_analysis_linear_regression_new, num_analysis_simplex_budgeted, num_analysis_simplex_scaled, num_analysis_simplex_with_scaled, num_convex_solve_lp, num_native_tape_lower, num_optimizer_has_gradient, num_optimizer_minimize, num_optimizer_needs_bounds, num_optimizer_needs_gradient, num_optimizer_problem_new, num_optimizer_problem_try_new, num_optimizer_rastrigin, num_optimizer_rastrigin_cost, num_optimizer_regression_coefficient_count, num_optimizer_regression_problem, num_optimizer_regression_residuals, num_optimizer_rosenbrock, num_optimizer_rosenbrock_cost, num_optimizer_sphere, num_optimizer_sphere_cost, num_optimizer_value_and_gradient, num_optimizer_with_bounds, num_sqp_oracle_equality_count, num_sqp_oracle_inequality_count
 * `Rssn_Contour`: num_contour_bromwich, num_contour_deform_checked, num_contour_dogbone, num_contour_hankel, num_contour_indented_semicircle, num_contour_keyhole, num_contour_rectangle, num_contour_sector
@@ -171,6 +184,10 @@ Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<
 * dynamic `hook_lengths`: ragged results (a list of lists); decode the Value with from_value<Tensor<1, Tensor<1, Int>>>
 * dynamic `inclusion_exclusion`: symbolic: they take and return expression terms, so the wrapper passes Value terms through; there is no typed form
 * dynamic `is_irreducible_mod`: the three-argument form (polynomial, prime, variable-or-flag) is not the coefficient-tensor API of gfp_*; left dynamic until its argument contract is documented
+* dynamic `num_analysis_integrate_adaptive_scaled`: Rssn_numerical_callback provides the scoped typed callbacks and restores the physical integral units.
+* dynamic `num_analysis_quadrature_cubature_smolyak_scaled`: Rssn_numerical_callback provides the scoped typed callbacks and restores the physical integral units.
+* dynamic `num_analysis_quadrature_integrate_hp_breakpoints_scaled`: Rssn_numerical_callback provides the scoped typed callbacks and restores the physical integral units.
+* dynamic `num_analysis_quadrature_integrate_hp_scaled`: Rssn_numerical_callback provides the scoped typed callbacks and restores the physical integral units.
 * dynamic `num_complex_cauchy_fft_derivatives_checked`: Use the manifest-generated typed callbacks in Rssn_numerical_callback.
 * dynamic `num_complex_cauchy_riemann_checked`: Use the manifest-generated typed callbacks in Rssn_numerical_callback.
 * dynamic `num_complex_cauchy_riemann_polar_checked`: Use the manifest-generated typed callbacks in Rssn_numerical_callback.
@@ -264,6 +281,8 @@ Exposure tiers, from best to worst: **typed** (`Rssn_<Domain>.f(x: Int): Result<
 * `Rssn_ComplexDisk`: num_complex_disk_certify_root, num_complex_disk_certify_rouche, num_complex_disk_certify_system
 * `Rssn_Multiprecision`: none
 * `Rssn_Control`: none
+* `Rssn_AlgebraicCurve`: none
+* `Rssn_CertifiedTube`: none
 * `Rssn_SparseExact`: none
 * `Rssn_RiemannHilbert`: num_riemann_hilbert_cauchy_checked, num_riemann_hilbert_factor_checked, num_riemann_hilbert_plemelj_checked, num_riemann_hilbert_solve
 * `Rssn_Optimizer`: num_optimizer_find_root, num_optimizer_find_root_with_derivative, num_sqp_oracle_constraints, num_sqp_oracle_gradient, num_sqp_oracle_hessian, num_sqp_oracle_jacobian, num_sqp_oracle_objective, num_sqp_solve

@@ -1,0 +1,24 @@
+## Direct calls through the reviewed kernel signatures.
+import Rssn_Coding as Coding
+import Rssn_Chaos as Chaos
+
+fn check_word(word: Tensor<1, Int>, expected: Int): Bool =
+    match (Coding.rs_check(word, 4), Coding.rs_error_count(word, 4)) with
+    | (Ok(clean), Ok(errors)) -> clean == (expected == 0) && errors == expected
+    | _ -> false
+
+test "Reed-Solomon syndromes recognize a clean word" =
+    check_word([94, 63, 49, 179, 105, 195, 73], 0)
+
+test "Reed-Solomon syndromes detect one corrupted byte" =
+    check_word([94, 226, 49, 179, 105, 195, 73], 1)
+
+test "the middle-third Cantor set has dimension log(2)/log(3)" =
+    match Chaos.moran_dimension([1/3, 1/3]) with
+    | Ok(d) -> approx_eq(d, 0.6309297535714574, 1e-12)
+    | Err(_) -> false
+
+test "Moran contraction ratios must be strictly less than one" =
+    match Chaos.moran_dimension([1/3, 1/1]) with
+    | Ok(_) -> false
+    | Err(_) -> true

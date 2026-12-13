@@ -82,6 +82,10 @@ mod native_discrete;
 
 #[path = "../../../../rssn/tests/analysis_native.rs"]
 mod analysis_native;
+#[path = "../../../../rssn/tests/certified_analysis_abi.rs"]
+mod certified_analysis_abi;
+#[path = "../../../../rssn/tests/prepared_physical_analysis.rs"]
+mod prepared_physical_analysis;
 
 #[path = "../../../../rssn/tests/native_execution.rs"]
 mod native_execution;

@@ -1089,9 +1089,54 @@ fn a_value_that_is_not_a_solution_set_is_refused() {
     assert_eq!(error.kind, Failure::Kernel);
 }
 
-/// `solve_complex` has no structured entry point in the kernel, so the bridge
-/// applies the kernel's classification to its answer. It must still produce
-/// the same five-field record, with the unknown named.
+#[test]
+fn absent_kernel_results_cross_the_bridge_as_empty_variants() {
+    let kernel = kernel::kernel();
+    let int = |n: i64| Val::Num(Num::Int(BigInt::from(n)));
+    for (op, argument) in [
+        ("primitive_root", int(8)),
+        (
+            "mode",
+            Val::Tensor {
+                shape: vec![3],
+                data: vec![int(1), int(2), int(3)],
+            },
+        ),
+    ] {
+        let value = kernel
+            .call(op, &[argument])
+            .expect("absence is a valid result");
+        assert!(
+            matches!(&value, Val::Variant { tag, payload } if tag == "None" && payload.is_empty()),
+            "{op}: {value:?}"
+        );
+        let term = kernel.term_of(&value).expect("None has a closed term form");
+        assert_eq!(kernel.text(term), "None");
+    }
+}
+
+#[test]
+fn primitive_root_absence_survives_strict_dimension_checks_on_both_paths() {
+    use aevia_dim::Dim;
+    use aevia_rssn::witness::DimensionWitness as W;
+
+    let session = kernel();
+    let key = registry().op("primitive_root").unwrap().key(0).unwrap();
+    let args = [Val::Num(Num::Int(8.into()))];
+    let evidence = [W::Scalar(Dim::one())];
+    for result in [
+        session.call_with_witnesses("primitive_root", &args, &evidence),
+        session.call_key_with_witnesses(key, &args, &evidence),
+    ] {
+        let (value, proof) = result.expect("a noncyclic unit group has no generator");
+        assert!(
+            matches!(value, Val::Variant { tag, payload } if tag == "None" && payload.is_empty())
+        );
+        assert!(matches!(proof, W::Variant { tag, fields } if tag == "None" && fields.is_empty()));
+    }
+}
+
+/// A list of symbolic complex roots must survive the record round trip.
 #[test]
 fn a_complex_solution_set_is_the_same_record() {
     use aevia_rssn::Expr;
@@ -1120,7 +1165,10 @@ fn a_complex_solution_set_is_the_same_record() {
         .to_solutions(kernel.id())
         .expect("the answer is a `Solutions`");
     assert_eq!(solutions.variable.as_deref(), Some("x"));
-    assert!(!solutions.roots.is_empty(), "x^2 + 1 has complex roots");
+    assert_eq!(solutions.roots.len(), 2);
+    assert_eq!(solutions.multiplicities, [1, 1]);
+    assert!(solutions.complete);
+    assert!(kernel.solve_structured("add", &equation, &x).is_err());
 }
 
 // ---------------------------------------------------------------------------
@@ -1546,5 +1594,95 @@ fn rssn_large_natural_and_clamped_splines_use_linear_storage() {
         let s = CubicSpline::new(&x, &y, boundary).unwrap();
         assert!((s.eval(250.125) - 501.25).abs() < 1e-10);
         assert!((s.derivative(250.125, 1) - 2.0).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn canonical_graph_records_are_identical_for_dynamic_and_pinned_calls() {
+    use aevia_rssn::witness::DimensionWitness;
+    let kernel = kernel::kernel();
+    let graph = kernel
+        .call("graph_path", &[Val::Num(Num::Int(3.into()))])
+        .unwrap();
+    let args = [graph];
+    for name in ["graph_canonical_form", "graph_canonical_labeling"] {
+        let key = registry().op(name).unwrap().key(0).unwrap();
+        let dynamic = kernel.call(name, &args).unwrap();
+        assert_eq!(dynamic, kernel.call_key(key, &args).unwrap());
+        let (pinned, proof) = kernel
+            .call_key_with_witnesses(key, &args, &[DimensionWitness::Unknown])
+            .unwrap();
+        assert_eq!(dynamic, pinned);
+        let (Val::Record(fields), DimensionWitness::Record(proofs)) = (pinned, proof) else {
+            panic!("canonical graph must carry both field witnesses");
+        };
+        assert_eq!(fields.len(), 2);
+        assert_eq!(proofs.len(), 2);
+        for (i, (field, shape)) in [("order", vec![3]), ("adjacency", vec![3, 3])]
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(fields[i].0, field);
+            assert_eq!(proofs[i].0, field);
+            assert!(matches!(&fields[i].1,Val::Tensor{shape:actual,..} if *actual==shape));
+            assert!(matches!(proofs[i].1, DimensionWitness::Tensor { .. }));
+        }
+    }
+}
+
+#[test]
+fn symbolic_scalar_evidence_requires_a_reviewed_result_and_pure_inputs() {
+    use aevia_dim::Dim;
+    use aevia_rssn::witness::DimensionWitness as W;
+
+    let session = kernel();
+    let args = [Val::Num(Num::Int((-8).into()))];
+    let one = W::Scalar(Dim::one());
+    let key = registry().op("cbrt").unwrap().key(0).unwrap();
+    let named = session
+        .call_with_witnesses("cbrt", &args, std::slice::from_ref(&one))
+        .unwrap();
+    let pinned = session
+        .call_key_with_witnesses(key, &args, std::slice::from_ref(&one))
+        .unwrap();
+    assert_eq!(named.1, one);
+    assert_eq!(pinned.1, one);
+    for witness in [W::Unknown, W::Scalar(Dim::base("Length"))] {
+        if let Ok((_, proof)) = session.call_with_witnesses("cbrt", &args, &[witness]) {
+            assert_ne!(proof, one);
+        }
+    }
+    let (_, measure) = session
+        .call_with_witnesses("measure_lebesgue", &[], &[])
+        .unwrap();
+    assert_eq!(measure, W::Unknown);
+}
+
+#[test]
+fn symbolic_vector_results_keep_dimension_evidence_on_name_and_key_calls() {
+    use aevia_dim::Dim;
+    use aevia_rssn::witness::DimensionWitness as W;
+
+    let session = kernel();
+    let key = registry().op("lorenz").unwrap().key(0).unwrap();
+    let one = W::Scalar(Dim::one());
+    let args = [10, 28, 3].map(|n| Val::Num(Num::Int(n.into())));
+    for result in [
+        session.call_with_witnesses("lorenz", &[], &[]),
+        session.call_key_with_witnesses(key, &[], &[]),
+        session.call_with_witnesses("lorenz", &args, &[one.clone(), one.clone(), one.clone()]),
+    ] {
+        let (Val::Tensor { shape, data }, W::Tensor { element, .. }) = result.unwrap() else {
+            panic!("expected a witnessed vector");
+        };
+        assert_eq!(shape, [3]);
+        assert_eq!(data.len(), 3);
+        assert_eq!(element.as_deref(), Some(&one));
+    }
+    for missing in [W::Unknown, W::Scalar(Dim::base("Length"))] {
+        let evidence = [one.clone(), missing, one.clone()];
+        if let Ok((_, proof)) = session.call_with_witnesses("lorenz", &args, &evidence) {
+            assert!(!matches!(proof, W::Tensor { element: Some(_), .. }));
+        }
     }
 }

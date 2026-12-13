@@ -14,7 +14,7 @@ CI 通过 `bazel test //:rssn_api_audit_test` 验证可调用清单。运行 `ba
 
 ### 源码解析规则
 
-- 私有子模块中若直接从 `super` 导入父类型，其公开固有方法会被纳入；其他私有模块路径需人工审查。
+- 审计会逐层追踪私有子模块中通过 `super` 具名导入的类型，收录公开类型的固有方法，包括具名重导出和重命名的接收者。通配符导入和无关的私有声明不能作为公开接收者的依据。
 - 工具直接解析 Rust 语法（含 `#[path]` 文件与具名局部 `pub use`），不展开宏也不求值 `cfg`。
 - 仅当源码解析证明两路径指向同一 Rust 项时，`declared-alias` 才继承已有适配器。
 - `pub use` 语句带有解析指纹：`resolved-reexport`（全部具名项均产出条目）、`partial-reexport`（部分解析）与 `unresolved-reexport`（无条目）。条件 JIT/GPU 适配器会显式报告所需特性。
@@ -29,8 +29,17 @@ CI 通过 `bazel test //:rssn_api_audit_test` 验证可调用清单。运行 `ba
 ## 清单覆盖报告
 
 - `aevia rssn --describe OPERATOR` 显示实时内核中指定算子的文档、重载、量纲规则与扁平绑定。
-- `RSSN-COVERAGE.md`（自动生成，勿手动编辑）基于实时内核清单与 `crates/aevia-rssn/domains.overlay`，汇总每个内核算子族的暴露方式（手写类型化包装、生成动态包装或带原因排除）以及扁平门面 `Rssn.<op>` 的覆盖情况。
+- `RSSN-COVERAGE.md`（自动生成，勿手动编辑）基于实时内核清单与 `crates/aevia-rssn/domains.overlay`，汇总每个内核算子族的暴露方式（Aevia 手写类型化包装、由 RSSN 审核签名或回放证据分别生成的类型化包装、动态包装或带原因排除）以及扁平门面 `Rssn.<op>` 的覆盖情况。
 - 运行 `bazel run //:rssn_api_audit -- --domains-report --manifest PATH` 可基于发布清单渲染报告（省略 `--manifest` 则使用链接清单）。`bazel run //:refresh_kernel` 重新生成报告，`bazel test //:contracts_test` 进行校验。 `--domains-check` 与 `--domains-write` 都会先校验域归属、签名和编解码器，再接受报告快照。
+
+### 认证分析与作用域内证明
+
+- `Rssn_AlgebraicCurve` 按因变量的升幂接收精确系数向量。用 `to_value` 分别封装每一行，以保留次数不同的多项式。分支和截面可以共用微分算子。回放 Puiseux 级数或局部原函数时，需使用对应的 Newton 图和相同的终止条件。
+- `Rssn_CertifiedTube.system` 分别保存坐标和残差的参考量。使用仿射包围或置换结果前，请用原系统、种子和顶点回放路径或回路。仿射图尚未确定时返回 `Ok(None)`。会话句柄保留原物理量纲。
+- `Rssn_Numeric` 提供 Taylor 索引、GCROT 检查点、Krylov 作用、外推、Parareal 和编译式振荡积分。用 `from_value` 按实际量纲解码异构状态分量和缓存的 Filon 估计。四个自适应积分回调使用 `Rssn_numerical_callback` 中以 `_typed` 结尾的函数。
+- 在 `assuming` 中使用 `prove_report` 或 `explain_interchange` 获取当前作用域内的证明依据。内核中的假设构造器仅表示前提，构造前提本身不能证明命题。
+
+可运行示例见 `tests/domain_certified_analysis.aev`、`tests/domain_numeric_plans.aev`、`tests/domain_scaled_integration.aev` 和 `tests/domain_proof_scope.aev`。
 
 ## 基于源码的可组合绑定
 
@@ -54,3 +63,18 @@ bazel test //:rust_tests --test_arg=-p --test_arg=aevia-rssn --test_arg=--test -
 ```
 
 `kernel_contracts` 在 Aevia 构建配置下执行 RSSN 的安全 ABI、AD 与回调回归测试，C 指针清单测试则保留在 RSSN 的 `callbacks_ffi` 目标中。可执行语言示例见 `examples/NUMERICAL_GUIDE.md` 及其配套中文指南。
+
+### 桥接层的符号结果
+
+- `Rssn_Logic.assumption_integer(x)` 把未决命题保留为 `Value`，可直接交给 `exact_ite`，无需强制转成布尔值。
+- `Rssn_Calculus.measure_lebesgue()`、`measure_counting()` 和 `measure_named(identifier)` 返回当前会话的 `Measure`，可传给 `measure_weighted`、`measure_restrict` 或 `measure_integral`。积分请求可以保持符号形式。用 `measure_atom(point, mass)` 构造精确原子，再用 `atomic_measure([first, second])` 将各个原子作为独立参数交给内核。
+- 只有每个输入都具有无量纲标量见证时，`Rssn_Elementary.cbrt`、`Rssn_Special.elliptic_e` 和 `elliptic_f` 的符号结果才继承该见证。不完全椭圆积分依次接受振幅和参数。参见[可运行示例](../../tests/domain_symbolic_contracts.aev)。
+- `Rssn_Statistics.mode_option([1, 1, 2, 2])` 返回 `Ok(None)`。存在唯一整数众数时返回 `Ok(Some(winner))`。标量包装 `mode` 要求存在唯一众数。
+- `Rssn_Polynomial.rur(polynomials, variables)` 返回包含 `polynomial`、`derivative`、`numerators` 和 `separator` 的记录。分子按变量顺序排列。请在同一会话中使用这些符号句柄，以保持各分量对同一新引入的不定元的引用。
+- `Rssn_LinearAlgebra.nnz` 和 `sp_nnz` 都在合并重复的稀疏坐标后统计非零项。
+
+### 可选参数与符号数组
+
+RSSN 的部分可变参数算子具有多种调用形式。Aevia 模块为它们提供独立的名称。例如，`Rssn_LieAlgebra.exp_map(A)` 计算闭式矩阵指数，`exp_map_taylor(A, n)` 另接收一个整数阶数。`Rssn_Topology.cubical_betti(image)` 默认使用八邻域，四邻域请使用 `cubical_betti_connected(image, 4)`。
+
+当输入具有无量纲证据时，李代数和洛伦兹系统的封装可以返回符号实数数组。实矩阵也可能有非实特征值，因此 `Rssn_LinearAlgebra.eigenvals(A)` 返回 `Result<Tensor<1, Value>, OpError>`。每个根都保留所属内核会话。参见[可执行示例](../../tests/domain_optional_arguments.aev)。

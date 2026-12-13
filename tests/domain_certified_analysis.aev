@@ -1,0 +1,125 @@
+## Exercise session handles across independent checked calls to the kernel.
+import Rssn_AlgebraicCurve as Curve
+import Rssn_CertifiedTube as Tube
+
+test "Catalan branch shares an exact differential operator with its curve" =
+    let rows = [to_value([1]), to_value([-1]), to_value([0, 1])]
+    match Curve.curve_new(rows, [8, 64, 64]) with
+    | Ok(curve) ->
+        match (Curve.curve_root(curve), Curve.curve_branch(curve, 1 / 1)) with
+        | (Ok(section), Ok(branch)) ->
+            match (Curve.branch_operator(branch), Curve.branch_series(branch, 5)) with
+            | (Ok(annihilator), Ok(coefficients)) ->
+                Curve.curve_degree(curve) == Ok(2) && coefficients == [1 / 1, 1 / 1, 2 / 1, 5 / 1, 14 / 1] && Curve.section_verify(section, annihilator) == Ok(true)
+            | _ -> false
+        | _ -> false
+    | Err(_) -> false
+
+test "square root Puiseux report replays and a forged residue fails" =
+    let rows = [to_value([0, -1]), to_value([0]), to_value([1])]
+    match Curve.curve_new(rows, [8, 64, 64]) with
+    | Ok(curve) ->
+        match (Curve.curve_root(curve), Curve.curve_newton_chart(curve)) with
+        | (Ok(section), Ok(chart)) ->
+            match (Curve.newton_rational_roots(chart, 0), Curve.newton_refine(chart, 0, 1 / 1)) with
+            | (Ok(roots), Ok(next_chart)) ->
+                match (Curve.newton_series(next_chart, 5, true), Curve.section_local_primitive(section, next_chart, true, 4)) with
+                | (Ok(series), Ok(report)) ->
+                    let forged = { branch = report.branch, first = report.first, coefficients = report.coefficients, residue = 1 / 1 }
+                    let correct = length(roots) == 2 && series.ramification == 2 && Curve.newton_verify_puiseux(next_chart, true, series) == Ok(true)
+                    let valid = Curve.section_verify_local_primitive(section, next_chart, true, 4, report)
+                    let invalid = Curve.section_verify_local_primitive(section, next_chart, true, 4, forged)
+                    correct && valid == Ok(true) && invalid == Ok(false)
+                | _ -> false
+            | _ -> false
+        | _ -> false
+    | Err(_) -> false
+
+let vertices = [complex(0.125, 0.0), complex(0.0, 0.0)]
+let seed = 40503
+
+test "a certified homotopy backtrack generates the trivial group" =
+    match Tube.system([1.0, -1.0], [[2], [0]], [0, 2], 2.0 m, 1.0 s) with
+    | Ok(system) ->
+        match (Tube.certify_permutation(system, seed, vertices, 1024), Tube.family_new(system, seed)) with
+        | (Ok(certificate), Ok(family)) ->
+            match (Tube.replay_permutation(system, seed, vertices, certificate), Tube.family_insert(family, certificate)) with
+            | (Ok(images), Ok(extended)) ->
+                match Tube.family_decompose(extended) with
+                | Ok(action) ->
+                    let identity = Tube.kernel_order(action) == Ok(1) && Tube.quotient_degree(action) == Ok(0)
+                    match (Tube.group(action, 2), Tube.orbits(action), Tube.cycles(certificate), Tube.blocks(action)) with
+                    | (Ok(group), Ok(orbits), Ok(cycles), Ok(blocks)) ->
+                        let partition = length(orbits) == 2 && length(cycles) == 2 && length(blocks) == 2
+                        let fixed = length(images) == 2 && images[0] == 0 && images[1] == 1
+                        identity && partition && fixed && Tube.group_order(group) == Ok(1) && Tube.group_contains(group, images) == Ok(true) && Tube.group_contains(group, [1, 0]) == Ok(false)
+                    | _ -> false
+                | Err(_) -> false
+            | _ -> false
+        | _ -> false
+    | Err(_) -> false
+
+test "certified paths in a batch yield physical affine enclosures" =
+    match Tube.system([1.0, -1.0], [[2], [0]], [0, 2], 2.0 m, 1.0 s) with
+    | Ok(system) ->
+        match Tube.certify_paths(system, seed, [0, 1], vertices, 1024) with
+        | Ok(batch) ->
+            match Tube.batch_path(batch, 0) with
+            | Ok(path) ->
+                match Tube.replay_path(system, seed, 0, vertices, path) with
+                | Ok(endpoint) ->
+                    match Tube.affine(endpoint) with
+                    | Ok(Some(boxes)) -> length(boxes) == 1
+                    | _ -> false
+                | Err(_) -> false
+            | Err(_) -> false
+        | Err(_) -> false
+    | Err(_) -> false
+
+test "the identity branch agrees with its rational expression and pullback" =
+    let rows = [to_value([0, -1]), to_value([1])]
+    let rational = Rssn.dynamic("num_analysis_holonomic_rational_poly", [to_value([0, 1])])
+    match (Curve.curve_new(rows, [8, 64, 64]), rational) with
+    | (Ok(curve), Ok(poly)) ->
+        let atom = Rssn.dynamic("num_analysis_holonomic_atom_new", [to_value("Rational"), poly, to_value([1]), to_value(1)])
+        let section = Curve.curve_rational(curve, [to_value([0]), to_value([1])], [to_value([1])])
+        match (Curve.curve_branch(curve, 0 / 1), section, atom) with
+        | (Ok(branch), Ok(observable), Ok(handle)) ->
+            let expr = Rssn.dynamic("num_analysis_holonomic_expression_atom", [handle])
+            match (expr, Curve.section_annihilator(observable)) with
+            | (Ok(expression), Ok(op)) ->
+                match Curve.curve_pullback(curve, op) with
+                | Ok(composed) -> Curve.branch_equals(branch, expression) == Ok(true) && Curve.section_verify(composed, op) == Ok(true)
+                | Err(_) -> false
+            | _ -> false
+        | _ -> false
+    | _ -> false
+
+test "Newton edge metadata survives refinement without mutating the parent" =
+    let rows = [to_value([0, -1]), to_value([0]), to_value([1])]
+    match Curve.curve_new(rows, [8, 64, 64]) with
+    | Ok(curve) ->
+        match Curve.curve_newton_chart(curve) with
+        | Ok(chart) ->
+            match (Curve.newton_edges(chart), Curve.newton_refine(chart, 0, 1 / 1)) with
+            | (Ok(edges), Ok(child)) ->
+                match Curve.newton_path(child) with
+                | Ok(steps) ->
+                    let selected = length(edges) == 1 && length(steps) == 1 && edges[0].denominator == 2 && steps[0].numerator == 1
+                    selected && Curve.newton_is_simple(chart) == Ok(false) && Curve.newton_has_zero_tail(chart) == Ok(false) && Curve.newton_has_zero_tail(child) == Ok(true)
+                | Err(_) -> false
+            | _ -> false
+        | Err(_) -> false
+    | Err(_) -> false
+
+test "individual tube paths and first return cycles replay on the same system" =
+    match Tube.system([1.0, -1.0], [[2], [0]], [0, 2], 2.0 m, 1.0 s) with
+    | Ok(system) ->
+        let path = Tube.certify_path(system, seed, 0, vertices, 1024)
+        match (path, Tube.certify_cycle(system, seed, 0, 0.125, 4, 4096)) with
+        | (Ok(p), Ok(cycle)) ->
+            match (Tube.replay_path(system, seed, 0, vertices, p), Tube.replay_cycle(system, seed, 0, 0.125, cycle)) with
+            | (Ok(_), Ok(_)) -> Tube.cycle_turns(cycle) == Ok(1)
+            | _ -> false
+        | _ -> false
+    | Err(_) -> false

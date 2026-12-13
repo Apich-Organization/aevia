@@ -24,7 +24,6 @@ use rssn::graph::DimensionMode;
 use rssn::kernel::call::CallCtx;
 use rssn::kernel::call::OpError;
 use rssn::kernel::manifest::KernelManifest;
-use rssn::kernel::result::Solutions;
 use rssn::kernel::signature::DimRuleInfo;
 use rssn::kernel::signature::OpKey;
 use rssn::kernel::signature::Signature;
@@ -1183,6 +1182,8 @@ pub struct Computed {
     pub numeric: Option<f64>,
     /// Whether the request was fully reduced.
     pub reduced: bool,
+    /// Operator findings, including domain restrictions on reduced results.
+    pub operator_diagnostics: Vec<rssn::kernel::Diag>,
 }
 
 /// The dimension signature of an operator defined from Aevia source.
@@ -1550,8 +1551,8 @@ impl Kernel {
         let value = self
             .session
             .call_value(name, &converted, &ctx)
-            .map_err(|error| from_op_error(&error).at_operator(name))?;
-        Val::from_rssn(&value, self.id)
+            .map_err(|error| self.call_error(name, None, &converted, &ctx, &error))?;
+        self.decode_call(name, &value)
     }
 
     /// Calls the dynamic ABI while preserving explicit input and output witnesses.
@@ -1864,14 +1865,18 @@ impl Kernel {
                 return Err(KernelError::capability("dim.dynamic_input_witness"));
             }
         }
+        let ctx = witnessed_call_context(entry);
         let raw = self
             .session
-            .call_value(name, &converted.0, &witnessed_call_context(entry))
-            .map_err(|error| from_op_error(&error).at_operator(name))?;
+            .call_value(name, &converted.0, &ctx)
+            .map_err(|error| self.call_error(name, None, &converted.0, &ctx, &error))?;
         self.refuse_declined(name, &raw)?;
+        if let Some(record) = self.structured_term_result(name, &raw, Some(witnesses))? {
+            return Ok(record);
+        }
         let trusted = (entry.source.is_exact() && entry.is_value_native())
             || result_is_dimensionless(entry, witnesses);
-        let mut witness = crate::witness::extract(&raw, trusted);
+        let mut witness = result_witness(entry, witnesses, &raw, trusted);
         let mut value = Val::from_rssn(&raw, self.id)?;
         // A graph-backed operator answers `[[1, 1, 2], [2]]` as a `list` term.
         // For a result already known to be dimensionless, read the term back
@@ -1879,12 +1884,187 @@ impl Kernel {
         // `from_value<Tensor<..>>` can decode it. Anything else stays a term.
         if trusted
             && let Val::Term(sym) = &value
-            && let Some((lifted, lifted_witness)) = self.lift_list(*sym)
+            && let Some((lifted, lifted_witness)) = self.lift_list(*sym, false)
         {
             value = lifted;
             witness = lifted_witness;
         }
         Ok((value, witness))
+    }
+
+    fn decode_call(
+        &self,
+        name: &str,
+        raw: &Value,
+    ) -> Result<Val, KernelError> {
+        if let Some((value, _)) = self.structured_term_result(name, raw, None)? {
+            return Ok(value);
+        }
+        Val::from_rssn(raw, self.id)
+    }
+
+    /// Keep pinned keys and dynamic calls on the same structural schema.
+    fn structured_term_result(
+        &self,
+        name: &str,
+        raw: &Value,
+        witnesses: Option<&[crate::witness::DimensionWitness]>,
+    ) -> Result<Option<(Val, crate::witness::DimensionWitness)>, KernelError> {
+        match name {
+            | "graph_canonical_form" | "graph_canonical_labeling" => {
+                self.canonical_graph_record(raw)
+            },
+            | "rur" => self.rational_univariate_record(raw),
+            | "eigenvals" => {
+                // A real matrix can have non-real roots. Keep each root in
+                // the originating session without claiming a scalar type.
+                let term = self
+                    .session
+                    .term_of(raw)
+                    .map_err(|err| from_op_error(&err))?;
+                let (head, roots) = self.structure(Sym::new(self.id.0, term.id()))?;
+                if head != "list" {
+                    return Err(KernelError::new("E0809", "expected a list of eigenvalues")
+                        .at_operator(name));
+                }
+                Ok(Self::term_vector(roots))
+            },
+            | "exp_map" | "lie_bracket" | "lorenz"
+                if witnesses.is_some_and(|inputs| inputs.iter().all(scalar_or_tensor_one)) =>
+            {
+                let Val::Term(sym) = Val::from_rssn(raw, self.id)? else {
+                    return Ok(None);
+                };
+                return Ok(self.lift_list(sym, true));
+            },
+            | _ => return Ok(None),
+        }
+        .map(Some)
+        .map_err(|error| error.at_operator(name))
+    }
+
+    fn term_vector(entries: Vec<Sym>) -> (Val, crate::witness::DimensionWitness) {
+        use crate::witness::DimensionWitness as W;
+        (
+            Val::Tensor {
+                shape: vec![entries.len()],
+                data: entries.into_iter().map(Val::Term).collect(),
+            },
+            W::Tensor {
+                dimension: None,
+                element: Some(Box::new(W::Unknown)),
+                element_repr: None,
+                elements: Vec::new(),
+            },
+        )
+    }
+
+    /// The four RUR components are symbolic terms. Keep their session
+    /// identity and the kernel's fresh indeterminate across every field.
+    fn rational_univariate_record(
+        &self,
+        raw: &Value,
+    ) -> Result<(Val, crate::witness::DimensionWitness), KernelError> {
+        use crate::witness::DimensionWitness as W;
+        let malformed = || {
+            KernelError::new(
+                "E0809",
+                "expected a rational univariate representation with a coordinate list",
+            )
+        };
+        let term = self
+            .session
+            .term_of(raw)
+            .map_err(|err| from_op_error(&err))?;
+        let (op, children) = self.structure(Sym::new(self.id.0, term.id()))?;
+        let [polynomial, derivative, coordinates, separator] = children.as_slice() else {
+            return Err(malformed());
+        };
+        let (head, entries) = self.structure(*coordinates)?;
+        if op != "list" || head != "list" {
+            return Err(malformed());
+        }
+        let (numerators, proof) = Self::term_vector(entries);
+        let fields = vec![
+            ("polynomial".to_owned(), Val::Term(*polynomial)),
+            ("derivative".to_owned(), Val::Term(*derivative)),
+            ("numerators".to_owned(), numerators),
+            ("separator".to_owned(), Val::Term(*separator)),
+        ];
+        let proofs = vec![
+            ("polynomial".to_owned(), W::Unknown),
+            ("derivative".to_owned(), W::Unknown),
+            ("numerators".to_owned(), proof),
+            ("separator".to_owned(), W::Unknown),
+        ];
+        Ok((Val::Record(fields), W::Record(proofs)))
+    }
+
+    /// The graph API returns a heterogeneous list of a permutation and
+    /// a matrix. Preserve both ranks even for a graph with no vertices.
+    fn canonical_graph_record(
+        &self,
+        raw: &Value,
+    ) -> Result<(Val, crate::witness::DimensionWitness), KernelError> {
+        use crate::witness::DimensionWitness as W;
+        let malformed = || {
+            KernelError::new(
+                "E0809",
+                "expected a canonical vertex order and square integer adjacency matrix",
+            )
+        };
+        let term = self
+            .session
+            .term_of(raw)
+            .map_err(|err| from_op_error(&err))?;
+        let (op, children) = self.structure(Sym::new(self.id.0, term.id()))?;
+        let [order, adjacency] = children.as_slice() else {
+            return Err(malformed());
+        };
+        if op != "list" {
+            return Err(malformed());
+        }
+        let (head, vertices) = self.structure(*order)?;
+        if head != "list" {
+            return Err(malformed());
+        }
+        let n = vertices.len();
+        let mut fields = Vec::new();
+        let mut proofs = Vec::new();
+        let one = aevia_dim::Dim::one();
+        for (name, child, expected) in [
+            ("order", *order, vec![n]),
+            ("adjacency", *adjacency, vec![n, n]),
+        ] {
+            let item = if n == 0 {
+                let (head, elements) = self.structure(child)?;
+                if head != "list" || !elements.is_empty() {
+                    return Err(malformed());
+                }
+                Val::Tensor {
+                    shape: expected,
+                    data: Vec::new(),
+                }
+            } else {
+                let (item, _) = self.lift_list(child, false).ok_or_else(malformed)?;
+                if !matches!(&item, Val::Tensor { shape, data } if *shape == expected && data.iter().all(|v| matches!(v, Val::Num(Num::Int(_)))))
+                {
+                    return Err(malformed());
+                }
+                item
+            };
+            fields.push((name.to_owned(), item));
+            proofs.push((
+                name.to_owned(),
+                W::Tensor {
+                    dimension: Some(one.clone()),
+                    element: Some(Box::new(W::Scalar(one.clone()))),
+                    element_repr: Some(crate::SigType::Int),
+                    elements: Vec::new(),
+                },
+            ));
+        }
+        Ok((Val::Record(fields), W::Record(proofs)))
     }
 
     /// Reads a `list(...)` term of numbers (or of such lists) as a tensor.
@@ -1894,9 +2074,12 @@ impl Kernel {
     /// well-formed, non-empty numeric list, in which case the caller keeps
     /// the term. The witness claims dimension 1: the caller must only use this
     /// where the operator's rule already made the result dimensionless.
+    /// Symbolic leaves also require a reviewed real tensor contract and
+    /// dimensionless evidence for every argument.
     fn lift_list(
         &self,
         sym: Sym,
+        symbolic: bool,
     ) -> Option<(Val, crate::witness::DimensionWitness)> {
         use crate::witness::DimensionWitness as W;
         let (op, children) = self.structure(sym).ok()?;
@@ -1907,10 +2090,13 @@ impl Kernel {
         let mut items: Vec<(Val, W)> = Vec::with_capacity(children.len());
         for child in children {
             let item = match self.structure(child) {
-                | Ok((child_op, _)) if child_op == "list" => self.lift_list(child)?,
+                | Ok((child_op, _)) if child_op == "list" => self.lift_list(child, symbolic)?,
                 | _ => {
                     match self.value_of(child).ok()? {
                         | value @ Val::Num(_) => (value, W::Scalar(one.clone())),
+                        | value @ (Val::Term(_) | Val::Symbol(_)) if symbolic => {
+                            (value, W::Scalar(one.clone()))
+                        },
                         | _ => return None,
                     }
                 },
@@ -1919,13 +2105,16 @@ impl Kernel {
         }
         let repr = |value: &Val| {
             match value {
+                | Val::Num(Num::Int(_)) | Val::Symbol(_) | Val::Term(_) if symbolic => {
+                    Some(crate::SigType::Real)
+                },
                 | Val::Num(Num::Int(_)) => Some(crate::SigType::Int),
                 | Val::Num(Num::Rat(_)) => Some(crate::SigType::Real),
                 | Val::Num(Num::Float(_)) => Some(crate::SigType::Float),
                 | _ => None,
             }
         };
-        if items.iter().all(|(value, _)| matches!(value, Val::Num(_))) {
+        if items.iter().all(|(value, _)| repr(value).is_some()) {
             // Mixed Int/Rat leaves are Real; Float never mixes with exact.
             let mut element_repr = crate::SigType::Int;
             for (value, _) in &items {
@@ -2052,9 +2241,30 @@ impl Kernel {
         }
         let converted = self.convert(&key.name, args)?;
         let value = call(&self.session, key, &converted, ctx)
-            .map_err(|error| from_op_error(&error).at_operator(&key.name))?;
+            .map_err(|error| self.call_error(&key.name, Some(key), &converted, ctx, &error))?;
         self.refuse_declined(&key.name, &value)?;
-        Val::from_rssn(&value, self.id)
+        self.decode_call(&key.name, &value)
+    }
+
+    // A numeric refusal can also arrive as a hard domain error, before
+    // refuse_declined receives a term. Recover its structured argument.
+    fn call_error(
+        &self,
+        name: &str,
+        key: Option<&OpKey>,
+        args: &[Value],
+        ctx: &CallCtx<'_>,
+        error: &OpError,
+    ) -> KernelError {
+        if matches!(
+            error,
+            OpError::Domain(_) | OpError::NotNumeric(_) | OpError::NotReduced(_)
+        ) && let Some(diag) = self.session.explain_call_error(name, args, ctx, key)
+            && diag.kind != rssn::kernel::DiagKind::Symbolic
+        {
+            return KernelError::from_diag(diag.in_op(name));
+        }
+        from_op_error(error).at_operator(name)
     }
 
     /// Turns a call the operator declined into the kernel's reason.
@@ -2180,15 +2390,14 @@ impl Kernel {
                 crate::witness::attach(value, witness, param)?;
             }
         }
-        let raw = call(
-            &self.session,
-            key,
-            &converted.0,
-            &witnessed_call_context(entry),
-        )
-        .map_err(|error| from_op_error(&error).at_operator(&key.name))?;
+        let ctx = witnessed_call_context(entry);
+        let raw = call(&self.session, key, &converted.0, &ctx)
+            .map_err(|error| self.call_error(&key.name, Some(key), &converted.0, &ctx, &error))?;
         self.refuse_declined(&key.name, &raw)?;
-        let witness = crate::witness::extract(&raw, entry.source.is_exact());
+        if let Some(record) = self.structured_term_result(&key.name, &raw, Some(witnesses))? {
+            return Ok(record);
+        }
+        let witness = result_witness(entry, witnesses, &raw, entry.source.is_exact());
         Ok((Val::from_rssn(&raw, self.id)?, witness))
     }
 
@@ -2458,12 +2667,8 @@ impl Kernel {
 
     /// The solver's structured answer for `equation = 0`, as §8.6's record.
     ///
-    /// `operator` is `solve` or `solve_complex`. `solve` goes through the
-    /// kernel's own [`Session::solve_structured`], so the completeness claim
-    /// is the solver's: a list answer is the exhaustive form (`complete`),
-    /// a bare value is one root found on the way and claims nothing about the
-    /// others. `solve_complex` has no structured entry point in the kernel,
-    /// so the same classification is applied to its answer here.
+    /// Both domains use the kernel's structured decoder, including symbolic
+    /// lists and the solver's completeness and multiplicity information.
     ///
     /// The answer is a [`Val::Record`] of the five fields, not a bare list of
     /// roots: multiplicities, conditions and completeness cannot be recovered
@@ -2483,40 +2688,42 @@ impl Kernel {
             | Val::Symbol(name) => Some(name.clone()),
             | _ => None,
         };
-        let solutions = if operator == "solve" {
-            let equation = self.term(self.term_of(equation)?)?;
-            let variable = self.term(self.term_of(variable)?)?;
-            let mut solutions = self
-                .session
-                .solve_structured(equation, variable)
-                .map_err(|error| from_op_error(&error).at_operator(operator))?;
-            // The kernel names the unknown from the term it was handed. The
-            // caller's spelling is the one §8.6 means by `variable`, and it is
-            // the only one the runtime can clean of internal suffixes.
-            solutions.variable = name;
-            solutions
-        } else {
-            let converted = self.convert(operator, &[equation.clone(), variable.clone()])?;
-            let value = self
-                .session
-                .call_value(operator, &converted, &CallCtx::new())
-                .map_err(|error| from_op_error(&error).at_operator(operator))?;
-            // The kernel's classification, verbatim: `Session::solve_structured`
-            // reads a `Tensor`/`Sparse` answer as the exhaustive form and any
-            // other value as a single root that is not a claim of totality.
-            let (roots, complete) = match value {
-                | Value::Tensor(tensor) => (tensor.data, true),
-                | Value::Sparse(sparse) => (sparse.data, true),
-                | other => (vec![other], false),
-            };
-            Solutions {
-                variable: name,
-                roots,
-                multiplicities: Vec::new(),
-                conditions: Vec::new(),
-                complete,
+        let equation = self.term(self.term_of(equation)?)?;
+        let variable = self.term(self.term_of(variable)?)?;
+        let mut solutions = match operator {
+            | "solve" => self.session.solve_structured(equation, variable),
+            | "solve_complex" => self.session.solve_complex_structured(equation, variable),
+            | _ => {
+                return Err(KernelError::new("E0899", "expected solve or solve_complex")
+                    .at_operator(operator));
+            },
+        }
+        .map_err(|error| from_op_error(&error).at_operator(operator))?;
+        // Preserve the spelling the runtime can clean of internal suffixes.
+        solutions.variable = name;
+        if operator == "solve_complex" {
+            // The Aevia result tensor has Complex elements even for a real
+            // root. Decode each closed algebraic term at this boundary so
+            // re(), im() and complex arithmetic can consume every element.
+            for root in &mut solutions.roots {
+                if matches!(root, Value::Complex(_)) {
+                    continue;
+                }
+                let term = self
+                    .session
+                    .term_of(root)
+                    .map_err(|error| from_op_error(&error).at_operator(operator))?;
+                let z = term
+                    .eval_complex(&[])
+                    .filter(|z| z.is_finite())
+                    .ok_or_else(|| {
+                        KernelError::new("E0806", "cannot represent a root as a finite Complex")
+                            .at_operator(operator)
+                    })?;
+                *root =
+                    Value::Complex(rssn::kernel::value::ComplexValue::Float { re: z.re, im: z.im });
             }
-        };
+        }
         Val::from_solutions(&solutions, self.id)
     }
 
@@ -2572,6 +2779,7 @@ impl Kernel {
                 val: built,
                 numeric: None,
                 reduced: true,
+                operator_diagnostics: Vec::new(),
             });
         };
         self.compute(sym, opts)
@@ -2884,6 +3092,7 @@ impl Kernel {
             val: Val::from_rssn(&value, self.id)?,
             numeric: answer.value,
             reduced: answer.reduced,
+            operator_diagnostics: answer.operator_diagnostics.clone(),
         })
     }
 
@@ -3383,6 +3592,52 @@ fn witnessed_call_context(entry: &crate::registry::OpEntry) -> CallCtx<'static> 
     }
 }
 
+fn scalar_or_tensor_one(witness: &crate::witness::DimensionWitness) -> bool {
+    use crate::witness::DimensionWitness as W;
+    match witness {
+        | W::Scalar(d) => d.is_one(),
+        | W::Tensor {
+            dimension,
+            element,
+            elements,
+            ..
+        } => {
+            (dimension.is_some() || element.is_some() || !elements.is_empty())
+                && dimension.as_ref().is_none_or(aevia_dim::Dim::is_one)
+                && element.as_deref().is_none_or(scalar_or_tensor_one)
+                && elements.iter().all(scalar_or_tensor_one)
+        },
+        | _ => false,
+    }
+}
+
+/// A symbolic scalar can remain a term even for exact numeric inputs.
+/// Require a reviewed scalar contract and positive evidence for each input.
+/// In particular, never infer a scalar from an opaque constructor or a list.
+fn result_witness(
+    entry: &crate::registry::OpEntry,
+    witnesses: &[crate::witness::DimensionWitness],
+    raw: &Value,
+    trusted: bool,
+) -> crate::witness::DimensionWitness {
+    use crate::witness::DimensionWitness as W;
+    if trusted
+        && matches!(raw, Value::Term(_))
+        && !witnesses.is_empty()
+        && witnesses
+            .iter()
+            .all(|w| matches!(w, W::Scalar(d) if d.is_one()))
+        && let Some(sigs) = crate::domains::overlay().sigs.get(&entry.name)
+        && let [sig] = sigs.as_slice()
+        && sig.ret == "Real"
+        && sig.params.len() == witnesses.len()
+        && sig.params.iter().all(|(_, ty)| ty == "Real")
+    {
+        return W::Scalar(aevia_dim::Dim::one());
+    }
+    crate::witness::extract(raw, trusted)
+}
+
 /// Whether the kernel's *own dimension rule* makes a bare numeric result
 /// dimensionless.
 ///
@@ -3471,6 +3726,75 @@ mod graph_result_witness_tests {
     use crate::SigType;
     use crate::witness::DimensionWitness as W;
     use aevia_dim::Dim;
+
+    #[test]
+    fn eigenvalues_preserve_both_complex_roots_and_their_session() {
+        let kernel = super::Kernel::new();
+        let key = crate::registry::registry()
+            .op("eigenvals")
+            .unwrap()
+            .key(0)
+            .unwrap();
+        let args = [Val::Tensor {
+            shape: vec![2, 2],
+            data: [0, -1, 1, 0]
+                .into_iter()
+                .map(|n| Val::Num(Num::Int(n.into())))
+                .collect(),
+        }];
+        let inputs = [W::Tensor {
+            dimension: Some(Dim::one()),
+            element: Some(Box::new(W::Scalar(Dim::one()))),
+            element_repr: Some(SigType::Int),
+            elements: Vec::new(),
+        }];
+        for result in [
+            kernel.call_with_witnesses("eigenvals", &args, &inputs),
+            kernel.call_key_with_witnesses(key, &args, &inputs),
+        ] {
+            let (
+                Val::Tensor { shape, data },
+                W::Tensor {
+                    element, dimension, ..
+                },
+            ) = result.unwrap()
+            else {
+                panic!("expected a vector of symbolic eigenvalues");
+            };
+            assert_eq!(shape, [2]);
+            assert_eq!(element.as_deref(), Some(&W::Unknown));
+            assert!(dimension.is_none());
+            let mut signs = Vec::new();
+            for value in data {
+                let Val::Term(handle) = value else {
+                    panic!("expected a term in the calling session");
+                };
+                let z = kernel.term(handle).unwrap().eval_complex(&[]).unwrap();
+                assert!(z.re.abs() < 1e-12 && (z.im.abs() - 1.0).abs() < 1e-12);
+                signs.push(z.im.is_sign_positive());
+            }
+            signs.sort_unstable();
+            assert_eq!(signs, [false, true]);
+        }
+    }
+
+    #[test]
+    fn reduced_solve_preserves_kernel_domain_findings() {
+        let kernel = super::Kernel::new();
+        let term = kernel.parse_term("solve(x^2+1,x)").unwrap();
+        let result = kernel
+            .session
+            .compute(term, &rssn::api::Config::new())
+            .unwrap();
+        let computed = kernel.pack_answer(&result).unwrap();
+        assert!(computed.reduced);
+        assert!(
+            computed
+                .operator_diagnostics
+                .iter()
+                .any(|d| d.op == "solve" && d.kind == rssn::kernel::DiagKind::Domain)
+        );
+    }
 
     #[test]
     fn borrowed_dense_arguments_share_pinned_witness_validation() {

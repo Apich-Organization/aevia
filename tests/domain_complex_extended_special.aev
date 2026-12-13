@@ -24,3 +24,9 @@ test "Anger and Weber integrals and named Kelvin components are available" =
 
 test "singular and oversized requests report a typed error" =
     is_err(Special.complex_legendre_q(1, complex(1.0, 0.0))) && is_err(Special.complex_exp_integral_en(4097, complex(1.0, 0.0)))
+
+test "negative exponential integral orders use the terminating recurrence" =
+    let z = complex(1.0, 0.0)
+    match Special.complex_exp_integral_en_signed(-1, z) with
+    | Ok(value) -> near(value, complex(2.0 * exp(-1.0), 0.0), 1e-12) && is_err(Special.complex_exp_integral_en_signed(-4097, z))
+    | Err(_) -> false
