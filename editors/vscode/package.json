@@ -2,7 +2,7 @@
   "name": "aevia",
   "displayName": "Aevia",
   "description": "Edit, run, test, and debug Aevia programs and use the interactive Aevia REPL.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "apich",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/Apich-Organization/aevia" },

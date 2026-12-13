@@ -55,7 +55,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-dim"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bincode-next",
  "indexmap",
@@ -68,7 +68,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-doc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-fmt",
  "aevia-syntax",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-fmt"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-dim",
  "aevia-syntax",
@@ -89,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-pkg"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-registry-core",
  "aevia-resolve",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-registry-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-resolve",
  "base64 0.23.1",
@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-registry-db"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-registry-core",
  "chrono",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-registry-docs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-doc",
  "aevia-registry-core",
@@ -148,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-registry-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-registry-core",
  "aevia-registry-db",
@@ -181,7 +181,7 @@ dependencies = [
 
 [[package]]
 name = "aevia-registry-web"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-registry-core",
  "aevia-registry-docs",
@@ -190,11 +190,11 @@ dependencies = [
 
 [[package]]
 name = "aevia-resolve"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "aevia-syntax"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aevia-dim",
  "bincode-next",

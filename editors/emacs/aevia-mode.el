@@ -1,7 +1,7 @@
 ;;; aevia-mode.el --- Major mode and LSP integration for Aevia  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026 The Aevia authors
-;; Version: 0.1.0
+;; Version: 0.1.1
 ;; Package-Requires: ((emacs "28.1"))
 ;; Keywords: languages
 ;; URL: https://github.com/Apich-Organization/aevia

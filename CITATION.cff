@@ -35,6 +35,5 @@ keywords:
   - Computational physics
   - Computational science
 license: Apache-2.0
-commit: 05ea2df909044133a363ca2df81e9db4d9b49849
-version: v0.1.0
-date-released: '2026-12-01'
+version: v0.1.1
+date-released: '2026-12-13'

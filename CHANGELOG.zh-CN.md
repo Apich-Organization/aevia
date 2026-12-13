@@ -6,6 +6,10 @@
 
 ## [未发布]
 
+## [0.1.1] - 2026-12-13
+
+此版本将工具链更新至 RSSN 0.3.1。
+
 ### 语言与类型检查
 
 - Prelude 新增持久化有序映射 `Map<k, v>`，与 `Set` 一同导出。嵌套张量支持 `flatten`，符号表达式可用 `subst_all` 同时替换多个变量。
@@ -53,5 +57,6 @@ Aevia 首个正式版本包含科学计算语言、配套工具和包注册中�
 - 注册中心支持签名发布与撤回、归档校验、包搜索和托管 API 文档。透明日志记录发布与密钥事件。教程、语言规范和标准库参考均提供中英版本。[平台指南](platform/README.zh-CN.md)
 - 配置隔离工作进程后，可在浏览器演练场运行和测试示例。无根工作进程会先在沙箱内验证运行环境，再接收请求。部署指南涵盖注册中心、PostgreSQL 和可选的工作进程。[演练场与部署](platform/docs/DEPLOY.zh.md)
 
-[未发布]: https://github.com/Apich-Organization/aevia/compare/v0.1.0...HEAD
+[未发布]: https://github.com/Apich-Organization/aevia/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Apich-Organization/aevia/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Apich-Organization/aevia/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 id = "aevia"
 name = "Aevia"
-version = "0.1.0"
+version = "0.1.1"
 schema_version = 1
 authors = ["The Aevia authors"]
 description = "Aevia language support: syntax highlighting and the aevia-lsp language server."

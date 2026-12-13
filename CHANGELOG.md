@@ -6,6 +6,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+This release updates the toolchain to RSSN 0.3.1.
+
 ### Language and type checking
 
 - Persistent ordered `Map<k, v>` joins `Set` in the Prelude. Nested tensors support `flatten`, and `subst_all` applies symbolic substitutions simultaneously.
@@ -53,5 +57,6 @@ The first public release of Aevia includes the scientific language, its tools an
 - The registry provides signed publication and yanking, archive verification, package search and hosted API documentation. A transparency log records publication and key events. The book, language specification and library reference are available in English and Chinese. [Platform guide](platform/README.md)
 - The browser playground runs and tests examples when an isolated worker is configured. The rootless worker verifies its runtime inside the sandbox before accepting requests. The deployment guide covers the registry, PostgreSQL and the optional worker. [Playground and deployment](platform/docs/DEPLOY.md)
 
-[Unreleased]: https://github.com/Apich-Organization/aevia/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Apich-Organization/aevia/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Apich-Organization/aevia/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Apich-Organization/aevia/releases/tag/v0.1.0
