@@ -84,6 +84,7 @@ version = "0.1.0"
 dependencies = [
  "aevia-fmt",
  "aevia-syntax",
+ "pulldown-cmark",
  "serde",
  "serde_json",
 ]

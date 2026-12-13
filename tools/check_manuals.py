@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tempfile
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +23,8 @@ DRAFT_MARKER = re.compile(
     re.IGNORECASE,
 )
 CHAPTER_LINK = re.compile(r"\]\(\.?/?([0-9]{2}-[a-z0-9-]+)\.md(?:#[^ )]+)?\)")
+FILE_LINK = re.compile(r"\]\(([^()\s?#]+\.\w+)(?:[?#][^()\s]*)?\)")
+RUST_LINK = re.compile(r"\]\((?:Self|crate|super)::[^)]+\)")
 API_ROUTE = re.compile(r"`((?:(?:GET|POST) )?/[^`\s]+)`")
 JSON_FENCE = re.compile(r"^```json\n(.*?)^```$", re.M | re.S)
 API_WIRE_EXAMPLE = re.compile(
@@ -42,6 +45,34 @@ def verify_finished_prose(path: Path, text: str) -> None:
         elif DRAFT_MARKER.match(line):
             raise ValueError(f"{path}:{number}: describe the behavior or requirement directly")
 
+
+def verify_file_links() -> None:
+    patterns = (
+        "*.md", "examples/*.md", "editors/*/README*.md", "editors/README*.md",
+        "editors/sublime/Aevia/README*.md", "platform/*.md", "platform/docs/*.md",
+        "platform/infra/quadlet/*.md", "platform/manuals/*/*/*.md",
+        "platform/stdlib-docs/*.md", "spec/**/*.md", "tools/rssn-api-audit/*.md",
+    )
+    pages = sorted(path for pattern in patterns for path in ROOT.glob(pattern))
+    for page in pages:
+        fence = ""
+        for line, text in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+            if fence:
+                if text.lstrip().startswith(fence):
+                    fence = ""
+            elif start := OPEN_FENCE.fullmatch(text.lstrip()):
+                fence = start[1]
+            else:
+                if page.name == "stdlib.md" and RUST_LINK.search(re.sub(r"`[^`]*`", "", text)):
+                    raise ValueError(f"{page}:{line}: Rust item link in standalone Markdown")
+                for target in FILE_LINK.findall(text):
+                    if target.startswith(("/", "https:", "http:", "mailto:")):
+                        continue
+                    if not (page.parent / unquote(target)).is_file():
+                        raise ValueError(f"{page}:{line}: missing linked file {target}")
+        if fence:
+            raise ValueError(f"{page}: unclosed Markdown fence")
+    print(f"checked local file links on {len(pages)} Markdown pages")
 
 
 def chapters(root: Path) -> dict[str, str]:
@@ -226,6 +257,7 @@ def main() -> None:
     parser.add_argument("--aevia", type=Path, help="path to a built aevia executable")
     args = parser.parse_args()
     verify_diagram_scripts()
+    verify_file_links()
     verify_registry_api(REGISTRY_DOCS)
     verify_lsp_capabilities(args.aevia)
     reference = ROOT / "platform/stdlib-docs/stdlib-docs.json"

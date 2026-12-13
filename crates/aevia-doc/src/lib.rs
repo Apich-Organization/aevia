@@ -513,6 +513,70 @@ pub struct StdlibDocBundle {
     pub operators: Vec<OperatorDoc>,
 }
 
+/// Adapt embedded Rust documentation for the combined Markdown reference.
+/// Working from parser offsets keeps code blocks, math and ordinary links intact.
+#[allow(
+    clippy::single_call_fn,
+    reason = "adapting Rust markup is independent of the operator catalogue layout"
+)]
+fn operator_prose(text: &str) -> String {
+    use pulldown_cmark::BrokenLink;
+    use pulldown_cmark::Event;
+    use pulldown_cmark::LinkType;
+    use pulldown_cmark::Options;
+    use pulldown_cmark::Parser;
+    use pulldown_cmark::Tag;
+
+    // Rustdoc resolves code spans in brackets against the current Rust item.
+    // The standalone reference has no such scope. Keep labels and external URLs.
+    let rustdoc = |link: BrokenLink<'_>| {
+        (link.link_type == LinkType::Shortcut
+            && link.reference.starts_with('`')
+            && link.reference.ends_with('`'))
+        .then(|| ("".into(), "".into()))
+    };
+    let parser = Parser::new_with_broken_link_callback(text, Options::ENABLE_MATH, Some(rustdoc));
+    let mut edits = Vec::new();
+    for (event, span) in parser.into_offset_iter() {
+        let Some(source) = text.get(span.clone()) else {
+            continue;
+        };
+        match event {
+            | Event::Start(Tag::Heading { .. }) if source.starts_with('#') => {
+                // Nest ATX headings below the level-two operator heading.
+                let level = source.bytes().take_while(|&b| b == b'#').count();
+                edits.push((
+                    span.start..span.start,
+                    match level {
+                        | 1..=4 => "##",
+                        | 5 => "#",
+                        | _ => "",
+                    },
+                ));
+            },
+            | Event::Start(Tag::Link {
+                link_type, dest_url, ..
+            }) if link_type == LinkType::ShortcutUnknown
+                || (link_type == LinkType::Inline
+                    && ["crate::", "super::", "Self::"]
+                        .iter()
+                        .any(|prefix| dest_url.starts_with(prefix))) =>
+            {
+                if let Some((label, _)) = source.strip_prefix('[').and_then(|s| s.rsplit_once(']'))
+                {
+                    edits.push((span, label));
+                }
+            },
+            | _ => {},
+        }
+    }
+    let mut output = text.to_owned();
+    for (span, replacement) in edits.into_iter().rev() {
+        output.replace_range(span, replacement);
+    }
+    output
+}
+
 impl StdlibDocBundle {
     /// Serializes the documentation bundle to pretty-printed JSON.
     ///
@@ -542,7 +606,7 @@ impl StdlibDocBundle {
                 out.push_str("```\n\n");
             }
             if !op.doc.trim().is_empty() {
-                let _ = writeln!(out, "{}\n", op.doc.trim_end());
+                let _ = writeln!(out, "{}\n", operator_prose(op.doc.trim_end()));
             }
             if !op.examples.is_empty() {
                 out.push_str("### Examples\n\n");
@@ -649,6 +713,19 @@ pub fn render_index(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn embedded_rustdoc_keeps_markdown_structure_without_rust_only_links() {
+        let input = "# Errors\n[`Error`]: [`step`](Self::step) uses [a pool](crate::pool).\n\n\
+                     ## See [the guide](https://example.org) and [`f`](super::f)\n\n\
+                     ```rust\n# hidden();\n[`x`]\n```\n\n`[link](crate::x)`";
+        assert_eq!(
+            operator_prose(input),
+            "### Errors\n`Error`: `step` uses a pool.\n\n\
+             #### See [the guide](https://example.org) and `f`\n\n\
+             ```rust\n# hidden();\n[`x`]\n```\n\n`[link](crate::x)`"
+        );
+    }
 
     const SOURCE: &str = "## A circle's area.
 ##
