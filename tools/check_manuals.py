@@ -46,6 +46,38 @@ def verify_finished_prose(path: Path, text: str) -> None:
             raise ValueError(f"{path}:{number}: describe the behavior or requirement directly")
 
 
+def prose_lines(page: Path):
+    """Yield numbered Markdown lines outside backtick and tilde fences."""
+    closing = None
+    for line, text in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+        if closing is not None:
+            if closing.fullmatch(text.strip()):
+                closing = None
+            continue
+        if start := re.match(r"^\s*(`{3,}|~{3,})", text):
+            fence = start[1]
+            closing = re.compile(re.escape(fence[0]) + "{" + str(len(fence)) + ",}")
+            continue
+        yield line, text
+    if closing is not None:
+        raise ValueError(f"{page}: unclosed Markdown fence")
+
+
+def local_files(text: str):
+    for target in FILE_LINK.findall(text):
+        if not target.startswith(("/", "https:", "http:", "mailto:")):
+            yield unquote(target)
+
+
+def verify_page(page: Path) -> None:
+    for line, text in prose_lines(page):
+        if page.name == "stdlib.md" and RUST_LINK.search(re.sub(r"`[^`]*`", "", text)):
+            raise ValueError(f"{page}:{line}: Rust item link in standalone Markdown")
+        for target in local_files(text):
+            if not (page.parent / target).is_file():
+                raise ValueError(f"{page}:{line}: missing linked file {target}")
+
+
 def verify_file_links() -> None:
     patterns = (
         "*.md", "examples/*.md", "editors/*/README*.md", "editors/README*.md",
@@ -55,23 +87,7 @@ def verify_file_links() -> None:
     )
     pages = sorted(path for pattern in patterns for path in ROOT.glob(pattern))
     for page in pages:
-        fence = ""
-        for line, text in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
-            if fence:
-                if text.lstrip().startswith(fence):
-                    fence = ""
-            elif start := OPEN_FENCE.fullmatch(text.lstrip()):
-                fence = start[1]
-            else:
-                if page.name == "stdlib.md" and RUST_LINK.search(re.sub(r"`[^`]*`", "", text)):
-                    raise ValueError(f"{page}:{line}: Rust item link in standalone Markdown")
-                for target in FILE_LINK.findall(text):
-                    if target.startswith(("/", "https:", "http:", "mailto:")):
-                        continue
-                    if not (page.parent / unquote(target)).is_file():
-                        raise ValueError(f"{page}:{line}: missing linked file {target}")
-        if fence:
-            raise ValueError(f"{page}: unclosed Markdown fence")
+        verify_page(page)
     print(f"checked local file links on {len(pages)} Markdown pages")
 
 

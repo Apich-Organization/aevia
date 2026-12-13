@@ -513,6 +513,61 @@ pub struct StdlibDocBundle {
     pub operators: Vec<OperatorDoc>,
 }
 
+/// A standalone reference has no Rust item scope. Only strip destinations
+/// that depend on one, leaving ordinary URLs and their labels intact.
+#[allow(
+    clippy::single_call_fn,
+    reason = "separate Rust link policy from Markdown editing"
+)]
+fn rust_item_link(
+    kind: pulldown_cmark::LinkType,
+    url: &str,
+) -> bool {
+    use pulldown_cmark::LinkType;
+    match kind {
+        | LinkType::ShortcutUnknown => true,
+        | LinkType::Inline => {
+            ["crate::", "super::", "Self::"]
+                .iter()
+                .any(|prefix| url.starts_with(prefix))
+        },
+        | _ => false,
+    }
+}
+
+/// Each edit uses offsets into the original text so fenced examples and
+/// math survive unchanged, even inside a heading.
+#[allow(
+    clippy::single_call_fn,
+    reason = "each Markdown event produces at most one localized edit"
+)]
+fn prose_edit<'a>(
+    text: &'a str,
+    (event, span): (pulldown_cmark::Event<'_>, std::ops::Range<usize>),
+) -> Option<(std::ops::Range<usize>, &'a str)> {
+    use pulldown_cmark::Event;
+    use pulldown_cmark::Tag;
+    let source = text.get(span.clone())?;
+    match event {
+        | Event::Start(Tag::Heading { level, .. }) if source.starts_with('#') => {
+            // Nest ATX headings below the level-two operator heading.
+            let prefix = match level {
+                | pulldown_cmark::HeadingLevel::H6 => return None,
+                | pulldown_cmark::HeadingLevel::H5 => "#",
+                | _ => "##",
+            };
+            Some((span.start..span.start, prefix))
+        },
+        | Event::Start(Tag::Link {
+            link_type, dest_url, ..
+        }) if rust_item_link(link_type, &dest_url) => {
+            let (label, _) = source.strip_prefix('[')?.rsplit_once(']')?;
+            Some((span, label))
+        },
+        | _ => None,
+    }
+}
+
 /// Adapt embedded Rust documentation for the combined Markdown reference.
 /// Working from parser offsets keeps code blocks, math and ordinary links intact.
 #[allow(
@@ -521,11 +576,9 @@ pub struct StdlibDocBundle {
 )]
 fn operator_prose(text: &str) -> String {
     use pulldown_cmark::BrokenLink;
-    use pulldown_cmark::Event;
     use pulldown_cmark::LinkType;
     use pulldown_cmark::Options;
     use pulldown_cmark::Parser;
-    use pulldown_cmark::Tag;
 
     // Rustdoc resolves code spans in brackets against the current Rust item.
     // The standalone reference has no such scope. Keep labels and external URLs.
@@ -536,40 +589,10 @@ fn operator_prose(text: &str) -> String {
         .then(|| ("".into(), "".into()))
     };
     let parser = Parser::new_with_broken_link_callback(text, Options::ENABLE_MATH, Some(rustdoc));
-    let mut edits = Vec::new();
-    for (event, span) in parser.into_offset_iter() {
-        let Some(source) = text.get(span.clone()) else {
-            continue;
-        };
-        match event {
-            | Event::Start(Tag::Heading { .. }) if source.starts_with('#') => {
-                // Nest ATX headings below the level-two operator heading.
-                let level = source.bytes().take_while(|&b| b == b'#').count();
-                edits.push((
-                    span.start..span.start,
-                    match level {
-                        | 1..=4 => "##",
-                        | 5 => "#",
-                        | _ => "",
-                    },
-                ));
-            },
-            | Event::Start(Tag::Link {
-                link_type, dest_url, ..
-            }) if link_type == LinkType::ShortcutUnknown
-                || (link_type == LinkType::Inline
-                    && ["crate::", "super::", "Self::"]
-                        .iter()
-                        .any(|prefix| dest_url.starts_with(prefix))) =>
-            {
-                if let Some((label, _)) = source.strip_prefix('[').and_then(|s| s.rsplit_once(']'))
-                {
-                    edits.push((span, label));
-                }
-            },
-            | _ => {},
-        }
-    }
+    let edits: Vec<_> = parser
+        .into_offset_iter()
+        .filter_map(|item| prose_edit(text, item))
+        .collect();
     let mut output = text.to_owned();
     for (span, replacement) in edits.into_iter().rev() {
         output.replace_range(span, replacement);
