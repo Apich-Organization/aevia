@@ -50,6 +50,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test --define=rssn_bounded_tests=1 //:joint_test` | 两个工作区的默认测试每批运行两个集成测试目标，运行后回收测试程序。 |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | 运行两个工作区的全特性测试，每批回收已完成的集成测试二进制文件 |
 | `bazel test //:platform_scripts_test` | 运行部署和开发脚本的测试用例 |
+| `bazel test //:doc_browser_test` | 用 Chrome 或 Chromium 断网检查 CLI 页面、手册导出和包文档。先安装 Node.js 并运行 `npm ci --prefix tools/doc-browser --ignore-scripts`，浏览器须在 PATH 中。 |
 | `bazel test //:platform_test` | PostgreSQL 平台测试和无编译器特性的文档包测试 |
 | `bazel test //:editor_config_test //:editor_protocol_test` | 编辑器配置、Tree-sitter 解析器以及 LSP/DAP 协议测试 |
 | `bazel test //:editor_kate_test //:editor_zed_runnables_test //:editor_zed_wasm_test` | Kate 高亮、Zed 查询及 WASI 扩展 |

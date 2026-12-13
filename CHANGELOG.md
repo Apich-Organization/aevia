@@ -30,7 +30,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Migration and tooling
 
-- Read the bilingual book, architecture manual and specification offline. Generate a standalone HTML index for a local package or browse a cached dependency by version.
+- Read the bilingual book, architecture manual and specification offline. Generate a standalone HTML index for a local package or browse a cached dependency by version. Mermaid diagrams render offline in both standalone and multi-page editions.
 - Use `graph_canonical_labeling` for the original vertex permutation. `graph_canonical_form` returns canonical indices. Use `mode_option` and `primitive_root_option` for absent answers. Matrix sums and products need at least two operands. Eigenvalues can retain symbolic handles.
 - `check` and `run` validate `main`. Returning `Err` writes to stderr and exits unsuccessfully. Seed mixing changed for `rng` and `sample_n`, so regenerate snapshots that depend on the old sequence.
 - The REPL handles leading comments and blank lines. Editors highlight `assuming` and `where`. The LSP adds theorem and contract hovers and assumption fixes. API docs expose constructors, fields and alias bodies. Zed runnable tests and JetBrains and VS Code packaging were updated.

@@ -1,4 +1,7 @@
 //! Portable documentation. Reading a package never loads or executes its code.
+#[path = "../../../platform/crates/aevia-registry-web/src/diagrams.rs"]
+mod diagrams;
+
 use aevia_core::manifest::Manifest;
 use aevia_core::manifest::Package;
 use aevia_resolve::Version;
@@ -37,7 +40,7 @@ fn render(
     let mut out = format!(
         r#"<!doctype html><html lang="{lang}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-wIkeTAQT0HEK0ZO0MdjLvp0DFjblHEZ9EdqkchuiIJQ=' 'sha256-Xp4B9cXEU7Uz/Sl7zlvTPajetV5riAo5OEpl2IoSqFA='; style-src 'unsafe-inline'; base-uri 'none'">
 <title>{title}</title><style>
 :root{{color-scheme:light dark}}body{{font:17px/1.65 system-ui;margin:auto;max-width:76ch;padding:1rem;overflow-wrap:anywhere}}
 pre,table{{overflow:auto;display:block}}pre,td,th{{padding:.5rem;background:#8882}}section{{border-top:1px solid #8886;margin-top:2rem}}
@@ -99,6 +102,7 @@ a{{color:light-dark(#164daa,#91caff)}}nav a{{display:block}}code{{font-size:.92e
         out.push_str("</a></section>");
     }
     out.push_str("</main></body></html>");
+    diagrams::embed(&mut out);
     out
 }
 

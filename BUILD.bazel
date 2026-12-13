@@ -249,6 +249,13 @@ scientific_test(
                 "no-cache",
             ],
         ),
+        (
+            "doc_browser_test",
+            "platform-doc-browser",
+            [":toolchain"],
+            [],
+            ["manual", "external", "no-cache"],
+        ),
         ("platform_scripts_test", "platform-scripts", [], [], []),
         (
             "platform_unit_test",
@@ -591,6 +598,7 @@ test_suite(
     name = "integration_test",
     tags = ["manual"],
     tests = [
+        ":doc_browser_test",
         ":editor_config_test",
         ":editor_kate_test",
         ":editor_package_test",

@@ -486,6 +486,24 @@ def playground_image_test(build):
                  "--worker", build.extra[1] / "aevia-playground", "--image", tag)
 
 
+def doc_browser_test(build):
+    build.assert_native()
+    cli, _ = bins(build)
+    chrome = next((path for name in ("google-chrome", "chromium", "chromium-browser")
+                   if (path := shutil.which(name, path=build.env.get("PATH")))), None)
+    if not chrome:
+        raise ValueError("Install Chrome or Chromium on PATH for //:doc_browser_test")
+    modules = build.workspace / "tools/doc-browser/node_modules"
+    if not (modules / "playwright-core/package.json").is_file():
+        raise ValueError("Run npm ci --prefix tools/doc-browser --ignore-scripts before //:doc_browser_test")
+    with tempfile.TemporaryDirectory(dir=build.scratch) as temporary:
+        root = build.root / "platform"
+        build.cargo(["run", "-p", "aevia-registry-web", "--bin", "aevia-book-export",
+                     "--", "--manuals", root / "manuals", "--out", Path(temporary) / "dist"], cwd=root)
+        build.run(["node", "tools/doc-browser/check.cjs", chrome, cli, temporary],
+                  env={"NODE_PATH": str(modules)})
+
+
 def platform_test(build):
     build.assert_native()
     if not build.env.get("AEVIA_TEST_DATABASE_URL"):
@@ -827,6 +845,8 @@ def dispatch(build, workflow, args):
         if "--all-features" in flags or "--all-features" in args:
             verify_kernel_features(build)
         build.rust_workspace_tests(["--workspace", *flags], args, env=overrides)
+    elif workflow == "platform-doc-browser":
+        doc_browser_test(build)
     elif workflow == "platform-test":
         platform_test(build)
     elif workflow == "platform-unit":

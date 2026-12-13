@@ -312,7 +312,7 @@ fn render_shell(
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>\
          <title>{esc_title} · aevia</title>\
          <link rel=\"stylesheet\" href=\"{asset_prefix}site.css\"/>\
-         </head><body>\
+         </head><body data-mermaid-src=\"{asset_prefix}mermaid.min.js\">\
          <header class=\"topbar\"><a class=\"wordmark\" href=\"{asset_prefix}index.html\">aevia</a>\
          <div class=\"topbar-right\">\
          <button type=\"button\" class=\"btn btn-ghost theme-toggle\" id=\"theme-toggle\" aria-label=\"Toggle theme\">◐</button>\
@@ -477,6 +477,30 @@ fn render_root_index() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_diagrams_use_local_assets_or_an_embedded_renderer() {
+        let sources = BTreeMap::from([(
+            "01-diagram".to_owned(),
+            ChapterSource {
+                title: "Diagram".to_owned(),
+                body: "```mermaid\nflowchart LR\n  A --> B\n```".to_owned(),
+            },
+        )]);
+        let chapters = render_edition(&sources);
+        let kind = ManualKind::Architecture;
+        let download = manual_download(kind, &chapters, Lang::En);
+        assert!(download.contains(MERMAID_JS));
+        assert!(download.contains("renderer.render("));
+        assert!(!manual_download(kind, &[], Lang::En).contains("<script>"));
+        for page in [
+            render_chapter_page(kind, &chapters, 0, Lang::En),
+            render_all_page(kind, &chapters, Lang::En),
+        ] {
+            assert!(page.contains("data-mermaid-src=\"../../mermaid.min.js\""));
+            assert!(page.contains("class=\"language-mermaid\""));
+        }
+    }
 
     #[test]
     fn exported_chapters_keep_local_navigation_and_resolve_registry_routes() {

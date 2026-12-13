@@ -1,7 +1,5 @@
 #![no_main]
 
-use arbitrary::Arbitrary;
-use arbitrary::Unstructured;
 use aevia_core::compile;
 use aevia_core::disk_cache::DiskCache;
 use aevia_core::disk_cache::KeyInputs;
@@ -11,6 +9,8 @@ use aevia_core::disk_cache::interface_digest;
 use aevia_core::disk_cache::rehash_aevi_envelope;
 use aevia_types::check::CheckOptions;
 use aevia_types::persist;
+use arbitrary::Arbitrary;
+use arbitrary::Unstructured;
 use libfuzzer_sys::fuzz_target;
 
 #[derive(Arbitrary, Debug)]
@@ -50,7 +50,10 @@ impl FuzzModuleSpec {
         if self.include_contract {
             src.push_str("@contract(requires = x > 0)\nfn inv(x: Real): Real = 1 / x\n");
         }
-        src.push_str(&format!("fn fuzz_entry(x: Int): Int = x + {}\n", self.const_val));
+        src.push_str(&format!(
+            "fn fuzz_entry(x: Int): Int = x + {}\n",
+            self.const_val
+        ));
         src
     }
 }
@@ -107,7 +110,10 @@ fuzz_target!(|data: &[u8]| {
         &decoded.module,
     )
     .expect("re-encode must succeed");
-    assert_eq!(encoded, reencoded, "roundtrip re-encode must be deterministic");
+    assert_eq!(
+        encoded, reencoded,
+        "roundtrip re-encode must be deterministic"
+    );
 
     // Wrong FileId and wrong Digest must be rejected.
     assert!(decode_untrusted_bytes(&encoded, key.digest(), 1).is_none());
@@ -135,7 +141,9 @@ fuzz_target!(|data: &[u8]| {
         let _ = decode_untrusted_bytes(&rehashed, key.digest(), 0);
 
         let mut trunc = encoded;
-        let cut = trunc.len().saturating_sub(usize::from(spec.truncate_tail % 16).max(1));
+        let cut = trunc
+            .len()
+            .saturating_sub(usize::from(spec.truncate_tail % 16).max(1));
         trunc.truncate(cut.max(40));
         let rehashed_trunc = rehash_aevi_envelope(trunc);
         let _ = decode_untrusted_bytes(&rehashed_trunc, key.digest(), 0);

@@ -293,6 +293,17 @@ fn offline_docs_resolve_sources_and_reject_ambiguous_or_missing_versions() {
         assert!(!html.contains("<script>") && !html.contains("href=\"javascript:"));
     }
     scratch.write(
+        "app/src/Diagram.aev",
+        "## ```mermaid\n## flowchart LR\n##   A --> B\n## ```\nfn example(): Int = 1\n",
+    );
+    let out = scratch.aevia(&["docs", "--local", "."]);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let html = std::fs::read_to_string(text(&out.stdout).trim()).expect("diagram page");
+    assert!(html.contains("class=\"language-mermaid\""));
+    assert!(html.contains("script-src 'sha256-"));
+    assert!(html.contains("renderer.render("));
+    assert!(!html.contains("<script>window.pwned"));
+    scratch.write(
         "app/.aevia/registry/src/apich/units/1.1.0/aevia.toml",
         "[package]\nname = \"units\"\nversion = \"1.1.0\"\n",
     );

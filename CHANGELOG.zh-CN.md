@@ -30,7 +30,7 @@
 
 ### 迁移与工具链
 
-- 支持离线阅读双语教程、架构手册和语言规范，为本地包生成独立 HTML 索引，并按版本浏览已缓存的依赖文档。
+- 支持离线阅读双语教程、架构手册和语言规范，为本地包生成独立 HTML 索引，并按版本浏览已缓存的依赖文档。单文件和多页版均支持离线渲染 Mermaid 图表。
 - 需要原顶点排列时请用 `graph_canonical_labeling`，`graph_canonical_form` 返回规范编号。用 `mode_option` 和 `primitive_root_option` 处理无结果情况。矩阵加法和乘法至少需要两个操作数。特征值可保留符号句柄。
 - `check` 与 `run` 校验 `main`，返回 `Err` 时写入标准错误并以非零状态退出。`rng` 和 `sample_n` 的种子混合方式变更，依赖旧序列的快照需重新生成。
 - REPL 支持前置注释和空行。编辑器高亮 `assuming` 和 `where`，LSP 增加定理与契约悬浮提示及假设修复。API 文档展示构造器、字段和别名定义。更新 Zed 运行项测试以及 JetBrains 和 VS Code 打包工具。
