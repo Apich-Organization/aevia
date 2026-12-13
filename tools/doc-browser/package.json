@@ -2,6 +2,6 @@
   "name": "aevia-doc-browser-tests",
   "private": true,
   "devDependencies": {
-    "playwright-core": "1.57.0"
+    "playwright-core": "1.66.0"
   }
 }
