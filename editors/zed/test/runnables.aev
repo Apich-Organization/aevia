@@ -16,3 +16,10 @@ let incomplete_expression = "{test}"
 test "unfinished header"
 test "wrong assignment" == true
 let quantity = 1 test "same line is not a test header" = true
+test #- one -# #- two -# "comments before" = true
+# run test
+test "comments after" #- one -# #- two -# = true
+# run test
+test #- unsupported -# "wrong operator" == false
+test "missing" #- comment -#
+let unrelated = "different statement"

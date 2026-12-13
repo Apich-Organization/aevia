@@ -18,6 +18,13 @@ IDE 会在 `PATH`、`~/.cargo/bin` 和 `~/.local/bin` 中查找工具，也可�
 
 从发布附件下载 `aevia-jetbrains-<版本>.zip`，或从 [CI 运行][ci]的 `aevia-editor-extensions` 产物中解压，然后通过 **Settings → Plugins → Install Plugin from Disk** 安装。
 
-从源码构建需 JDK 21 和 Gradle 9.9.1：在 `editors/jetbrains` 目录运行 `gradle buildPlugin`（输出至 `build/distributions/`）。设置 `AEVIA_IDE_PATH` 可针对本地 IDE 安装构建，运行 `gradle verifyPluginStructure` 可校验插件归档结构。
+Kotlin 工具链使用 JDK 21。IntelliJ Platform 插件要求 Gradle 9 或更高版本。建议使用与 CI 一致的 Gradle 9.9.4。在 `editors/jetbrains` 目录下，将 `JAVA_HOME` 指向 JDK 21 安装目录，构建前先检查启动器与守护进程使用的 JVM。
+
+```sh
+gradle --version
+gradle --no-daemon --max-workers=2 buildPlugin verifyPluginStructure
+```
+
+构建产物位于 `build/distributions/`。设置 `AEVIA_IDE_PATH` 可复用本地 IDE。运行工作区打包测试时，请确保 `PATH` 优先使用选定的 Gradle，再执行 `bazel test //:editor_package_test --test_env=JAVA_HOME`。如果设置了本地 IDE 路径，请追加 `--test_env=AEVIA_IDE_PATH`。
 
 [ci]: https://github.com/Apich-Organization/aevia/actions/workflows/ci.yml
