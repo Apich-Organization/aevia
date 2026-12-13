@@ -2,7 +2,7 @@
 //!
 //! A builtin is *named* by a string, which keeps values cheap to clone and lets
 //! a builtin be passed as a value (`xs |> map(f)`), but it is *dispatched* by a
-//! [`BuiltinId`](crate::builtin_ids::BuiltinId): the name is resolved once per
+//! `BuiltinId`: the name is resolved once per
 //! call and the `match` in `call_inner` is then a jump table. The type checker
 //! owns the signatures; this module owns the behaviour, and the two lists are
 //! kept in step by the conformance tests.

@@ -7,9 +7,9 @@
 //!
 //! Three layers live here:
 //!
-//! * [`kernel`] — the live session, the calls, and the conversion between the
+//! * [mod@kernel] — the live session, the calls, and the conversion between the
 //!   two value models;
-//! * [`registry`] — the Kernel Manifest, indexed: operators, units,
+//! * [mod@registry] — the Kernel Manifest, indexed: operators, units,
 //!   constants, capabilities;
 //! * [`codegen`] — the `Rssn` module, generated from that manifest.
 //!
@@ -67,7 +67,7 @@ pub mod device;
 pub mod domains;
 pub mod error;
 pub use rssn::execution;
-/// Runtime-dispatched SIMD microkernels from RSSN (`AVX2+FMA`, `NEON`, scalar).
+/// Runtime-dispatched SIMD microkernels from RSSN (`AVX2+FMA`, `NEON`, `RVV`, scalar).
 pub use rssn::kernels::simd;
 #[cfg(feature = "jit")]
 pub mod jit;
@@ -204,6 +204,10 @@ const SIMD_PAR_MIN: usize = 32_768;
 #[must_use]
 pub fn host_simd_label() -> &'static str {
     let simd = host_execution_environment().simd();
+    #[cfg(target_arch = "riscv64")]
+    if simd.rvv {
+        return "RVV";
+    }
     if simd.avx512f {
         "AVX-512"
     } else if simd.avx2 && simd.fma {

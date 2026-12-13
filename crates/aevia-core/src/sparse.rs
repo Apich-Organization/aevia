@@ -22,7 +22,7 @@
 //! may be zero (padding), but every stored block holds at least one nonzero.
 //! [`SparseData::nnz`] counts the logical nonzeros, never the padding
 //! ([`SparseData::stored_len`] counts the slots), and the sorted
-//! [`Entries`] form skips the padding, so every operation that goes through
+//! `Entries` form skips the padding, so every operation that goes through
 //! it is format-blind.
 //!
 //! # Exactness

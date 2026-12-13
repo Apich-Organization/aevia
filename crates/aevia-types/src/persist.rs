@@ -299,7 +299,7 @@ pub mod adt_ref {
     ///
     /// # Errors
     ///
-    /// Fails outside [`encode`].
+    /// Fails outside [`super::encode`].
     pub fn serialize<S: Serializer>(
         id: &AdtId,
         serializer: S,
@@ -313,7 +313,7 @@ pub mod adt_ref {
     ///
     /// # Errors
     ///
-    /// Fails outside [`decode`] or for an index the ADT table does not hold.
+    /// Fails outside [`super::decode`] or for an index the ADT table does not hold.
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<AdtId, D::Error> {
         let index = u32::deserialize(deserializer)?;
         decoded_id(index).ok_or_else(|| D::Error::custom("unknown ADT index in cache entry"))
@@ -359,7 +359,7 @@ pub mod adt_pair_map {
     ///
     /// # Errors
     ///
-    /// Fails outside [`encode`].
+    /// Fails outside [`super::encode`].
     pub fn serialize<K, S>(
         map: &indexmap::IndexMap<K, (AdtId, usize)>,
         serializer: S,
@@ -375,7 +375,7 @@ pub mod adt_pair_map {
     ///
     /// # Errors
     ///
-    /// Fails outside [`decode`] or for an unknown index.
+    /// Fails outside [`super::decode`] or for an unknown index.
     pub fn deserialize<'de, K, M, D>(deserializer: D) -> Result<M, D::Error>
     where
         K: Deserialize<'de>,
@@ -446,7 +446,7 @@ pub mod sorted_adt_pair_map {
     ///
     /// # Errors
     ///
-    /// Fails outside [`encode`].
+    /// Fails outside [`super::encode`].
     pub fn serialize<K, S>(
         map: &HashMap<K, (AdtId, usize), impl std::hash::BuildHasher>,
         serializer: S,
@@ -468,7 +468,7 @@ pub mod sorted_adt_pair_map {
     ///
     /// # Errors
     ///
-    /// Fails outside [`decode`] or for an unknown index.
+    /// Fails outside [`super::decode`] or for an unknown index.
     pub fn deserialize<'de, K, D>(deserializer: D) -> Result<HashMap<K, (AdtId, usize)>, D::Error>
     where
         K: Deserialize<'de> + Eq + Hash,

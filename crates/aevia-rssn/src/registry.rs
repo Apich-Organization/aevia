@@ -1190,8 +1190,8 @@ fn convert_rank(rank: &NatExpr) -> Option<usize> {
 
 /// The kernel's spelling of a type Aevia's mirror states.
 ///
-/// [`convert_type`] is lossy in the ways a *display* may be lossy (a tensor's
-/// extents, a `Dyn`'s representation). Resolution only compares constructors
+/// The mirror omits tensor extents and the representation of a `Dyn`.
+/// Resolution only compares constructors
 /// and dimensions, and those survive, so the round trip is sound for the
 /// lattice even though it is not an identity.
 #[must_use]
@@ -1289,9 +1289,8 @@ pub fn to_type_expr(ty: &SigType) -> TypeExpr {
 /// Converts a dimension expression to Aevia's algebra with fresh variables.
 ///
 /// A signature dimension variable (`TypeParamKind::Dim`, e.g. `T`) shares one
-/// Aevia variable across a whole signature when converted through
-/// [`convert_signature`]; this wrapper allocates fresh ids, for callers that
-/// only convert one expression.
+/// Aevia variable across a whole signature during signature conversion.
+/// This wrapper allocates fresh IDs for a single expression.
 ///
 /// `Any` and a signature dimension variable mean "some dimension, not pinned";
 /// they become a dimension variable rather than the dimensionless scalar.

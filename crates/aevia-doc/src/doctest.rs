@@ -2,8 +2,8 @@
 //!
 //! §7.5.5 attaches Markdown to the next declaration and promises that a fenced
 //! block labelled `aevia` is compile-checked (doctests). This module does the
-//! extraction half reads the lexer's
-//! [`DocComment`][aevia_syntax::token::DocComment] spans to preserve the body
+//! extraction by reading the lexer's
+//! [`DocComment`] spans to preserve the body
 //! of each backtick or tilde fence labelled `aevia`. The returned line range
 //! can map diagnostics from the snippet back to the documentation source.
 //!

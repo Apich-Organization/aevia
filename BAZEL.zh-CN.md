@@ -50,6 +50,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test --define=rssn_bounded_tests=1 //:joint_test` | 两个工作区的默认测试每批运行两个集成测试目标，运行后回收测试程序。 |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | 运行两个工作区的全特性测试，每批回收已完成的集成测试二进制文件 |
 | `bazel test //:platform_scripts_test` | 运行部署和开发脚本的测试用例 |
+| `bazel test //:contracts_test //:doc_snippets_test` | 核查本地文档链接、双语手册、生成的参考文档和规范合订本，运行教程程序、文档代码片段及标准库文档测试。 |
 | `bazel test //:doc_browser_test` | 用 Chrome 或 Chromium 断网检查 CLI 页面、手册导出和包文档。先安装 Node.js 并运行 `npm ci --prefix tools/doc-browser --ignore-scripts`，浏览器须在 PATH 中。 |
 | `bazel test //:platform_test` | PostgreSQL 平台测试和无编译器特性的文档包测试 |
 | `bazel test //:editor_config_test //:editor_protocol_test` | 编辑器配置、Tree-sitter 解析器以及 LSP/DAP 协议测试 |
@@ -94,7 +95,7 @@ bazel run --config=release-max //:package_release -- \
   --distribution 0.1.0 --rssn-commit "$(git -C ../rssn rev-parse HEAD)"
 ```
 
-Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。发布构建启用 Aevia 和 RSSN 的全部特性、LLVM 优化插件、x86-64-v3（AVX2/FMA）或 AArch64 Advanced SIMD（NEON）、fat LTO 和单个 CGU。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI、LSP 和 DAP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 冒烟测试使用 `mesa-vulkan-drivers` 提供的 Lavapipe 验证 wgpu 适配器。CI 使用同一个发布目标，并从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建使用的源码快照与打包输入。版本化发行包的版本须与选定的 Aevia 提交一致，夜间构建使用日历日期命名。两种发行包均检查包内 CLI 版本和记录的 RSSN 提交。发布镜像使用的 Linux x86-64 registry 二进制文件位于 `dist/registry/`。
+Bazel 在构建发布二进制文件前运行 RSSN 的 LLVM 流水线探针。发布构建启用 Aevia 和 RSSN 的全部特性、LLVM 优化插件、fat LTO 和单个 CGU。CPU 基线分别为 x86-64-v3（AVX2/FMA）、AArch64 Advanced SIMD（NEON）和 RV64GC。Linux riscv64 上 RSSN 运行时检测并选用 RVV。直接用 Cargo 构建时使用 Rust 目标的默认基线。目标在 `dist/` 生成并验证发行包与校验文件，运行包内的 CLI、LSP 和 DAP，并检查 NumPy `.npy` 读写、Cranelift JIT、AST 和 IR。Linux 冒烟测试使用 `mesa-vulkan-drivers` 提供的 Lavapipe 验证 wgpu 适配器。CI 使用同一个发布目标，并从干净的 Aevia 和 RSSN 工作树构建。打包时检查指定的提交，并核对各二进制构建使用的源码快照与打包输入。版本化发行包的版本须与选定的 Aevia 提交一致，夜间构建使用日历日期命名。两种发行包均检查包内 CLI 版本和记录的 RSSN 提交。发布镜像使用的 Linux x86-64 registry 二进制文件位于 `dist/registry/`。
 
 契约测试自动收集 `tests/*.aev`，分别用 AST 和 IR 求值器运行。原生 JIT 压力测试依赖深度尾调用，仅在 IR 上运行。打包和 `//:release_smoke` 共用 `bazel/rssn_suites.bzl` 中的发布用例。
 

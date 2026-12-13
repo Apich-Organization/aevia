@@ -782,6 +782,14 @@ def profile(build, args):
     build.run([executable, toolchain / "aevia.exe", *args], cwd=cwd)
 
 
+def rustdoc(build, *, platform):
+    flags = ["--all-features"] if platform else []
+    root = build.root / "platform" if platform else build.root
+    diagnostics = ("broken_intra_doc_links", "private_intra_doc_links", "redundant_explicit_links")
+    build.cargo(["doc", "--workspace", *flags, "--no-deps", "--keep-going"], cwd=root,
+                env={"RUSTDOCFLAGS": " ".join(f"-D rustdoc::{lint}" for lint in diagnostics)})
+
+
 def dispatch(build, workflow, args):
     if workflow in ("toolchain", "toolchain_minimal", "toolchain_profiling",
                     "platform_cli", "platform_binaries", "registry_server"):
@@ -828,10 +836,8 @@ def dispatch(build, workflow, args):
         build.cargo(["check", *(args or ["--workspace", "--all-targets"])])
     elif workflow == "fmt":
         format_workspaces(build, build.settings["build"] + args)
-    elif workflow == "rustdoc":
-        build.cargo(["doc", "--workspace", "--no-deps"])
-    elif workflow == "platform-rustdoc":
-        build.cargo(["doc", "--workspace", "--all-features", "--no-deps"], cwd=build.root / "platform")
+    elif workflow in ("rustdoc", "platform-rustdoc"):
+        rustdoc(build, platform=workflow == "platform-rustdoc")
     elif workflow == "profiler-clippy":
         build.cargo(["clippy", "-p", "aevia-prof", "--all-targets", "--", "-D", "warnings"])
     elif workflow == "platform-dev":

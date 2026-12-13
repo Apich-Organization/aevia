@@ -4333,7 +4333,7 @@ impl Infer {
     ///
     /// This is the static answer §3.10.1 gives a literal, exposed so the
     /// checker can publish it (`CheckedModule::literal_reps`). Unlike
-    /// [`Self::default_rep`], it is defined for a variable that sits only in a
+    /// `Self::default_rep`, it is defined for a variable that sits only in a
     /// body and so was never visited by scheme defaulting.
     #[must_use]
     pub fn literal_representation(

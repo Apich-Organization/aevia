@@ -3,7 +3,7 @@
 //! # The one credential
 //!
 //! Every mutating endpoint takes a signed statement and nothing else — no
-//! cookie, no bearer token, no API key. [`authorise`] is the single place that
+//! cookie, no bearer token, no API key. The private `authorise` helper is the single place that
 //! turns "here is a statement and a signature" into "this is who is asking",
 //! so the rules cannot drift between publish and yank.
 

@@ -50,6 +50,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test --define=rssn_bounded_tests=1 //:joint_test` | Run the default suites in both workspaces and discard completed test executables in batches of two. |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | Run both workspaces while discarding completed integration binaries one batch at a time |
 | `bazel test //:platform_scripts_test` | Deployment and development script fixtures |
+| `bazel test //:contracts_test //:doc_snippets_test` | Check local documentation links, bilingual manuals, generated references and spec bundles. Run book programs, documentation snippets and standard library doctests. |
 | `bazel test //:doc_browser_test` | Open offline CLI pages, manual exports and package documentation in Chrome or Chromium. Install Node.js and run `npm ci --prefix tools/doc-browser --ignore-scripts` first. The browser must be on PATH. |
 | `bazel test //:platform_test` | PostgreSQL integration and compiler-free documentation crate tests |
 | `bazel test //:editor_config_test //:editor_protocol_test` | Editor configuration, Tree-sitter parser, LSP and DAP |
@@ -99,7 +100,9 @@ bazel run --config=release-max //:package_release -- \
 
 Before building the release binaries, Bazel runs RSSN's LLVM pipeline probe.
 The release target builds with all Aevia and RSSN features, the LLVM optimizer,
-x86-64-v3 (AVX2/FMA) or AArch64 Advanced SIMD (NEON), fat LTO and one codegen unit. It creates and checks the archive
+fat LTO and one codegen unit. CPU baselines are x86-64-v3 (AVX2/FMA),
+AArch64 Advanced SIMD (NEON) and RV64GC. On Linux riscv64, RSSN selects RVV
+at runtime when available. Direct Cargo builds use the Rust target defaults. It creates and checks the archive
 and checksum under `dist/`. It runs the packaged CLI and LSP, checks NumPy `.npy`
 I/O and the Cranelift JIT, and exercises the AST and IR backends. The Linux smoke
 uses Mesa Lavapipe from `mesa-vulkan-drivers` to exercise a wgpu adapter. CI uses

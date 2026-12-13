@@ -10940,7 +10940,7 @@ Computes the angle between two vectors in radians.
 
 Formula: $\theta = \arccos\left(\frac{\mathbf{a} \cdot \mathbf{b}}{||\mathbf{a}|| ||\mathbf{b}||}\right)$
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `physics.angular_momentum` (Stable)
@@ -11104,10 +11104,10 @@ Fits an autoregression of order `p` by the Yule–Walker equations, solved
 with the Levinson–Durbin recursion.
 
 The series is centred on its sample mean before the autocovariances are
-formed; the returned [`ArFit::intercept`] maps the centred model back to
+formed; the returned `ArFit::intercept` maps the centred model back to
 the original scale.
 
-# Errors
+### Errors
 Returns a lowercase message when `p` is zero, the series is too short for
 the requested order, it has no variance, or the recursion meets a
 non-positive partial variance (a sign that the sample is not stationary).
@@ -11171,7 +11171,7 @@ residuals, a regression on lagged values and lagged residuals gives initial
 parameters, and a Gauss–Newton search on the conditional sum of squares
 refines them. Orders are capped at `p ≤ 6` and `q ≤ 4`.
 
-# Errors
+### Errors
 Returns a lowercase message when an order exceeds the cap, the series is
 too short for the requested differencing or order, or a least-squares stage
 cannot be solved.
@@ -11192,7 +11192,7 @@ Forecasts an ARIMA model forward from a series.
 series. Future shocks are set to zero, so the forecasts follow the
 conditional mean recursion.
 
-# Errors
+### Errors
 Returns a lowercase message when the horizon is zero and the series is
 empty, or the series is shorter than the model order.
 
@@ -11207,7 +11207,7 @@ empty, or the series is shorter than the model order.
 
 Fits an ARX model to input/output data.
 
-# Errors
+### Errors
 Returns an error when the signals differ in length, when both `na` and
 `nb` are zero, or when there are not enough samples to form a full-rank
 regression.
@@ -11517,17 +11517,17 @@ Complex Barnes G-function `G(z)` satisfying `G(z + 1) = Gamma(z) * G(z)`, `G(1) 
 
 Decodes a shortened binary BCH codeword `c` correcting up to `t` bit errors.
 
-Decodes a codeword produced by [`bch_encode`], correcting up to `t`
+Decodes a codeword produced by `bch_encode`, correcting up to `t`
 bit errors.
 
-# Arguments
+### Arguments
 * `codeword` - The received codeword.
 * `t` - The error correction capability.
 
-# Returns
+### Returns
 The decoded data bits, or an error if too many errors are present.
 
-# Errors
+### Errors
 Returns an error if:
 - `t` is zero or the codeword length matches no shortened BCH code;
 - Too many errors are detected to perform reliable correction.
@@ -11544,15 +11544,15 @@ Encodes `data` bits with a shortened binary BCH code capable of correcting `t` b
 Encodes data bits with a binary BCH code correcting `t` errors.
 
 The code is the shortened narrow-sense primitive BCH code of the smallest
-block length `2^m - 1` that can carry `data.len()` bits (see [`Bch`]);
+block length `2^m - 1` that can carry `data.len()` bits (see `Bch`);
 the result is the systematic codeword `data ++ parity`. Use
-[`Bch::encode`] for explicit control of `(n, k)` and for error details.
+`Bch::encode` for explicit control of `(n, k)` and for error details.
 
-# Arguments
+### Arguments
 * `data` - The data bits (`0` or `1`).
 * `t` - The error correction capability (corrects up to `t` bit errors).
 
-# Returns
+### Returns
 The encoded codeword, or an empty vector if the arguments are invalid
 (empty or non-binary data, `t == 0`, or no supported code is large
 enough).
@@ -12037,7 +12037,7 @@ Generates a Blackman window of length `n`.
 `w[i] = 0.42 - 0.5 cos(2 pi i / (n - 1)) + 0.08 cos(4 pi i / (n - 1))`,
 symmetric with both endpoints at zero (in exact arithmetic).
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `physics.bloch_wave` (Stable)
@@ -12078,7 +12078,7 @@ Basic (reverse percentile) bootstrap confidence interval.
 
 Reflects the seeded percentile endpoints about the statistic evaluated on
 the observed sample. The statistic has the concurrency contract of
-[`bootstrap_ci_parallel`]. Returns NaN endpoints if that estimate is not
+`bootstrap_ci_parallel`. Returns NaN endpoints if that estimate is not
 finite. NaN replicates are excluded.
 
 ## `numeric.bootstrap_ci` (Stable)
@@ -12322,7 +12322,7 @@ The solution is the stabilizing one, obtained from the stable invariant
 subspace of the Hamiltonian matrix. A Kleinman iteration refines it when
 the eigenvector solution leaves a residual above `1e-6` relative.
 
-# Errors
+### Errors
 Returns an error for inconsistent dimensions, a singular `R`, or when the
 Hamiltonian eigensystem cannot be formed.
 
@@ -12783,7 +12783,7 @@ Complex hyperbolic tangent `tanh(z) = sinh(z) / cosh(z)`.
 
 `cball_to_cinterval(b)`: converts a complex ball `list(re, im, rad)` to a rectangular interval `list(re_lo, re_hi, im_lo, im_hi)`.
 
-Converts this disk into an enclosing rectangular [`Cball`].
+Converts this disk into an enclosing rectangular `Cball`.
 
 ## `elementary.cbrt` (Stable)
 
@@ -12817,11 +12817,11 @@ Each `(u, v)` in `segments` becomes a chain of constrained edges in the
 returned triangulation: any segment passing through existing collinear
 vertices is automatically split at those vertices before enforcement.
 
-# Errors
+### Errors
 
 Returns `Err` when the points are invalid, when a segment index is out of
 range, when a segment joins a vertex to itself, or when two segments cross
-transversely (in which case [`constrained_delaunay_2d_mesh`] should be used
+transversely (in which case `constrained_delaunay_2d_mesh` should be used
 so the intersection Steiner points can be returned).
 
 ## `special.ceil` (Stable)
@@ -13225,8 +13225,8 @@ Returns (chi-squared statistic, p-value).
 
 Cholesky factor `L` (lower triangular) with `A = L L^T`.
 
-# Errors
-[`DenseError::Singular`] if `A` is not symmetric positive definite.
+### Errors
+`DenseError::Singular` if `A` is not symmetric positive definite.
 
 ### Examples
 
@@ -13520,7 +13520,7 @@ Rectangular enclosure of `tanh(z) = sinh(z) / cosh(z)`.
 
 `cinterval_to_cball(rect)`: converts a rectangular complex interval `list(re_lo, re_hi, im_lo, im_hi)` to a complex ball `list(re, im, rad)`.
 
-Converts a rectangular [`Cball`] into an enclosing [`ComplexBall`].
+Converts a rectangular `Cball` into an enclosing `ComplexBall`.
 
 ## `complex.circle` (Stable)
 
@@ -13579,11 +13579,11 @@ Computes the code rate `k / n` as a rational number for message length `k` and b
 
 Computes the code rate (number of information bits per coded bit).
 
-# Arguments
+### Arguments
 * `k` - Number of information bits.
 * `n` - Total codeword length.
 
-# Returns
+### Returns
 The code rate as a floating-point number.
 
 ### Examples
@@ -13639,15 +13639,15 @@ Useful for comparing variability across datasets with different means.
 
 Estimates one-sided cross-spectral density and magnitude-squared coherence.
 
-Applies the same complete-frame Welch convention as [`welch_psd`] to
+Applies the same complete-frame Welch convention as `welch_psd` to
 both inputs. For the Fourier bins `X` and `Y`, it averages `conj(X) * Y`
 across frames to obtain the cross-spectral density `Pxy`, and computes
 `abs(Pxy)^2 / (Pxx * Pyy)`. Auto-spectra and cross-spectra share the
 same window energy and one-sided scaling.
 
-# Errors
+### Errors
 Returns an error on unequal lengths or on the invalid input domains
-described by [`welch_psd`].
+described by `welch_psd`.
 
 ## `poly.collect` (Stable)
 
@@ -13863,7 +13863,7 @@ trace): the result has rank `ndim - 2` and entries
 `sum_t a[..., t, ..., t, ...]`, the remaining axes in their original
 order.
 
-# Errors
+### Errors
 Returns an error if the axes are equal, out of range, or of different
 lengths.
 
@@ -13961,11 +13961,11 @@ Encodes bit list `data` using a rate-1/2 convolutional encoder.
 
 Computes the Pearson correlation coefficient of two slices of data.
 
-# Arguments
+### Arguments
 * `data1` - The first slice of `f64` data points.
 * `data2` - The second slice of `f64` data points.
 
-# Returns
+### Returns
 The Pearson correlation coefficient as an `f64`.
 
 ## `discrete.correlation_dimension` (Stable)
@@ -14076,7 +14076,7 @@ prematurely.
 
 The regular Coulomb function `F_l(η, ρ)` (DLMF 33.2.4).
 
-Domain and accuracy: see [`coulomb_fg`]; `None` where no representation
+Domain and accuracy: see `coulomb_fg`; `None` where no representation
 is available.
 
 ## `physics.coulomb_force` (Stable)
@@ -14091,11 +14091,11 @@ Calculates the electric force between two point charges using Coulomb's law.
 
 F = k * q1 * q2 / r²
 
-# Arguments
+### Arguments
 * `q1`, `q2` - Charges (C)
 * `r` - Distance between charges (m)
 
-# Returns force magnitude (N), positive for repulsion
+### Returns force magnitude (N), positive for repulsion
 
 ## `special.coulomb_fp` (Stable)
 
@@ -14118,7 +14118,7 @@ F = k * q1 * q2 / r²
 The irregular Coulomb function `G_l(η, ρ)`, normalised by
 `F' G - F G' = 1` (DLMF 33.2.6).
 
-Domain and accuracy: see [`coulomb_fg`].
+Domain and accuracy: see `coulomb_fg`.
 
 ## `special.coulomb_gp` (Stable)
 
@@ -14221,11 +14221,11 @@ Extended-real integral with counting measure on the integers in an interval.
 
 Computes the sample covariance of two slices of data.
 
-# Arguments
+### Arguments
 * `data1` - The first slice of `f64` data points.
 * `data2` - The second slice of `f64` data points.
 
-# Returns
+### Returns
 The covariance of the two data sets, or NaN when the slices differ in
 length or hold fewer than two points.
 
@@ -14271,9 +14271,9 @@ likelihood, with step halving when a full step lowers the likelihood.
 and `event` whether the observation ended in the event. The iteration stops
 when the largest absolute change of a coefficient falls below `tol` or
 after `max_iter` iterations; the fit reports which happened through
-[`CoxFit::converged`].
+`CoxFit::converged`.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite values, an empty
 design matrix, a covariate column with zero variance, a sample in which
 every observation is censored, a singular observed information matrix, or a
@@ -14290,7 +14290,7 @@ non-positive `max_iter` or `tol`.
 
 Predicts relative hazards from fitted log-hazard coefficients.
 
-# Errors
+### Errors
 Fails when an observation has a different number of columns than the model.
 
 ## `numeric.cp_als` (Stable)
@@ -14310,7 +14310,7 @@ per mode per sweep (the standard ALS update on the mode-`k` unfolding
 against the Khatri-Rao product of the other factors). Factors are
 initialised uniformly at random from `options.seed` and normalised after
 every update, with the removed norms kept in
-[`CpDecomposition::weights`].
+`CpDecomposition::weights`.
 
 A rank-`R` tensor whose factors span a full-rank problem is recovered to
 rounding error, but the factors themselves are only determined up to
@@ -14323,7 +14323,7 @@ means a weight blew up, which is how a degenerate problem (border rank
 below rank) shows itself; `rank_deficient` means the least-squares system
 was numerically rank deficient in its direct SVD solve.
 
-# Errors
+### Errors
 Returns an error for a tensor of rank below 2, an empty dimension,
 non-finite entries/options, a zero rank, zero sweeps, or rescaling overflow.
 Updates solve the Khatri-Rao least-squares system directly by SVD, once
@@ -14343,7 +14343,7 @@ normalization protects uniformly very small or very large tensors.
 The dense tensor `sum_r weights[r] * a_r o b_r o ..` of a CP model, with
 `factors[k]` of size `n_k x rank`.
 
-# Errors
+### Errors
 Returns an error if there are fewer than two factors, a factor does not
 have one column per weight, or an extent is zero.
 
@@ -14464,14 +14464,14 @@ Computes the discrete cross-correlation of two sequences.
 
 Cross-correlation is a measure of similarity of two series as a function of the displacement of one relative to the other.
 
-# Arguments
+### Arguments
 * `a` - The first input sequence.
 * `v` - The second input sequence.
 
-# Returns
+### Returns
 The discrete cross-correlation of `a` and `v`.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::signal::cross_correlation;
 
@@ -14520,7 +14520,7 @@ Chinese Remainder Theorem: solves `x ≡ remainders[i] (mod moduli[i])`.
 Returns `(first, period)` with `0 <= first < period`. The period is the
 least common multiple of the moduli. Non-coprime moduli are supported.
 
-# Errors
+### Errors
 The inputs must be nonempty, of the same length, and have positive moduli
 and consistent congruences. The period must fit in `i64`.
 
@@ -14693,7 +14693,7 @@ Curl of a three-dimensional vector field. Returns `None` for wrong dimensions.
 
 The cycle type: the sorted cycle lengths, fixed points included.
 
-# Panics
+### Panics
 Panics if an image is outside the permutation's degree.
 
 ## `discrete.cyclic_group` (Stable)
@@ -14725,7 +14725,7 @@ Solves the discrete algebraic Riccati equation
 Uses monotone value iteration from `P = Q` with a `1e-12` stopping
 tolerance and an iteration cap of 10 000.
 
-# Errors
+### Errors
 Returns an error for inconsistent dimensions or a singular `R + B^T P B`.
 
 ## `numeric.dawson_complex` (Stable)
@@ -14809,11 +14809,11 @@ Reverses block interleaving of depth `depth` on byte list `data`.
 
 De-interleaves data (reverses the interleave operation).
 
-# Arguments
+### Arguments
 * `data` - The interleaved data.
 * `depth` - The interleaving depth used during interleaving.
 
-# Returns
+### Returns
 The de-interleaved data.
 
 ### Examples
@@ -14833,7 +14833,7 @@ Delaunay triangulation of `points` by Bowyer–Watson insertion.
 
 Returns counter-clockwise triangles as triples of indices into `points`.
 
-# Errors
+### Errors
 
 Returns `Err` when fewer than three points are supplied, when a coordinate
 is not finite, or when two points coincide.
@@ -14852,7 +14852,7 @@ Delaunay tetrahedralisation of `points`.
 Returns positively oriented tetrahedra as quadruples of indices into
 `points`.
 
-# Errors
+### Errors
 
 Returns `Err` when fewer than four points are supplied, when a coordinate is
 not finite, or when two points coincide.
@@ -15233,8 +15233,8 @@ Returns all positive divisors of `n` in ascending order (`divisors(0)` is empty)
 Discrete linear-quadratic regulator: returns `(K, P)` with
 `K = (R + B^T P B)^{-1} B^T P A`.
 
-# Errors
-As [`dare`].
+### Errors
+As `dare`.
 
 ## `logic.dnf` (Stable)
 
@@ -15324,8 +15324,8 @@ columns `ca..2ca`; `HL` at rows `ra..2ra`, columns `0..ca`; `HH` at rows `ra..2r
 `ca..2ca`. In each label, the first letter gives the filter within each row (horizontal)
 and the second the filter within each column (vertical).
 
-# Errors
-[`WaveletError::Shape`] when `rows * cols` does not match `x.len()`, or when a row or column
+### Errors
+`WaveletError::Shape` when `rows * cols` does not match `x.len()`, or when a row or column
 transform fails.
 
 ## `numeric.dwt_approx` (Stable)
@@ -15536,7 +15536,7 @@ down by the noise of the tail. Lags are computed only until that truncation,
 so a well-mixing chain costs two passes over the data. Returns the number of
 independent draws with the same information content as the chain.
 
-# Errors
+### Errors
 Returns an error for fewer than four draws or a constant chain.
 
 ## `number_theory.egcd` (Stable)
@@ -16696,7 +16696,7 @@ Real arguments take the real kernels, so they keep full accuracy.
 
 Converts a Cartesian point to the system `to`.
 
-# Errors
+### Errors
 
 Returns an error if `point` has the wrong number of components (2 for
 polar, 3 for cylindrical and spherical).
@@ -17130,11 +17130,11 @@ Returns `None` at the north pole `(0, 0, 1)` (infinity).
 Computes the greatest common divisor (GCD) of two numbers using Stein's binary GCD algorithm
 after one initial Euclidean reduction step.
 
-# Arguments
+### Arguments
 * `a` - The first number.
 * `b` - The second number.
 
-# Returns
+### Returns
 The greatest common divisor of `a` and `b`.
 
 ### Examples
@@ -17217,7 +17217,7 @@ The two segments are compared with a difference of means standardised by
 their sample variances. Values far from zero in absolute value suggest that
 the chain has not converged.
 
-# Errors
+### Errors
 Returns an error for fewer than twenty draws or a zero variance.
 
 ## `discrete.gf256_add` (Stable)
@@ -17882,7 +17882,7 @@ rate); when `None` every observation weighs one.
 Convergence is declared when `max |Δβ| / (1 + |β|) < tol`. Each step is
 halved up to `MAX_HALVINGS` times while the deviance would increase.
 
-# Errors
+### Errors
 Returns a lowercase message when the design and response disagree in
 length, the design is empty or non-finite, a weight is not strictly
 positive, the response leaves the family's support, `max_iter` is zero,
@@ -17900,7 +17900,7 @@ linear system in the iteration is singular.
 
 Predicts response means from an intercept followed by fitted coefficients.
 
-# Errors
+### Errors
 Fails on an empty coefficient vector, a mismatched row, or a non-finite mean.
 
 ## `linalg.grad` (Stable)
@@ -17957,7 +17957,7 @@ Fails on an empty coefficient vector, a mismatched row, or a non-finite mean.
 Performs the Gram-Schmidt process to orthogonalize a set of functions.
 All functions must have the same sampling points.
 
-# Errors
+### Errors
 Returns an error if any pair of input functions has mismatched sample points.
 
 ### Examples
@@ -17976,7 +17976,7 @@ Returns an error if any pair of input functions has mismatched sample points.
 
 Performs the Gram-Schmidt process to orthonormalize a set of functions.
 
-# Errors
+### Errors
 Returns an error if any pair of input functions has mismatched sample points.
 
 ### Examples
@@ -19618,7 +19618,7 @@ Computes the Hamming weight (number of non-zero symbols) of a byte list `a`.
 
 Generates a Hamming window of length `n`.
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `numeric.hankel_h1_complex` (Stable)
@@ -19656,7 +19656,7 @@ Uses `K_nu(i*z)` connection in the lower half-plane (`Im(z) < -1.0`) to avoid ca
 
 Generates a Hann window of length `n`.
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `combinatorics.harmonic` (Stable)
@@ -19976,7 +19976,7 @@ The recursion is
 `s_t = γ(y_t - l_{t-1} - b_{t-1}) + (1-γ)s_{t-m}`, with the first two
 seasons used for the starting values.
 
-# Errors
+### Errors
 Returns a lowercase message when the seasonal period is zero, the series
 covers fewer than two seasons, a value is not finite, or a smoothing
 parameter leaves `[0, 1]`.
@@ -19997,7 +19997,7 @@ The recursion is
 `b_t = β(l_t - l_{t-1}) + (1-β)b_{t-1}` and
 `s_t = γ(y_t / (l_{t-1} + b_{t-1})) + (1-γ)s_{t-m}`.
 
-# Errors
+### Errors
 Returns a lowercase message when the seasonal period is zero, the series
 covers fewer than two seasons, a value is not finite or not strictly
 positive, a smoothing parameter leaves `[0, 1]`, or a level or seasonal
@@ -20026,7 +20026,7 @@ Input normalization protects intermediate norm calculations at uniformly
 small/large scales. No Gram matrices or condition-number squaring are used.
 Zero tensors use a rank-one zero core.
 
-# Errors
+### Errors
 Non-finite data, empty modes, invalid
 ranks/tolerance/budget, SVD failure, or arithmetic overflow return an error.
 
@@ -20062,7 +20062,7 @@ when an unfolding is rank deficient in floating point); a requested rank
 above that is clamped to it. The decomposition is exact before truncation
 and gives `||T - C x U||_F <= sqrt(sum_k sum_{j > r_k} sigma_{k,j}^2)`.
 
-# Errors
+### Errors
 Fails when `ranks` does not have one entry per mode, when a requested rank
 is zero, when a mode is empty, or when a mode unfolding has no nonzero
 singular value.
@@ -20219,7 +20219,7 @@ form without forming large gamma values.
 
 Ideal gas law: PV = nRT, solving for pressure.
 
-# Arguments
+### Arguments
 * `n` - Amount of substance (mol)
 * `t` - Temperature (K)
 * `v` - Volume (m³)
@@ -20258,10 +20258,10 @@ Identity matrix of size `n`.
 
 `idwt(approx, detail, wavelet)`: single-level inverse discrete wavelet transform.
 
-Inverse of [`dwt`] (exact up to rounding).
+Inverse of `dwt` (exact up to rounding).
 
-# Errors
-[`WaveletError::Shape`] when the two coefficient lists differ in length or are empty.
+### Errors
+`WaveletError::Shape` when the two coefficient lists differ in length or are empty.
 
 ## `numeric.idwt2` (Stable)
 
@@ -20272,10 +20272,10 @@ Inverse of [`dwt`] (exact up to rounding).
 
 `idwt2(ll, lh, hl, hh, wavelet)`: single-level 2D inverse discrete wavelet transform from four sub-bands.
 
-Inverse of [`dwt2`]: `rows` and `cols` are the shape of the original array.
+Inverse of `dwt2`: `rows` and `cols` are the shape of the original array.
 
-# Errors
-[`WaveletError::Shape`] when the packed array does not have the expected
+### Errors
+`WaveletError::Shape` when the packed array does not have the expected
 `(2*ra) x (2*ca)` size, or when a column or row transform fails.
 
 ## `logic.iff` (Stable)
@@ -20488,11 +20488,11 @@ Interleaves data to spread burst errors across multiple codewords.
 This technique helps in correcting burst errors by distributing consecutive
 symbols across different codewords.
 
-# Arguments
+### Arguments
 * `data` - The data to interleave.
 * `depth` - The interleaving depth (number of codewords to spread across).
 
-# Returns
+### Returns
 The interleaved data.
 
 ### Examples
@@ -20593,10 +20593,10 @@ Estimates inverse Mellin on the vertical line segment `c + i[-t_max, t_max]`.
 
 `inverse_wavelet_packet(bands, wavelet)`: reconstruct the signal from the equal-width leaf bands of `wavelet_packet`.
 
-Reconstructs a signal from the complete leaf level of [`wavelet_packet`].
+Reconstructs a signal from the complete leaf level of `wavelet_packet`.
 
-# Errors
-[`WaveletError::Shape`] when the number of bands is not a power of two,
+### Errors
+`WaveletError::Shape` when the number of bands is not a power of two,
 their lengths differ, or they are empty.
 
 ## `transforms.inverse_ztransform` (Stable)
@@ -21114,7 +21114,7 @@ Runs the Kalman filter for a linear Gaussian state-space model
 `y_t = H x_t + v_t` with `v_t ~ N(0, R)`, started from
 `x_0 ~ N(x0, p0)`.
 
-# Errors
+### Errors
 Returns a diagnostic for invalid shapes, non-finite data, nonsymmetric
 or indefinite model covariances and an innovation covariance that is not
 positive definite. Model covariances may be positive semidefinite.
@@ -21134,7 +21134,7 @@ Steady-state Kalman gain from the dual Riccati equation.
 covariance. Returns `L = P C^T V^{-1}` where `P` solves
 `A P + P A^T - P C^T V^{-1} C P + W = 0`.
 
-# Errors
+### Errors
 Returns an error for inconsistent dimensions or a singular `V`.
 
 ## `numeric.kaplan_meier` (Stable)
@@ -21154,7 +21154,7 @@ are not modified; the estimate is computed on an internal sorted copy.
 `conf` is the two-sided confidence level and must lie strictly between 0
 and 1.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite times, a
 confidence level outside `(0, 1)`, or a sample in which every observation
 is censored.
@@ -21625,7 +21625,7 @@ For example, `laplacian(x^2 + y^2, list(x, y))` returns `4`.
 Computes the least common multiple (LCM) of two numbers.
 
 Returns `0` when either argument is `0`, and `u64::MAX` when the true
-value does not fit (use [`checked_lcm`] to tell the two apart).
+value does not fit (use `checked_lcm` to tell the two apart).
 
 ### Examples
 
@@ -21811,7 +21811,7 @@ Complex Lerch transcendent `Phi(z, s, a) = sum_{n>=0} z^n / (n + a)^s`.
 
 For positive real parts of `s` and `a`, the Euler integral continues the
 series outside the unit disk. On the real cut `z > 1`, the value is the
-limit from below, as for [`polylog_complex`].
+limit from below, as for `polylog_complex`.
 
 ## `special.lgamma` (Stable)
 
@@ -22405,7 +22405,7 @@ group is compared with its hypergeometric expectation over the pooled risk
 set; the squared standardised difference is referred to a chi-square
 distribution with one degree of freedom.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite times, or when
 the pooled risk sets carry no variance (for example when a single subject
 is at risk at every event time).
@@ -22432,14 +22432,14 @@ Generates data for a bifurcation diagram of the logistic map.
 For each value of r, the map is iterated and the final values after
 discarding transients are recorded.
 
-# Arguments
+### Arguments
 * `r_range` - The range of r values `(r_min, r_max)`.
 * `num_r_values` - Number of r values to sample.
 * `transient` - Number of initial iterations to discard.
 * `num_points` - Number of points to record after transient.
 * `x0` - Initial x value.
 
-# Returns
+### Returns
 A `Vec` of `(r, x)` pairs for plotting the bifurcation diagram.
 
 ### Examples
@@ -22511,7 +22511,7 @@ Constructs a 4x4 view matrix from `eye`, `center`, and `up` 3D vectors.
 
 Lorentz factor γ = 1 / √(1 - v²/c²)
 
-# Arguments
+### Arguments
 * `velocity` - Velocity (m/s)
 
 ## `physics.lorentz_force` (Stable)
@@ -22527,7 +22527,7 @@ Calculates the Lorentz force on a charged particle.
 
 F = q(E + v × B) - returns force magnitude assuming v ⟂ B
 
-# Arguments
+### Arguments
 * `charge` - Particle charge (C)
 * `velocity` - Particle speed (m/s)
 * `e_field` - Electric field magnitude (V/m)
@@ -22623,8 +22623,8 @@ Formula: $||\mathbf{v}||_p = (\sum_{i=1}^n |`v_i|^p)^{1/p`}$
 
 Linear-quadratic-Gaussian controller: returns `(LQR gain, Kalman gain)`.
 
-# Errors
-As [`lqr`] and [`kalman_gain`].
+### Errors
+As `lqr` and `kalman_gain`.
 
 ## `numeric.lqr` (Stable)
 
@@ -22638,8 +22638,8 @@ As [`lqr`] and [`kalman_gain`].
 Continuous linear-quadratic regulator: returns `(K, P)` with
 `K = R^{-1} B^T P`.
 
-# Errors
-As [`care`].
+### Errors
+As `care`.
 
 ## `linalg.lstsq` (Stable)
 
@@ -22712,7 +22712,7 @@ Computes the Lyapunov exponent `(1/n) * sum ln|f'(x_k)|` of 1D map `f` in `x` al
 
 Estimates the Lyapunov exponent $\frac{1}{N} \sum_{n=\text{burn\_in}}^{\text{burn\_in}+N-1} \ln |f'(`z_n`)|$.
 
-# Errors
+### Errors
 
 Returns an error for a zero step count or a zero or non-finite derivative along the orbit.
 
@@ -23029,10 +23029,10 @@ Rank-three tensors are left unevaluated. Multiply their matrix slices individual
 
 Computes the mean of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A unmutable slice of `f64` data points.
 
-# Returns
+### Returns
 The mean of the data as an `f64`.
 
 ### Examples
@@ -23137,10 +23137,10 @@ Weight a measure by a finite nonnegative Borel density in the scope of its integ
 
 Computes the median of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `f64` data points.
 
-# Returns
+### Returns
 The median of the data as an `f64`.
 
 ### Examples
@@ -23293,7 +23293,7 @@ Triangulates polygonal mesh `faces` into triangles using a triangle fan from eac
 
 Solves a mixed-integer linear program.
 
-# Errors
+### Errors
 Returns `"infeasible"` when the root relaxation is infeasible (or when no
 integer-feasible point exists), `"unbounded"` when a relaxation is
 unbounded, and a descriptive string for dimension or finiteness errors.
@@ -23618,7 +23618,7 @@ Applies one of the four arithmetic operations to two decimal literals.
 
 `operation` is `add`, `sub`, `mul` or `div`.
 
-# Errors
+### Errors
 Fails on malformed text, division by zero, an unknown operation, or when an
 exponent leaves the range.
 
@@ -23634,7 +23634,7 @@ exponent leaves the range.
 Evaluates decimal expression `text` to a rigorous enclosure at `digits`
 significant digits, rounded outward, as `(low, high)`.
 
-# Errors
+### Errors
 Fails on malformed text, a domain error, or when an exponent leaves the
 range.
 
@@ -23649,7 +23649,7 @@ range.
 
 Compares two decimal literals: `-1`, `0` or `1`.
 
-# Errors
+### Errors
 Fails on malformed text or when an exponent leaves the range.
 
 ## `numeric.mp_complex_ball` (Stable)
@@ -23664,7 +23664,7 @@ Fails on malformed text or when an exponent leaves the range.
 Evaluates a complex expression `text` to a rigorous enclosure at `digits`
 significant decimal digits, returning `((re_lo, re_hi), (im_lo, im_hi))`.
 
-# Errors
+### Errors
 Fails on syntax errors, branch cuts/poles, or exponent overflow.
 
 ## `numeric.mp_complex_eval` (Stable)
@@ -23679,9 +23679,9 @@ Fails on syntax errors, branch cuts/poles, or exponent overflow.
 Evaluates a complex expression `text` to `digits` significant decimal digits
 for both real and imaginary parts, using Ziv's strategy.
 
-# Errors
+### Errors
 Fails on syntax errors, branch cuts/poles, or if digits cannot be certified
-within [`MAX_BITS`].
+within `MAX_BITS`.
 
 ## `numeric.mp_const` (Stable)
 
@@ -23695,7 +23695,7 @@ within [`MAX_BITS`].
 
 A constant by name, to `digits` significant digits.
 
-# Errors
+### Errors
 Fails for an unknown name or when an exponent leaves the range.
 
 ## `numeric.mp_digits` (Stable)
@@ -23709,7 +23709,7 @@ Fails for an unknown name or when an exponent leaves the range.
 
 The number of significant decimal digits a literal carries.
 
-# Errors
+### Errors
 Fails on malformed text.
 
 ## `numeric.mp_div` (Stable)
@@ -23725,7 +23725,7 @@ Applies one of the four arithmetic operations to two decimal literals.
 
 `operation` is `add`, `sub`, `mul` or `div`.
 
-# Errors
+### Errors
 Fails on malformed text, division by zero, an unknown operation, or when an
 exponent leaves the range.
 
@@ -23743,9 +23743,9 @@ Evaluates decimal expression `text` to `digits` significant digits.
 Plain decimal literals are rounded directly. Other expressions use
 progressively higher precision until the enclosure pins the digits.
 
-# Errors
+### Errors
 Fails on malformed text, a domain error, or when the digits cannot be
-pinned within [`MAX_BITS`].
+pinned within `MAX_BITS`.
 
 ## `numeric.mp_from_float` (Stable)
 
@@ -23758,7 +23758,7 @@ pinned within [`MAX_BITS`].
 
 The exact decimal expansion of an `f64`, to `digits` significant digits.
 
-# Errors
+### Errors
 Fails for a non-finite value or when an exponent leaves the range.
 
 ## `numeric.mp_mul` (Stable)
@@ -23774,7 +23774,7 @@ Applies one of the four arithmetic operations to two decimal literals.
 
 `operation` is `add`, `sub`, `mul` or `div`.
 
-# Errors
+### Errors
 Fails on malformed text, division by zero, an unknown operation, or when an
 exponent leaves the range.
 
@@ -23789,7 +23789,7 @@ exponent leaves the range.
 
 Rounds decimal text to `digits` significant digits in `mode`.
 
-# Errors
+### Errors
 Fails on malformed text or when an exponent leaves the range.
 
 ## `numeric.mp_round_mode` (Stable)
@@ -23804,7 +23804,7 @@ Fails on malformed text or when an exponent leaves the range.
 
 Rounds decimal text to `digits` significant digits in `mode`.
 
-# Errors
+### Errors
 Fails on malformed text or when an exponent leaves the range.
 
 ## `numeric.mp_sub` (Stable)
@@ -23820,7 +23820,7 @@ Applies one of the four arithmetic operations to two decimal literals.
 
 `operation` is `add`, `sub`, `mul` or `div`.
 
-# Errors
+### Errors
 Fails on malformed text, division by zero, an unknown operation, or when an
 exponent leaves the range.
 
@@ -23835,7 +23835,7 @@ exponent leaves the range.
 
 The correctly rounded `f64` value of a decimal literal.
 
-# Errors
+### Errors
 Fails on malformed text or when an exponent leaves the range.
 
 ## `numeric.mpc_plan` (Stable)
@@ -23852,7 +23852,7 @@ Computes one MPC step.
 The state trajectory is eliminated before solving the control moves.
 Moves beyond the control horizon are held at zero.
 
-# Errors
+### Errors
 Returns an error for invalid data, an unsupported model, or a failed QP.
 
 ## `linalg.mpow` (Stable)
@@ -24179,7 +24179,7 @@ Nelson-Aalen estimate of the cumulative hazard function.
 The increment at a time with `d` events among `n` subjects at risk is
 `d / n`. The inputs are not modified.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite times, or a
 sample in which every observation is censored.
 
@@ -24462,8 +24462,8 @@ Exact forward/reverse AD of a dimensionless expression in normalized coordinates
 
 Reverse-mode gradient of an elementary scalar expression in one reverse sweep.
 
-# Errors
-As [`forward_gradient`].
+### Errors
+As `forward_gradient`.
 
 ## `numerical_vector.num_ad_hessian` (Experimental)
 
@@ -24484,8 +24484,8 @@ Exact second-order AD on normalized coordinates, restored to physical output/coo
 Hessian of an elementary scalar expression by the existing hyper-dual tape.
 Returns a square matrix in variable order, without finite differences.
 
-# Errors
-As [`forward_gradient`].
+### Errors
+As `forward_gradient`.
 
 ## `numerical_vector.num_ad_jacobian` (Experimental)
 
@@ -24503,8 +24503,8 @@ Jacobian of elementary expressions, with one row per expression and one column p
 
 Reverse-mode gradient of an elementary scalar expression in one reverse sweep.
 
-# Errors
-As [`forward_gradient`].
+### Errors
+As `forward_gradient`.
 
 ## `numerical_vector.num_ad_tape_is_empty` (Experimental)
 
@@ -24563,7 +24563,7 @@ Session-local reverse AD object. Tape constructor reserves 1..65536 nodes. Linea
 Session-local reverse AD object. Tape constructor reserves 1..65536 nodes. Linear quantity values use coherent units; addition requires matching dimensions, products/quotients and gradients propagate physical powers; transcendental arguments must be dimensionless. Opaque handles are kind checked, invalid across sessions and after release. Release dependent variables/gradients before their tape. Callbacks scope temporary handles. No native pointer/state is serialized.
 
 Runs reverse-mode backpropagation from `self` and returns the adjoint
-vector indexed by [`Var::grad_in`].
+vector indexed by `Var::grad_in`.
 
 ## `numerical_vector.num_ad_var_cos` (Experimental)
 
@@ -24601,7 +24601,7 @@ Natural exponential `exp(self)`.
 
 Session-local reverse AD object. Tape constructor reserves 1..65536 nodes. Linear quantity values use coherent units; addition requires matching dimensions, products/quotients and gradients propagate physical powers; transcendental arguments must be dimensionless. Opaque handles are kind checked, invalid across sessions and after release. Release dependent variables/gradients before their tape. Callbacks scope temporary handles. No native pointer/state is serialized.
 
-Reads this variable's derivative from a gradient vector returned by [`Var::backward`].
+Reads this variable's derivative from a gradient vector returned by `Var::backward`.
 
 ## `numerical_vector.num_ad_var_ln` (Experimental)
 
@@ -24705,8 +24705,8 @@ Session-local reverse AD object. Tape constructor reserves 1..65536 nodes. Linea
 
 Vector-Jacobian product `weights^T J` in one shared-tape reverse sweep.
 
-# Errors
-As [`forward_gradient`], plus mismatched or non-finite output weights.
+### Errors
+As `forward_gradient`, plus mismatched or non-finite output weights.
 
 ## `numerical_special.num_airy_ai` (Experimental)
 
@@ -24755,8 +24755,8 @@ Actual native basin auto_solve_conjugate_gradient instantiated with an owned nat
 
 Minimises `problem` with nonlinear conjugate gradients.
 
-# Errors
-Propagates [`minimize`]'s errors.
+### Errors
+Propagates `minimize`'s errors.
 
 ## `numerical_vector.num_analysis_auto_solve_tape` (Experimental)
 
@@ -24766,10 +24766,10 @@ Propagates [`minimize`]'s errors.
 
 Actual native basin auto_solve instantiated with an owned native tape cost and exact reverse gradient. Inputs and parameters retain independent reference domains; target_cost is normalized objective target,not a gradient tolerance. Oracle budget covers both cost and gradient calls. PSO uses initial/upper as bounds and the native randomness semantics. Other methods ignore upper. Generic auto_solve explicitly instantiates the native steepest-descent solver.
 
-Runs any [`SolverKind`] on `problem`.
+Runs any `SolverKind` on `problem`.
 
-# Errors
-Propagates [`minimize`]'s errors.
+### Errors
+Propagates `minimize`'s errors.
 
 ## `numerical_vector.num_analysis_band_lu_factor` (Experimental)
 
@@ -24801,10 +24801,10 @@ Solves `A x = b`.
 
 Fixed Clenshaw–Curtis quadrature of a scalar compiled integrand. Order is rounded up to an even number of at least two; the return unit is coordinate times integrand.
 
-[`clenshaw_curtis`] with the node evaluations spread over the pool.
+`clenshaw_curtis` with the node evaluations spread over the pool.
 
 Weighted terms are collected in node order and summed
-in that order, so the value is bit-identical to [`clenshaw_curtis`] for
+in that order, so the value is bit-identical to `clenshaw_curtis` for
 every thread count.
 
 ## `numerical_vector.num_analysis_complex_mobius_apply` (Experimental)
@@ -24980,7 +24980,7 @@ A complex number.
 Computes the complex reciprocal 1/z with a scaled evaluation when intermediate products leave the ordinary floating-point range. Returns the inverse physical dimension of the input. Zero or a nonfinite result produces a domain error.
 
 The reciprocal `1 / self`, with the scaling and special points of
-[`Self::div`].
+`Self::div`.
 
 ## `numerical_vector.num_analysis_complex_scalar_method_sqrt` (Experimental)
 
@@ -25046,7 +25046,7 @@ Native complex_scalar sin; normalized dimensionless arguments unless the declare
 Native convergence levin_condition_number; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
 Condition number `kappa = sum_j |w_j|` at the highest order the term
-count supports. [`LevinVariant::V`] consumes one extra look-ahead term.
+count supports. `LevinVariant::V` consumes one extra look-ahead term.
 
 The transform is a weighted mean of the partial sums,
 `L = sum_j w_j s_j` with `sum_j w_j = 1`. Those weights are the solution
@@ -25080,7 +25080,7 @@ This measures sensitivity to the partial sums with fixed remainder
 estimates.
 A singular or unrepresentable order contributes infinity at its original
 position. The profile ends at the first invalid remainder estimate.
-[`LevinVariant::V`] uses one additional term beyond each order's prefix.
+`LevinVariant::V` uses one additional term beyond each order's prefix.
 A nonpositive or non-finite `beta` gives an empty profile. The recurrence
 uses quadratic time in the valid prefix length and linear workspace in the
 number of terms.
@@ -25104,14 +25104,14 @@ Native convergence levin_sum_lazy; normalized dimensionless arguments unless the
 Sums a series whose terms arrive lazily, one at a time.
 
 Pulls at most `max_terms` items from `terms` — an unbounded generator is
-fine — and transforms the terms directly with [`levin_transform_terms`],
+fine — and transforms the terms directly with `levin_transform_terms`,
 so the acceleration never depends on differencing rounded partial sums.
 `beta` is the shift of the remainder estimate (`1.0` is usual).
 
 Returns `(estimate, error_estimate)`, chosen by the same
-smallest-successive-difference rule as [`levin_sum`].
+smallest-successive-difference rule as `levin_sum`.
 
-# Errors
+### Errors
 Returns an error if `max_terms` is below four, if the iterator yields
 fewer than four terms, if a term is not finite, or if no finite transform
 can be formed.
@@ -25127,7 +25127,7 @@ Native convergence levin_transform; normalized dimensionless arguments unless th
 Levin-type sequence transformation of the partial sums `s_0, s_1, ...`.
 
 With the term `a_n = s_n - s_{n-1}` (`a_0 = s_0`) and the remainder
-estimate `omega_n` of the chosen [`LevinVariant`], the transform
+estimate `omega_n` of the chosen `LevinVariant`, the transform
 `L_k^{(0)}` is computed with the stable
 Fessler-Ford-Smith recurrence for numerator and denominator,
 `L_k^{(n)} = N_k^{(n)} / D_k^{(n)}` with
@@ -25138,7 +25138,7 @@ finite estimates in order and omits any non-finite estimates.
 
 The terms are recovered by differencing, which cancels the leading
 digits that consecutive partial sums share; when the terms are available
-directly, [`levin_transform_terms`] avoids that loss.
+directly, `levin_transform_terms` avoids that loss.
 
 ## `numerical_vector.num_analysis_convergence_levin_transform_terms` (Experimental)
 
@@ -25150,7 +25150,7 @@ Native convergence levin_transform_terms; normalized dimensionless arguments unl
 
 Levin-type transformation of the terms `a_0, a_1, ...` themselves.
 
-Same transform as [`levin_transform`], but the terms are used as given
+Same transform as `levin_transform`, but the terms are used as given
 instead of being recovered from rounded partial sums by
 `a_n = s_n - s_{n-1}`. That difference throws away the leading digits
 `s_n` and `s_{n-1}` share — most of them late in a slowly converging
@@ -25158,7 +25158,7 @@ series — so this entry point keeps the full precision of the terms. The
 partial sums are accumulated in the order the terms are given.
 
 This is the entry point for a series whose terms are known in closed form
-or produced one at a time (see [`levin_sum_lazy`]).
+or produced one at a time (see `levin_sum_lazy`).
 
 ## `numerical_vector.num_analysis_coordinates_cartesian_to_spherical` (Experimental)
 
@@ -25187,7 +25187,7 @@ Normalized coordinate conversion: radial/Cartesian coordinates are expressed in 
 
 Converts a Cartesian point to the system `to`.
 
-# Errors
+### Errors
 
 Returns an error if `point` has the wrong number of components (2 for
 polar, 3 for cylindrical and spherical).
@@ -25218,11 +25218,11 @@ This is the local volume-element factor `dV_to = |det J| dV_from` of the
 two coordinate charts: for example `r` for polar-to-Cartesian and
 `r^2 sin(theta)` for spherical-to-Cartesian, while the inverse maps carry
 the reciprocal determinant. It is built from the central-difference
-Jacobian of [`numerical_jacobian`] and inherits its accuracy and precision
+Jacobian of `numerical_jacobian` and inherits its accuracy and precision
 caveat (no analytic Jacobian).
 
-# Errors
-As [`numerical_jacobian`].
+### Errors
+As `numerical_jacobian`.
 
 ## `numerical_vector.num_analysis_coordinates_numerical_jacobian` (Experimental)
 
@@ -25235,10 +25235,10 @@ Normalized coordinate conversion: radial/Cartesian coordinates are expressed in 
 Jacobian `J[i][j] = d(to_i) / d(from_j)` of the map `from -> to` at
 `at_point`, by central differences.
 
-# Errors
+### Errors
 
 Returns an error if the point is invalid for the transformation, see
-[`transform_point`].
+`transform_point`.
 
 ## `numerical_vector.num_analysis_coordinates_spherical_to_cartesian` (Experimental)
 
@@ -25250,7 +25250,7 @@ Converts [radius, polar angle from +z, azimuth from +x] to [x, y, z]. The incomi
 
 Converts spherical `[r, theta, phi]` in radians to Cartesian `[x, y, z]`.
 
-Uses the angles in [`cartesian_to_spherical`]. A negative radius reflects
+Uses the angles in `cartesian_to_spherical`. A negative radius reflects
 the Cartesian point through the origin. See [DLMF 1.5.16] for the map.
 
 [DLMF 1.5.16]: https://dlmf.nist.gov/1.5.E16
@@ -25265,7 +25265,7 @@ Normalized coordinate conversion: radial/Cartesian coordinates are expressed in 
 
 Inverse map to Cartesian: converts a point of `from` to Cartesian.
 
-# Errors
+### Errors
 
 Returns an error if `point` has the wrong number of components.
 
@@ -25291,7 +25291,7 @@ Normalized coordinate conversion: radial/Cartesian coordinates are expressed in 
 Transforms `point` from the system `from` to the system `to`, going
 through Cartesian coordinates, with validation of the dimensions.
 
-# Errors
+### Errors
 
 Returns an error if `point` has the wrong number of components for `from`,
 or if the dimension of `from` and `to` differ (2D polar against 3D
@@ -25305,7 +25305,7 @@ systems).
 
 Normalized coordinate conversion: radial/Cartesian coordinates are expressed in one chosen positive reference length, angles in radians. Result coordinates and Jacobians use the same normalization; mixed physical units are not erased silently.
 
-Like [`transform_point`] but without validation: a direct, allocation
+Like `transform_point` but without validation: a direct, allocation
 light evaluation for hot loops and for differentiating the map. Missing
 components are taken as zero.
 
@@ -25355,8 +25355,8 @@ Nested adaptive Gauss-Kronrod cubature over the box `[lo, hi]`
 
 True native parallel nested cubature; absolute tolerance has output times coordinate-volume dimension.
 
-Parallel [`cubature_nested`]: the 15 nodes of every outer panel are inner integrals evaluated
-concurrently ([`integrate_gk_par`]); each node owns its inner state.
+Parallel `cubature_nested`: the 15 nodes of every outer panel are inner integrals evaluated
+concurrently (`integrate_gk_par`); each node owns its inner state.
 
 Value and evaluation count are identical to the serial function.
 
@@ -25375,11 +25375,11 @@ Given fixed initial differential variables `y0` and an initial guess `z0_guess`,
 solves `g(t0, y0, z0) = 0` via damped Newton-Raphson iteration (`dg/dz` must be
 nonsingular for an index-1 DAE). Returns `(dy0, z0)`.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Domain`] for non-finite values, [`OdeGeomError::ShapeMismatch`] for
-mismatched lengths, [`OdeGeomError::Singular`] if `dg/dz` is singular (e.g. higher-index DAE),
-and [`OdeGeomError::NotConverged`] if Newton iteration does not converge.
+`OdeGeomError::Domain` for non-finite values, `OdeGeomError::ShapeMismatch` for
+mismatched lengths, `OdeGeomError::Singular` if `dg/dz` is singular (e.g. higher-index DAE),
+and `OdeGeomError::NotConverged` if Newton iteration does not converge.
 
 ## `numerical_vector.num_analysis_dae_consistent_index2` (Experimental)
 
@@ -25401,11 +25401,11 @@ An index-2 DAE has two constraint manifolds:
 This function first projects `y0_guess` onto `g(t0, y) = 0` via minimum-norm
 Gauss–Newton projection, then solves the hidden constraint for `z0`.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Empty`] if `y0_guess` or `z0_guess` is empty,
-[`OdeGeomError::Singular`] if `G (\partial f / \partial z)` is singular, and
-[`OdeGeomError::NotConverged`] if projection fails to converge.
+`OdeGeomError::Empty` if `y0_guess` or `z0_guess` is empty,
+`OdeGeomError::Singular` if `G (\partial f / \partial z)` is singular, and
+`OdeGeomError::NotConverged` if projection fails to converge.
 
 ## `numerical_vector.num_analysis_dae_eval` (Experimental)
 
@@ -25430,8 +25430,8 @@ Backward Euler for the semi-explicit index-1 DAE
 `y' = f(t, y, z)`, `0 = g(t, y, z)` with fixed step `h`.
 Returns the trajectory of `(y, z)` concatenated.
 
-# Errors
-[`OdeError::SolveFailed`] if the nonlinear solve fails.
+### Errors
+`OdeError::SolveFailed` if the nonlinear solve fails.
 
 ## `numerical_vector.num_analysis_dae_max_constraint_violation` (Experimental)
 
@@ -25461,7 +25461,7 @@ Actual adaptive native index1 DAE solve with independent differential/algebraic 
 
 Adaptive semi-explicit DAE solver with bounded callback work.
 
-# Errors
+### Errors
 Invalid controls, malformed/nonfinite callbacks, failed consistency or
 stage solves, exhausted budgets, or an unsatisfied tolerance at minimum step.
 
@@ -25475,7 +25475,7 @@ Actual adaptive native index2 DAE solve with independent differential/algebraic 
 
 Adaptive semi-explicit DAE solver with bounded callback work.
 
-# Errors
+### Errors
 Invalid controls, malformed/nonfinite callbacks, failed consistency or
 stage solves, exhausted budgets, or an unsatisfied tolerance at minimum step.
 
@@ -25505,9 +25505,9 @@ Constant-delay DDE `y'(t) = f(t, y(t), y(t - tau))` with history
 with cubic Hermite interpolation of the stored solution. Requires
 `tau >= h`. Returns the grid and states.
 
-# Errors
-[`OdeError::Invalid`] for invalid span, delay or step size, or
-[`OdeError::StepLimit`] when the requested grid cannot advance in
+### Errors
+`OdeError::Invalid` for invalid span, delay or step size, or
+`OdeError::StepLimit` when the requested grid cannot advance in
 floating-point time.
 
 ## `numerical_vector.num_analysis_dde_state_dependent` (Experimental)
@@ -25525,11 +25525,11 @@ The third argument passed to `rhs` is a continuous state lookup closure `&dyn Fn
 that evaluates `history(t_past)` for `t_past <= t0` and the continuous cubic Hermite
 extension of the solution for `t0 < t_past <= t`.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Empty`] if `y0` is empty, [`OdeGeomError::Domain`] for invalid span or
-tolerances, [`OdeGeomError::ShapeMismatch`] for mismatched state dimensions, and
-[`OdeGeomError::NotConverged`] if step size collapses.
+`OdeGeomError::Empty` if `y0` is empty, `OdeGeomError::Domain` for invalid span or
+tolerances, `OdeGeomError::ShapeMismatch` for mismatched state dimensions, and
+`OdeGeomError::NotConverged` if step size collapses.
 
 ## `numerical_vector.num_analysis_fd_jacobian_colored` (Experimental)
 
@@ -25540,7 +25540,7 @@ tolerances, [`OdeGeomError::ShapeMismatch`] for mismatched state dimensions, and
 Actual native fd_jacobian_colored on explicitly normalized time/state/rate data; RHS retains physical references and returned matrix reports them. Parallel mode calls the genuine Sync native implementation on an owned immutable tape.
 
 Finite-difference Jacobian restricted to `pattern`, computed with one
-evaluation of `f` per colour of `colors` (from [`color_columns`]).
+evaluation of `f` per colour of `colors` (from `color_columns`).
 `f0 = f(t, y)`; `nfev` counts the evaluations.
 
 ## `numerical_vector.num_analysis_fd_jacobian_colored_par` (Experimental)
@@ -25555,7 +25555,7 @@ Evaluates the columns of each colour together and writes the result on `pattern`
 
 Each evaluation gets a zero-initialized output. Worker jobs reuse their
 perturbed state. Large colour sets on sparse patterns retain only the
-differences referenced by the pattern. Valid colours come from [`color_columns`].
+differences referenced by the pattern. Valid colours come from `color_columns`.
 
 ## `numerical_vector.num_analysis_fd_jacobian_dense` (Experimental)
 
@@ -25581,7 +25581,7 @@ Independent column groups share one work vector per job. Below 16 columns
 or with one active worker, evaluation runs in index order. Each evaluation
 receives a zero-initialized output buffer.
 
-# Panics
+### Panics
 Panics if `f0` has fewer components than `y`.
 
 ## `numerical_vector.num_analysis_fd_mode_parallel` (Experimental)
@@ -25592,8 +25592,8 @@ Panics if `f0` has fewer components than `y`.
 
 Instantiate the real native parallel finite-difference mode for immutable owned RHS functions; no host callback is shared unsafely.
 
-Columns / colours evaluated concurrently ([`fd_jacobian_dense_par`],
-[`fd_jacobian_colored_par`]).
+Columns / colours evaluated concurrently (`fd_jacobian_dense_par`,
+`fd_jacobian_colored_par`).
 
 ## `numerical_vector.num_analysis_fd_mode_serial` (Experimental)
 
@@ -25617,7 +25617,7 @@ The transform over `axes` of a row-major tensor of the given `shape`,
 computed one axis at a time (row-column decomposition) with the 1-D
 transform above. An empty `axes` is the identity.
 
-# Errors
+### Errors
 An axis out of range or repeated, or a `shape` that disagrees with the
 number of elements.
 
@@ -25671,7 +25671,7 @@ The integrand is `f(x, y) * cos(omega * phi(x, y))` (`cosine = true`) or
 
 The amplitude is interpolated by a tensor product of quadratic Lagrange
 polynomials, one per double panel and axis, and each oscillatory moment is
-integrated exactly (it is the 1-D [`filon`] functional), so the accuracy
+integrated exactly (it is the 1-D `filon` functional), so the accuracy
 does not degrade as `|omega|` grows. The panel count is doubled from one
 until the difference between successive sweeps is at most
 `tol * max(|value|, 1)`, so `omega = 0` reproduces the classical Simpson
@@ -25693,7 +25693,7 @@ Two-dimensional complex-exponential Filon quadrature,
 `integral f(x, y) exp(i omega (a x + b y)) dx dy` over the box `[lo, hi]`,
 with `phase = [a, b]`.
 
-Same method and validity rules as [`filon2d`]; the value is returned as a
+Same method and validity rules as `filon2d`; the value is returned as a
 complex number so both the cosine and sine components are available, and
 the error is the norm of the complex error.
 
@@ -25707,7 +25707,7 @@ Evaluates the retained transform at an angular frequency in the prepared band. R
 
 Integrate the prepared approximation at one angular frequency.
 
-# Errors
+### Errors
 A nonfinite or out-of-band frequency, unrepresentable phase products,
 moments or results, or cancellation.
 
@@ -25722,8 +25722,8 @@ Evaluates a vector of angular frequencies with shared spectral data. Results are
 Evaluate an arbitrary frequency list in input order. Repetitions and
 either sign are allowed. Parallel workers inherit cancellation.
 
-# Errors
-As in [`Self::evaluate`]. Reports the first failed input index.
+### Errors
+As in `Self::evaluate`. Reports the first failed input index.
 
 ## `numerical_vector.num_analysis_filon_plan_new` (Experimental)
 
@@ -25736,8 +25736,8 @@ Prepares a retained Fourier transform on oriented bounds. Supply a compiled ampl
 Prepare a transform of a continuous finite amplitude on an oriented
 interval. Equal bounds give zero without sampling.
 
-# Errors
-See [`Self::piecewise`].
+### Errors
+See `Self::piecewise`.
 
 ## `numerical_vector.num_analysis_filon_plan_piecewise` (Experimental)
 
@@ -25755,7 +25755,7 @@ segment index in increasing coordinate order. The two calls at a
 breakpoint can return distinct one-sided limits. Adaptive subdivision
 preserves that index and reuses shared endpoint samples.
 
-# Errors
+### Errors
 Invalid controls, bounds or partition, nonfinite samples or estimates,
 failed node generation, insufficient floating-point resolution, panel
 allocation or work limits, or cancellation. No partial transform is returned.
@@ -25778,10 +25778,10 @@ Preparation diagnostics, independent of the number of queries.
 
 Fixed Gauss–Legendre quadrature of a scalar compiled integrand. Bounds share the input units; the supplied output reference witnesses the integrand units. Order is 1..=4096.
 
-[`gauss_legendre`] with the `n` node evaluations spread over the pool.
+`gauss_legendre` with the `n` node evaluations spread over the pool.
 
 The weighted terms are independent and summed in node order, so the value is bit-identical
-to [`gauss_legendre`] for every thread count. Most useful when one
+to `gauss_legendre` for every thread count. Most useful when one
 evaluation of `f` is expensive.
 
 ## `numerical_vector.num_analysis_gaussian_new` (Experimental)
@@ -25827,7 +25827,7 @@ Importance weight `target(x) / proposal(x)` of a point `x` drawn from
 
 The weight has mean one under the proposal whenever the proposal has
 the same support, which is what makes the estimator of
-[`importance_sampling_gaussian`] unbiased.
+`importance_sampling_gaussian` unbiased.
 
 ## `numerical_vector.num_analysis_gk_panel_parallel` (Experimental)
 
@@ -25837,7 +25837,7 @@ the same support, which is what makes the estimator of
 
 Actual parallel native Gauss-Kronrod panel; returns physical integral/error and evaluation count without inventing a convergence verdict.
 
-[`gk_panel`] with the `2n - 1` node evaluations done in parallel.
+`gk_panel` with the `2n - 1` node evaluations done in parallel.
 
 The panel's arithmetic is identical to the serial rule. Parallel evaluation
 is most useful when one evaluation of `f` is expensive and the callback is `Sync`.
@@ -25907,8 +25907,8 @@ Decide equality to a D-finite expression as germs at zero. The direct
 sum equation annihilates the difference. Its highest recurrence shift
 determines the exact finite prefix sufficient for an identity proof.
 
-# Errors
-Returns [`Error::ExpressionUnavailable`] for an invalid expression or
+### Errors
+Returns `Error::ExpressionUnavailable` for an invalid expression or
 unavailable decision bound. Other errors signal size limits, failed
 exact arithmetic or cancellation.
 
@@ -25935,7 +25935,7 @@ constant term. Newton lifting seeds every exceptional index where the
 leading recurrence coefficient vanishes. The remaining tail takes a
 linear number of recurrence steps for a fixed equation.
 
-# Errors
+### Errors
 Reports an excessive request, a broken exact recurrence or
 cancellation. A zero leading coefficient never selects a free value.
 
@@ -25951,7 +25951,7 @@ Select the unique formal Taylor solution with `y(0) = origin` and
 compute its global annihilator. The primitive equation clears poles
 in the generic monic presentation before evaluating at zero.
 
-# Errors
+### Errors
 Rejects a missing or multiple root, invalid input, exhausted bounds
 and cancellation. Singular or Puiseux branches need more local data.
 
@@ -25976,7 +25976,7 @@ Builds a reduced exact curve. Rows in ascending powers of y contain rational coe
 Build the generic fibre of a curve over Q(x). Reducible, nonmonic
 and repeated inputs are supported without factoring into irreducibles.
 
-# Errors
+### Errors
 Rejects constant equations, malformed coefficients, exhausted bounds
 or cancellation.
 
@@ -25991,7 +25991,7 @@ Starts a Newton chart at zero for the reduced equation.
 Start a Newton–Puiseux expansion at x = 0 on the primitive,
 square-free equation. Each step is selected by the caller.
 
-# Errors
+### Errors
 Reports cancellation or exhausted coefficient bounds.
 
 ## `numerical_vector.num_analysis_holonomic_curve_pullback` (Experimental)
@@ -26009,9 +26009,9 @@ The coefficient polynomials are in t, lowest power first. For example
 `r = order(outer)`, the basis over the quotient is `F, ..., F^(r-1)`.
 Its connection has subdiagonal v and last column `-v a_j(y)/a_r(y)`.
 
-# Errors
+### Errors
 A leading coefficient that is a zero divisor on the curve returns
-[`Error::NonUnit`]. Also rejects malformed operators, exceeded bounds
+`Error::NonUnit`. Also rejects malformed operators, exceeded bounds
 and cancellation.
 
 ## `numerical_vector.num_analysis_holonomic_curve_rational` (Experimental)
@@ -26026,8 +26026,8 @@ A rational function of x and y, with the same coefficient layout as
 the defining equation. For polynomials use denominator `[vec![1]]`
 with the integer converted to a rational.
 
-# Errors
-Returns [`Error::NonUnit`] if the denominator vanishes identically on
+### Errors
+Returns `Error::NonUnit` if the denominator vanishes identically on
 any component. Also reports malformed input, size limits or cancellation.
 
 ## `numerical_vector.num_analysis_holonomic_curve_root` (Experimental)
@@ -26113,7 +26113,7 @@ Compact lower edges ordered by increasing y degree. After the first
 step only positive exponents can refine this branch. A resolved
 nonempty path has no further choices.
 
-# Errors
+### Errors
 Reports host cancellation or an unrepresentable edge denominator.
 
 ## `numerical_vector.num_analysis_holonomic_newton_has_zero_tail` (Experimental)
@@ -26167,10 +26167,10 @@ simple residues, lift each to modulus greater than `2 A B`, then
 rationally reconstruct and check against the original polynomial.
 Thus an empty result excludes rational choices on this edge.
 
-# Errors
+### Errors
 Reports invalid coefficients, size limits or cancellation. If no
-admissible prime is found up to [`RootLimits::max_prime`], returns
-[`Error::PrimeLimit`] without claiming that the root set is empty.
+admissible prime is found up to `RootLimits::max_prime`, returns
+`Error::PrimeLimit` without claiming that the root set is empty.
 
 ## `numerical_vector.num_analysis_holonomic_newton_refine` (Experimental)
 
@@ -26184,7 +26184,7 @@ Select a nonzero rational root on a current edge. On failure the
 chart is unchanged. The number of steps is bounded by `max_terms`
 and transformed polynomial degrees by `max_degree`.
 
-# Errors
+### Errors
 Rejects an inadmissible edge, a zero or incorrect root, malformed
 rationals, size limits, integer overflow and cancellation.
 
@@ -26202,7 +26202,7 @@ For example the positive leading root of `x y² = 1+x` gives
 `first=-1`, `ramification=2` and the prefix `[1, 0, 1/2, 0]`
 through powers strictly less than `x^(3/2)`.
 
-# Errors
+### Errors
 An unresolved branch, a false claim of zero tail, excessive length,
 an inconsistent lift or cancellation is returned as an error.
 
@@ -26221,7 +26221,7 @@ Invalid edges, characteristic roots, terminations or coefficients
 return `Ok(false)`. Callers requiring a particular precision or branch
 must also match the requested width and path.
 
-# Errors
+### Errors
 Reports malformed rational encodings, exhausted resource bounds,
 arithmetic inconsistencies and cancellation.
 
@@ -26378,7 +26378,7 @@ Find a primitive polynomial differential equation of least order in
 this module. A particular branch or outer solution can admit a lower
 order equation.
 
-# Errors
+### Errors
 Reports exhausted degree/order bounds or cancellation.
 
 ## `numerical_vector.num_analysis_holonomic_section_local_primitive` (Experimental)
@@ -26415,7 +26415,7 @@ assert_eq!(h.residue, q(2));
 assert!(f.verify_local_primitive(chart.path(), end, 0, &h)?);
 ```
 
-# Errors
+### Errors
 Rejects outer differential modules, invalid or unresolved paths,
 overflow, cancellation and requests exceeding the curve's limits.
 The term budget includes the entire possible principal part.
@@ -26433,7 +26433,7 @@ the quotient module. This accepts nonminimal annihilators as well.
 A nonzero residual disproves the module identity, which can still
 hold on just one component or for special initial values.
 
-# Errors
+### Errors
 Reports malformed or zero operators, size limits and cancellation
 separately from a computed nonzero residual.
 
@@ -26450,7 +26450,7 @@ specified branch path, termination condition and absolute precision.
 Checks the branch itself and the differential identity modulo
 `t^(through+1)` after applying the Euler operator.
 
-# Errors
+### Errors
 Reports malformed rationals, invalid computations, budget exhaustion
 and cancellation separately from a false identity.
 
@@ -26464,10 +26464,10 @@ Actual native square polynomial homotopy for normalized coefficients/exponent ro
 
 Solves a square polynomial system by total-degree homotopy
 continuation with the default (fixed, generic) `gamma`; see
-[`homotopy_system_with_gamma`].
+`homotopy_system_with_gamma`.
 
-# Errors
-[`RootError::Invalid`] for a non-square or malformed system.
+### Errors
+`RootError::Invalid` for a non-square or malformed system.
 
 ## `numerical_vector.num_analysis_homotopy_system_with_gamma_scaled` (Experimental)
 
@@ -26485,12 +26485,12 @@ of `f_i`; its `prod d_i` solutions are tracked along
 `H(x, t) = (1-t) gamma g(x) + t f(x)` from `t = 0` to `t = 1` with an
 RK4 predictor, a Newton corrector and adaptive step control. The
 complex constant `gamma` (the "gamma trick") makes the paths
-non-crossing with probability one. One [`PathResult`] is returned per
+non-crossing with probability one. One `PathResult` is returned per
 start solution; paths diverging to infinity are marked
 `finite == false`.
 
-# Errors
-[`RootError::Invalid`] for a non-square or malformed system, a zero
+### Errors
+`RootError::Invalid` for a non-square or malformed system, a zero
 or nonfinite gamma, or more than 200 000 total-degree paths.
 
 ## `numerical_vector.num_analysis_hypergeometric_gamma_c` (Experimental)
@@ -26546,7 +26546,7 @@ The generalised hypergeometric function `pFq(a; b; z)`.
 See the module documentation for the algorithm. `z = 0` gives `1`. Returns NaN for
 divergent series (`p > q + 1` without termination, `z != 0`), a denominator
 parameter at a non-positive integer (without earlier termination), and `+inf` at `z = 1` when
-`Re(sum b - sum a) <= 0`; [`hyp_pfq_checked`] tells which.
+`Re(sum b - sum a) <= 0`; `hyp_pfq_checked` tells which.
 
 ## `numerical_vector.num_analysis_hypergeometric_hyp_pfq_checked` (Experimental)
 
@@ -26556,10 +26556,10 @@ parameter at a non-positive integer (without earlier termination), and `+inf` at
 
 Native hypergeometric hyp_pfq_checked; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-[`hyp_pfq`] with the reason when there is no value.
+`hyp_pfq` with the reason when there is no value.
 
-# Errors
-[`HypError`]: NaN input, a denominator parameter at a non-positive integer (without earlier
+### Errors
+`HypError`: NaN input, a denominator parameter at a non-positive integer (without earlier
 termination), or a divergent series (`p > q + 1`, `z != 0`). `z = 0` gives `1` in every case.
 
 ## `numerical_vector.num_analysis_hypergeometric_hyp_u_cplx` (Experimental)
@@ -26584,7 +26584,7 @@ Native hypergeometric ln_gamma_c; normalized dimensionless arguments unless the 
 
 Logarithm of the complex gamma function.
 
-Complex log-gamma function, delegating to [`super::special_complex::ln_gamma_complex`].
+Complex log-gamma function, delegating to `super::special_complex::ln_gamma_complex`.
 
 ## `numerical_vector.num_analysis_importance_sampling_gaussian_compiled` (Experimental)
 
@@ -26641,7 +26641,7 @@ interval `[a, b]`.
 
 The panel with the largest error estimate is bisected until the total
 estimate drops below `tolerance` or `max_panels` panels exist. The
-returned [`Quadrature::error`] is the sum of the panel estimates, so a
+returned `Quadrature::error` is the sum of the panel estimates, so a
 caller can tell a converged result from an exhausted budget.
 Reversing the limits negates the integral. Non-finite integrand values
 are propagated to the result rather than treated as zero.
@@ -26654,12 +26654,12 @@ are propagated to the result rather than treated as zero.
 
 Normalized native integrate::gauss_legendre_quadrature: parameters Float vector length2, exact nonnegative integer controls length0, positive coordinate reference D,positive value reference E,evaluation budget,then1 normalized Float callbacks. Results restore D*E for integrals,D for roots,E for sums. Error=None means native method supplies no finite error estimate; convergence flag retains native stopping status where available.
 
-# Gauss-Legendre Quadrature
+### Gauss-Legendre Quadrature
 
 Uses standard weights and nodes for n = 5 (hardcoded for now as it's efficient for general purpose).
 Can be extended to arbitrary n in the future.
 
-## Example
+#### Example
 ```
 use rssn::kernels::integrate::gauss_legendre_quadrature;
 
@@ -26678,7 +26678,7 @@ assert!((res - 0.25).abs() < 1e-10);
 
 True native parallel Gauss-Kronrod quadrature using physical coherent bounds and compiled reference scales; rule0=G7K15,1=G10K21.
 
-[`integrate_gk`] with the nodes of each panel evaluated by [`gk_panel_par`].
+`integrate_gk` with the nodes of each panel evaluated by `gk_panel_par`.
 
 For a pure callback the partition, arithmetic and result are bit-identical
 to the serial driver, regardless of the number of Rayon workers.
@@ -26691,16 +26691,16 @@ to the serial driver, regardless of the number of Rayon workers.
 
 Normalized native integrate::romberg_integration: parameters Float vector length2, exact nonnegative integer controls length1, positive coordinate reference D,positive value reference E,evaluation budget,then1 normalized Float callbacks. Results restore D*E for integrals,D for roots,E for sums. Error=None means native method supplies no finite error estimate; convergence flag retains native stopping status where available.
 
-# Romberg Integration
+### Romberg Integration
 
 Uses Richardson extrapolation on the Trapezoidal rule to improve accuracy.
 
-## Arguments
+#### Arguments
 * `f` - Function to integrate.
 * `range` - Interval.
 * `max_steps` - Order of extrapolation (e.g., 5-10).
 
-## Example
+#### Example
 ```
 use rssn::kernels::integrate::romberg_integration;
 
@@ -26719,22 +26719,22 @@ assert!((res - (std::f64::consts::E - 1.0)).abs() < 1e-10);
 
 Normalized native integrate::simpson_rule: parameters Float vector length2, exact nonnegative integer controls length1, positive coordinate reference D,positive value reference E,evaluation budget,then1 normalized Float callbacks. Results restore D*E for integrals,D for roots,E for sums. Error=None means native method supplies no finite error estimate; convergence flag retains native stopping status where available.
 
-# Pure Numerical Simpson's Rule
+### Pure Numerical Simpson's Rule
 
 Performs numerical integration using Simpson's 1/3 rule.
 
-## Arguments
+#### Arguments
 * `f` - The function to integrate.
 * `range` - Interval `(a, b)`.
 * `n_steps` - Number of steps (must be usually even, but we handle it).
 
-## Returns
+#### Returns
 `Result<f64, String>`
 
-## Errors
+#### Errors
 Returns an error if the number of steps is zero or if an internal calculation fails.
 
-## Example
+#### Example
 ```
 use rssn::kernels::integrate::simpson_rule;
 
@@ -26753,19 +26753,19 @@ assert!((res - 1.0 / 3.0).abs() < 1e-10);
 
 Normalized native integrate::trapezoidal_rule: parameters Float vector length2, exact nonnegative integer controls length1, positive coordinate reference D,positive value reference E,evaluation budget,then1 normalized Float callbacks. Results restore D*E for integrals,D for roots,E for sums. Error=None means native method supplies no finite error estimate; convergence flag retains native stopping status where available.
 
-# Pure Numerical Trapezoidal Rule
+### Pure Numerical Trapezoidal Rule
 
 Performs numerical integration using the trapezoidal rule for a given function.
 
-## Arguments
+#### Arguments
 * `f` - The function to integrate, as a closure.
 * `range` - A tuple `(a, b)` representing the integration interval.
 * `n_steps` - The number of steps to use.
 
-## Returns
+#### Returns
 The approximate value of the definite integral.
 
-## Example
+#### Example
 ```
 use rssn::kernels::integrate::trapezoidal_rule;
 
@@ -26906,7 +26906,7 @@ Evaluates the Jacobian at `(t, y)` with `f0 = f(t, y)`.
 
 Actual native provider evaluation with explicit real serial/parallel FD mode; normalized frame contracts and actual updated nfev are preserved.
 
-As [`JacobianProvider::eval`] with the finite-difference routines of `fd`.
+As `JacobianProvider::eval` with the finite-difference routines of `fd`.
 
 ## `numerical_vector.num_analysis_jacobian_provider_new` (Experimental)
 
@@ -26964,8 +26964,8 @@ is inserted into the mesh if interior. No singular matrix or derivative
 is evaluated there. The Bessel kernels' accuracy limits the attainable
 accuracy independently of the collocation error.
 
-# Errors
-As for [`levin_system`], including nonfinite frequency or arguments.
+### Errors
+As for `levin_system`, including nonfinite frequency or arguments.
 
 ## `numerical_vector.num_analysis_levin_compiled` (Experimental)
 
@@ -26978,7 +26978,7 @@ Actual native Levin collocation with independent physical amplitude,phase,and de
 `integral from a to b of f(x) exp(i w g(x)) dx` by Levin collocation at
 `n` Chebyshev points (`n >= 2`); `dg` is the derivative of `g`.
 
-# Errors
+### Errors
 A message when `n < 2`, the data is not finite, or the collocation system
 cannot be solved.
 
@@ -26992,7 +26992,7 @@ Integrates a compiled real amplitude with the prepared weights. The complex resu
 
 Integrates an amplitude sampled once at each prepared node.
 
-# Errors
+### Errors
 A non-finite sample, an unrepresentable result, or cancellation.
 
 ## `numerical_vector.num_analysis_levin_plan_integrate_samples` (Experimental)
@@ -27003,9 +27003,9 @@ A non-finite sample, an unrepresentable result, or cancellation.
 
 Integrates one real amplitude sample per ordered plan node. The result has amplitude units times coordinate units. No compiled function is required for this call.
 
-Integrates amplitude values already sampled at [`Self::nodes`].
+Integrates amplitude values already sampled at `Self::nodes`.
 
-# Errors
+### Errors
 The wrong sample count, a non-finite sample, an unrepresentable result,
 or cancellation.
 
@@ -27025,7 +27025,7 @@ Prepares repeated integration on one interval at fixed frequency. Supply compile
 
 Returns the measured quadrature nodes in the order required by the sampled amplitude operator. An empty interval has no nodes.
 
-The physical nodes, in the order required by [`Self::integrate_samples`].
+The physical nodes, in the order required by `Self::integrate_samples`.
 
 ## `numerical_vector.num_analysis_levin_stationary_compiled` (Experimental)
 
@@ -27053,8 +27053,8 @@ let result = levin_stationary(
 assert!(result.joint_error <= 1e-10);
 ```
 
-# Errors
-As for [`levin_system`]. All sampled angles must be finite.
+### Errors
+As for `levin_system`. All sampled angles must be finite.
 
 ## `numerical_vector.num_analysis_linear_regression_new` (Experimental)
 
@@ -27066,7 +27066,7 @@ Construct an actual native regression CostFunction with independently measured p
 
 Builds a least-squares problem from predictors and responses.
 
-# Errors
+### Errors
 Returns an error when the row counts differ, the design is empty, or a
 value is not finite.
 
@@ -27081,10 +27081,10 @@ Genuine native method with physical point and positive coordinate/output referen
 Levenberg-Marquardt for nonlinear least squares `min |f(x)|^2` with a
 finite-difference Jacobian. Works for `m >= n` residuals.
 
-# Errors
-[`RootError::NoConvergence`] when work is exhausted or steps stagnate;
-[`RootError::Invalid`] for invalid input or malformed residuals and
-[`RootError::Singular`] if the augmented decomposition fails.
+### Errors
+`RootError::NoConvergence` when work is exhausted or steps stagnate;
+`RootError::Invalid` for invalid input or malformed residuals and
+`RootError::Singular` if the augmented decomposition fails.
 
 ## `numerical_vector.num_analysis_lsq_result_converged` (Experimental)
 
@@ -27176,22 +27176,22 @@ Solves a linear ODE system y' = Ay using the backward (implicit) Euler method.
 This method is A-stable, making it excellent for stiff equations.
 The update rule is y_{n+1} = (I - dt*A)^-1 * `y_n`.
 
-# Returns
+### Returns
 A `Result` containing the solution path, or an error string if matrix inversion fails.
 Solves a linear ODE system `y' = Ay` using the backward (implicit) Euler method.
 
 This method is A-stable, making it excellent for stiff equations where explicit methods
 would require prohibitively small time steps. The update rule is `y_{n+1} = (I - dt*A)^-1 * y_n`.
 
-# Arguments
+### Arguments
 * `system` - The linear ODE system to solve, implementing the `LinearOdeSystem` trait.
 * `y0` - The initial state vector.
 * `t_span` - The time interval `(t_start, t_end)`.
 
-# Returns
+### Returns
 A `Result` containing the solution path as `Vec<(f64, Vec<f64>)>`.
 
-# Errors
+### Errors
 
 This function will return an error if the matrix `(I - dt*A)` is not invertible,
 which can occur if the system is singular for the given time step `dt`.
@@ -27243,15 +27243,15 @@ It is particularly well-suited for systems where the state vector can be partiti
 positions and velocities, and accelerations depend only on positions.
 It assumes the state vector `y` is ordered as `[x0, x1, ..., v0, v1, ...]`.
 
-# Arguments
+### Arguments
 * `system` - The mechanical system to solve, implementing the `MechanicalSystem` trait.
 * `y0` - The initial state `[initial_positions..., initial_velocities...]`.
 * `dt` - The fixed time step.
 
-# Returns
+### Returns
 A `Vec` of tuples `(time, state_vector)` representing the solution path.
 
-# Errors
+### Errors
 
 This function will return an error if the length of the initial state vector `y0`
 is not twice the spatial dimension of the system.
@@ -27328,7 +27328,7 @@ Value of `G^{m,n}_{p,q}(z | a; b)` for real parameters and real `z`.
 
 Returns `None` when the value is complex (a branch cut was crossed),
 when the imaginary part is not negligible, or under the conditions of
-[`meijer_g`].
+`meijer_g`.
 
 ## `numerical_vector.num_analysis_monte_carlo_antithetic_compiled` (Experimental)
 
@@ -27347,7 +27347,7 @@ estimator is the mean of the `pairs` pair averages, so it costs
 estimator is unbiased whatever the correlation between them. For an
 integrand that is monotone along the sampled axes the two evaluations are
 negatively correlated and the variance is below that of
-[`monte_carlo`] with the same number of evaluations; for an integrand
+`monte_carlo` with the same number of evaluations; for an integrand
 that is symmetric about the centre of the box the correlation is positive
 and the variance can be slightly worse.
 
@@ -27374,7 +27374,7 @@ the error is the standard error of the mean.
 
 True native parallel Monte Carlo over physical bounds using an owned immutable compiled program; same-unit coordinates, arbitrary output units, actual native error/status and explicit sample/evaluation limits.
 
-Parallel [`monte_carlo`]: every block of 4096 samples has its own generator stream (seeded from
+Parallel `monte_carlo`: every block of 4096 samples has its own generator stream (seeded from
 `seed` and the block index), the block sums are combined in block order.
 
 Deterministic for a given `seed` and `n` whatever the thread count; the samples differ from the
@@ -27463,7 +27463,7 @@ and local error tolerance `tol`; the chain is re-selected before every step and 
 last step is solved for so that the final time is hit to round-off. Returns the
 number of accepted steps.
 
-# Errors
+### Errors
 Fails if the step size collapses or the final-time solve does not converge.
 
 ## `numerical_vector.num_analysis_nbody_chain_gbs_step` (Experimental)
@@ -27507,7 +27507,7 @@ Actual native N-body operation. Positive SI mass/length/time references preserve
 
 Builds the chain system from Cartesian data.
 
-# Errors
+### Errors
 Fails for fewer than two bodies, length mismatch, non-positive
 or non-finite masses, non-finite inputs, or an unrepresentable initial
 chain or energy. The unsoftened interaction is singular at coincidence.
@@ -27566,7 +27566,7 @@ Registers particles `a` and `b` (indices into the *current* particle arrays) as 
 KS-regularised binary: they are replaced by one centre-of-mass particle (stored at index
 `a`; index `b` becomes a massless passive placeholder that is excluded from all sums).
 
-# Errors
+### Errors
 Fails with the sixth-order scheme, PN, equal indices or out-of-range indices.
 
 ## `numerical_vector.num_analysis_nbody_hermite_advance` (Experimental)
@@ -27578,10 +27578,10 @@ Fails with the sixth-order scheme, PN, equal indices or out-of-range indices.
 Actual native N-body operation. Positive SI mass/length/time references preserve physical input/output domains. Particle, extrapolation and attempted-work bounds are checked before native computation.
 
 Runs complete blocks until the next block would end after `t_end`.
-To query a state between block times, use [`Self::state_at`].
+To query a state between block times, use `Self::state_at`.
 
-# Errors
-Rejects a non-finite end time and propagates [`step`](Self::step) errors.
+### Errors
+Rejects a non-finite end time and propagates `step` errors.
 
 ## `numerical_vector.num_analysis_nbody_hermite_enable_post_newtonian` (Experimental)
 
@@ -27593,7 +27593,7 @@ Actual native N-body operation. Positive SI mass/length/time references preserve
 
 Enables the 1PN EIH corrections with speed of light `c` and re-initialises.
 
-# Errors
+### Errors
 Fails with the sixth-order scheme, with softening, or with binaries.
 
 ## `numerical_vector.num_analysis_nbody_hermite_energy` (Experimental)
@@ -27606,7 +27606,7 @@ Actual native N-body operation. Positive SI mass/length/time references preserve
 
 Total energy at the current system time (Newtonian, or the 1PN energy with PN enabled).
 
-# Errors
+### Errors
 Propagates binary propagation errors.
 
 ## `numerical_vector.num_analysis_nbody_hermite_new` (Experimental)
@@ -27619,7 +27619,7 @@ Actual native N-body operation. Positive SI mass/length/time references preserve
 
 Creates a system (all particles at time `t0`) and evaluates the initial derivatives.
 
-# Errors
+### Errors
 Fails for mismatched array lengths, fewer than two particles, a non-finite initial
 time, invalid step parameters, or a block interval with no power of two.
 
@@ -27645,7 +27645,7 @@ Positions and velocities of all particles synchronised to time `t` (binary compo
 reported at the position of their regularised internal state; the placeholder particle of a
 binary reports its second component).
 
-# Errors
+### Errors
 Propagates binary propagation errors.
 
 ## `numerical_vector.num_analysis_nbody_hermite_step` (Experimental)
@@ -27658,7 +27658,7 @@ Actual native N-body operation. Positive SI mass/length/time references preserve
 
 Advances the system by one block: the particles that are due at the earliest end time.
 
-# Errors
+### Errors
 Rejects invalid step bounds and clocks that cannot advance to a finite time.
 Propagates binary propagation errors.
 
@@ -27677,9 +27677,9 @@ otherwise bisection guarantees progress. Convergence uses bracket width,
 not the Newton step size, which can be tiny far from a root. `tol` is a
 relative/absolute width tolerance scaled by `1 + |x|`.
 
-# Errors
-[`RootError::NotBracketed`] / [`RootError::NoConvergence`].
-[`RootError::Invalid`] for non-finite inputs, function or derivative values,
+### Errors
+`RootError::NotBracketed` / `RootError::NoConvergence`.
+`RootError::Invalid` for non-finite inputs, function or derivative values,
 or a non-positive tolerance.
 
 ## `numerical_callback.num_analysis_newton_cg_scaled` (Experimental)
@@ -27697,7 +27697,7 @@ output element. Buffers are reset to NaN before each callback, so missing
 writes are detected. Non-finite trial objectives/gradients are rejected;
 the last accepted point is retained. No parallel callback calls occur.
 
-# Errors
+### Errors
 Returns an error for invalid options/input, a non-finite initial value or
 gradient, or a non-finite Hessian action/CG intermediate.
 
@@ -27714,8 +27714,8 @@ Minimize one tape output using analytic reverse gradients and HVPs.
 Parameters are constant. The objective tape must have matching input arity.
 No finite-difference Hessian is substituted when a second-order rule is absent.
 
-# Errors
-Returns the same errors as [`minimize`], or `InvalidInput` for an invalid
+### Errors
+Returns the same errors as `minimize`, or `InvalidInput` for an invalid
 output index/arity. Opaque second-order rules report `NonFiniteModel`.
 
 ## `numerical_vector.num_analysis_newton_cg_tape_plan_minimize` (Experimental)
@@ -27728,8 +27728,8 @@ Solve a prepared tape objective from a new measured initial point and parameters
 
 Minimize a tape output with reusable Newton and CG buffers.
 
-# Errors
-Returns the same errors as [`minimize_tape`].
+### Errors
+Returns the same errors as `minimize_tape`.
 
 ## `numerical_vector.num_analysis_newton_cg_tape_plan_new` (Experimental)
 
@@ -27750,9 +27750,9 @@ Genuine native method with physical point and positive coordinate/output referen
 Newton's method for `f(x) = 0` with a backtracking (Armijo) line search
 on `|f|^2`. Pass `jac = None` to use finite differences.
 
-# Errors
-[`RootError::Singular`] on a singular Jacobian,
-[`RootError::NoConvergence`] when the iteration limit is hit.
+### Errors
+`RootError::Singular` on a singular Jacobian,
+`RootError::NoConvergence` when the iteration limit is hit.
 
 ## `numerical_callback.num_analysis_newton_jacobian_scaled` (Experimental)
 
@@ -27765,9 +27765,9 @@ Genuine native method with physical point and positive coordinate/output referen
 Newton's method for `f(x) = 0` with a backtracking (Armijo) line search
 on `|f|^2`. Pass `jac = None` to use finite differences.
 
-# Errors
-[`RootError::Singular`] on a singular Jacobian,
-[`RootError::NoConvergence`] when the iteration limit is hit.
+### Errors
+`RootError::Singular` on a singular Jacobian,
+`RootError::NoConvergence` when the iteration limit is hit.
 
 ## `numerical_callback.num_analysis_numerical_jacobian_scaled` (Experimental)
 
@@ -27781,7 +27781,7 @@ Forward-difference Jacobian of `f: R^n -> R^m` at `x`.
 
 This compatibility function returns a same-shaped NaN matrix when a
 callback is malformed or a derivative cannot be represented. Prefer
-[`try_numerical_jacobian`] when the failure reason is needed.
+`try_numerical_jacobian` when the failure reason is needed.
 
 ## `numerical_vector.num_analysis_ode_adaptive` (Experimental)
 
@@ -27794,7 +27794,7 @@ Native ode::solve_adaptive: this legacy driver supports rtol/atol/max_steps; h0/
 Integrates `y' = f(t, y)` over `t_span` with the adaptive Dormand–Prince
 5(4) method, keeping the local error below `atol + rtol * |y|`.
 
-# Errors
+### Errors
 Returns an error when the step size underflows, `max_steps` accepted or
 rejected steps are exhausted, or the state stops being finite.
 
@@ -27809,8 +27809,8 @@ Adaptive BDF with finite-difference Jacobians and event detection. The positive 
 Variable-order BDF with event detection on its backward-difference
 interpolant.
 
-# Errors
-As [`bdf`].
+### Errors
+As `bdf`.
 
 ## `numerical_vector.num_analysis_ode_bdf_ex` (Experimental)
 
@@ -27837,9 +27837,9 @@ comparing the error estimates of the neighbouring orders. The
 Jacobian and its LU factorisation are reused while the Newton
 iteration converges.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid`.
 
 ## `numerical_vector.num_analysis_ode_bdf_parallel` (Experimental)
 
@@ -27849,15 +27849,15 @@ or [`OdeError::Invalid`].
 
 Adaptive BDF with dense output and event detection. Set controls[1] to 1 to use the Jacobian of the retained RHS tape. An omitted or other value uses finite differences, evaluated concurrently for systems with at least 64 state components. The positive maximum order controls[0] defaults to one and is capped at five. Config rtol and atol apply to the normalized state. Config h0, hmin and hmax are physical step magnitudes, and zero h0 selects the initial step automatically. The required config max_steps bounds attempts, including rejected steps. Each event supplies program, terminal and direction (-1, 0 or 1). The maxeval argument bounds tape evaluations.
 
-[`bdf_with`] with concurrently evaluated finite-difference Jacobians.
+`bdf_with` with concurrently evaluated finite-difference Jacobians.
 
 The right-hand side must be `Sync`; the solution is bit-identical. It pays from `n` of a few hundred when one evaluation of `f` is
 expensive (measured 1.35 at `n = 100` to 1.56 at `n = 400`); below `STIFF_PAR_MIN_N` it uses the
 serial Jacobian. The Radau solver gains nothing (Newton / LU dominate: 1.08, 0.99, 0.92), so there is
 no `radau_with_par`.
 
-# Errors
-As [`bdf_with`].
+### Errors
+As `bdf_with`.
 
 ## `numerical_vector.num_analysis_ode_bdf_with` (Experimental)
 
@@ -27870,15 +27870,15 @@ Adaptive BDF with dense output and event detection. Set controls[1] to 1 to use 
 Variable-order BDF with dense output, event detection and structured
 Jacobians.
 
-Identical to [`bdf_jac`] (the Jacobian is optional) but additionally
+Identical to `bdf_jac` (the Jacobian is optional) but additionally
 locates `bo.events` on the backward-difference interpolating polynomial of
 the last step (direction-aware; a terminal event ends the run), uses a
-banded or sparse LU when [`BdfOptions::structure`] says so, and
-[`OdeSolution::eval`] interpolates anywhere in the integrated range.
+banded or sparse LU when `BdfOptions::structure` says so, and
+`OdeSolution::eval` interpolates anywhere in the integrated range.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid`.
 
 ## `numerical_vector.num_analysis_ode_bvp_fd` (Experimental)
 
@@ -27895,8 +27895,8 @@ Second-order finite-difference solution of the BVP
 by Newton iteration on the discrete system. Returns `(x, y)` including
 the end points; `guess` gives the initial profile.
 
-# Errors
-[`OdeError::SolveFailed`] if Newton fails.
+### Errors
+`OdeError::SolveFailed` if Newton fails.
 
 ## `numerical_vector.num_analysis_ode_data` (Experimental)
 
@@ -27920,9 +27920,9 @@ Takes `steps` equal steps from `t0` to `t1` and returns the states at
 the `steps + 1` grid points. Fourth-order accurate for any `L`,
 independent of its stiffness.
 
-# Errors
-[`OdeError::Invalid`] for mismatched dimensions or `steps == 0`;
-[`OdeError::SolveFailed`] if the matrix functions cannot be formed.
+### Errors
+`OdeError::Invalid` for mismatched dimensions or `steps == 0`;
+`OdeError::SolveFailed` if the matrix functions cannot be formed.
 
 ## `numerical_vector.num_analysis_ode_etdrk4_diag` (Experimental)
 
@@ -27939,10 +27939,10 @@ the initial state. Real scalar weights use a Taylor expansion near zero
 and reciprocal-power formulas for large linear rates. The nonlinear
 callback writes the rate vector and may couple the state components.
 
-# Errors
-[`OdeError::Invalid`] for an empty state, mismatched dimensions, zero steps
-or non-finite inputs. [`OdeError::NonFinite`] if the step or an updated state
-is non-finite. [`OdeError::StepLimit`] if the trajectory cannot be reserved.
+### Errors
+`OdeError::Invalid` for an empty state, mismatched dimensions, zero steps
+or non-finite inputs. `OdeError::NonFinite` if the step or an updated state
+is non-finite. `OdeError::StepLimit` if the trajectory cannot be reserved.
 
 ## `numerical_vector.num_analysis_ode_eval` (Experimental)
 
@@ -27953,7 +27953,7 @@ is non-finite. [`OdeError::StepLimit`] if the trajectory cannot be reserved.
 Actual native dense output; no invented interpolant for a discrete trajectory. Outside the solved interval returns None.
 
 Evaluates the continuous extension at `t` (available for
-[`dopri5`], [`rosenbrock23`], the Radau and the BDF integrators); `None` outside the integrated range.
+`dopri5`, `rosenbrock23`, the Radau and the BDF integrators); `None` outside the integrated range.
 
 ## `numerical_vector.num_analysis_ode_exp_matrix` (Experimental)
 
@@ -27965,8 +27965,8 @@ Actual native matrix exponential on explicitly dimensionless normalized matrix c
 
 Matrix exponential helper re-exported for the exponential integrators.
 
-# Errors
-[`OdeError::SolveFailed`] if the matrix exponential cannot be computed.
+### Errors
+`OdeError::SolveFailed` if the matrix exponential cannot be computed.
 
 ## `numerical_vector.num_analysis_ode_exprb32` (Experimental)
 
@@ -27986,9 +27986,9 @@ with `t`), evaluates `phi_1` and `phi_3` of `h J` and applies
 `D = N(U) - N(y)`, `U = y + h phi_1(hJ) f`, `N(y) = f(y) - J y`.
 Linear problems are integrated exactly.
 
-# Errors
-[`OdeError::Invalid`], [`OdeError::StepLimit`], [`OdeError::NonFinite`]
-or [`OdeError::SolveFailed`].
+### Errors
+`OdeError::Invalid`, `OdeError::StepLimit`, `OdeError::NonFinite`
+or `OdeError::SolveFailed`.
 
 ## `numerical_vector.num_analysis_ode_extrapolation` (Experimental)
 
@@ -28001,13 +28001,13 @@ Adaptive midpoint extrapolation on a measured RHS tape. Config contains normaliz
 Integrate `y' = f(t, y)` forward or backward with order and step control.
 
 The callback must be thread-safe, deterministic and write every component.
-Use [a scoped pool](crate::execution::with_scoped_pool) to restrict workers.
+Use a scoped pool to restrict workers.
 Equal minimum and maximum orders fix the order while retaining step control.
 
-# Errors
-Returns [`OdeError::Invalid`] for malformed inputs, [`OdeError::StepLimit`]
-when a budget or representability limit is hit, [`OdeError::NonFinite`]
-on invalid rates or states, or [`OdeError::Cancelled`] on host cancellation.
+### Errors
+Returns `OdeError::Invalid` for malformed inputs, `OdeError::StepLimit`
+when a budget or representability limit is hit, `OdeError::NonFinite`
+on invalid rates or states, or `OdeError::Cancelled` on host cancellation.
 
 ## `numerical_vector.num_analysis_ode_extrapolation_final` (Experimental)
 
@@ -28017,12 +28017,12 @@ on invalid rates or states, or [`OdeError::Cancelled`] on host cancellation.
 
 Adaptive midpoint extrapolation retaining only the measured final state, accepted and rejected counts, max_error_ratio and evaluations. Config uses normalized rtol, atol, physical h0, hmin, hmax, max_steps and even min_order, max_order in 4..=20. Storage is independent of max_steps.
 
-Run the same steps as [`solve`] without retaining the trajectory. With
+Run the same steps as `solve` without retaining the trajectory. With
 state dimension `n` and maximum order `2k`, storage is `O(n k)` independent
 of the number of accepted steps.
 
-# Errors
-The same validation, budget and cancellation errors as [`solve`].
+### Errors
+The same validation, budget and cancellation errors as `solve`.
 
 ## `numerical_vector.num_analysis_ode_fixed` (Experimental)
 
@@ -28035,7 +28035,7 @@ Native ode::solve_fixed; independently measured initial components and physical 
 Integrates `y' = f(t, y)` from `t_span.0` to `t_span.1` in `steps` equal
 steps.
 
-# Errors
+### Errors
 Rejects zero steps, non-finite inputs, unrepresentable steps, or a
 trajectory that cannot be reserved. Returns an error when the state stops
 being finite.
@@ -28050,7 +28050,7 @@ Native ode::solve_fixed_events; independently measured initial components and ph
 
 Integrates in `steps` equal steps and locates events.
 
-# How an event is located without a dense output
+### How an event is located without a dense output
 
 A fixed-step method has no interpolant, so there is nothing to Brent-iterate
 on. It is a *one-step* method, however, which means the state at any
@@ -28064,8 +28064,8 @@ right trade for a method that is cheap by construction.
 A `terminal` event stops the integration; the trajectory then ends at the
 event point.
 
-# Errors
-As [`solve_fixed`].
+### Errors
+As `solve_fixed`.
 
 ## `numerical_vector.num_analysis_ode_fixed_final` (Experimental)
 
@@ -28075,10 +28075,10 @@ As [`solve_fixed`].
 
 Returns only the final measured state of a retained RHS tape, preserving each component's dimension. Steps are equal; method 0 is Euler, 1 is Heun and 2 is classical Runge–Kutta. maxeval bounds RHS evaluations before integration. Intermediate samples are not retained.
 
-Integrates on the same fixed grid as [`solve_fixed`] and returns its final
+Integrates on the same fixed grid as `solve_fixed` and returns its final
 state using scratch space proportional to the state dimension.
 
-# Errors
+### Errors
 Rejects zero steps, non-finite inputs, unrepresentable steps, non-finite
 states, or cancellation.
 
@@ -28100,7 +28100,7 @@ invariants. The returned count is the number of right-hand-side evaluations.
 When fixed-point iteration stalls, Newton's method linearizes the
 right-hand side independently at each collocation node.
 
-# Errors
+### Errors
 
 Returns an error for invalid or non-finite data, a callback dimension
 mismatch, a singular stage Jacobian, or failure of the implicit iteration.
@@ -28131,7 +28131,7 @@ Actual native fixed-geometric requested-time sampler. Times have the RHS time di
 
 Sample a requested fixed method with `steps` substeps per output interval.
 
-# Errors
+### Errors
 Invalid grids, callback values, or geometric-stage convergence failures.
 
 ## `numerical_vector.num_analysis_ode_hermite_segment` (Experimental)
@@ -28144,7 +28144,7 @@ Native Hermite segment; endpoints are physical state vectors and endpoint rates 
 
 Evaluate one checked cubic Hermite segment in linear state-vector work.
 
-# Errors
+### Errors
 Empty or mismatched vectors, nonfinite inputs, a query outside the segment,
 or arithmetic overflow during the evaluation.
 
@@ -28173,9 +28173,9 @@ Jacobian `jac_im(t, y)` of `f_im` (finite differences when `None`),
 factored once per step. Returns the states on the `steps + 1` grid
 points.
 
-# Errors
-[`OdeError::Invalid`], [`OdeError::SolveFailed`] or
-[`OdeError::NonFinite`].
+### Errors
+`OdeError::Invalid`, `OdeError::SolveFailed` or
+`OdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_ode_integrate_hamiltonian` (Experimental)
 
@@ -28195,11 +28195,11 @@ Implicit Gauss–Legendre Runge–Kutta methods (`ImplicitMidpoint`, `GaussLegen
 `GaussLegendre6`) are symplectic for **arbitrary** (including non-separable)
 canonical Hamiltonian systems and preserve all quadratic invariants to machine precision.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Domain`] for non-finite inputs or `t1 < t0`,
-[`OdeGeomError::ShapeMismatch`] when `q0.len() != p0.len()`,
-and [`OdeGeomError::NotConverged`] when implicit Newton iteration fails.
+`OdeGeomError::Domain` for non-finite inputs or `t1 < t0`,
+`OdeGeomError::ShapeMismatch` when `q0.len() != p0.len()`,
+and `OdeGeomError::NotConverged` when implicit Newton iteration fails.
 
 ## `numerical_vector.num_analysis_ode_integrate_symplectic` (Experimental)
 
@@ -28218,11 +28218,11 @@ matching `rssn::kernels::ode_ext::symplectic_split` (`Rssn_Numeric::ode_symplect
 extended to support time-dependent forces, `Ruth3`, and implicit Gauss–Legendre
 methods (`ImplicitMidpoint`, `GaussLegendre4`, `GaussLegendre6`).
 
-# Errors
+### Errors
 
-[`OdeGeomError::Domain`] for non-finite inputs or invalid span,
-[`OdeGeomError::ShapeMismatch`] when `q0.len() != p0.len()` or `accel` changes length,
-and [`OdeGeomError::NotConverged`] if an implicit stage fails to converge.
+`OdeGeomError::Domain` for non-finite inputs or invalid span,
+`OdeGeomError::ShapeMismatch` when `q0.len() != p0.len()` or `accel` changes length,
+and `OdeGeomError::NotConverged` if an implicit stage fails to converge.
 
 ## `numerical_vector.num_analysis_ode_last` (Experimental)
 
@@ -28269,8 +28269,8 @@ Solve on a strictly monotone, possibly nonuniform grid of slice boundaries.
 entries of `dy`. Time slices can run in either direction. A mesh with
 two boundaries uses one fine solve and no coarse steps.
 
-# Errors
-Returns [`PararealError`] for invalid inputs, failed propagators,
+### Errors
+Returns `PararealError` for invalid inputs, failed propagators,
 cancellation, budget exhaustion or failure to meet the requested
 verification criterion. No unverified trajectory is returned.
 
@@ -28306,8 +28306,8 @@ The Jacobian is a finite-difference one refreshed every step and the
 Newton iteration is fully converged. Returns the final state; used to
 measure the order of convergence (5).
 
-# Errors
-[`OdeError::Invalid`], [`OdeError::SolveFailed`] or [`OdeError::NonFinite`].
+### Errors
+`OdeError::Invalid`, `OdeError::SolveFailed` or `OdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_ode_radau_events` (Experimental)
 
@@ -28322,8 +28322,8 @@ Radau IIA with event detection on its collocation polynomial.
 The extension is the collocation polynomial through the internal stages, so
 an event time is located to the order of the method, not to the step size.
 
-# Errors
-As [`radau5`].
+### Errors
+As `radau5`.
 
 ## `numerical_vector.num_analysis_ode_radau_fixed` (Experimental)
 
@@ -28336,8 +28336,8 @@ Native ode_stiff::radau_fixed; independently measured initial components and phy
 Constant-step Radau IIA with `stages` (3, 5 or 7) stages, i.e. order
 `2 stages - 1` (5, 9, 13).
 
-# Errors
-[`OdeError::Invalid`], [`OdeError::SolveFailed`] or [`OdeError::NonFinite`].
+### Errors
+`OdeError::Invalid`, `OdeError::SolveFailed` or `OdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_ode_radau_jac` (Experimental)
 
@@ -28356,9 +28356,9 @@ is (nearly) unchanged; the Jacobian is refreshed only when the Newton
 iteration fails to converge. The error estimate is the embedded
 third-order formula of Hairer and Wanner.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid`.
 
 ## `numerical_vector.num_analysis_ode_radau_with` (Experimental)
 
@@ -28375,18 +28375,18 @@ detection, structured Jacobians and index-1, 2 and 3 DAEs.
 The number of stages is raised while the simplified Newton iteration
 converges very fast (smooth, tightly toleranced problems profit from
 the high orders) and lowered when it converges slowly; the accepted
-orders are reported in [`OdeSolution::orders`]. Events are handled exactly
-as in [`crate::kernels::ode_adaptive::dopri5`]: direction-aware, located
+orders are reported in `OdeSolution::orders`. Events are handled exactly
+as in `crate::kernels::ode_adaptive::dopri5`: direction-aware, located
 on the collocation polynomial, terminal events end the run.
 
 With a singular mass matrix the system is a DAE; the initial values must
 be consistent, and unless `opts.h0` is given the first step is
 `1e-5 |t1 - t0|`. For index 2 or 3 give the variable blocks in
-[`RadauOptions::index`] (see the module documentation).
+`RadauOptions::index` (see the module documentation).
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`] (also for unsupported stage counts, mismatched
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid` (also for unsupported stage counts, mismatched
 mass/pattern/index sizes).
 
 ## `numerical_vector.num_analysis_ode_rhs_new` (Experimental)
@@ -28407,7 +28407,7 @@ Actual native rk4_step. Physical time/state/rate references are retained by the 
 
 A classical fourth-order Runge-Kutta step.
 
-# Errors
+### Errors
 Callback dimension or nonfinite-value errors, or an unrepresentable result.
 
 ## `numerical_vector.num_analysis_ode_rosenbrock23_events` (Experimental)
@@ -28424,8 +28424,8 @@ The extension is third order, so an event time is located to the accuracy of
 the step rather than to the step size; the bracket is refined by Brent
 iteration to `1e-14`.
 
-# Errors
-As [`rosenbrock23`].
+### Errors
+As `rosenbrock23`.
 
 ## `numerical_vector.num_analysis_ode_ruth4_step` (Experimental)
 
@@ -28451,14 +28451,14 @@ method, using the analytic Jacobian `jac(t, y)`.
 The step size is controlled by the embedded second-order estimate with
 exponent `1/3`; steps whose Newton iteration fails are rejected and
 retried with half the step. The cubic Hermite continuous extension of the
-accepted steps is exposed by [`SdirkSolution::eval`].
+accepted steps is exposed by `SdirkSolution::eval`.
 
-# Errors
-[`OdeError::Invalid`] for an empty state, `t0 == t1` or a Jacobian of the
-wrong shape; [`OdeError::NonFinite`] when the state or the estimate stops
-being finite; [`OdeError::SolveFailed`] when Newton iteration does not
-converge at the smallest step; [`OdeError::StepLimit`] when
-[`SdirkOptions::max_steps`] or the step-size floor is reached.
+### Errors
+`OdeError::Invalid` for an empty state, `t0 == t1` or a Jacobian of the
+wrong shape; `OdeError::NonFinite` when the state or the estimate stops
+being finite; `OdeError::SolveFailed` when Newton iteration does not
+converge at the smallest step; `OdeError::StepLimit` when
+`SdirkOptions::max_steps` or the step-size floor is reached.
 
 ## `numerical_vector.num_analysis_ode_sdirk_events` (Experimental)
 
@@ -28474,13 +28474,13 @@ Events follow the conventions of the other integrators: a sign change of
 `g(t, y)` is located by Brent iteration on the continuous extension,
 `direction` selects rising, falling or both crossings, and a `terminal`
 event ends the run at the event point, which is recorded as the last
-sample of [`OdeSolution::t`]. Non-terminal events are recorded in
-[`OdeSolution::events`] and integration continues to `t1`. The located
+sample of `OdeSolution::t`. Non-terminal events are recorded in
+`OdeSolution::events` and integration continues to `t1`. The located
 event time inherits the `O(h³)` accuracy of the interpolation (see the
 module limitations), not the `1e-14` bracket tolerance of the root finder.
 
-# Errors
-As [`sdirk3`].
+### Errors
+As `sdirk3`.
 
 ## `numerical_vector.num_analysis_ode_sdirk_fd` (Experimental)
 
@@ -28493,8 +28493,8 @@ Native ode_sdirk::sdirk3_fd; independently measured initial components and physi
 The same integrator with a forward-difference Jacobian (`n + 1`
 right-hand-side evaluations per Newton iterate).
 
-# Errors
-As [`sdirk3`].
+### Errors
+As `sdirk3`.
 
 ## `numerical_vector.num_analysis_ode_sdirk_fixed` (Experimental)
 
@@ -28510,9 +28510,9 @@ step-size control, returning the final state.
 This is the entry point for convergence studies: with `steps = 2^k` the
 error of a third-order method falls by `8` per refinement of the step.
 
-# Errors
-[`OdeError::Invalid`] for an empty state or `steps == 0`, and the errors of
-[`sdirk3`] otherwise.
+### Errors
+`OdeError::Invalid` for an empty state or `steps == 0`, and the errors of
+`sdirk3` otherwise.
 
 ## `numerical_vector.num_analysis_ode_sdirk_fixed_events` (Experimental)
 
@@ -28525,15 +28525,15 @@ Native ode_sdirk::sdirk3_fixed_events; independently measured initial components
 Fixed-step SDIRK3(2) with event detection on the cubic Hermite dense
 output.
 
-The `steps` equal steps are the same as in [`sdirk3_fixed`]; events follow
-the conventions of [`sdirk3_events`]. Returns the full solution (accepted
-samples, located events and dense output), so [`OdeSolution::eval`] also
+The `steps` equal steps are the same as in `sdirk3_fixed`; events follow
+the conventions of `sdirk3_events`. Returns the full solution (accepted
+samples, located events and dense output), so `OdeSolution::eval` also
 works. The right-end slope of every step is the last stage of the method,
 so the extension adds no right-hand-side evaluations.
 
-# Errors
-[`OdeError::Invalid`] for an empty state or `steps == 0`, and the errors of
-[`sdirk3_fixed`] otherwise.
+### Errors
+`OdeError::Invalid` for an empty state or `steps == 0`, and the errors of
+`sdirk3_fixed` otherwise.
 
 ## `numerical_vector.num_analysis_ode_shoot_initial` (Experimental)
 
@@ -28548,7 +28548,7 @@ Initial state solving a boundary residual by damped finite-difference Newton.
 The caller supplies an integration-backed residual. At most 60 Newton trials,
 each with at most 30 backtracking residuals, preserve the legacy work bound.
 
-# Errors
+### Errors
 Original residual errors or a malformed, singular, nonconverged iteration.
 
 ## `numerical_vector.num_analysis_ode_shooting` (Experimental)
@@ -28563,8 +28563,8 @@ General shooting method: `params -> initial state` and
 `final state -> residual` define the boundary conditions; the
 parameters are adjusted by Newton iteration so the residual vanishes.
 
-# Errors
-[`OdeError::SolveFailed`] if the parameter iteration or an inner
+### Errors
+`OdeError::SolveFailed` if the parameter iteration or an inner
 integration fails.
 
 ## `numerical_vector.num_analysis_ode_symplectic_split` (Experimental)
@@ -28582,9 +28582,9 @@ method and `steps` equal steps from `t0` to `t1`.
 Each Verlet sub-step of the composition is time-reversible and the whole
 map is symplectic. Returns the final `(q, p)`.
 
-# Errors
-[`OdeError::Invalid`] for mismatched lengths, `steps == 0` or an odd
-or too large order in [`SplitMethod::TripleJump`].
+### Errors
+`OdeError::Invalid` for mismatched lengths, `steps == 0` or an odd
+or too large order in `SplitMethod::TripleJump`.
 
 ## `numerical_vector.num_analysis_ode_variational_lobatto` (Experimental)
 
@@ -28613,9 +28613,9 @@ position; momenta follow from the discrete Legendre transforms. Order
 `2 stages - 2`; symplectic and momentum-preserving by construction.
 Returns the final `(q, p)`.
 
-# Errors
-[`OdeError::Invalid`] for bad dimensions or `stages < 2`;
-[`OdeError::SolveFailed`] if Newton's iteration does not converge.
+### Errors
+`OdeError::Invalid` for bad dimensions or `stages < 2`;
+`OdeError::SolveFailed` if Newton's iteration does not converge.
 
 ## `numerical_vector.num_analysis_ode_verlet_step` (Experimental)
 
@@ -28705,9 +28705,9 @@ Native general-phase2D oscillatory cubature; owned phase program references matc
 General-phase fallback for `integral f(x, y) exp(i omega phi(x, y)) dx dy`
 over the box `[lo, hi]`.
 
-[`filon2d`] is moment-corrected only for a linear phase. For a nonlinear
+`filon2d` is moment-corrected only for a linear phase. For a nonlinear
 phase this fallback integrates the real and imaginary oscillating
-integrands directly with [`cubature_genz_malik`]: deterministic and
+integrands directly with `cubature_genz_malik`: deterministic and
 reliable while the adaptive partition resolves the oscillation, but its
 cost grows with `|omega|` (there is no frequency-independent 2-D Levin
 collocation). The tolerance is used as both absolute and relative
@@ -28729,9 +28729,9 @@ Solves `u_t + a u_x = 0` on the periodic domain `[x0, x1)` with `n` nodes
 (`x1` is identified with `x0`). Stable for `|a| dt / dx <= 1`, checked
 up front.
 
-# Errors
-[`PdeError::Unstable`], [`PdeError::InvalidInput`] or
-[`PdeError::NonFinite`].
+### Errors
+`PdeError::Unstable`, `PdeError::InvalidInput` or
+`PdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_pde_advection_2d` (Experimental)
 
@@ -28744,9 +28744,9 @@ Native advection_2d in the grid physical reference frame. Boundary handles share
 Solves `u_t + a_x u_x + a_y u_y = 0` on the periodic rectangle
 `[x0, x1) x [y0, y1)` (the upper ends are identified with the lower ones).
 
-# Errors
-[`PdeError::Unstable`] when a directional Courant number exceeds one,
-[`PdeError::InvalidInput`] or [`PdeError::NonFinite`].
+### Errors
+`PdeError::Unstable` when a directional Courant number exceeds one,
+`PdeError::InvalidInput` or `PdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_pde_advection_3d` (Experimental)
 
@@ -28759,8 +28759,8 @@ Native advection_3d in the grid physical reference frame. Boundary handles share
 Solves `u_t + a . grad(u) = 0` on the periodic box
 `[x0, x1) x [y0, y1) x [z0, z1)`.
 
-# Errors
-As [`advection_2d`].
+### Errors
+As `advection_2d`.
 
 ## `numerical_vector.num_analysis_pde_dirichlet` (Experimental)
 
@@ -28985,9 +28985,9 @@ Solves `u_t = alpha u_xx` on `grid` with Crank-Nicolson time stepping
 
 The scheme is second-order in space and time and unconditionally stable.
 
-# Errors
-[`PdeError::InvalidInput`] for a bad grid, step count or `alpha <= 0`;
-[`PdeError::SolveFailed`] or [`PdeError::NonFinite`] otherwise.
+### Errors
+`PdeError::InvalidInput` for a bad grid, step count or `alpha <= 0`;
+`PdeError::SolveFailed` or `PdeError::NonFinite` otherwise.
 
 ## `numerical_vector.num_analysis_pde_heat_2d` (Experimental)
 
@@ -29000,8 +29000,8 @@ Native heat_2d in the grid physical reference frame. Boundary handles share that
 Solves `u_t = alpha (u_xx + u_yy)` with Crank-Nicolson;
 `bc = [left, right, bottom, top]`.
 
-# Errors
-As [`heat_1d`].
+### Errors
+As `heat_1d`.
 
 ## `numerical_vector.num_analysis_pde_heat_3d` (Experimental)
 
@@ -29014,8 +29014,8 @@ Native heat_3d in the grid physical reference frame. Boundary handles share that
 Solves `u_t = alpha (u_xx + u_yy + u_zz)` with Crank-Nicolson;
 `bc = [x-, x+, y-, y+, z-, z+]`.
 
-# Errors
-As [`heat_1d`](super::heat_1d).
+### Errors
+As `heat_1d`.
 
 ## `numerical_vector.num_analysis_pde_laplace_1d` (Experimental)
 
@@ -29027,8 +29027,8 @@ Native laplace_1d in the grid physical reference frame. Boundary handles share t
 
 Solves `u_xx = 0` on a 1D grid.
 
-# Errors
-As [`poisson_1d`].
+### Errors
+As `poisson_1d`.
 
 ## `numerical_vector.num_analysis_pde_laplace_2d` (Experimental)
 
@@ -29038,10 +29038,10 @@ As [`poisson_1d`].
 
 Native laplace_2d in the grid physical reference frame. Boundary handles share that frame. Heat coefficient L^2/T,wave/advection L/T; primary compiled output V for initial data or V/L^2 for Poisson; secondary V/T only for wave. Method SparseLu/Cg/MeanFree for elliptic,Upwind/LaxWendroff for advection; relative>0. Dedicated Laplace ignores primary; other unused coefficients/secondary are explicit placeholder Values.
 
-Solves `Laplace(u) = 0` (see [`poisson_2d`]).
+Solves `Laplace(u) = 0` (see `poisson_2d`).
 
-# Errors
-As [`poisson_2d`].
+### Errors
+As `poisson_2d`.
 
 ## `numerical_vector.num_analysis_pde_laplace_3d` (Experimental)
 
@@ -29053,8 +29053,8 @@ Native laplace_3d in the grid physical reference frame. Boundary handles share t
 
 Solves `Laplace(u) = 0` on a 3D grid.
 
-# Errors
-As [`poisson_3d`].
+### Errors
+As `poisson_3d`.
 
 ## `numerical_vector.num_analysis_pde_method_of_lines_1d` (Experimental)
 
@@ -29071,8 +29071,8 @@ Neumann ends, Dirichlet nodes held fixed) and integrates the ODE system to
 `t_end`. Each boundary callback is evaluated once at `(endpoint, 0)` and
 its spatial value is used throughout the solve.
 
-# Errors
-[`PdeError::InvalidInput`] for a bad grid or `t_end`, [`PdeError::Ode`] if
+### Errors
+`PdeError::InvalidInput` for a bad grid or `t_end`, `PdeError::Ode` if
 the integrator fails.
 
 ## `numerical_vector.num_analysis_pde_method_of_lines_1d_timed` (Experimental)
@@ -29090,9 +29090,9 @@ integrator stages. Dirichlet endpoints are excluded from the ODE unknowns.
 Neumann data are outward normal derivatives. The returned field includes
 the prescribed Dirichlet values at `t_end`.
 
-# Errors
-Returns [`PdeError::InvalidInput`] for an invalid grid or final time,
-[`PdeError::NonFinite`] for non-finite boundary data, or [`PdeError::Ode`]
+### Errors
+Returns `PdeError::InvalidInput` for an invalid grid or final time,
+`PdeError::NonFinite` for non-finite boundary data, or `PdeError::Ode`
 when the integrator fails.
 
 ## `numerical_vector.num_analysis_pde_neumann` (Experimental)
@@ -29125,8 +29125,8 @@ Native poisson_1d in the grid physical reference frame. Boundary handles share t
 
 Solves `-u_xx = f` on a 1D grid; `bc = [left, right]`.
 
-# Errors
-As [`poisson_2d`](super::poisson_2d).
+### Errors
+As `poisson_2d`.
 
 ## `numerical_vector.num_analysis_pde_poisson_2d` (Experimental)
 
@@ -29140,15 +29140,15 @@ Solves `-(u_xx + u_yy) = f` with the 5-point stencil;
 `bc = [left, right, bottom, top]`.
 
 A problem with Neumann conditions on all four sides is singular and is
-rejected with [`PdeError::Unsupported`], unless `solver` is
-[`PoissonSolver::MeanFree`], which solves it in the zero-mean subspace when
+rejected with `PdeError::Unsupported`, unless `solver` is
+`PoissonSolver::MeanFree`, which solves it in the zero-mean subspace when
 the data are compatible.
 
-# Errors
-[`PdeError::InvalidInput`], [`PdeError::Unsupported`] (pure Neumann, or CG
-with a Neumann side), [`PdeError::SolveFailed`] (singular matrix or CG
-not converged), [`PdeError::Incompatible`] or [`PdeError::NotConverged`]
-([`PoissonSolver::MeanFree`]).
+### Errors
+`PdeError::InvalidInput`, `PdeError::Unsupported` (pure Neumann, or CG
+with a Neumann side), `PdeError::SolveFailed` (singular matrix or CG
+not converged), `PdeError::Incompatible` or `PdeError::NotConverged`
+(`PoissonSolver::MeanFree`).
 
 ## `numerical_vector.num_analysis_pde_poisson_3d` (Experimental)
 
@@ -29161,8 +29161,8 @@ Native poisson_3d in the grid physical reference frame. Boundary handles share t
 Solves `-(u_xx + u_yy + u_zz) = f` with the 7-point stencil;
 `bc = [x-, x+, y-, y+, z-, z+]`.
 
-# Errors
-As [`poisson_2d`](super::poisson_2d).
+### Errors
+As `poisson_2d`.
 
 ## `numerical_vector.num_analysis_pde_solver` (Experimental)
 
@@ -29172,10 +29172,10 @@ As [`poisson_2d`](super::poisson_2d).
 
 Native PdeProblem dispatch. Kind0..2heat1D..3D,3..5wave,6..8Poisson,12..14advection; use dedicated Laplace endpoints for9..11. Reference and compiled-function contracts match dedicated native solvers.
 
-Solves a [`PdeProblem`] with the matching finite-difference scheme.
+Solves a `PdeProblem` with the matching finite-difference scheme.
 
-# Errors
-Any [`PdeError`] of the underlying solver.
+### Errors
+Any `PdeError` of the underlying solver.
 
 ## `numerical_vector.num_analysis_pde_wave_1d` (Experimental)
 
@@ -29191,9 +29191,9 @@ initial velocity `u_t(x, 0)`.
 The scheme is second-order and stable for the Courant number
 `c dt / dx <= 1`, which is checked up front.
 
-# Errors
-[`PdeError::Unstable`] when the CFL condition fails, or the errors of
-[`heat_1d`].
+### Errors
+`PdeError::Unstable` when the CFL condition fails, or the errors of
+`heat_1d`.
 
 ## `numerical_vector.num_analysis_pde_wave_2d` (Experimental)
 
@@ -29206,8 +29206,8 @@ Native wave_2d in the grid physical reference frame. Boundary handles share that
 Solves `u_tt = c^2 (u_xx + u_yy)` with leapfrog; stable for
 `c dt sqrt(1/dx^2 + 1/dy^2) <= 1`.
 
-# Errors
-As [`wave_1d`].
+### Errors
+As `wave_1d`.
 
 ## `numerical_vector.num_analysis_pde_wave_3d` (Experimental)
 
@@ -29220,8 +29220,8 @@ Native wave_3d in the grid physical reference frame. Boundary handles share that
 Solves `u_tt = c^2 (u_xx + u_yy + u_zz)` with leapfrog; stable for
 `c dt sqrt(1/dx^2 + 1/dy^2 + 1/dz^2) <= 1`.
 
-# Errors
-As [`wave_1d`](super::wave_1d).
+### Errors
+As `wave_1d`.
 
 ## `numerical_vector.num_analysis_physics_backward_euler_step` (Experimental)
 
@@ -29295,7 +29295,7 @@ State updates use the represented interval between successive grid points.
 The last step ends at `t_span.1`, shortening the interval if necessary.
 A zero-length span returns the initial state without evaluating the RHS.
 
-# Errors
+### Errors
 
 Returns an error for invalid times, a zero or oppositely signed step,
 mismatched dimensions, non-finite states or right-hand sides, unrepresentable
@@ -29312,7 +29312,7 @@ Actual native generic ODE solver instantiated on an immutable tape implementing 
 Solves an ODE with first-order forward Euler and a complete step at each sample.
 
 For an endpoint between grid points the final sample uses a full step. Use
-[`solve_explicit_euler`] for a checked solve ending at the requested time.
+`solve_explicit_euler` for a checked solve ending at the requested time.
 
 ## `numerical_vector.num_analysis_physics_heun_euler` (Experimental)
 
@@ -29324,7 +29324,7 @@ Actual native generic ODE solver instantiated on an immutable tape implementing 
 
 Solves an ODE with second-order Heun and complete steps.
 
-Use [`solve_explicit_euler`] to terminate exactly at the requested time.
+Use `solve_explicit_euler` to terminate exactly at the requested time.
 
 ## `numerical_vector.num_analysis_physics_implicit_midpoint_step` (Experimental)
 
@@ -29347,7 +29347,7 @@ Actual native generic ODE solver instantiated on an immutable tape implementing 
 
 Solves an ODE with second-order explicit midpoint and complete steps.
 
-Use [`solve_explicit_euler`] to terminate exactly at the requested time.
+Use `solve_explicit_euler` to terminate exactly at the requested time.
 
 ## `numerical_vector.num_analysis_physics_rk4` (Experimental)
 
@@ -29362,13 +29362,13 @@ Solves an ODE system using the classic 4th-order Runge-Kutta method with a fixed
 This method is a widely used, robust, and relatively accurate explicit method for
 approximating the solutions of ordinary differential equations.
 
-# Arguments
+### Arguments
 * `system` - The ODE system to solve, implementing the `OdeSystem` trait.
 * `y0` - The initial state vector.
 * `t_span` - A tuple `(t_start, t_end)` specifying the time interval.
 * `dt` - The fixed time step.
 
-# Returns
+### Returns
 A `Vec` of tuples `(time, state_vector)` representing the solution at each time step.
 
 ## `numerical_vector.num_analysis_physics_rosenbrock_solve` (Experimental)
@@ -29410,10 +29410,10 @@ This scenario simulates the orbit of a celestial body around a much more massive
 demonstrating the semi-implicit Euler method's ability to preserve energy and produce
 stable, realistic orbits over long simulation times.
 
-# Returns
+### Returns
 A `Vec` of tuples `(time, state_vector)` representing the solution path.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_semi_implicit_euler`
 function encounters an error, e.g., if the initial state vector dimensions are incorrect.
@@ -29452,7 +29452,7 @@ This scenario demonstrates the numerical energy gain over time that can occur
 with the forward Euler method when solving oscillatory systems, highlighting
 its limitations for such problems.
 
-# Returns
+### Returns
 A `Vec` of tuples `(time, state_vector)` representing the solution path.
 
 ## `numerical_vector.num_analysis_physics_simulate_stiff_decay_scenario` (Experimental)
@@ -29468,10 +29468,10 @@ Solves a stiff ODE system, demonstrating the stability of the backward Euler met
 This scenario highlights how the backward Euler method can handle stiff equations
 with relatively large time steps, whereas a forward method would become unstable.
 
-# Returns
+### Returns
 A `Result` containing the solution path as `Vec<(f64, Vec<f64>)>`.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_backward_euler_linear`
 function encounters an error, e.g., if matrix inversion fails.
@@ -29512,7 +29512,7 @@ Uses the prepared positions and weights with one measured charge per particle. R
 
 Deposits one charge per prepared particle as density per unit length.
 
-# Errors
+### Errors
 
 The charge array length differs from the prepared particle count.
 
@@ -29526,7 +29526,7 @@ Interpolates one measured value per cell at the prepared particle positions. A p
 
 Evaluates the prepared stencils on a mesh field.
 
-# Errors
+### Errors
 
 The field does not have one entry per grid cell.
 
@@ -29540,7 +29540,7 @@ Prepares the periodic grid stencils of fixed measured positions in particle orde
 
 Prepares the periodic weights for repeated transfers at fixed positions.
 
-# Errors
+### Errors
 
 A position is non-finite.
 
@@ -29554,7 +29554,7 @@ Actual native electrostatic PIC operation. SI length/time/charge domains and an 
 
 Validates a configuration.
 
-# Errors
+### Errors
 If the mesh or the box length is invalid.
 
 ## `numerical_vector.num_analysis_pic_deposit` (Experimental)
@@ -29590,7 +29590,7 @@ Actual native electrostatic PIC operation. SI length/time/charge domains and an 
 
 Gathers a mesh quantity to the particles with the same shape weights.
 
-# Errors
+### Errors
 If `field` does not have one entry per cell.
 
 ## `numerical_vector.num_analysis_pic_grid` (Experimental)
@@ -29633,7 +29633,7 @@ Actual native electrostatic PIC operation. SI length/time/charge domains and an 
 
 Creates a periodic mesh with `cells` cells on a box of length `length`.
 
-# Errors
+### Errors
 If `cells` is not a power of two of at least 8, `length` is not
 finite and positive, or the spacing rounds to zero.
 
@@ -29657,7 +29657,7 @@ Actual native electrostatic PIC operation. SI length/time/charge domains and an 
 
 Creates a system from equal-length particle arrays.
 
-# Errors
+### Errors
 If the configuration is invalid, the arrays differ in length, there are
 no particles, or a mass is not finite and positive.
 
@@ -29715,7 +29715,7 @@ The zero mode is dropped, i.e. a uniform neutralising background is
 assumed. The `CIC` structure factor is divided out of the linear mesh
 density; the cubic kernel reproduces cubics, so it needs no correction.
 
-# Errors
+### Errors
 If `rho` does not have one entry per cell.
 
 ## `numerical_vector.num_analysis_pic_step` (Experimental)
@@ -29728,7 +29728,7 @@ Actual native electrostatic PIC operation. SI length/time/charge domains and an 
 
 One leapfrog step: half kick, drift, field solve, half kick.
 
-# Errors
+### Errors
 If `dt` is not finite and positive, or the mesh solve fails.
 
 ## `numerical_vector.num_analysis_pic_total_charge` (Experimental)
@@ -29840,10 +29840,10 @@ The estimator compares the sum of maximal mixed surpluses, off-grid
 interpolation residuals and roundoff with `max(abs_tol, rel_tol * |value|)`.
 This is a heuristic for smooth functions with sparse mixed dependence.
 Features missed by both probes and all grid nodes can evade detection.
-A valid report can be unconverged. Inspect [`SmolyakReport::stop`].
+A valid report can be unconverged. Inspect `SmolyakReport::stop`.
 
-# Errors
-Returns [`SmolyakError`] for invalid bounds or tolerances, insufficient
+### Errors
+Returns `SmolyakError` for invalid bounds or tolerances, insufficient
 initial resolution or budget, nonfinite results, size overflow, inconsistent
 predecessor data or cancellation.
 
@@ -29901,7 +29901,7 @@ difference and the integral of `|f - mean|`.
 
 Adaptive hp integration with [a,b,abs_tol,rel_tol,...sorted interior breakpoints]. The callback f(x,side) takes an Int side of -1 for a limit from the left, +1 from the right and 0 in the interior. D scales the coordinate. Pass parameters, integer controls [max_evaluations], positive reference scales D and E (integrand), callback budget, then the callback. Value and error have dimension D*E. The convergence flag distinguishes numerical exhaustion from callback failure.
 
-[`integrate_hp`] split at known jumps or kinks.
+`integrate_hp` split at known jumps or kinks.
 
 Provide strictly
 increasing, interior breakpoints regardless of the orientation of `[a,b]`.
@@ -29914,8 +29914,8 @@ unequal bounds. All panels share one error sum, priority queue and
 evaluation budget. Convergence is tested against the signed total
 integral's magnitude, including cancellation between subintervals.
 
-# Errors
-Same conditions as [`integrate_hp`], plus [`HpError::InvalidBreakpoints`]
+### Errors
+Same conditions as `integrate_hp`, plus `HpError::InvalidBreakpoints`
 when the initial partition is malformed.
 
 ## `numerical_callback.num_analysis_quadrature_integrate_hp_scaled` (Experimental)
@@ -29946,10 +29946,10 @@ Convergence requires the summed absolute error indicators to be at most
 Chebyshev-weighted RMS differences of the two nested interpolants, probe
 residuals and a roundoff floor. These are heuristic estimates. A feature
 missed by all samples can remain undetected. For singular endpoints use
-[`super::tanh_sinh`].
+`super::tanh_sinh`.
 
-# Errors
-Returns [`HpError`] on invalid bounds or tolerances, an insufficient
+### Errors
+Returns `HpError` on invalid bounds or tolerances, an insufficient
 initial budget or grid resolution, nonfinite data or cancellation. Later
 exhaustion returns a report with `integral.converged == false`.
 
@@ -30011,7 +30011,7 @@ non-finite axis widths, unsupported dimensions, or a zero sample count.
 
 True native parallel Halton/Sobol cubature with checked physical compiled-function references; sequence0=Halton,1=Sobol.
 
-Parallel [`quasi_monte_carlo`] with a fixed summation order.
+Parallel `quasi_monte_carlo` with a fixed summation order.
 
 Each block starts at its exact sequence index and then advances locally.
 Blocks of 4096 points are summed concurrently, and their sums are added
@@ -30039,7 +30039,7 @@ Half the mean squared residual and its coefficient gradient.
 The intercept is the first coefficient, followed by one slope per
 column of the design. Both outputs come from the same residual pass.
 
-# Errors
+### Errors
 Returns an error when the design is empty, the row counts differ, or
 the coefficient count is not `columns + 1`.
 
@@ -30058,10 +30058,10 @@ identify a touching root. A callback that rounds residuals to zero limits
 positional accuracy. Positive offsets below the local resolution can be
 indistinguishable from a touching root.
 
-# Errors
+### Errors
 
-[`RootError::Invalid`] for a non-finite guess or a non-finite value inside a bracket.
-[`RootError::NoConvergence`] when no sign change or resolved touching
+`RootError::Invalid` for a non-finite guess or a non-finite value inside a bracket.
+`RootError::NoConvergence` when no sign change or resolved touching
 root is found.
 
 ## `numerical_vector.num_analysis_rootfind_homotopy_univariate_scaled` (Experimental)
@@ -30083,9 +30083,9 @@ This is the one-variable instance of total-degree homotopy
 continuation; the random complex `gamma` is fixed (deterministic) so
 generic paths do not cross.
 
-# Errors
-[`RootError::Invalid`] for constant polynomials,
-[`RootError::NoConvergence`] if a path fails to be tracked.
+### Errors
+`RootError::Invalid` for constant polynomials,
+`RootError::NoConvergence` if a path fails to be tracked.
 
 ## `numerical_vector.num_analysis_rootfind_polynomial_roots_companion_scaled` (Experimental)
 
@@ -30097,9 +30097,9 @@ Native polynomial_roots_companion on normalized polynomial coefficients with a p
 
 Roots of a polynomial as eigenvalues of its companion matrix.
 
-# Errors
-[`RootError::Invalid`] for constant polynomials,
-[`RootError::NoConvergence`] if the QR iteration fails.
+### Errors
+`RootError::Invalid` for constant polynomials,
+`RootError::NoConvergence` if the QR iteration fails.
 
 ## `numerical_vector.num_analysis_rootfind_polynomial_roots_jenkins_traub_complex_scaled` (Experimental)
 
@@ -30121,9 +30121,9 @@ Roots are found in order of increasing modulus and deflated forward,
 which is the numerically stable direction. Roots at zero are
 detected from vanishing low-order coefficients.
 
-# Errors
-[`RootError::Invalid`] for constant polynomials,
-[`RootError::NoConvergence`] if the shift iteration fails.
+### Errors
+`RootError::Invalid` for constant polynomials,
+`RootError::NoConvergence` if the shift iteration fails.
 
 ## `numerical_vector.num_analysis_rootfind_polynomial_roots_jenkins_traub_scaled` (Experimental)
 
@@ -30135,11 +30135,11 @@ Native polynomial_roots_jenkins_traub on normalized polynomial coefficients with
 
 All complex roots of a real-coefficient polynomial (ascending order)
 by the Jenkins-Traub algorithm; see
-[`polynomial_roots_jenkins_traub_complex`].
+`polynomial_roots_jenkins_traub_complex`.
 
-# Errors
-[`RootError::Invalid`] for constant polynomials,
-[`RootError::NoConvergence`] if the shift iteration fails.
+### Errors
+`RootError::Invalid` for constant polynomials,
+`RootError::NoConvergence` if the shift iteration fails.
 
 ## `numerical_vector.num_analysis_sde_adaptive` (Experimental)
 
@@ -30160,14 +30160,14 @@ Actual native sde_adaptive_noncommutative_stratonovich_with with independently s
 Adaptive-step integration of a **Stratonovich** SDE with **non-commutative**
 noise on `[t0, t1]`, by exact conversion to Ito form.
 
-As [`sde_adaptive_stratonovich_with`], with the controller of
-[`sde_adaptive_noncommutative_with`] (fine cell grid, Chen's relation); the
+As `sde_adaptive_stratonovich_with`, with the controller of
+`sde_adaptive_noncommutative_with` (fine cell grid, Chen's relation); the
 returned path is the controlled Ito-Milstein solution of the equivalent Ito
 SDE, which converges to the Stratonovich solution. The Brownian path is the
-same as for the Ito solver ([`noncommutative_noise_grid`]).
+same as for the Ito solver (`noncommutative_noise_grid`).
 
-# Errors
-As [`sde_adaptive_noncommutative_with`].
+### Errors
+As `sde_adaptive_noncommutative_with`.
 
 ## `numerical_vector.num_analysis_sde_adaptive_noncommutative_with` (Experimental)
 
@@ -30181,22 +30181,22 @@ Adaptive-step Milstein integration of an Ito SDE with **non-commutative**
 noise on `[t0, t1]`.
 
 The Brownian path is fixed in advance on a grid of `opts.cells` cells, each
-with its increment and its Levy areas ([`levy_areas`]); a step is a union of
+with its increment and its Levy areas (`levy_areas`); a step is a union of
 cells, whose increment and areas are combined *exactly* by Chen's relation
 `A_{0,2h} = A_1 + A_2 + (W_1 x W_2 - W_2 x W_1) / 2`. Splitting a rejected
 step is therefore merging fewer of the same cells: the realised path is the
 same for every step sequence, the errors of the controller cannot bias the
 noise, and a fixed-step reference on the cells sees exactly the path the
-adaptive solver used ([`noncommutative_noise_grid`]).
+adaptive solver used (`noncommutative_noise_grid`).
 
-The error control is that of [`sde_adaptive_with`], with the Milstein
+The error control is that of `sde_adaptive_with`, with the Milstein
 correction built from the areas (for commutative noise the correction is the
 same function of the increments, so the estimate and the controller agree
 with it in law). A step of a single cell that is still rejected ends the run
-with [`SdeError::StepLimit`]: use more cells.
+with `SdeError::StepLimit`: use more cells.
 
-# Errors
-[`SdeError::Invalid`], [`SdeError::NonFinite`] or [`SdeError::StepLimit`].
+### Errors
+`SdeError::Invalid`, `SdeError::NonFinite` or `SdeError::StepLimit`.
 
 ## `numerical_vector.num_analysis_sde_adaptive_stratonovich_with` (Experimental)
 
@@ -30210,17 +30210,17 @@ Adaptive-step integration of a **Stratonovich** SDE `dX = a dt + g o dW` with
 commutative noise on `[t0, t1]`, by exact conversion to Ito form.
 
 The drift is replaced by the Ito-equivalent drift
-([`stratonovich_to_ito_drift`]) and [`sde_adaptive_with`] runs on the Ito SDE
+(`stratonovich_to_ito_drift`) and `sde_adaptive_with` runs on the Ito SDE
 `dX = a~ dt + g dW`, which has the same solution process. The returned path is
 therefore the *controlled Ito-Milstein solution of the equivalent Ito SDE*; it
 converges to the Stratonovich solution of the original coefficients (for
 `dX = sigma X o dW` to `X_0 exp(sigma W_T)`), with the error control of
-[`sde_adaptive_with`] applied to the converted drift. The conversion uses
+`sde_adaptive_with` applied to the converted drift. The conversion uses
 finite-difference derivatives of `g`, which costs `2m + 1` extra diffusion
 evaluations per drift evaluation.
 
-# Errors
-As [`sde_adaptive_with`].
+### Errors
+As `sde_adaptive_with`.
 
 ## `numerical_vector.num_analysis_sde_adaptive_with` (Experimental)
 
@@ -30245,8 +30245,8 @@ Brownian bridges and re-used, so the realised path is a genuine
 Brownian sample independent of the step sequence. The returned solution
 is the Milstein one.
 
-# Errors
-[`SdeError::Invalid`], [`SdeError::NonFinite`] or [`SdeError::StepLimit`].
+### Errors
+`SdeError::Invalid`, `SdeError::NonFinite` or `SdeError::StepLimit`.
 
 ## `numerical_vector.num_analysis_sde_aggregate_noise` (Experimental)
 
@@ -30299,11 +30299,11 @@ Runs every fixed drift-implicit step while retaining selected states.
 The result starts at `y0`, includes the state after every `save_every`
 increments, and ends at the final state without duplicating it. A path
 with no increments returns only `y0`. Saved states use the same arithmetic
-and callback evaluations as [`drift_implicit_core`]. No randomness is drawn
+and callback evaluations as `drift_implicit_core`. No randomness is drawn
 internally. `t0` and `dt` are times, `increments` are Wiener increments,
 and the states retain the coordinate units of `y0`.
 
-# Errors
+### Errors
 Rejects zero retention stride, inconsistent shapes, a non-advancing grid,
 non-finite coefficients or states, and nonconvergent implicit equations.
 
@@ -30348,7 +30348,7 @@ members do not depend on how many threads run them or in which order.
 
 Construct the actual native invalid-parameter error object; text is bounded and preserved.
 
-Convenience constructor for [`Self::Invalid`].
+Convenience constructor for `Self::Invalid`.
 
 ## `numerical_vector.num_analysis_sde_error_message` (Experimental)
 
@@ -30369,8 +30369,8 @@ Actual native euler_maruyama over one retained physical Brownian sample. The cal
 Euler-Maruyama path with explicit increments; `dws[k]` is the increment
 over `[t0 + k h, t0 + (k + 1) h]`. Returns the `dws.len() + 1` states.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_heun_stratonovich` (Experimental)
 
@@ -30384,8 +30384,8 @@ Heun predictor-corrector for the *Stratonovich* interpretation
 `dX = a dt + g o dW` (strong order 1 for commutative noise, converges to
 the Stratonovich solution).
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_ito_drift_eval` (Experimental)
 
@@ -30430,10 +30430,10 @@ draws and floating-point summation order for every worker count.
 Actual native milstein over one retained physical Brownian sample. The caller explicitly selects Ito/Stratonovich and commutative/noncommutative methods; no scheme substitution. Independent state dimensions and a shared native evaluation budget are preserved.
 
 Milstein scheme (strong order 1) for commutative noise; arguments as in
-[`euler_maruyama`].
+`euler_maruyama`.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_milstein_noncommutative` (Experimental)
 
@@ -30447,10 +30447,10 @@ Milstein scheme (strong order 1) for **non-commutative** noise.
 
 The correction uses the sampled iterated integrals of `noise` instead of the
 symmetric products `(dW_j dW_k - delta_jk h) / 2`. For commutative noise it
-is equivalent to [`milstein`] in law.
+is equivalent to `milstein` in law.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_milstein_noncommutative_stratonovich` (Experimental)
 
@@ -30465,11 +30465,11 @@ Milstein scheme (strong order 1) for **non-commutative** noise in the
 
 The correction is `sum_{j,l} (D_j g)_{.l} J_jl` with the Stratonovich iterated
 integrals `J_jl = I_jl + delta_jl h / 2 = dW_j dW_l / 2 + A_jl` (`A` the Levy
-area), i.e. the same sampled areas as [`milstein_noncommutative`] with the
+area), i.e. the same sampled areas as `milstein_noncommutative` with the
 diagonal shifted by `h / 2`. The drift is the Stratonovich drift, unchanged.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_milstein_stratonovich` (Experimental)
 
@@ -30481,18 +30481,18 @@ Actual native milstein_stratonovich over one retained physical Brownian sample. 
 
 Milstein scheme (strong order 1) for the *Stratonovich* interpretation
 `dX = a dt + g o dW` of the same coefficients; arguments as in
-[`euler_maruyama`].
+`euler_maruyama`.
 
-It differs from the Ito [`milstein`] only in the iterated integral of the
+It differs from the Ito `milstein` only in the iterated integral of the
 correction, `I_jk = dW_j dW_k / 2` instead of
 `(dW_j dW_k - delta_jk h) / 2`: for scalar noise the correction is
 `g g' dW^2 / 2` rather than `g g' (dW^2 - h) / 2`, so the two differ by the
 Ito-Stratonovich drift correction `g g' h / 2` and converge to different
 solutions. For `dX = sigma X dW` they are `X_0 exp(sigma W_T)` (here) and
-`X_0 exp(sigma W_T - sigma^2 T / 2)` ([`milstein`]).
+`X_0 exp(sigma W_T - sigma^2 T / 2)` (`milstein`).
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_model_new` (Experimental)
 
@@ -30518,10 +30518,10 @@ Physical Brownian/Levy arrays from a retained sample; increments have sqrt(time)
 
 Actual native reproducible noncommutative grid. The normalized [0,1] reference frame is explicitly a physical time reference equal to the requested positive span; state-independent noise retains genuine conditional areas.
 
-The fine-cell Brownian path of [`sde_adaptive_noncommutative_with`] as a [`NoiseSample`].
+The fine-cell Brownian path of `sde_adaptive_noncommutative_with` as a `NoiseSample`.
 
 Step `h = (t1 - t0) / cells` on `[t0, t1]`; use it to compare the adaptive solution with a
-fine fixed-step [`milstein_noncommutative`] reference on the *same* path.
+fine fixed-step `milstein_noncommutative` reference on the *same* path.
 
 ## `numerical_vector.num_analysis_sde_path_data` (Experimental)
 
@@ -30546,7 +30546,7 @@ At `alpha = 2` this uses one standard normal draw. Otherwise it consumes
 two uniform draws from `[0, 1)` and uses the S1 scale and location
 parametrization, including its logarithmic correction at `alpha = 1`.
 
-# Errors
+### Errors
 Invalid parameters, invalid uniform draws, or a non-finite sample.
 
 ## `numerical_vector.num_analysis_sde_sample_noise` (Experimental)
@@ -30558,7 +30558,7 @@ Invalid parameters, invalid uniform draws, or a non-finite sample.
 Actual native conditional Brownian increments/Levy areas. Positive time reference defines normalized stochastic time; physical h has the same dimension. RNG state advances exactly through the native routine.
 
 Samples `steps` Brownian increments and their iterated integrals
-([`levy_areas`]) for `m` Wiener processes and step size `h`.
+(`levy_areas`) for `m` Wiener processes and step size `h`.
 
 ## `numerical_vector.num_analysis_sde_sample_poisson_with` (Experimental)
 
@@ -30589,12 +30589,12 @@ column of `g`, one per noise channel),
 `Y' = Y + a h + sum_j g^j dW_j + h^{-1/2} sum_{j,l} (g^l(U^j) - g^l(Y)) I_jl`,
 
 where `I_jl` are the sampled iterated Ito integrals of `noise`
-([`sample_noise`]). It needs `m` extra diffusion evaluations per step and no
+(`sample_noise`). It needs `m` extra diffusion evaluations per step and no
 derivative of `g`. On commutative noise the Levy-area part cancels and it
-agrees with [`srk_platen`] up to the `O(h)` of the supporting values.
+agrees with `srk_platen` up to the `O(h)` of the supporting values.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_srk_noncommutative_stratonovich` (Experimental)
 
@@ -30604,7 +30604,7 @@ agrees with [`srk_platen`] up to the `O(h)` of the supporting values.
 
 Actual native srk_noncommutative_stratonovich over one retained physical Brownian sample. The caller explicitly selects Ito/Stratonovich and commutative/noncommutative methods; no scheme substitution. Independent state dimensions and a shared native evaluation budget are preserved.
 
-The Stratonovich counterpart of [`srk_noncommutative`].
+The Stratonovich counterpart of `srk_noncommutative`.
 
 After Kloeden-Platen, eq. 11.1.10: with the Stratonovich iterated integrals
 `J_jl = I_jl + delta_jl h / 2` and the Stratonovich drift it converges to the
@@ -30617,8 +30617,8 @@ be accurate to `O(h)`: the scheme uses the *central* supporting values
 (a forward quotient would leave a systematic `O(sqrt(h))` error and only
 strong order 1/2). It costs `2m` extra diffusion evaluations per step.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_srk_platen` (Experimental)
 
@@ -30638,8 +30638,8 @@ Corrections at extreme scales retain an out-of-range intermediate product
 in scaled form when the weighted result is representable. An empty
 increment sequence returns just `y0` without evaluating either callback.
 
-# Errors
-[`SdeError::Invalid`] or [`SdeError::NonFinite`].
+### Errors
+`SdeError::Invalid` or `SdeError::NonFinite`.
 
 ## `numerical_vector.num_analysis_sde_stratonovich_to_ito_drift` (Experimental)
 
@@ -30684,7 +30684,7 @@ Normalized native series::sum_to_infinity: parameters Float vector length1, exac
 
 Sum of `term(k)` for `k = from, from + 1, ...` to infinity.
 
-The integer index advances through `i64::MAX`. See [`sum_terms_to_infinity`]
+The integer index advances through `i64::MAX`. See `sum_terms_to_infinity`
 for the stopping rules. Use that entry point for recurrences or to keep
 indices exact beyond the integer precision of the `f64` callback.
 
@@ -30730,13 +30730,13 @@ Computes the one-dimensional discrete Fourier Transform.
 
 This function uses the `rustfft` library to perform the FFT.
 
-# Arguments
+### Arguments
 * `input` - A slice of complex samples. Its contents are preserved.
 
-# Returns
+### Returns
 A vector of complex numbers representing the FFT of the input.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::signal::fft;
 use rustfft::num_complex::Complex;
@@ -30766,13 +30766,13 @@ Computes the one-dimensional inverse discrete Fourier Transform.
 This is the positive-sign transform followed by the `1/n`
 normalisation, so `ifft(fft(x)) == x` (up to round-off) for every length.
 
-# Arguments
+### Arguments
 * `input` - A mutable slice of complex frequency-domain samples.
 
-# Returns
+### Returns
 A vector of complex numbers representing the inverse transform.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::signal::fft;
 use rssn::kernels::signal::ifft;
@@ -30812,7 +30812,7 @@ Two-phase nonnegative simplex with selectable Dantzig, SteepestEdge or Bland pri
 Two-phase tableau simplex with a selectable pricing rule and an explicit
 total pivot budget across Phase I and Phase II.
 
-# Errors
+### Errors
 Returns an error for malformed or nonfinite input, cancellation, or when
 reaching a decision would require more than `max_iter` pivots.
 
@@ -30826,7 +30826,7 @@ Two-phase nonnegative simplex with measured coordinate, objective and constraint
 
 Two-phase simplex: minimise `c . x` subject to rows `a_i . x (rel_i) b_i`
 and `x >= 0`, with steepest-edge pricing and the Bland anti-cycling
-fallback; see [`simplex_with`].
+fallback; see `simplex_with`.
 
 ## `numerical_vector.num_analysis_simplex_with_scaled` (Experimental)
 
@@ -30838,7 +30838,7 @@ Two-phase nonnegative simplex with measured reference scales, selectable pricing
 
 Two-phase tableau simplex with a selectable pricing rule.
 
-For [`Pricing::Dantzig`] and [`Pricing::SteepestEdge`] the solver
+For `Pricing::Dantzig` and `Pricing::SteepestEdge` the solver
 monitors degeneracy: after a run of consecutive pivots that do not
 improve the objective it switches to Bland's rule (smallest-index
 entering variable, ties in the ratio test broken by smallest basic
@@ -30886,7 +30886,7 @@ Index zero returns the origin.
 
 Sets a retained sequence position by its unsigned 32-bit index. The next draw is at index plus one, wrapping the largest index to the origin.
 
-Sets the position so that [`Self::next_point`] returns index `index + 1`,
+Sets the position so that `Self::next_point` returns index `index + 1`,
 modulo `2^32`. Seeking to zero restarts generation from the first nonzero point.
 
 ## `numerical_callback.num_analysis_solve_nonlinear_scaled` (Experimental)
@@ -30903,7 +30903,7 @@ finite-difference Jacobian.
 `f` writes the residuals for the point given as its first argument into
 its second argument; both have the length of `start`.
 
-# Errors
+### Errors
 Returns an error when a Jacobian is singular, a residual is not finite,
 or the iteration does not converge within `max_iter` steps.
 
@@ -30924,7 +30924,7 @@ Zero tolerance disables approximate stopping. The two endpoint evaluations
 are followed by at most `max_iter` midpoint evaluations. At the budget or
 when no representable point remains inside the bracket, returns its midpoint.
 
-# Errors
+### Errors
 Returns an error for non-finite endpoints or function values, a negative
 or non-finite tolerance, or endpoints with the same sign outside the tolerance.
 
@@ -30940,7 +30940,7 @@ Finds a root of `f` by Newton's method, using `df` for the derivative.
 Accept an exact zero or require both the last correction and the new
 residual to be at most `tolerance` in magnitude.
 
-# Errors
+### Errors
 Returns an error for an invalid starting point or tolerance, a non-finite
 evaluation, a vanishing derivative or failure to converge.
 
@@ -30956,7 +30956,7 @@ Finds a root of `f` near `guess`: Newton's method with a central
 difference derivative from several starting points, then bisection over
 growing brackets. A non-finite sample discards the current attempt.
 
-# Errors
+### Errors
 Returns an error for a non-finite guess or a negative or non-finite
 tolerance, or when every strategy fails.
 
@@ -30970,8 +30970,8 @@ Actual native basin solve_with_bfgs instantiated with an owned native tape cost 
 
 Minimises `problem` with BFGS.
 
-# Errors
-Propagates [`minimize`]'s errors.
+### Errors
+Propagates `minimize`'s errors.
 
 ## `numerical_vector.num_analysis_solve_with_gradient_descent_tape` (Experimental)
 
@@ -30983,8 +30983,8 @@ Actual native basin solve_with_gradient_descent instantiated with an owned nativ
 
 Minimises `problem` with steepest descent.
 
-# Errors
-Propagates [`minimize`]'s errors.
+### Errors
+Propagates `minimize`'s errors.
 
 ## `numerical_vector.num_analysis_solve_with_pso_tape` (Experimental)
 
@@ -30998,8 +30998,8 @@ Minimises `problem` with a global-best particle swarm.
 
 `bounds` is `(lower, upper)`; the swarm needs a finite box.
 
-# Errors
-Propagates [`minimize`]'s errors.
+### Errors
+Propagates `minimize`'s errors.
 
 ## `numerical_vector.num_analysis_special_complex_bessel_i_complex` (Experimental)
 
@@ -31098,13 +31098,13 @@ Actual native stochastic method in explicit physical reference coordinates. Sess
 
 Integrates one path per ensemble member, sequentially and order-preserving.
 
-Member `i` uses [`ensemble_seed`] with `(seed, i)` as its own seed, so the result
+Member `i` uses `ensemble_seed` with `(seed, i)` as its own seed, so the result
 does not depend on execution order or concurrency. The paths run one after
 another because the Aevia interpreter closures are `!Send`; the kernel's
 rayon ensemble would need a `Send + Sync` callback, which this build cannot
 produce. The returned paths are in index order.
 
-# Errors
+### Errors
 
 The first member error, in index order.
 
@@ -31160,7 +31160,7 @@ Actual native sign-change event detection on the native piecewise-linear stochas
 
 Detects sign changes of `g_i(t, y)` along a path.
 
-Between two consecutive nodes the path is the chord of [`Path::eval`]; a
+Between two consecutive nodes the path is the chord of `Path::eval`; a
 crossing is a sign change of `g` at the two nodes in an allowed direction
 (falling `g0 > 0 >= g1`, rising `g0 < 0 <= g1`, the kernel's convention
 for ODE events), and its time is the root of `g` along the chord, found by
@@ -31184,15 +31184,15 @@ Actual native stochastic method in explicit physical reference coordinates. Sess
 Integrates `dX = a(t, X) dt + G(t, X) dW` from `y0`.
 
 `drift` returns `n` values; `diffusion` returns `n` values for
-[`Structure::Diagonal`] (the diagonal entries) or `n × m` values in
-row-major order for [`Structure::General`].
+`Structure::Diagonal` (the diagonal entries) or `n × m` values in
+row-major order for `Structure::General`.
 
 Fixed/uniform-grid schedules use prescribed increments. Adaptive schedules
 retain the requested method and use a bounded noise tree with coupled step
 doubling, a separate drift-error check, and explicit resolution/work errors.
 See the module documentation for tolerance scaling and finite allocations.
 
-# Errors
+### Errors
 
 `E0802` for shapes/parameters, `E0806` for a non-finite state, `E0807` for a
 step collapse. No method/structure/step-policy combination is refused with
@@ -31207,15 +31207,15 @@ step collapse. No method/structure/step-policy combination is refused with
 Actual native stochastic method in explicit physical reference coordinates. Session/kind, storage, shape and evaluation limits are checked.
 
 Integrates a (potentially stiff) SDE `dX = a(t, X) dt + G(t, X) dW` using the
-specified [`DriftImplicitScheme`].
+specified `DriftImplicitScheme`.
 
 Supports `BackwardEuler` (`theta = 1`), `Trapezoidal` (`theta = 0.5`), general
 `Theta(theta)`, `DriftImplicitMilstein` (strong order 1.0), and
 `SplitStepBackwardEuler` (for nonlinear stiff superlinear drifts).
 
-# Errors
+### Errors
 
-Returns [`SdeError`] on invalid options, mismatched callback dimensions,
+Returns `SdeError` on invalid options, mismatched callback dimensions,
 non-finite values, or Newton non-convergence.
 
 ## `numerical_vector.num_analysis_stochastic_jump_compensated` (Experimental)
@@ -31233,7 +31233,7 @@ Integrate a compensated jump diffusion with an explicit expected jump coefficien
 For nonlinear coefficients, evaluate the coefficient under the mark distribution
 before taking the expectation.
 
-# Errors
+### Errors
 Invalid integration inputs, callback shapes, or non-finite expected coefficients.
 
 ## `numerical_vector.num_analysis_stochastic_jump_data` (Experimental)
@@ -31272,7 +31272,7 @@ Actual native jump mark sampling on the retained native stream, returning physic
 
 Samples one jump mark vector `Z` from the distribution using `stream`.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_vector.num_analysis_stochastic_jump_sample_batch` (Experimental)
@@ -31285,12 +31285,12 @@ Draws consecutive marks into a rank-two tensor with one row per sample. Columns 
 
 Fills caller-owned storage with consecutive jump marks, in sample-major order.
 
-Each mark has the same component count as [`Self::sample`]. Fills
+Each mark has the same component count as `Self::sample`. Fills
 consume the same stream draws as repeated calls to that method, and
 an empty output is a no-op. The mark shape is checked once per
 nonempty batch.
 
-# Errors
+### Errors
 Invalid parameters, output length not divisible by the mark dimension,
 or a numerical failure while sampling. A numerical failure can leave
 partial output and advances the stream through the failing draw.
@@ -31306,9 +31306,9 @@ Actual native stochastic method in explicit physical reference coordinates. Sess
 Generates `steps` vectors of `dim`-dimensional `\alpha`-stable Lévy increments
 `\Delta L_k ~ S_\alpha(dt^{1/\alpha}, \beta, 0)` from the deterministic language stream.
 
-# Errors
+### Errors
 
-Returns [`SdeError::Invalid`] if `dim == 0`, `dt <= 0`, or `\alpha, \beta` are out of range.
+Returns `SdeError::Invalid` if `dim == 0`, `dt <= 0`, or `\alpha, \beta` are out of range.
 
 ## `numerical_vector.num_analysis_stochastic_method_calculus` (Experimental)
 
@@ -31359,10 +31359,10 @@ Each (level, sample index) draws from its own deterministic seeded stream.
 A coupled fine/coarse pair shares that stream. The estimates for a given seed
 may differ from versions that reused streams across levels.
 
-# Errors
+### Errors
 
-Returns [`SdeError`] if options or callback dimensions are invalid or if any
-simulated trajectory becomes non-finite. Returns [`SdeError::StepLimit`] if cancelled
+Returns `SdeError` if options or callback dimensions are invalid or if any
+simulated trajectory becomes non-finite. Returns `SdeError::StepLimit` if cancelled
 at a checkpoint between solves and payoff evaluations.
 
 ## `numerical_vector.num_analysis_stochastic_next_normal` (Experimental)
@@ -31472,9 +31472,9 @@ The final state, when the path has one.
 
 Actual native stochastic method in explicit physical reference coordinates. Session/kind, storage, shape and evaluation limits are checked.
 
-The states at the requested times (`saveat`): [`Path::eval`] at each.
+The states at the requested times (`saveat`): `Path::eval` at each.
 
-# Errors
+### Errors
 
 `E0802` when a time lies outside the path's span.
 
@@ -31489,7 +31489,7 @@ Actual native stochastic method in explicit physical reference coordinates. Sess
 Samples a general `\alpha`-stable random variable `S_\alpha(scale, beta, location)`
 using the exact Chambers–Mallows–Stuck (1976) algorithm.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_vector.num_analysis_stochastic_sample_poisson` (Experimental)
@@ -31513,7 +31513,7 @@ for `mean > 30`.
 Actual native stochastic method in explicit physical reference coordinates. Session/kind, storage, shape and evaluation limits are checked.
 
 The strong/weak order of `method` on **commutative** noise (see
-[`sde_order_for`] for a given structure), as the kernel's documentation states it.
+`sde_order_for` for a given structure), as the kernel's documentation states it.
 
 ## `numerical_vector.num_analysis_stochastic_sde_order_for` (Experimental)
 
@@ -31525,7 +31525,7 @@ Actual native stochastic method in explicit physical reference coordinates. Sess
 
 The strong/weak order of `method` on noise of the given `structure`.
 
-As [`sde_order`], except that `HeunStratonovich` on non-commutative noise is
+As `sde_order`, except that `HeunStratonovich` on non-commutative noise is
 only strong order 1/2 (it has no Lévy-area term), and that the schemes which
 dispatch to the Lévy-area kernels on non-commutative noise keep strong order
 one.
@@ -31633,7 +31633,7 @@ Step-size multipliers `c_i` (summing to 1) of the symmetric composition
 `S(c_1 h) S(c_2 h) ...` that lifts a symmetric second-order step `S` to the even `order`
 (Yoshida sequences for 6 and 8, Suzuki triple jumps beyond).
 
-# Errors
+### Errors
 Fails for odd or zero `order`.
 
 ## `numerical_vector.num_analysis_symplectic_free_flow_exact` (Experimental)
@@ -31652,7 +31652,7 @@ momentum is `L_d = +-A_d dn`, `L_p = A_p cn`, `L_s = A_s sn` (Jacobi functions o
 follows from the Euler angles with the (space-fixed) angular momentum as polar axis:
 `theta` and `psi` are algebraic in `L`, and the precession angle is
 `phi(t) = |L| t / I_d + |L| (2T - L^2 / I_d) int_0^t dt' / (L^2 - L_d^2)`, an elliptic
-integral of the **third kind** ([`crate::sim::elliptic::elliptic_pi`]). Symmetric tops and
+integral of the **third kind** (`crate::sim::elliptic::elliptic_pi`). Symmetric tops and
 steady rotations use the exact symmetric-top flow. Valid for any `t` (including negative).
 
 ## `numerical_vector.num_analysis_symplectic_free_step` (Experimental)
@@ -31674,9 +31674,9 @@ One symmetric (`NO_SQUISH` / DLM) step of the free rotor, second order.
 Actual native geometric operation; physical rigid-body moments/torques use explicit positive SI M/L/T references, while orientations and composition coefficients are dimensionless.
 
 Free rotation for time `h` with the chosen splitting composed to the even `order`
-(2, 4, 6, 8, ...) by [`composition_weights`].
+(2, 4, 6, 8, ...) by `composition_weights`.
 
-# Errors
+### Errors
 Fails for an invalid `order`.
 
 ## `numerical_vector.num_analysis_symplectic_free_step_top` (Experimental)
@@ -31690,7 +31690,7 @@ Actual native geometric operation; physical rigid-body moments/torques use expli
 Second-order symmetric step of the free rotor built on exact **symmetric-top flows**:
 `exp(h/2 R_a) exp(h/2 R_b) exp(h S) exp(h/2 R_b) exp(h/2 R_a)` where `S` is the symmetric
 top and `R_a`, `R_b` the single-axis remainders. Exact when the body is itself a symmetric
-top and much more accurate than [`free_step`](Self::free_step) for nearly symmetric bodies.
+top and much more accurate than `free_step` for nearly symmetric bodies.
 
 ## `numerical_vector.num_analysis_symplectic_integrate` (Experimental)
 
@@ -31702,7 +31702,7 @@ Native Hamiltonian splitting with six schemes, physical coordinate, velocity and
 
 Integrates `n` steps of signed size `h` with `scheme`, reusing acceleration storage.
 
-# Panics
+### Panics
 Panics if `n` is positive and `p` is shorter than `q`.
 
 ## `numerical_vector.num_analysis_symplectic_integrate_sampled` (Experimental)
@@ -31720,7 +31720,7 @@ Retains step zero, each multiple of `save_every`, and the final step.
 state stays constant and the acceleration callback is skipped. Otherwise
 `acc(q, a)` must write every element of `a` at each kick.
 
-# Errors
+### Errors
 Empty or unequal state slices, non-finite inputs, zero cadence, a
 non-finite state or acceleration, an unavailable snapshot allocation,
 or cancellation.
@@ -31760,7 +31760,7 @@ harmonic frequency `omega` of the regularised oscillator; the last steps are sol
 that the physical time lands exactly on `dt`). `pert(x, v, tau)` is the perturbing relative
 acceleration at elapsed time `tau`. Returns the relative position and velocity.
 
-# Errors
+### Errors
 Fails for a non-positive `dt`, `mu` or `eta`, or a collision (`r = 0`).
 
 ## `numerical_vector.num_analysis_symplectic_ks_from_cartesian` (Experimental)
@@ -31865,7 +31865,7 @@ Newton iteration), sandwiched between half kicks of the torque. The map is sympl
 time reversible and second order; it conserves the space-frame angular momentum exactly
 in the absence of torque and keeps `R^T R = 1` to round-off.
 
-# Errors
+### Errors
 Fails if the Newton iteration for the rotation increment does not converge (very large
 steps) or a principal moment is not positive.
 
@@ -31899,7 +31899,7 @@ Actual native custom-stage drift/kick step. State contains physical positions th
 
 One step of a composition scheme. `acc(q, a)` writes the acceleration.
 
-# Panics
+### Panics
 Panics if a stage is executed and `p` is shorter than `q`.
 
 ## `numerical_vector.num_analysis_symplectic_step` (Experimental)
@@ -31921,7 +31921,7 @@ One step with a space-frame torque `torque(q)`: half kick, free rotation, half k
 Actual native geometric operation; physical rigid-body moments/torques use explicit positive SI M/L/T references, while orientations and composition coefficients are dimensionless.
 
 Strang step with space-frame torque built on the **exact** free flow
-([`free_flow_exact`](Self::free_flow_exact)): half kick, exact free rotation, half kick.
+(`free_flow_exact`): half kick, exact free rotation, half kick.
 Symplectic, time reversible and second order, with no splitting error in the free part.
 
 ## `numerical_vector.num_analysis_symplectic_symmetric_top_flow` (Experimental)
@@ -31966,7 +31966,7 @@ Actual native ttl_gbs_step with a true native tape reverse gradient of the physi
 One Gragg-Bulirsch-Stoer extrapolated step of the time-transformed leapfrog.
 
 One Gragg-Bulirsch-Stoer extrapolated step of the time-transformed leapfrog
-([`ttl_step`]) of size `ds` in the fictitious time, using `kmax` columns.
+(`ttl_step`) of size `ds` in the fictitious time, using `kmax` columns.
 Returns the relative error estimate. The scheme has order `2 kmax` in `ds`.
 
 ## `numerical_vector.num_analysis_symplectic_ttl_new` (Experimental)
@@ -32006,9 +32006,9 @@ Time-transformed leapfrog composed to an even `order`.
 
 Time-transformed leapfrog composed to the even `order` (4, 6, 8, ...): the TTL step is a
 symmetric second-order integrator of the extended Hamiltonian `ln(T + B) - ln(-V)`, so
-composition with [`composition_weights`] removes the `O(h^2)` energy error of the plain scheme.
+composition with `composition_weights` removes the `O(h^2)` energy error of the plain scheme.
 
-# Errors
+### Errors
 Fails for an invalid `order`.
 
 ## `numerical_vector.num_analysis_transforms_fft` (Experimental)
@@ -32022,12 +32022,12 @@ Native transforms fft; normalized dimensionless arguments unless the declared co
 Computes the Fast Fourier Transform (FFT) of a sequence of complex numbers.
 
 Works at any length and leaves the length unchanged using a shared,
-runtime-selected SIMD FFT plan from [`super::fft`].
+runtime-selected SIMD FFT plan from `super::fft`.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `Complex<f64>` representing the input sequence.
 
-# Example
+### Example
 ```rust
 use num_complex::Complex;
 use rssn::kernels::transforms::fft;
@@ -32068,7 +32068,7 @@ Native transforms fft_many_par; normalized dimensionless arguments unless the de
 
 Forward FFT of every row, concurrently, in row order.
 
-Each row runs the serial [`fft`] kernel and only different rows run
+Each row runs the serial `fft` kernel and only different rows run
 concurrently, so the result is bit-identical to transforming the rows one at
 a time and therefore independent of the thread count. Fewer than `grain`
 rows (or `grain < 2`) run sequentially, so a small batch does not pay for the
@@ -32088,12 +32088,12 @@ Computes the Forward FFT for a slice.
 **Use this for efficient, parallel chunk processing (e.g., with rayon).**
 Works at any length and operates in place: a power-of-two length uses the
 scalar radix-2 kernel and other lengths use the shared FFT planner.
-Bit-identical to [`fft`].
+Bit-identical to `fft`.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `Complex<f64>` representing the input sequence.
 
-# Example
+### Example
 ```rust
 use num_complex::Complex;
 use rssn::kernels::transforms::fft_slice;
@@ -32123,10 +32123,10 @@ Computes the Inverse Fast Fourier Transform (IFFT).
 Works at any length and leaves the length unchanged, so `ifft(fft(x))`
 returns `x` at every length. The `1/n` normalisation is included.
 
-# Arguments
+### Arguments
 * `data` - A mutable `Vec<Complex<f64>>` representing the input frequency-domain sequence.
 
-# Example
+### Example
 ```rust
 use num_complex::Complex;
 use rssn::kernels::transforms::fft;
@@ -32153,7 +32153,7 @@ assert!((data[0].im - original[0].im).abs() < 1e-9);
 
 Native transforms ifft_many_par; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-[`fft_many_par`] for the inverse transform.
+`fft_many_par` for the inverse transform.
 
 ## `numerical_vector.num_analysis_transforms_ifft_slice` (Experimental)
 
@@ -32167,12 +32167,12 @@ Computes the Inverse FFT for a slice.
 
 **Use this for efficient, parallel chunk processing (e.g., with rayon).**
 Works at any length and operates in place; the `1/n` normalisation is
-included. Bit-identical to [`ifft`].
+included. Bit-identical to `ifft`.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `Complex<f64>` representing the input frequency-domain sequence.
 
-# Example
+### Example
 ```rust
 use num_complex::Complex;
 use rssn::kernels::transforms::fft_slice;
@@ -32200,8 +32200,8 @@ Genuine native method with physical point and positive coordinate/output referen
 Validated forward-difference Jacobian, with a backward-side retry at domain
 boundaries and checked callback length and representability.
 
-# Errors
-[`RootError::Invalid`] if inputs, samples, shape or a derivative are invalid.
+### Errors
+`RootError::Invalid` if inputs, samples, shape or a derivative are invalid.
 
 ## `numerical_vector.num_analysis_wavelets_dwt` (Experimental)
 
@@ -32215,10 +32215,10 @@ One level of the periodised discrete wavelet transform: returns `(approximation,
 
 `a[k] = sum_m h~[m] x[(2k + m) mod n]`, `d[k] = sum_m g~[m] x[(2k + m) mod n]` with the
 analysis banks. An even signal of length `n` maps to `n/2` coefficients of each kind. For odd
-lengths or another boundary rule use [`dwt_with`].
+lengths or another boundary rule use `dwt_with`.
 
-# Errors
-[`WaveletError::OddLength`] for an empty or odd-length signal.
+### Errors
+`WaveletError::OddLength` for an empty or odd-length signal.
 
 ## `numerical_vector.num_analysis_wavelets_dwt2` (Experimental)
 
@@ -32237,8 +32237,8 @@ columns `ca..2ca`; `HL` at rows `ra..2ra`, columns `0..ca`; `HH` at rows `ra..2r
 `ca..2ca`. In each label, the first letter gives the filter within each row (horizontal)
 and the second the filter within each column (vertical).
 
-# Errors
-[`WaveletError::Shape`] when `rows * cols` does not match `x.len()`, or when a row or column
+### Errors
+`WaveletError::Shape` when `rows * cols` does not match `x.len()`, or when a row or column
 transform fails.
 
 ## `numerical_vector.num_analysis_wavelets_dwt_plan_analyze` (Experimental)
@@ -32251,8 +32251,8 @@ Computes one level of approximation and detail for the plan's input length. The 
 
 Writes one level of approximation and detail coefficients in the plan's layout.
 
-# Errors
-Returns [`WaveletError::Shape`] for a length mismatch, without changing the output slices.
+### Errors
+Returns `WaveletError::Shape` for a length mismatch, without changing the output slices.
 
 ## `numerical_vector.num_analysis_wavelets_dwt_plan_coeff_len` (Experimental)
 
@@ -32274,8 +32274,8 @@ Prepares one-level analysis and synthesis for a fixed nonzero signal length. Use
 
 Prepares one level for the given length, wavelet and boundary.
 
-# Errors
-[`WaveletError::OddLength`] for an empty signal and [`WaveletError::Shape`]
+### Errors
+`WaveletError::OddLength` for an empty signal and `WaveletError::Shape`
 for a length that cannot fit in a slice of `f64` values.
 
 ## `numerical_vector.num_analysis_wavelets_dwt_plan_signal_len` (Experimental)
@@ -32298,8 +32298,8 @@ Reconstructs the original signal length from two equal-dimension coefficient ban
 
 Reconstructs one level into the given output slice.
 
-# Errors
-Returns [`WaveletError::Shape`] for a length mismatch, without changing the output slice.
+### Errors
+Returns `WaveletError::Shape` for a length mismatch, without changing the output slice.
 
 ## `numerical_vector.num_analysis_wavelets_dwt_with` (Experimental)
 
@@ -32309,15 +32309,15 @@ Returns [`WaveletError::Shape`] for a length mismatch, without changing the outp
 
 Native wavelets dwt_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-One level of the discrete wavelet transform with an explicit [`Boundary`] mode.
+One level of the discrete wavelet transform with an explicit `Boundary` mode.
 
-Returns `(approximation, detail)`, each of the length that [`Wavelet::coeff_len`] reports for
-`x.len()` and `b`. In [`Boundary::Periodic`] mode this is the circular transform of [`dwt`],
+Returns `(approximation, detail)`, each of the length that `Wavelet::coeff_len` reports for
+`x.len()` and `b`. In `Boundary::Periodic` mode this is the circular transform of `dwt`,
 extended by one sample for an odd length. Other modes use the documented boundary extension.
-Use [`DwtPlan`] to reuse the banks and output storage.
+Use `DwtPlan` to reuse the banks and output storage.
 
-# Errors
-[`WaveletError::OddLength`] for an empty signal.
+### Errors
+`WaveletError::OddLength` for an empty signal.
 
 ## `numerical_vector.num_analysis_wavelets_extend` (Experimental)
 
@@ -32341,10 +32341,10 @@ Sample `i` of the boundary extension of `x` in mode `b`.
 
 Native wavelets idwt; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`dwt`] (exact up to rounding).
+Inverse of `dwt` (exact up to rounding).
 
-# Errors
-[`WaveletError::Shape`] when the two coefficient lists differ in length or are empty.
+### Errors
+`WaveletError::Shape` when the two coefficient lists differ in length or are empty.
 
 ## `numerical_vector.num_analysis_wavelets_idwt2` (Experimental)
 
@@ -32354,10 +32354,10 @@ Inverse of [`dwt`] (exact up to rounding).
 
 Native wavelets idwt2; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`dwt2`]: `rows` and `cols` are the shape of the original array.
+Inverse of `dwt2`: `rows` and `cols` are the shape of the original array.
 
-# Errors
-[`WaveletError::Shape`] when the packed array does not have the expected
+### Errors
+`WaveletError::Shape` when the packed array does not have the expected
 `(2*ra) x (2*ca)` size, or when a column or row transform fails.
 
 ## `numerical_vector.num_analysis_wavelets_idwt_with` (Experimental)
@@ -32368,10 +32368,10 @@ Inverse of [`dwt2`]: `rows` and `cols` are the shape of the original array.
 
 Native wavelets idwt_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`dwt_with`]. `n` is the length of the signal that produced the coefficients.
+Inverse of `dwt_with`. `n` is the length of the signal that produced the coefficients.
 
-# Errors
-[`WaveletError::Shape`] when the lists differ in length, are empty, or do not match
+### Errors
+`WaveletError::Shape` when the lists differ in length, are empty, or do not match
 `w.coeff_len(n, b)`.
 
 ## `numerical_vector.num_analysis_wavelets_method_analysis_high` (Experimental)
@@ -32392,7 +32392,7 @@ The analysis high-pass filter `g~`, the alternating mirror of the synthesis low-
 
 Native wavelets method_analysis_low; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-The analysis low-pass filter `h~` (the same as [`Wavelet::low_pass`]).
+The analysis low-pass filter `h~` (the same as `Wavelet::low_pass`).
 
 ## `numerical_vector.num_analysis_wavelets_method_coeff_len` (Experimental)
 
@@ -32402,9 +32402,9 @@ The analysis low-pass filter `h~` (the same as [`Wavelet::low_pass`]).
 
 Native wavelets method_coeff_len; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-The number of coefficients [`dwt_with`] returns for a signal of length `n`.
+The number of coefficients `dwt_with` returns for a signal of length `n`.
 
-`ceil(n/2)` in [`Boundary::Periodic`] mode, and `j_hi - j_lo + 1` — about
+`ceil(n/2)` in `Boundary::Periodic` mode, and `j_hi - j_lo + 1` — about
 `n/2 + (m_hi - m_lo)/2` — in the extension modes, where `[m_lo, m_hi]` is the support of
 the synthesis banks (see the module documentation).
 
@@ -32456,7 +32456,7 @@ The synthesis high-pass filter `g[n] = (-1)^n h~[L-1-n]`.
 
 Native wavelets method_synthesis_low; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-The synthesis (reconstruction) low-pass filter `h`; equal to [`Wavelet::low_pass`] for the
+The synthesis (reconstruction) low-pass filter `h`; equal to `Wavelet::low_pass` for the
 orthogonal families.
 
 ## `numerical_vector.num_analysis_wavelets_method_taps` (Experimental)
@@ -32493,10 +32493,10 @@ Native wavelets wavedec; normalized dimensionless arguments unless the declared 
 
 Multilevel decomposition: `[approximation_L, detail_L, ..., detail_1]`.
 
-Requires `2^levels` to divide the length, as before; use [`wavedec_with`] for the general case.
+Requires `2^levels` to divide the length, as before; use `wavedec_with` for the general case.
 
-# Errors
-[`WaveletError::TooManyLevels`] when `2^levels` does not divide the length, or the length is
+### Errors
+`WaveletError::TooManyLevels` when `2^levels` does not divide the length, or the length is
 shorter than the filter at some level.
 
 ## `numerical_vector.num_analysis_wavelets_wavedec2` (Experimental)
@@ -32509,17 +32509,17 @@ Native wavelets wavedec2; normalized dimensionless arguments unless the declared
 
 Multilevel separable two-dimensional decomposition: `[LL_L, packed_L, ..., packed_1]`.
 
-Every level applies [`dwt2`] to the current `LL` band and keeps the whole packed array
+Every level applies `dwt2` to the current `LL` band and keeps the whole packed array
 (`LL`, `LH`, `HL`, `HH`) for the inverse; the next level then transforms the extracted `LL`
-band. The arrays therefore follow the [`wavedec`] convention: the first array is the final
+band. The arrays therefore follow the `wavedec` convention: the first array is the final
 approximation and the remaining ones are the details of the levels from coarsest to finest.
 The periodic transform requires the dyadic shape `2^levels | rows` and `2^levels | cols` (the
-sizes halve exactly at every level); use [`wavedec2_with`] for another [`Boundary`] mode or a
+sizes halve exactly at every level); use `wavedec2_with` for another `Boundary` mode or a
 non-dyadic shape.
 
-# Errors
-[`WaveletError::Shape`] when `rows * cols` does not match `x.len()` or a dimension is zero;
-[`WaveletError::TooManyLevels`] when `levels` is zero or exceeds the dyadic depth.
+### Errors
+`WaveletError::Shape` when `rows * cols` does not match `x.len()` or a dimension is zero;
+`WaveletError::TooManyLevels` when `levels` is zero or exceeds the dyadic depth.
 
 ## `numerical_vector.num_analysis_wavelets_wavedec2_with` (Experimental)
 
@@ -32529,17 +32529,17 @@ non-dyadic shape.
 
 Native wavelets wavedec2_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Multilevel separable two-dimensional decomposition with an explicit [`Boundary`] mode.
+Multilevel separable two-dimensional decomposition with an explicit `Boundary` mode.
 
-The recursion is the same as in [`wavedec2`], but any shape is accepted as long as every level
+The recursion is the same as in `wavedec2`, but any shape is accepted as long as every level
 strictly shrinks the approximation band in both dimensions. The extension modes return about
 `n/2 + (m_hi - m_lo)/2` coefficients, so once the filters reach the whole band the count stops
-shrinking; that is detected per level and reported as [`WaveletError::TooManyLevels`] instead
+shrinking; that is detected per level and reported as `WaveletError::TooManyLevels` instead
 of recursing on a band that does not get smaller.
 
-# Errors
-[`WaveletError::Shape`] when `rows * cols` does not match `x.len()` or a dimension is zero;
-[`WaveletError::TooManyLevels`] when `levels` is zero, or a level would not shrink the
+### Errors
+`WaveletError::Shape` when `rows * cols` does not match `x.len()` or a dimension is zero;
+`WaveletError::TooManyLevels` when `levels` is zero, or a level would not shrink the
 approximation.
 
 ## `numerical_vector.num_analysis_wavelets_wavedec_with` (Experimental)
@@ -32550,14 +32550,14 @@ approximation.
 
 Native wavelets wavedec_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Multilevel decomposition with a [`Boundary`] mode, for any non-empty signal.
+Multilevel decomposition with a `Boundary` mode, for any non-empty signal.
 
-Every level keeps the number of coefficients that [`Wavelet::coeff_len`] reports for its
+Every level keeps the number of coefficients that `Wavelet::coeff_len` reports for its
 length and `b`, so the levels stop
 shrinking once the length is comparable to the filter length (see the module documentation).
 
-# Errors
-[`WaveletError::TooManyLevels`] when `levels` is zero or `2^(levels-1) > x.len()`.
+### Errors
+`WaveletError::TooManyLevels` when `levels` is zero or `2^(levels-1) > x.len()`.
 
 ## `numerical_vector.num_analysis_wavelets_waverec` (Experimental)
 
@@ -32567,10 +32567,10 @@ shrinking once the length is comparable to the filter length (see the module doc
 
 Native wavelets waverec; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`wavedec`].
+Inverse of `wavedec`.
 
-# Errors
-[`WaveletError::Shape`] for an inconsistent list.
+### Errors
+`WaveletError::Shape` for an inconsistent list.
 
 ## `numerical_vector.num_analysis_wavelets_waverec2` (Experimental)
 
@@ -32580,10 +32580,10 @@ Inverse of [`wavedec`].
 
 Native wavelets waverec2; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`wavedec2`]: `rows` and `cols` are the shape of the decomposed array.
+Inverse of `wavedec2`: `rows` and `cols` are the shape of the decomposed array.
 
-# Errors
-[`WaveletError::Shape`] when the coefficient list or one of its shapes does not fit `rows x
+### Errors
+`WaveletError::Shape` when the coefficient list or one of its shapes does not fit `rows x
 cols` and the periodic rule.
 
 ## `numerical_vector.num_analysis_wavelets_waverec2_with` (Experimental)
@@ -32594,14 +32594,14 @@ cols` and the periodic rule.
 
 Native wavelets waverec2_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`wavedec2_with`]; `rows` and `cols` are the shape of the decomposed array.
+Inverse of `wavedec2_with`; `rows` and `cols` are the shape of the decomposed array.
 
 The shape of every level is recomputed from `rows`, `cols` and the mode, exactly like
-[`waverec_with`]; the `LL` band of each stored level is overwritten with the reconstruction of
-the next finer level and [`idwt2`] recovers its input.
+`waverec_with`; the `LL` band of each stored level is overwritten with the reconstruction of
+the next finer level and `idwt2` recovers its input.
 
-# Errors
-[`WaveletError::Shape`] when the list is empty, one of its arrays has the wrong size, or the
+### Errors
+`WaveletError::Shape` when the list is empty, one of its arrays has the wrong size, or the
 shape chain does not fit `rows x cols` and the mode.
 
 ## `numerical_vector.num_analysis_wavelets_waverec_with` (Experimental)
@@ -32612,10 +32612,10 @@ shape chain does not fit `rows x cols` and the mode.
 
 Native wavelets waverec_with; normalized dimensionless arguments unless the declared contract preserves measured signal units. Enum arguments use exact Rust variant names.
 
-Inverse of [`wavedec_with`]; `n` is the length of the decomposed signal.
+Inverse of `wavedec_with`; `n` is the length of the decomposed signal.
 
-# Errors
-[`WaveletError::Shape`] when the list or one of its lengths does not fit `n` and the mode.
+### Errors
+`WaveletError::Shape` when the list or one of its lengths does not fit `n` and the mode.
 
 ## `numerical_vector.num_analysis_yee_add_source` (Experimental)
 
@@ -32637,7 +32637,7 @@ Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, imped
 
 Largest time step for which the coupled ADE scheme is stable,
 `2 / sqrt(ω0² + a/ε∞ + 4 Σ_a h_a^{-2}/ε∞)` for the stiffest pole and
-cell; infinite when the medium is non-dispersive. [`Yee::new`] reduces
+cell; infinite when the medium is non-dispersive. `Yee::new` reduces
 `dt` to this bound.
 
 ## `numerical_vector.num_analysis_yee_config_new` (Experimental)
@@ -32650,7 +32650,7 @@ Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, imped
 
 Vacuum configuration with PEC walls everywhere.
 
-# Errors
+### Errors
 For a bad dimension or sizes.
 
 ## `numerical_vector.num_analysis_yee_energy` (Experimental)
@@ -32665,7 +32665,7 @@ Conserved energy: `½ Σ (ε∞ E² + H²) ΔV` and, for a dispersive medium,
 the oscillator energy `Σ (P_t² + ω0² P²) / (2 a) ΔV` of every pole,
 both taken at `n - 1/2`. Without poles and without ohmic conduction
 this is the electromagnetic energy alone; with conduction it excludes
-the dissipated part, which accumulates in [`Yee::ohmic_loss`].
+the dissipated part, which accumulates in `Yee::ohmic_loss`.
 
 `E` sits at `n` and `H` at `n + 1/2`, so the estimator itself wobbles
 at `O(ω dt)` (a few per cent on a coarse grid) even where the discrete
@@ -32743,10 +32743,10 @@ Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, imped
 Creates a solver.
 
 The time step is `cfl / sqrt(Σ 1/h²)`, reduced to the ADE stability
-bound ([`Yee::ade_dt_limit`]) when a dispersive pole is present and to
+bound (`Yee::ade_dt_limit`) when a dispersive pole is present and to
 keep the subcell PEC scheme stable.
 
-# Errors
+### Errors
 For unsupported boundary conditions, inconsistent periodic faces, a
 CFL number above one, or a PML thicker than half the grid.
 
@@ -32818,7 +32818,7 @@ Actual native Yee FDTD operation. Explicit positive SI length, wave-speed, imped
 
 Installs an oblique plane wave on an arbitrary TF/SF box.
 
-# Errors
+### Errors
 For a zero direction or polarisation, a polarisation parallel to the
 direction, or components along inactive axes.
 
@@ -32835,8 +32835,8 @@ Installs an oblique plane wave on a **rotated** box: the box
 matrix `rotation` (columns are the images of the axes). The incident
 wave itself keeps the direction and polarisation given in `w`.
 
-# Errors
-As [`Yee::set_oblique_plane_wave`], and for a matrix that is not
+### Errors
+As `Yee::set_oblique_plane_wave`, and for a matrix that is not
 orthonormal or that mixes in an inactive axis.
 
 ## `numerical_vector.num_analysis_yee_set_plane_wave` (Experimental)
@@ -32852,7 +32852,7 @@ Installs the TF/SF plane-wave source.
 The auxiliary line starts at rest. The first drive sample is taken
 at the next electric time, after the first magnetic half-step.
 
-# Errors
+### Errors
 The slab is outside the grid, a correction touches the PML along
 the propagation axis, or the auxiliary line cannot be allocated.
 
@@ -32916,7 +32916,7 @@ Computes the angle between two vectors in radians.
 
 Formula: $\theta = \arccos\left(\frac{\mathbf{a} \cdot \mathbf{b}}{||\mathbf{a}|| ||\mathbf{b}||}\right)$
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_approx_bspline_basis` (Experimental)
@@ -32954,10 +32954,10 @@ Fits an interpolating B-spline and returns `(knots, coefficients)`.
 Degree zero places boundaries at the midpoints between consecutive sites.
 Higher degrees use a clamped knot vector with averaged interior knots.
 
-# Errors
-[`ApproxError::Invalid`] for inconsistent or non-finite samples, an
+### Errors
+`ApproxError::Invalid` for inconsistent or non-finite samples, an
 invalid degree, unordered sites, or an unrepresentable final degree-zero
-interval. [`ApproxError::Singular`] if the collocation system is singular
+interval. `ApproxError::Singular` if the collocation system is singular
 or overflows.
 
 ## `numerical_vector.num_approx_chebyshev_points` (Experimental)
@@ -33065,8 +33065,8 @@ Session-owned native backend/compiled/scalar handles. Compile an elementary ASCI
 
 Compiles `root` with the [current] backend.
 
-# Errors
-See [`BackendError`].
+### Errors
+See `BackendError`.
 
 ## `numerical_matrix.num_backend_current` (Experimental)
 
@@ -33115,11 +33115,11 @@ Session-owned native backend/compiled/scalar handles. Compile an elementary ASCI
 Resolve a named backend into a session-owned handle for measured compilation. An unavailable selector returns Unsupported.
 
 Resolves `auto`, `interpreter`, `tiered`, `cranelift`, a CPU selector,
-or a device ID from [`available`]. `jit` is an alias for `cranelift`.
+or a device ID from `available`. `jit` is an alias for `cranelift`.
 `gpu` picks the first discovered `wgpu` adapter.
 
-# Errors
-Returns [`BackendError::Codegen`] when the requested backend is unavailable.
+### Errors
+Returns `BackendError::Codegen` when the requested backend is unavailable.
 
 ## `numerical_matrix.num_backend_reference` (Experimental)
 
@@ -33148,8 +33148,8 @@ Set a named process default and return its resolved selector. Use auto to clear 
 Sets the process default to a named backend and returns its canonical selector.
 `auto` clears the process override. Thread scopes retain priority.
 
-# Errors
-Returns [`BackendError::Codegen`] when the requested backend is unavailable.
+### Errors
+Returns `BackendError::Codegen` when the requested backend is unavailable.
 
 ## `numerical_matrix.num_backend_set_default` (Experimental)
 
@@ -33202,7 +33202,7 @@ Modified Bessel I of order one.
 
 Computes the modified Bessel function of the first kind, I₁(x) (odd in `x`).
 
-Same method and accuracy as [`bessel_i0`].
+Same method and accuracy as `bessel_i0`.
 
 ## `numerical_special.num_bessel_j0` (Experimental)
 
@@ -33228,7 +33228,7 @@ Bessel J of order one.
 
 Computes the Bessel function of the first kind, J₁(x) (odd in `x`).
 
-Same method and accuracy as [`bessel_j0`].
+Same method and accuracy as `bessel_j0`.
 
 ## `numerical_special.num_bessel_k0` (Experimental)
 
@@ -33319,9 +33319,9 @@ Seeded nonparametric bootstrap: sample vector, positive replicate count, nonnega
 
 Non-parametric bootstrap resampling with `n_resamples` draws.
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`] when `samples` is empty, [`StatsExtError::Domain`]
+`StatsExtError::Empty` when `samples` is empty, `StatsExtError::Domain`
 when the resample count is zero or cannot be allocated, a uniform draw is
 outside `[0, 1)`, or a statistic is non-finite. Callback errors propagate.
 
@@ -33335,10 +33335,10 @@ Serial bracketed Brent root solver: lower bound, upper bound, positive argument 
 
 Brent's method on a bracketing interval `[a, b]`.
 
-# Errors
-[`RootError::NotBracketed`] if the endpoints have the same nonzero sign,
-[`RootError::Invalid`] for non-finite inputs, non-positive tolerance, or
-non-finite callback values, and [`RootError::NoConvergence`] at the limit.
+### Errors
+`RootError::NotBracketed` if the endpoints have the same nonzero sign,
+`RootError::Invalid` for non-finite inputs, non-positive tolerance, or
+non-finite callback values, and `RootError::NoConvergence` at the limit.
 
 ## `numerical_callback.num_brent_with_bracket` (Experimental)
 
@@ -33359,8 +33359,8 @@ Dimensionless nonlinear system solver: initial vector,positive tolerance,max_ite
 Broyden's "good" method: finite-difference Jacobian at the start, then
 rank-one updates of its inverse-applied form (Sherman-Morrison on `B`).
 
-# Errors
-As [`newton_system`].
+### Errors
+As `newton_system`.
 
 ## `numerical_callback.num_broyden_scaled` (Experimental)
 
@@ -33373,8 +33373,8 @@ Measured nonlinear problem with explicit coordinate_scale and value_scale, dimen
 Broyden's "good" method: finite-difference Jacobian at the start, then
 rank-one updates of its inverse-applied form (Sherman-Morrison on `B`).
 
-# Errors
-As [`newton_system`].
+### Errors
+As `newton_system`.
 
 ## `numerical_vector.num_bspline_build` (Experimental)
 
@@ -33386,8 +33386,8 @@ Fit a portable B-spline model. Axis and ordinate units are carried independently
 
 Fits an interpolating B-spline of `degree` through `(xs, ys)`.
 
-# Errors
-[`InterpError::ShapeMismatch`], [`InterpError::Domain`], or [`InterpError::Singular`].
+### Errors
+`InterpError::ShapeMismatch`, `InterpError::Domain`, or `InterpError::Singular`.
 
 ## `numerical_vector.num_bspline_query` (Experimental)
 
@@ -33401,9 +33401,9 @@ Evaluates the B-spline at `x`.
 
 A degree-zero fit to one sample gives a constant at every finite query.
 
-# Errors
-[`InterpError::Domain`] when the query is nonfinite, or an error from
-[`bspline_eval`] if the stored spline representation is invalid.
+### Errors
+`InterpError::Domain` when the query is nonfinite, or an error from
+`bspline_eval` if the stored spline representation is invalid.
 
 ## `numerical_vector.num_bvh_build` (Experimental)
 
@@ -33423,7 +33423,7 @@ Builds a BVH over `aabbs`.
 
 Nearest AABB on a portable BVH. Query coordinates share the descriptor's coordinate units; index/distance tensors have zero or one entry, with measured distances. An empty definition gives empty results.
 
-Returns `(aabb_index, distance)` for the [`Aabb`] closest to `point`.
+Returns `(aabb_index, distance)` for the `Aabb` closest to `point`.
 If its distance overflows `f64`, the index remains the nearest and
 the distance is positive infinity.
 
@@ -33435,7 +33435,7 @@ the distance is positive infinity.
 
 Indices of AABBs hit by origin+t*direction, t>=0, on an immutable portable BVH. Origin shares coordinate units; direction is dimensionless and nonzero. Payload kind/version, finite corners and allocation bounds are checked before reconstruction.
 
-Returns the indices of all [`Aabb`]s intersected by the ray `origin + t * dir` (`t >= 0`).
+Returns the indices of all `Aabb`s intersected by the ray `origin + t * dir` (`t >= 0`).
 
 ## `numerical_vector.num_cad_mesh_arrays` (Experimental)
 
@@ -33455,7 +33455,7 @@ Combines outward-wound convex meshes by union, difference or intersection within
 
 Combines the closed meshes `a` and `b` with the operation `op`.
 
-# Errors
+### Errors
 
 Returns `Err` when an operand has no non-degenerate triangles or when the
 bounded Boolean calculation cannot resolve the input.
@@ -33568,12 +33568,12 @@ Reads bounded planar STEP B-reps with LINE edges directly from text. Each output
 
 Reads every solid in a STEP file.
 
-Returns one [`Mesh`] per `MANIFOLD_SOLID_BREP`, or one per `CLOSED_SHELL`
+Returns one `Mesh` per `MANIFOLD_SOLID_BREP`, or one per `CLOSED_SHELL`
 when the file has no solid wrapper. When the file declares a length unit
 (`SI_UNIT` or `CONVERSION_BASED_UNIT`), coordinates are scaled into metres;
 unitless files keep scale `1.0`.
 
-# Errors
+### Errors
 
 Returns `Err` when the bytes are not UTF-8, when there is no `DATA` section,
 when there is no closed shell, or when an entity reference is undefined or
@@ -33589,7 +33589,7 @@ Reads binary or ASCII STL directly from byte values 0–255. Supply the length o
 
 Reads an STL file, detecting binary and ASCII encodings automatically.
 
-# Errors
+### Errors
 
 Returns `Err` when the data is too short to be an STL file, when a binary
 triangle count does not match the payload length, when the ASCII body has a
@@ -33661,8 +33661,8 @@ Lower Cholesky factor of a positive definite matrix.
 
 Cholesky factor `L` (lower triangular) with `A = L L^T`.
 
-# Errors
-[`DenseError::Singular`] if `A` is not symmetric positive definite.
+### Errors
+`DenseError::Singular` if `A` is not symmetric positive definite.
 
 ## `numerical_special.num_classical_blackbody_power` (Experimental)
 
@@ -33934,7 +33934,7 @@ overflows `f64` (`n >= 219`).
 
 Returns a Bell number for each unsigned integer index in input order. Finite values are Some, and counts that exceed Float are None. The batch reuses the same finite-count table as the scalar Bell function.
 
-Computes [`bell`] for each index using the shared table of finite counts.
+Computes `bell` for each index using the shared table of finite counts.
 
 Accepts unsorted indices and preserves their order and repetitions.
 An empty input yields an empty output.
@@ -33998,15 +33998,15 @@ Numerically solves a linear recurrence relation by unrolling it.
 The recurrence relation is assumed to be of the form:
 `a_n = coeffs[0]*a_{n-1} + coeffs[1]*a_{n-2} + ... + coeffs[order-1]*a_{n-order}`.
 
-# Arguments
+### Arguments
 * `coeffs` - A slice of `f64` representing the coefficients of the recurrence relation.
 * `initial_conditions` - A slice of `f64` representing the initial values `a_0, a_1, ..., a_{order-1}`.
 * `target_n` - The index `n` for which to compute `a_n`.
 
-# Returns
+### Returns
 A `Result` containing the numerical value of `a_n`.
 
-# Errors
+### Errors
 
 Returns an error if:
 - The number of initial conditions does not match the order of the recurrence.
@@ -34772,7 +34772,7 @@ Returns `None` if `rad < 0.0` or `rad.is_nan()` or `mid` has NaN components.
 
 `num_complex_disk_of(center)` returns the exact point disk of a finite complex center, preserving its dimension.
 
-A [`Complex64`] as a point ball with radius `0.0`.
+A `Complex64` as a point ball with radius `0.0`.
 
 ## `numerical_special.num_complex_disk_one` (Experimental)
 
@@ -34901,7 +34901,7 @@ The zero ball `0 + 0i`.
 Computes Böttcher's coordinate `\phi_c(z) = z \prod_{n=0}^{N-1} (1 + c / z_n^2)^{2^{-(n+1)}}`
 in the basin of infinity of `f_c(z) = z^2 + c`, satisfying `\phi_c(z^2 + c) = \phi_c(z)^2`.
 
-# Errors
+### Errors
 
 Returns an error if the orbit hits zero or does not clearly escape to infinity.
 
@@ -34919,7 +34919,7 @@ Traces a point on the external ray of `f_c(z) = z^2 + c` at angle `theta_turns` 
 and Green potential `potential_r > 0`, satisfying `\phi_c(z) = e^{r + 2\pi i \theta}`,
 by stepping inward from a large radius `R_0 = e^{2^k r}` via `k` square-root continuations.
 
-# Errors
+### Errors
 
 Returns an error for a nonpositive potential, a zero step count, or failed Böttcher coordinate evaluation.
 
@@ -34957,7 +34957,7 @@ Computes Koenigs's linearizing coordinate
 $\psi(z) = \lim_{n\to\infty} \lambda^{-n} (f^{\circ n}(z) - `z_0`)$ near an attracting
 fixed point $`z_0`$ ($0 < |\lambda| < 1$), satisfying $\psi(f(z)) = \lambda \psi(z)$.
 
-# Errors
+### Errors
 
 Returns an error for an invalid multiplier, nonfinite orbit, or unrepresentable coordinate.
 If a power of the multiplier underflows to zero, returns the last representable estimate.
@@ -35006,7 +35006,7 @@ returning `(converged_root, iterations)`.
 
 Estimates the Lyapunov exponent $\frac{1}{N} \sum_{n=\text{burn\_in}}^{\text{burn\_in}+N-1} \ln |f'(`z_n`)|$.
 
-# Errors
+### Errors
 
 Returns an error for a zero step count or a zero or non-finite derivative along the orbit.
 
@@ -35075,7 +35075,7 @@ Finds approximate roots with Aberth–Ehrlich in dimensionless coordinates. Coef
 
 Finds approximate roots with multiplicities from ascending coefficients using Aberth–Ehrlich.
 
-# Errors
+### Errors
 
 Returns an error for an empty or zero polynomial, invalid controls, nonfinite iterates,
 cancellation, or failure to converge. A nonzero constant has no roots.
@@ -35102,7 +35102,7 @@ zero tests the untransformed Taylor coefficients alone.
 `Ok(None)` means inconclusive (e.g. a root on the boundary, insufficient
 separation or precision). It makes no claim about the root count.
 
-# Errors
+### Errors
 
 Returns an error for a zero or nonfinite polynomial, degree above 256,
 a nonfinite disk or nonpositive radius, or cancellation.
@@ -35117,7 +35117,7 @@ Finds approximate roots with Durand–Kerner in dimensionless coordinates. Coeff
 
 Finds approximate roots with multiplicities from ascending coefficients using Durand–Kerner.
 
-# Errors
+### Errors
 
 Returns an error for an empty or zero polynomial, invalid controls, nonfinite iterates,
 cancellation, or failure to converge. A nonzero constant has no roots.
@@ -35143,9 +35143,9 @@ Unresolved mutual nearest neighbors are merged and recentered by Newton
 on the derivative of order one less than their combined population.
 Both iterative searches use at most `max_iterations` steps per solve.
 Only strict Pellet–Graeffe counts enter the result. Inspect
-[`RootClusterIsolation::unresolved`] for incomplete searches.
+`RootClusterIsolation::unresolved` for incomplete searches.
 
-# Errors
+### Errors
 
 Returns an error for a zero or nonfinite polynomial, degree above 256,
 a zero iteration budget, a nonfinite or nonpositive tolerance, or
@@ -35170,7 +35170,7 @@ Finds an approximate root of an ascending dimensionless polynomial from the supp
 Finds an approximate root of an ascending polynomial starting from `z0` via Laguerre's method.
 `tol` controls the relative backward error of the returned candidate.
 
-# Errors
+### Errors
 
 Returns an error for a constant or zero polynomial, invalid controls, nonfinite iterates,
 cancellation, a vanishing Laguerre denominator, or failure to converge.
@@ -35187,7 +35187,7 @@ Verify each count against the original polynomial, pairwise separation,
 and the number of unaccounted roots. A valid partial cover can have
 `unresolved > 0`.
 
-# Errors
+### Errors
 
 Returns an error for invalid coefficients or disk geometry, a degree
 above 256, or cancellation.
@@ -35203,10 +35203,10 @@ Replays a dimensionless polynomial root count on [real, imaginary, radius] using
 Recompute the certificate from the original ascending coefficients.
 No root approximations or data from the search are required.
 
-# Errors
+### Errors
 
 Returns an error for invalid inputs or cancellation, as in
-[`count_roots_verified`].
+`count_roots_verified`.
 
 ## `numerical_callback.num_complex_residue_scaled` (Experimental)
 
@@ -35230,7 +35230,7 @@ Returns sampled logarithmic-derivative moments of (z-center)/radius, the largest
 Computes power-sum moments $`s_k` = \frac{1}{2\pi i} \oint_{|z-c|=r} z^k \frac{f'(z)}{f(z)} dz$
 for $k = 0, \dots, \text{max\_moment}$ using the periodic trapezoidal rule.
 
-# Errors
+### Errors
 
 Returns an error for invalid circle geometry, insufficient samples, cancellation,
 a near-zero function value on the circle, or a nonfinite callback or moment.
@@ -35245,7 +35245,7 @@ Reports |f|>|g| at each sampled point of a measured circle and returns actual co
 
 Samples Rouché's condition $|f(z)| > |g(z)|$ on $|z - \text{center}| = \text{radius}$.
 
-# Errors
+### Errors
 
 The result describes the sampled points.
 Returns an error for invalid geometry, insufficient samples, cancellation, or a nonfinite sample.
@@ -35260,7 +35260,7 @@ Returns a sampled winding estimate and actual counts if the coarse and refined c
 
 Computes the argument principle winding number `(Z - P) = \text{round}(\text{Re}(s_0))`.
 
-# Errors
+### Errors
 
 Returns an error when moment evaluation fails or the winding estimate is too far from an integer.
 
@@ -35399,7 +35399,7 @@ Converts degrees to radians.
 
 Computes the dot product of two vectors of any dimension.
 
-# Errors
+### Errors
 Returns an error when the slices have different lengths.
 
 ## `numerical_vector.num_computer_graphics_radians_to_degrees` (Experimental)
@@ -35420,8 +35420,8 @@ Converts radians to degrees.
 
 2-norm condition number `sigma_max / sigma_min` (infinite when singular).
 
-# Errors
-As [`svd`].
+### Errors
+As `svd`.
 
 ## `numerical_special.num_conformal_bergman_kernel_disk` (Experimental)
 
@@ -35478,7 +35478,7 @@ Builds a Möbius automorphism of the unit disk with |alpha| < 1 and angle theta 
 
 Unit disk automorphism $f(z) = e^{i\theta} \frac{z - \alpha}{1 - \bar{\alpha} z}$ for $|\alpha| < 1$.
 
-# Errors
+### Errors
 
 Returns an error if an argument is nonfinite or the translation lies on or outside the unit circle.
 
@@ -35534,7 +35534,7 @@ Builds the projective Möbius map sending three distinct finite source points to
 
 Constructs the unique Möbius transformation mapping `(z1, z2, z3) -> (w1, w2, w3)`.
 
-# Errors
+### Errors
 
 Rejects nonfinite or repeated points and coefficients outside the representable projective range.
 
@@ -35568,7 +35568,7 @@ Evaluates a normalized Schwarz–Christoffel map on the open upper half-plane. P
 
 Evaluates the Schwarz–Christoffel integral from `z₀ = i` to a point
 in the open upper half-plane using a common complex sample grid.
-# Errors
+### Errors
 Rejects malformed parameters, nonfinite results, cancellation, or a
 quadrature estimate that misses the default tolerance.
 
@@ -35586,7 +35586,7 @@ Maps the upper half-plane to the simple counterclockwise polygon `polygon_vertic
 the first, second and last prevertices at `(-1, 0, 1)` and finds the remaining `n - 3` by damped Newton
 iteration.
 
-# Errors
+### Errors
 
 Returns an error for an invalid polygon or when the quadrature or Newton solve fails.
 
@@ -35640,7 +35640,7 @@ Prepares reusable Szegő quadrature from a counterclockwise boundary callback an
 Retains the Szegő quadrature for an interior point and smooth Jordan
 boundary sampled counterclockwise at equally spaced parameters.
 
-# Errors
+### Errors
 Rejects invalid sampling geometry, nonfinite samples, singular systems,
 and cancellation.
 
@@ -35655,7 +35655,7 @@ Prepares reusable Szegő quadrature from 16 to 192 equally spaced counterclockwi
 Retains the Szegő quadrature for an interior point and smooth Jordan
 boundary sampled counterclockwise at equally spaced parameters.
 
-# Errors
+### Errors
 Rejects invalid sampling geometry, nonfinite samples, singular systems,
 and cancellation.
 
@@ -35817,7 +35817,7 @@ with small semicircular indents into the upper (or lower) half-plane.
 
 Integrates an oriented measured path, returning the value with the legacy tolerance and quadrature defaults. Pass path, coordinate scale, integrand scale, tolerance, callback budget and callback.
 
-Integrates `f(z)` along a sequence of [`ContourSegment`]s.
+Integrates `f(z)` along a sequence of `ContourSegment`s.
 
 ## `numerical_callback.num_contour_integrate_checked` (Experimental)
 
@@ -35848,7 +35848,7 @@ not converge. The numerical ABI also exposes checked error and work data.
 
 Integrates one oriented measured segment, returning the value with the legacy tolerance and quadrature defaults. Pass path, coordinate scale, integrand scale, tolerance, callback budget and callback.
 
-Integrates `f(z)` along a single [`ContourSegment`] using adaptive Gauss-Kronrod.
+Integrates `f(z)` along a single `ContourSegment` using adaptive Gauss-Kronrod.
 
 ## `numerical_callback.num_contour_integrate_segment_checked` (Experimental)
 
@@ -35939,7 +35939,7 @@ Computes `exp([A B; 0 0] dt)` by scaling and squaring with a diagonal
 Pade approximant of order six. The upper-right block is the exactly
 integrated input matrix, not a Euler approximation.
 
-# Errors
+### Errors
 Returns an error when `dt` is not finite and positive, or when the
 matrix exponential fails.
 
@@ -35963,7 +35963,7 @@ Controllability matrix `[B, A B, ..., A^{n-1} B]` (`n x (n m)`).
 
 Checks asymptotic stability and reports failure to compute finite poles.
 
-# Errors
+### Errors
 Returns an error if any state lacks a finite pole from the eigensolver.
 
 ## `numerical_matrix.num_control_discrete_n_inputs` (Experimental)
@@ -36016,7 +36016,7 @@ Observability matrix `[C; C A; ...; C A^{n-1}]` (`(n p) x n`).
 
 Computes a finite eigenvalue for each state of the model.
 
-# Errors
+### Errors
 Returns an error if the eigensolver fails or a pole is not finite.
 
 ## `numerical_vector.num_control_era` (Experimental)
@@ -36034,7 +36034,7 @@ The impulse response is recovered by deconvolution and arranged in a block
 Hankel matrix; an SVD truncated to `order` gives the shift-invariant
 subspace from which `A`, `B` and `C` are read.
 
-# Errors
+### Errors
 Returns an error for inconsistent data, a zero first input sample, too few
 samples for the requested order, or a rank-deficient Hankel matrix.
 
@@ -36057,7 +36057,7 @@ Computes the first-input impulse response in sample-by-output order from a fitte
 First-input impulse response of a realised model, `h[0] = 0` and
 `h[k] = C A^{k-1} B[:,0]`.
 
-# Errors
+### Errors
 Returns an error when the model has no inputs, the matrices disagree on
 shape, or the result exceeds the finite Float range.
 
@@ -36072,8 +36072,8 @@ Runs a normalized MPC from an initial state toward a fixed state reference, reus
 Runs the MPC controller in closed loop for `steps` samples. Condensation is
 shared by all steps. The result starts with the initial state.
 
-# Errors
-As [`mpc_step`], or when the trajectory exceeds the finite Float range.
+### Errors
+As `mpc_step`, or when the trajectory exceeds the finite Float range.
 
 ## `numerical_vector.num_control_mpc_prepare` (Experimental)
 
@@ -36094,10 +36094,10 @@ Simulates a parallel PID against a prepared proper transfer model on a finite in
 Closed-loop step response of `plant` under `pid` on the time grid `t`.
 
 The derivative is filtered with a first-order filter of time constant
-[`Pid::tf`] when it is set. The plant is integrated with fourth-order
+`Pid::tf` when it is set. The plant is integrated with fourth-order
 Runge-Kutta on each interval.
 
-# Errors
+### Errors
 Returns an error when the plant cannot be converted to state space or the
 time grid is not strictly increasing.
 
@@ -36114,13 +36114,13 @@ Simulates a continuous-time model on the strictly increasing time grid
 inputs `u`, where `u[k]` is held across `[t[k], t[k + 1])`.
 
 Each step uses exact zero-order-hold discretisation via
-[`StateSpace::c2d_zoh`], caching `(Ad, Bd)` whenever consecutive step
+`StateSpace::c2d_zoh`, caching `(Ad, Bd)` whenever consecutive step
 sizes match to a relative tolerance of `1e-12`. Uniform grids compute
 the matrix exponential only once.
 
 Returns the output `y[k] = C x(t[k]) + D u[k]` at each grid point.
 
-# Errors
+### Errors
 Returns an error when the model is discrete-time, when `x0` or `u`
 dimensions are wrong, when `u.len() != t.len()`, when any entry is
 non-finite, or when `t` is not strictly increasing.
@@ -36137,12 +36137,12 @@ Simulates a discrete-time model from `x0` under the input sequence `u`.
 
 The recursion `x[k+1] = A x[k] + B u[k]`, `y[k] = C x[k] + D u[k]` is
 applied directly. For continuous-time models, use
-[`StateSpace::simulate_continuous`] (with an explicit time grid) or
-[`StateSpace::simulate_with_dt`] (with a uniform sample time).
+`StateSpace::simulate_continuous` (with an explicit time grid) or
+`StateSpace::simulate_with_dt` (with a uniform sample time).
 
 Returns the output at each input sample.
 
-# Errors
+### Errors
 Returns an error for a wrong `x0` or input length, or when the model has
 no sample time.
 
@@ -36171,8 +36171,8 @@ Prepares a continuous state-space model from normalized A, B, C and D matrices.
 
 Builds a continuous-time model.
 
-# Errors
-As [`StateSpace::new`].
+### Errors
+As `StateSpace::new`.
 
 ## `numerical_vector.num_control_state_space_discrete` (Experimental)
 
@@ -36184,8 +36184,8 @@ Prepares a discrete model from normalized A, B, C and D matrices and a positive 
 
 Builds a discrete-time model with sample time `dt`.
 
-# Errors
-As [`StateSpace::new`], plus an error when `dt` is not finite and
+### Errors
+As `StateSpace::new`, plus an error when `dt` is not finite and
 positive.
 
 ## `numerical_vector.num_control_state_space_is_controllable` (Experimental)
@@ -36234,7 +36234,7 @@ Prepares a continuous model from normalized A, B, C and D matrices. Simulation t
 
 Builds a continuous-time model after checking the matrix dimensions.
 
-# Errors
+### Errors
 Returns an error when `a` is not square, when `b`/`c`/`d` are not
 consistent with `a`, or when an entry is not finite.
 
@@ -36263,10 +36263,10 @@ Simulates either a continuous-time model (by zero-order-hold
 discretisation at sample time `dt`) or a discrete-time model whose
 sample time matches `dt` to a relative tolerance of `1e-12`.
 
-# Errors
+### Errors
 Returns an error when `dt` is not finite and positive, when a discrete
-model's `dt` does not match the requested `dt`, or when [`StateSpace::c2d_zoh`]
-or [`StateSpace::simulate`] fails.
+model's `dt` does not match the requested `dt`, or when `StateSpace::c2d_zoh`
+or `StateSpace::simulate` fails.
 
 ## `numerical_vector.num_control_transfer_evaluate` (Experimental)
 
@@ -36288,8 +36288,8 @@ Prepares the negative feedback connection a / (1 + a b).
 
 Negative feedback `a / (1 + a b)`.
 
-# Errors
-As [`TransferFunction::new`].
+### Errors
+As `TransferFunction::new`.
 
 ## `numerical_vector.num_control_transfer_gain_margin_phase_margin` (Experimental)
 
@@ -36306,7 +36306,7 @@ Returns `(gain margin in dB, phase margin in degrees)`. Each margin is
 log-spaced grid from `1e-3` to `1e3` rad/s. Crossovers are refined by
 bisection on `log10(omega)`.
 
-# Errors
+### Errors
 Returns an error when the transfer function cannot be evaluated.
 
 ## `numerical_vector.num_control_transfer_is_proper` (Experimental)
@@ -36356,10 +36356,10 @@ Builds a transfer function after trimming leading zero coefficients.
 Improper rational functions (`deg(num) > deg(den)`, such as a pure
 differentiator or PD controller) are permitted here so they can be used
 in frequency-response and block-algebra calculations; use
-[`TransferFunction::new_proper`] when a state-space realisation is
+`TransferFunction::new_proper` when a state-space realisation is
 required.
 
-# Errors
+### Errors
 Returns an error when the denominator is zero or when a coefficient is
 not finite.
 
@@ -36374,8 +36374,8 @@ Prepares a proper real SISO transfer function from finite coefficients in descen
 Builds a proper transfer function (`deg(num) <= deg(den)`) after
 trimming leading zero coefficients.
 
-# Errors
-Returns an error when [`TransferFunction::new`] fails or when the
+### Errors
+Returns an error when `TransferFunction::new` fails or when the
 numerator has higher degree than the denominator.
 
 ## `numerical_vector.num_control_transfer_order` (Experimental)
@@ -36398,8 +36398,8 @@ Prepares the parallel connection a + b.
 
 Parallel connection `a + b`.
 
-# Errors
-As [`TransferFunction::new`].
+### Errors
+As `TransferFunction::new`.
 
 ## `numerical_vector.num_control_transfer_series` (Experimental)
 
@@ -36411,8 +36411,8 @@ Prepares the series connection a b.
 
 Series connection `a b`.
 
-# Errors
-As [`TransferFunction::new`].
+### Errors
+As `TransferFunction::new`.
 
 ## `numerical_vector.num_control_transfer_step_response` (Experimental)
 
@@ -36427,7 +36427,7 @@ Closed-loop step response of `tf` on the time grid `t`.
 The model is converted to state space and integrated with fourth-order
 Runge-Kutta on each interval `t[k+1] - t[k]`.
 
-# Errors
+### Errors
 Returns an error when the time grid or its increments are not finite, the
 grid is not strictly increasing, the conversion fails, or integration
 exceeds the finite range.
@@ -36515,11 +36515,11 @@ Pearson correlation of equally sized samples.
 
 Computes the Pearson correlation coefficient of two slices of data.
 
-# Arguments
+### Arguments
 * `data1` - The first slice of `f64` data points.
 * `data2` - The second slice of `f64` data points.
 
-# Returns
+### Returns
 The Pearson correlation coefficient as an `f64`.
 
 ## `numerical_special.num_cosh_integral` (Experimental)
@@ -36548,7 +36548,7 @@ Cosine similarity; zero vectors are invalid.
 
 Computes the cosine similarity between two vectors.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths or if any vector is zero.
 
 ## `numerical_stats.num_covariance` (Experimental)
@@ -36561,11 +36561,11 @@ Sample covariance of equally sized samples.
 
 Computes the sample covariance of two slices of data.
 
-# Arguments
+### Arguments
 * `data1` - The first slice of `f64` data points.
 * `data2` - The second slice of `f64` data points.
 
-# Returns
+### Returns
 The covariance of the two data sets, or NaN when the slices differ in
 length or hold fewer than two points.
 
@@ -36577,14 +36577,14 @@ length or hold fewer than two points.
 
 Computes the cross product of two 3D vectors.
 
-# Arguments
+### Arguments
 * `v1` - First 3D vector.
 * `v2` - Second 3D vector.
 
-# Returns
+### Returns
 * `Ok(Vec<f64>)` - The 3D cross product vector.
 
-# Errors
+### Errors
 Returns an error if the input vectors are not 3D.
 
 ## `numerical_matrix.num_csr_amg_general_solve` (Experimental)
@@ -36597,7 +36597,7 @@ Validated sorted structural CSR sparse eigen/AMG adapters. Lanczos/Arnoldi: matr
 
 Solves `A x = b` by repeated cycles.
 
-# Panics
+### Panics
 Panics if the right-hand side or supplied initial iterate has the wrong length.
 
 ## `numerical_matrix.num_csr_amg_solve` (Experimental)
@@ -36622,7 +36622,7 @@ BiCGSTAB with identity preconditioning. Convergence reports the independently re
 Preconditioned `BiCGSTAB` for general nonsymmetric operators.
 
 Uses the same finite-input, complete linear-operator, zero-RHS, and verified
-convergence contract as [`cg`]. Coefficient ratios and preconditioned
+convergence contract as `cg`. Coefficient ratios and preconditioned
 directions retain their scales to avoid spurious arithmetic breakdown.
 
 ## `numerical_matrix.num_csr_cg` (Experimental)
@@ -36670,8 +36670,8 @@ Validated sorted structural CSR sparse eigen/AMG adapters. Lanczos/Arnoldi: matr
 Implicitly restarted Arnoldi for the `k` wanted eigenpairs of a general
 real operator.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k >= n`; [`EigsError::Dense`] if
+### Errors
+`EigsError::Invalid` for `k == 0` or `k >= n`; `EigsError::Dense` if
 the small dense eigenproblem fails.
 
 ## `numerical_matrix.num_csr_eigs_shift_invert` (Experimental)
@@ -36685,7 +36685,7 @@ Validated sorted structural CSR sparse eigen/AMG adapters. Lanczos/Arnoldi: matr
 Sparse-LU shift-invert eigensolve with verified residuals in the original problem.
 Duplicate CSR entries are accumulated, and the shift is subtracted once per row.
 
-# Errors
+### Errors
 Invalid CSR data, singular shifted factorization, or failed eigensolve.
 
 ## `numerical_matrix.num_csr_eigs_sym` (Experimental)
@@ -36699,8 +36699,8 @@ Validated sorted structural CSR sparse eigen/AMG adapters. Lanczos/Arnoldi: matr
 Thick-restart Lanczos for the `k` wanted eigenpairs of a symmetric
 operator on `R^n`.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k > n`; [`EigsError::Dense`] if
+### Errors
+`EigsError::Invalid` for `k == 0` or `k > n`; `EigsError::Dense` if
 the projected eigenproblem fails.
 
 ## `numerical_matrix.num_csr_gmres` (Experimental)
@@ -36713,7 +36713,7 @@ Restarted GMRES with identity preconditioning. Convergence reports the independe
 
 Restarted GMRES(`restart`) with right preconditioning.
 
-Uses the same finite-input and complete-output contract as [`cg`]. The
+Uses the same finite-input and complete-output contract as `cg`. The
 preconditioned basis vectors are retained, and Arnoldi uses reorthogonalized
 modified Gram-Schmidt. A zero restart is clamped to one, as before. Final
 convergence uses the original system residual.
@@ -36737,7 +36737,7 @@ Multiplies a rectangular CSR matrix by a dense rank-two tensor using SIMD row up
 Sparse-matrix × dense-matrix product `C = A * B`, parallelised over output rows
 and accelerated with SIMD row AXPY updates.
 
-# Errors
+### Errors
 Returns an error if `self.cols != rhs.rows`.
 
 ## `numerical_matrix.num_csr_matmul_sparse` (Experimental)
@@ -36751,7 +36751,7 @@ Multiplies two rectangular CSR records. Output columns are strictly ordered and 
 Sparse-matrix × sparse-matrix product `C = A * B` in CSR format with sorted
 column indices per row. Parallelises rows deterministically for large matrices.
 
-# Errors
+### Errors
 Returns an error if `self.cols != other.rows`.
 
 ## `numerical_matrix.num_csr_minres` (Experimental)
@@ -36780,7 +36780,7 @@ Operates on a portable 5-field CSR record `{rows, cols, indptr, indices, values}
 
 Approximate minimum degree ordering (quotient graph with element
 absorption, supervariables and mass elimination); see
-[`crate::kernels::ordering::amd_order`]. Returns `perm[new] = old`.
+`crate::kernels::ordering::amd_order`. Returns `perm[new] = old`.
 
 ## `numerical_matrix.num_csr_model_bandwidth` (Experimental)
 
@@ -36858,7 +36858,7 @@ degrees, lazily maintained heap). Returns `perm[new] = old`.
 Operates on a portable 5-field CSR record `{rows, cols, indptr, indices, values}` (constructed via `num_csr_model_from_triplets`).
 
 Nested dissection ordering; see
-[`crate::kernels::ordering::nested_dissection_order`].
+`crate::kernels::ordering::nested_dissection_order`.
 
 ## `numerical_matrix.num_csr_model_permute` (Experimental)
 
@@ -36922,10 +36922,10 @@ Refines differential derivatives when possible; algebraic initial states
 must already be consistent. Step doubling controls the BDF local error;
 Newton failure alone is never treated as an accuracy estimate.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Empty`] if `y0` is empty, [`OdeGeomError::Domain`] for invalid inputs,
-and [`OdeGeomError::NotConverged`] if Newton iteration or step control fails.
+`OdeGeomError::Empty` if `y0` is empty, `OdeGeomError::Domain` for invalid inputs,
+and `OdeGeomError::NotConverged` if Newton iteration or step control fails.
 
 ## `numerical_callback.num_dae_index1_adaptive` (Experimental)
 
@@ -36937,7 +36937,7 @@ Dimension-aware semi-explicit DAE with explicit nondimensionalization: t0,t1,y0,
 
 Adaptive semi-explicit DAE solver with bounded callback work.
 
-# Errors
+### Errors
 Invalid controls, malformed/nonfinite callbacks, failed consistency or
 stage solves, exhausted budgets, or an unsatisfied tolerance at minimum step.
 
@@ -36951,7 +36951,7 @@ Dimension-aware semi-explicit DAE with explicit nondimensionalization: t0,t1,y0,
 
 Adaptive semi-explicit DAE solver with bounded callback work.
 
-# Errors
+### Errors
 Invalid controls, malformed/nonfinite callbacks, failed consistency or
 stage solves, exhausted budgets, or an unsatisfied tolerance at minimum step.
 
@@ -36974,11 +36974,11 @@ cubic Hermite history interpolation, and automatic breakpoint tracking at
 integer combinations of the delays `t0 + \sum m_j \tau_j` so that derivative
 discontinuities at `t0` do not degrade high-order convergence.
 
-# Errors
+### Errors
 
-[`OdeGeomError::Empty`] if `y0` is empty, [`OdeGeomError::Domain`] if any delay is
-non-positive or inputs are non-finite, [`OdeGeomError::ShapeMismatch`] if `rhs` or
-`history` returns a vector of length `!= y0.len()`, and [`OdeGeomError::NotConverged`]
+`OdeGeomError::Empty` if `y0` is empty, `OdeGeomError::Domain` if any delay is
+non-positive or inputs are non-finite, `OdeGeomError::ShapeMismatch` if `rhs` or
+`history` returns a vector of length `!= y0.len()`, and `OdeGeomError::NotConverged`
 if the step size collapses or `max_steps` is exceeded.
 
 ## `numerical_matrix.num_dense_cholesky_solve` (Experimental)
@@ -36989,8 +36989,8 @@ if the step size collapses or `max_steps` is exceeded.
 
 Solves `A x = b` for symmetric positive definite `A` using Cholesky.
 
-# Errors
-As [`cholesky`].
+### Errors
+As `cholesky`.
 
 ## `numerical_matrix.num_dense_det_units` (Experimental)
 
@@ -37020,10 +37020,10 @@ Validated portable native dense LU factor operation over a square 2D float matri
 
 Computes the LU factorisation of a square matrix.
 
-# Errors
-[`DenseError::Shape`] for non-square input or incompatible matrix storage,
-[`DenseError::Singular`] when a pivot is exactly zero, or
-[`DenseError::NonFinite`] for NaN or infinite entries.
+### Errors
+`DenseError::Shape` for non-square input or incompatible matrix storage,
+`DenseError::Singular` when a pivot is exactly zero, or
+`DenseError::NonFinite` for NaN or infinite entries.
 
 ## `numerical_matrix.num_dense_lu_model_det` (Experimental)
 
@@ -37056,7 +37056,7 @@ Validated portable native dense LU factor operation over a square 2D float matri
 Solves `A x = b`, returning a new solution vector.
 
 Returns an empty vector for a short right-hand side and ignores any
-trailing entries. Use [`Lu::solve_into`] to check shape and finiteness.
+trailing entries. Use `Lu::solve_into` to check shape and finiteness.
 
 ## `numerical_matrix.num_dense_null_space` (Experimental)
 
@@ -37072,7 +37072,7 @@ Orthonormal basis of the null space `{x : A x = 0}` as the columns of the result
 (Tensor<2, Float[_]>, None | Some(Float[_])) -> Tensor<2, Float>
 ```
 
-Orthonormal basis of the column space (range) of `A` as the columns of the result (`rows x rank`), from the SVD; `tol` as in [`null_space`].
+Orthonormal basis of the column space (range) of `A` as the columns of the result (`rows x rank`), from the SVD; `tol` as in `null_space`.
 
 ## `numerical_matrix.num_dense_pinv_tol` (Experimental)
 
@@ -37082,7 +37082,7 @@ Orthonormal basis of the column space (range) of `A` as the columns of the resul
 
 Moore-Penrose pseudoinverse with a relative singular-value threshold.
 
-# Errors
+### Errors
 Returns non-finite input for invalid relative tolerance, or SVD errors.
 
 ## `numerical_matrix.num_dense_schur` (Experimental)
@@ -37101,8 +37101,8 @@ Real Schur decomposition `A = Q T Q^T` with orthogonal `Q` and quasi-upper-trian
 
 Solves the square system `A x = b` by LU.
 
-# Errors
-Propagates the errors of [`lu_factor`] and [`Lu::solve_into`].
+### Errors
+Propagates the errors of `lu_factor` and `Lu::solve_into`.
 
 ## `numerical_matrix.num_dense_solve_spd_tridiagonal` (Experimental)
 
@@ -37130,10 +37130,10 @@ The Pearson correlation coefficient of two equally long samples.
 
 Population and sample normalization give the same coefficient.
 
-# Errors
+### Errors
 
-Returns [`NumericError::ShapeMismatch`] for different lengths,
-[`NumericError::Empty`] for empty samples, and [`NumericError::Domain`]
+Returns `NumericError::ShapeMismatch` for different lengths,
+`NumericError::Empty` for empty samples, and `NumericError::Domain`
 for non-finite values or a sample with no spread.
 
 ## `numerical_vector.num_descriptive_cov` (Experimental)
@@ -37148,10 +37148,10 @@ Use `population` to divide by the sample length. Otherwise, divide by one
 less than the length for samples with two or more observations. The
 covariance of a pair of singleton samples is zero.
 
-# Errors
+### Errors
 
-Returns [`NumericError::ShapeMismatch`] for different lengths,
-[`NumericError::Empty`] for empty samples, and [`NumericError::Domain`]
+Returns `NumericError::ShapeMismatch` for different lengths,
+`NumericError::Empty` for empty samples, and `NumericError::Domain`
 for non-finite values or a result outside the finite range.
 
 ## `numerical_vector.num_descriptive_cov_exact` (Experimental)
@@ -37162,10 +37162,10 @@ for non-finite values or a result outside the finite range.
 
 The covariance of two exact samples.
 
-# Errors
+### Errors
 
-[`NumericError::ShapeMismatch`] when the lengths differ, and
-[`NumericError::Empty`] when there are no elements.
+`NumericError::ShapeMismatch` when the lengths differ, and
+`NumericError::Empty` when there are no elements.
 
 ## `numerical_vector.num_descriptive_histogram` (Experimental)
 
@@ -37185,9 +37185,9 @@ in the first bucket.
 Large samples with a bounded number of buckets can be counted in parallel.
 The counts and edges are independent of the active Rayon pool size.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample and [`NumericError::Domain`]
+`NumericError::Empty` for an empty sample and `NumericError::Domain`
 for non-finite values, a zero bucket count, or buckets that cannot be allocated.
 
 ## `numerical_vector.num_descriptive_histogram_edges` (Experimental)
@@ -37202,9 +37202,9 @@ Returns one count per adjacent pair of edges. Every bucket includes its
 lower edge, and the last bucket also includes its upper edge. Every sample
 appears in one bucket, including observations exactly on the outer edges.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample. [`NumericError::Domain`] if
+`NumericError::Empty` for an empty sample. `NumericError::Domain` if
 the edges contain fewer than two values, fail to increase strictly, or
 would require unallocatable counter storage. Non-finite observations or
 edges and observations outside the supplied range also give a domain error.
@@ -37217,9 +37217,9 @@ edges and observations outside the supplied range also give a domain error.
 
 The excess kurtosis `m4 / m2^2 - 3`.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample, and [`NumericError::Domain`]
+`NumericError::Empty` for an empty sample, and `NumericError::Domain`
 for a constant sample or non-finite values.
 
 ## `numerical_vector.num_descriptive_mean_exact` (Experimental)
@@ -37230,9 +37230,9 @@ for a constant sample or non-finite values.
 
 The arithmetic mean of an exact sample.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample.
+`NumericError::Empty` for an empty sample.
 
 ## `numerical_stats.num_descriptive_median` (Experimental)
 
@@ -37244,10 +37244,10 @@ Median with type-7 interpolation; sorting occurs in adapter-owned storage, prese
 
 The median of a float sample (runs in `O(n)` average time via selection).
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample and
-[`NumericError::Domain`] for non-finite values.
+`NumericError::Empty` for an empty sample and
+`NumericError::Domain` for non-finite values.
 
 ## `numerical_stats.num_descriptive_median_exact` (Experimental)
 
@@ -37259,9 +37259,9 @@ Exact rational median; sorting occurs in local storage and no float conversion i
 
 The median of an exact sample.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample.
+`NumericError::Empty` for an empty sample.
 
 ## `numerical_vector.num_descriptive_mode` (Experimental)
 
@@ -37271,10 +37271,10 @@ The median of an exact sample.
 
 The most frequent value of a float sample; ties go to the smallest.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample and
-[`NumericError::Domain`] for non-finite values.
+`NumericError::Empty` for an empty sample and
+`NumericError::Domain` for non-finite values.
 
 ## `numerical_vector.num_descriptive_mode_exact` (Experimental)
 
@@ -37287,9 +37287,9 @@ The most frequent value of an exact sample.
 Ties go to the smallest value, so the answer does not depend on the order of
 the input.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample.
+`NumericError::Empty` for an empty sample.
 
 ## `numerical_vector.num_descriptive_quantile` (Experimental)
 
@@ -37299,10 +37299,10 @@ the input.
 
 The `q`-quantile of a float sample, `0 ≤ q ≤ 1`.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample and
-[`NumericError::Domain`] for non-finite values or a `q` outside `[0, 1]`.
+`NumericError::Empty` for an empty sample and
+`NumericError::Domain` for non-finite values or a `q` outside `[0, 1]`.
 
 ## `numerical_vector.num_descriptive_quantile_exact` (Experimental)
 
@@ -37312,10 +37312,10 @@ The `q`-quantile of a float sample, `0 ≤ q ≤ 1`.
 
 The `q`-quantile of a sorted exact sample, `0 ≤ q ≤ 1`.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample and
-[`NumericError::Domain`] when `q` is outside `[0, 1]`.
+`NumericError::Empty` for an empty sample and
+`NumericError::Domain` when `q` is outside `[0, 1]`.
 
 ## `numerical_vector.num_descriptive_quantiles` (Experimental)
 
@@ -37328,8 +37328,8 @@ Type-7 quantiles of a finite sample, in the supplied probability order.
 A single query selects the two adjacent ranks in linear time. Multiple
 queries share one ordered copy of the sample.
 
-# Errors
-Returns [`NumericError::Empty`] for an empty sample and [`NumericError::Domain`]
+### Errors
+Returns `NumericError::Empty` for an empty sample and `NumericError::Domain`
 for non-finite observations or a probability outside `[0, 1]`.
 
 ## `numerical_vector.num_descriptive_skewness` (Experimental)
@@ -37340,9 +37340,9 @@ for non-finite observations or a probability outside `[0, 1]`.
 
 The skewness `m3 / m2^{3/2}`.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample, and [`NumericError::Domain`]
+`NumericError::Empty` for an empty sample, and `NumericError::Domain`
 for a constant sample or non-finite values.
 
 ## `numerical_vector.num_descriptive_var_exact` (Experimental)
@@ -37353,9 +37353,9 @@ for a constant sample or non-finite values.
 
 The variance of an exact sample.
 
-# Errors
+### Errors
 
-[`NumericError::Empty`] for an empty sample.
+`NumericError::Empty` for an empty sample.
 
 ## `numerical_vector.num_dg3_bc_fixed` (Experimental)
 
@@ -37477,7 +37477,7 @@ Prepares periodic scalar DG advection on a one-dimensional mesh at a fixed measu
 
 Prepares the Legendre–Gauss–Lobatto operator for a fixed mesh and velocity.
 
-# Errors
+### Errors
 Returns an error for invalid one-dimensional geometry, degree, velocity or work size.
 
 ## `numerical_vector.num_dg_advection_step` (Experimental)
@@ -37493,7 +37493,7 @@ Advance periodic scalar DG advection from its nodal state by one SSPRK3 step.
 The caller controls the physical step and must respect the DG CFL limit;
 this restart interface reuses the existing DG volume/surface operator.
 
-# Errors
+### Errors
 Invalid mesh/state/time, a non-finite speed, or a step above the DG CFL limit.
 
 ## `numerical_vector.num_dg_advection_step_nd` (Experimental)
@@ -37506,7 +37506,7 @@ Actual native DG method with explicit geometry/time and per-component physical r
 
 Advance periodic scalar DG advection in one or two dimensions by SSPRK3.
 
-# Errors
+### Errors
 Invalid mesh, velocity/state dimensions, time controls, or multidimensional CFL.
 
 ## `numerical_vector.num_dg_advection_step_prepared1d` (Experimental)
@@ -37519,8 +37519,8 @@ Advances the prepared periodic DG plan by one positive measured time interval wi
 
 Advances a nodal state by one SSPRK3 step and returns the new state.
 
-# Errors
-Returns the same validation and numerical errors as [`Self::step_into`].
+### Errors
+Returns the same validation and numerical errors as `Self::step_into`.
 
 ## `numerical_vector.num_dg_bc_custom` (Experimental)
 
@@ -37800,7 +37800,7 @@ Euclidean distance between vectors.
 Computes the Euclidean distance between two vectors without allocating an
 intermediate vector.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_stats.num_distributions_dirichlet_log_pdf` (Experimental)
@@ -37874,8 +37874,8 @@ Inverts the Weibull survival probability `P(X > x)` directly.
 A survival probability of zero gives positive infinity, and a probability
 of one gives zero. Tiny positive probabilities retain the upper tail.
 
-# Errors
-Returns [`DistError::Domain`] for invalid parameters or survival probability.
+### Errors
+Returns `DistError::Domain` for invalid parameters or survival probability.
 
 ## `numerical_stats.num_distributions_weibull_quantiles` (Experimental)
 
@@ -37887,10 +37887,10 @@ Evaluates Weibull lower-tail quantiles using one validated shape and scale.
 
 Probabilities are in `[0, 1]`. Order and repetitions are preserved, and an
 empty probability slice yields an empty vector. The endpoints are `0` and
-positive infinity, as in [`Distribution::quantile`].
+positive infinity, as in `Distribution::quantile`.
 
-# Errors
-Returns [`DistError::Domain`] for invalid parameters or probabilities.
+### Errors
+Returns `DistError::Domain` for invalid parameters or probabilities.
 
 ## `numerical_callback.num_dogleg` (Experimental)
 
@@ -37902,8 +37902,8 @@ Dimensionless nonlinear system solver: initial vector,positive tolerance,max_ite
 
 Powell's trust-region dogleg solver for nonlinear systems `f(x) = 0`.
 
-# Errors
-As [`newton_system`].
+### Errors
+As `newton_system`.
 
 ## `numerical_callback.num_dogleg_scaled` (Experimental)
 
@@ -37915,8 +37915,8 @@ Measured nonlinear problem with explicit coordinate_scale and value_scale, dimen
 
 Powell's trust-region dogleg solver for nonlinear systems `f(x) = 0`.
 
-# Errors
-As [`newton_system`].
+### Errors
+As `newton_system`.
 
 ## `numerical_vector.num_dot` (Experimental)
 
@@ -37930,14 +37930,14 @@ Computes the dot product of two vectors.
 
 Formula: $\mathbf{a} \cdot \mathbf{b} = \sum_{i=1}^n `a_i` `b_i`$
 
-# Arguments
+### Arguments
 * `v1` - The first vector.
 * `v2` - The second vector.
 
-# Returns
+### Returns
 * `Ok(f64)` - The dot product.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_dual_abs` (Experimental)
@@ -38056,9 +38056,9 @@ Exact native AD with normalized callback variables and independent physical refe
 
 Exact gradient of `f(&[Dual]) -> Dual` at `x` via forward-mode AD.
 
-# Errors
+### Errors
 
-[`AdError::Empty`] when `x` is empty.
+`AdError::Empty` when `x` is empty.
 
 ## `numerical_callback.num_dual_forward_jacobian_scaled` (Experimental)
 
@@ -38072,10 +38072,10 @@ Exact Jacobian of `f(&[Dual]) -> Vec<Dual>` at `x` via forward-mode AD.
 
 Returns a row-major `m × n` Jacobian.
 
-# Errors
+### Errors
 
-[`AdError::Empty`] when `x` is empty or `f` returns an empty vector, and
-[`AdError::ShapeMismatch`] if the output length varies across passes.
+`AdError::Empty` when `x` is empty or `f` returns an empty vector, and
+`AdError::ShapeMismatch` if the output length varies across passes.
 
 ## `numerical_vector.num_dual_ln` (Experimental)
 
@@ -38225,8 +38225,8 @@ Eigen-decomposition of a symmetric matrix by cyclic Jacobi rotations.
 Returns eigenvalues in ascending order and the matrix whose columns are
 the corresponding orthonormal eigenvectors.
 
-# Errors
-[`DenseError::Shape`] for non-square input, [`DenseError::NoConvergence`]
+### Errors
+`DenseError::Shape` for non-square input, `DenseError::NoConvergence`
 after 100 sweeps.
 
 ## `numerical_vector.num_enestrom_kakeya_bounds` (Experimental)
@@ -38285,7 +38285,7 @@ The imaginary error function `erfi(x) = -i erf(ix) = (2/√π) ∫_0^x e^{t²} d
 (Tensor<1, Int>, Int) -> Tensor<1, Int>
 ```
 
-Decodes a codeword produced by [`bch_encode`], correcting up to `t` bit errors.
+Decodes a codeword produced by `bch_encode`, correcting up to `t` bit errors.
 
 ## `numerical_vector.num_error_correction_bch_encode` (Experimental)
 
@@ -38296,15 +38296,15 @@ Decodes a codeword produced by [`bch_encode`], correcting up to `t` bit errors.
 Encodes data bits with a binary BCH code correcting `t` errors.
 
 The code is the shortened narrow-sense primitive BCH code of the smallest
-block length `2^m - 1` that can carry `data.len()` bits (see [`Bch`]);
+block length `2^m - 1` that can carry `data.len()` bits (see `Bch`);
 the result is the systematic codeword `data ++ parity`. Use
-[`Bch::encode`] for explicit control of `(n, k)` and for error details.
+`Bch::encode` for explicit control of `(n, k)` and for error details.
 
-# Arguments
+### Arguments
 * `data` - The data bits (`0` or `1`).
 * `t` - The error correction capability (corrects up to `t` bit errors).
 
-# Returns
+### Returns
 The encoded codeword, or an empty vector if the arguments are invalid
 (empty or non-binary data, `t == 0`, or no supported code is large
 enough).
@@ -38319,7 +38319,7 @@ Calculates the syndromes of a received codeword.
 
 The syndrome `S_i` is the polynomial evaluated at α^i. Requests beyond
 255 return the 255 distinct evaluations, since subsequent roots repeat.
-Use [`reed_solomon_check`] to validate the block shape and syndromes.
+Use `reed_solomon_check` to validate the block shape and syndromes.
 
 ## `numerical_vector.num_error_correction_chien_search` (Experimental)
 
@@ -38331,7 +38331,7 @@ Finds the roots of the error locator polynomial to determine error locations.
 
 Uses Chien search to efficiently evaluate the polynomial at all field elements.
 
-# Errors
+### Errors
 Returns an error if the field element inversion fails.
 
 ## `numerical_vector.num_error_correction_code_rate` (Experimental)
@@ -38342,11 +38342,11 @@ Returns an error if the field element inversion fails.
 
 Computes the code rate (number of information bits per coded bit).
 
-# Arguments
+### Arguments
 * `k` - Number of information bits.
 * `n` - Total codeword length.
 
-# Returns
+### Returns
 The code rate as a floating-point number.
 
 ## `numerical_vector.num_error_correction_convolutional_encode` (Experimental)
@@ -38359,10 +38359,10 @@ Encodes data using a simple rate-1/2 convolutional code.
 
 Uses generators G1 = 1+D^2 (0b101) and G2 = 1+D+D^2 (0b111).
 
-# Arguments
+### Arguments
 * `data` - The binary data to encode (each byte is 0 or 1).
 
-# Returns
+### Returns
 The encoded data (twice the length of input).
 
 ## `numerical_vector.num_error_correction_crc16_compute` (Experimental)
@@ -38375,13 +38375,13 @@ Computes the CRC-16 checksum of the given data.
 
 Uses the IBM/ANSI polynomial (0xA001 in reflected form).
 
-# Arguments
+### Arguments
 * `data` - The data to compute the checksum for.
 
-# Returns
+### Returns
 The 16-bit CRC checksum.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::crc16_compute;
 
@@ -38402,13 +38402,13 @@ Computes the CRC-32 checksum of the given data.
 
 Uses the standard IEEE 802.3 polynomial (0xEDB88320 in reflected form).
 
-# Arguments
+### Arguments
 * `data` - The data to compute the checksum for.
 
-# Returns
+### Returns
 The 32-bit CRC checksum.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::crc32_compute_numerical;
 
@@ -38427,10 +38427,10 @@ assert_eq!(checksum, 0xEC4AC3D0);
 
 Finalizes a CRC-32 computation started with `crc32_update_numerical`.
 
-# Arguments
+### Arguments
 * `crc` - The running CRC value.
 
-# Returns
+### Returns
 The final CRC-32 checksum.
 
 ## `numerical_vector.num_error_correction_crc32_update_numerical` (Experimental)
@@ -38441,11 +38441,11 @@ The final CRC-32 checksum.
 
 Updates an existing CRC-32 with additional data (for streaming).
 
-# Arguments
+### Arguments
 * `crc` - Current CRC value (use 0xFFFFFFFF for initial call).
 * `data` - Additional data to process.
 
-# Returns
+### Returns
 Updated CRC value (call `crc32_finalize_numerical` to get final CRC).
 
 ## `numerical_vector.num_error_correction_crc32_verify_numerical` (Experimental)
@@ -38456,11 +38456,11 @@ Updated CRC value (call `crc32_finalize_numerical` to get final CRC).
 
 Verifies the CRC-32 checksum of data.
 
-# Arguments
+### Arguments
 * `data` - The data to verify.
 * `expected_crc` - The expected CRC-32 checksum.
 
-# Returns
+### Returns
 `true` if the computed CRC matches the expected value.
 
 ## `numerical_vector.num_error_correction_crc8_compute` (Experimental)
@@ -38473,10 +38473,10 @@ Computes the CRC-8 checksum of the given data.
 
 Uses the ITU polynomial (0x07).
 
-# Arguments
+### Arguments
 * `data` - The data to compute the checksum for.
 
-# Returns
+### Returns
 The 8-bit CRC checksum.
 
 ## `numerical_vector.num_error_correction_deinterleave` (Experimental)
@@ -38487,11 +38487,11 @@ The 8-bit CRC checksum.
 
 De-interleaves data (reverses the interleave operation).
 
-# Arguments
+### Arguments
 * `data` - The interleaved data.
 * `depth` - The interleaving depth used during interleaving.
 
-# Returns
+### Returns
 The de-interleaved data.
 
 ## `numerical_vector.num_error_correction_error_correction_capability` (Experimental)
@@ -38504,10 +38504,10 @@ Estimates the error correction capability from the minimum distance.
 
 A code with minimum distance d can correct up to floor((d-1)/2) errors.
 
-# Arguments
+### Arguments
 * `min_distance` - The minimum distance of the code.
 
-# Returns
+### Returns
 The number of errors that can be corrected.
 
 ## `numerical_vector.num_error_correction_error_detection_capability` (Experimental)
@@ -38520,10 +38520,10 @@ Estimates the error detection capability from the minimum distance.
 
 A code with minimum distance d can detect up to d-1 errors.
 
-# Arguments
+### Arguments
 * `min_distance` - The minimum distance of the code.
 
-# Returns
+### Returns
 The number of errors that can be detected.
 
 ## `numerical_vector.num_error_correction_forney_algorithm` (Experimental)
@@ -38534,15 +38534,15 @@ The number of errors that can be detected.
 
 Computes error magnitudes using Forney's algorithm.
 
-# Arguments
+### Arguments
 * `omega` - The error evaluator polynomial.
 * `sigma` - The error locator polynomial.
 * `error_locs` - The positions of errors in the codeword.
 
-# Returns
+### Returns
 A vector of error magnitudes for each error location.
 
-# Errors
+### Errors
 Returns an error if division by zero occurs during magnitude calculation.
 
 ## `numerical_vector.num_error_correction_hamming_check_numerical` (Experimental)
@@ -38553,10 +38553,10 @@ Returns an error if division by zero occurs during magnitude calculation.
 
 Checks if a Hamming(7,4) codeword is valid.
 
-# Arguments
+### Arguments
 * `codeword` - A 7-bit codeword
 
-# Returns
+### Returns
 `true` if the codeword is valid (no errors), `false` otherwise.
 
 ## `numerical_vector.num_error_correction_hamming_decode_numerical` (Experimental)
@@ -38567,19 +38567,19 @@ Checks if a Hamming(7,4) codeword is valid.
 
 Decodes a 7-bit Hamming(7,4) codeword, correcting a single-bit error if found.
 
-# Arguments
+### Arguments
 * `codeword` - A slice of 7 bytes, each representing a bit (0 or 1).
 
-# Returns
+### Returns
 A `Result` containing:
 - `Ok((data, error_pos))` where `data` is the 4-bit corrected data and `error_pos` is
   `Some(index)` if an error was corrected at the given 1-based index, or `None` if no error was found.
 - `Err(String)` if the input length is not 7.
 
-# Errors
+### Errors
 Returns an error if the input codeword length is not exactly 7.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::hamming_decode_numerical;
 use rssn::kernels::error_correction::hamming_encode_numerical;
@@ -38607,14 +38607,14 @@ Computes the Hamming distance between two byte slices.
 The Hamming distance is the number of positions at which the corresponding
 bits differ.
 
-# Arguments
+### Arguments
 * `a` - First byte slice
 * `b` - Second byte slice
 
-# Returns
+### Returns
 The Hamming distance, or `None` if slices have different lengths.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::hamming_distance_numerical;
 
@@ -38636,13 +38636,13 @@ Encodes a 4-bit data block into a 7-bit Hamming(7,4) codeword.
 Hamming(7,4) is a single-error correcting code. It takes 4 data bits
 and adds 3 parity bits to create a 7-bit codeword.
 
-# Arguments
+### Arguments
 * `data` - A slice of 4 bytes, each representing a bit (0 or 1).
 
-# Returns
+### Returns
 A `Some(Vec<u8>)` of 7 bits representing the codeword, or `None` if the input length is not 4.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::hamming_encode_numerical;
 
@@ -38663,13 +38663,13 @@ Computes the Hamming weight (number of 1s) of a byte slice.
 
 For binary data where each byte is 0 or 1, this counts the number of 1s.
 
-# Arguments
+### Arguments
 * `data` - Byte slice where each byte represents a bit (0 or 1)
 
-# Returns
+### Returns
 The count of non-zero bytes.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::hamming_weight_numerical;
 
@@ -38689,11 +38689,11 @@ Interleaves data to spread burst errors across multiple codewords.
 This technique helps in correcting burst errors by distributing consecutive
 symbols across different codewords.
 
-# Arguments
+### Arguments
 * `data` - The data to interleave.
 * `depth` - The interleaving depth (number of codewords to spread across).
 
-# Returns
+### Returns
 The interleaved data.
 
 ## `numerical_vector.num_error_correction_minimum_distance` (Experimental)
@@ -38704,10 +38704,10 @@ The interleaved data.
 
 Computes the minimum distance of a code given a set of codewords.
 
-# Arguments
+### Arguments
 * `codewords` - A slice of codewords.
 
-# Returns
+### Returns
 The minimum Hamming distance between any two distinct codewords.
 
 ## `numerical_vector.num_error_correction_reed_solomon_check` (Experimental)
@@ -38718,11 +38718,11 @@ The minimum Hamming distance between any two distinct codewords.
 
 Checks if a Reed-Solomon codeword is valid.
 
-# Arguments
+### Arguments
 * `codeword` - The codeword to check.
 * `n_parity` - The number of parity symbols.
 
-# Returns
+### Returns
 `true` if the block has at most 255 symbols, contains at least the
 requested parity count, and has all-zero syndromes.
 
@@ -38742,21 +38742,21 @@ error magnitudes. It corrects up to `n_parity / 2` altered symbols in place.
 Beyond that correction radius, the received block may decode to another codeword.
 An error leaves `codeword` unchanged.
 
-# Arguments
+### Arguments
 * `codeword` - A mutable slice of bytes representing the received codeword.
 * `n_parity` - The number of parity symbols in the original encoding.
 
-# Returns
+### Returns
 A `Result` indicating success or an error if decoding fails (e.g., too many errors).
 
-# Errors
+### Errors
 Returns an error if:
 - The block exceeds 255 symbols or contains fewer symbols than its parity count.
 - The decoder cannot verify a correction within its error budget.
 - No valid error locations can be found.
 - The Berlekamp-Massey or Forney algorithms fail to converge.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::reed_solomon_decode;
 use rssn::kernels::error_correction::reed_solomon_encode;
@@ -38783,22 +38783,22 @@ This function implements a systematic encoding scheme for Reed-Solomon codes.
 It appends `n_parity` parity symbols to the message. The parity symbols are
 computed by dividing the message polynomial (shifted by `n_parity` positions)
 by the generator polynomial and taking the remainder.
-Use [`ReedSolomonEncoder`] to encode multiple messages with the same parity.
+Use `ReedSolomonEncoder` to encode multiple messages with the same parity.
 
-# Arguments
+### Arguments
 * `message` - A slice of bytes representing the message.
 * `n_parity` - The number of parity symbols to add.
 
-# Returns
+### Returns
 A `Result` containing the full codeword (message + parity symbols), or an error
 if the total length exceeds the field size.
 
-# Errors
+### Errors
 Returns an error if:
 - The total length (message + parity) exceeds 255.
 - The number of parity symbols is invalid.
 
-# Example
+### Example
 ```
 use rssn::kernels::error_correction::reed_solomon_encode;
 
@@ -38851,7 +38851,7 @@ The unnormalised forward transform.
 
 Forward two-dimensional FFT of a row-major matrix.
 
-# Errors
+### Errors
 Returns an error if the shape overflows or does not match the input length.
 
 ## `numerical_vector.num_fft_fftfreq` (Experimental)
@@ -38870,7 +38870,7 @@ The sample frequencies of a length-`n` transform with spacing `d`.
 
 Forward FFT over every tensor axis.
 
-# Errors
+### Errors
 Returns an error if the shape overflows or does not match the input length.
 
 ## `numerical_vector.num_fft_fftshift` (Experimental)
@@ -38897,7 +38897,7 @@ The inverse transform, scaled by `1/N`.
 
 Inverse two-dimensional FFT of a row-major matrix.
 
-# Errors
+### Errors
 Returns an error if the shape overflows or does not match the input length.
 
 ## `numerical_vector.num_fft_ifftshift` (Experimental)
@@ -38922,7 +38922,7 @@ Rebuilds a real signal of length `n` from the half spectrum.
 (Tensor<1, Complex[_]>, Tensor<1, Int>, Tensor<1, Int>, Int) -> { item0: Tensor<1, Float[_]>, item1: Tensor<1, Int> }
 ```
 
-Rebuilds a real tensor from the half spectrum of [`rfft_axes`]. `shape` is the half-spectrum shape; `n_last` the length of the last listed axis in the result (`2 * (m - 1)` when the original was even).
+Rebuilds a real tensor from the half spectrum of `rfft_axes`. `shape` is the half-spectrum shape; `n_last` the length of the last listed axis in the result (`2 * (m - 1)` when the original was even).
 
 ## `numerical_vector.num_fft_rfft` (Experimental)
 
@@ -38991,9 +38991,9 @@ Full linear convolution using block FFTs and a reused filter spectrum.
 Uses zero extension and independent overlap-save blocks. The result has
 `a.len() + taps.len() - 1` samples, or zero samples if either input is empty.
 This is especially useful for a recording much longer than its filter. Use
-[`OverlapSavePlan`] when applying the same filter to several recordings.
+`OverlapSavePlan` when applying the same filter to several recordings.
 
-# Errors
+### Errors
 
 Errors on non-finite inputs or output, or an unallocatable extent.
 
@@ -39014,7 +39014,7 @@ Cross-correlation `c[k] = sum_i a[i + k - (len(b) - 1)] * b[i]` (full mode, leng
 Multiplies two integer polynomials (ascending coefficients) exactly.
 
 Each output is the corresponding integer coefficient modulo `2^64`,
-interpreted as an `i64`. Use [`poly_mul_i64_checked`] to detect overflow.
+interpreted as an `i64`. Use `poly_mul_i64_checked` to detect overflow.
 
 ## `numerical_vector.num_fftconv_poly_mul_i64_checked` (Experimental)
 
@@ -39097,7 +39097,7 @@ Returns destination XOR coefficient times source over GF(256) with polynomial 0x
 
 Adds the scaled source into the destination using field addition (XOR).
 
-# Errors
+### Errors
 Returns an error and leaves the destination unchanged when the lengths differ.
 
 ## `numerical_vector.num_finite_field_gf256_pow` (Experimental)
@@ -39126,8 +39126,8 @@ Multiplies each byte of the slice by the coefficient in place.
 
 Validates an odd prime and a power-of-two transform length dividing p-1. Returns a portable plan description backed by the shared NTT cache.
 
-Looks up or constructs a cached [`NttPrimePlan`] for `(modulus, len)` in
-the shared [`crate::kernels::reuse::global_pool`].
+Looks up or constructs a cached `NttPrimePlan` for `(modulus, len)` in
+the shared `crate::kernels::reuse::global_pool`.
 
 Larger plans use a separate cache to preserve the small-plan working set.
 
@@ -39215,11 +39215,11 @@ Native square unit-domain channel with original free-slip walls and uniform unit
 
 Solves the 2D Navier-Stokes equations for channel flow with an obstacle.
 
-Free-slip walls and a uniform unit inflow; see [`run_channel_flow_with`]
+Free-slip walls and a uniform unit inflow; see `run_channel_flow_with`
 for no-slip walls and a Poiseuille inflow, and for the boundary
 treatment.
 
-# Arguments
+### Arguments
 * `nx` - Grid width.
 * `ny` - Grid height.
 * `re` - Reynolds number.
@@ -39227,12 +39227,12 @@ treatment.
 * `n_iter` - Number of iterations.
 * `obstacle_mask` - A boolean mask where true indicates an obstacle (u=0).
 
-# Returns
+### Returns
 Tuple of (u, v, p) arrays.
 
 The solver works on a square `nx` x `nx` grid (`ny` must equal `nx`).
 
-# Errors
+### Errors
 Returns an error if the grid is smaller than 3 points, not square, or if
 the obstacle mask does not have shape `(ny, nx)`; also if the pressure
 solver fails.
@@ -39253,7 +39253,7 @@ Each step
    advection, central diffusion) at every fluid point; solid points and
    boundary points are then set by the boundary conditions,
 2. imposes the boundary conditions: the inflow profile on the left,
-   zero-gradient outflow on the right, the [`WallCondition`] on top and
+   zero-gradient outflow on the right, the `WallCondition` on top and
    bottom, and *no slip* (`u = v = 0`) on every point of the obstacle
    mask (so fluid points next to the obstacle see zero velocity in
    their diffusion and advection stencils),
@@ -39266,7 +39266,7 @@ Each step
 
 The explicit scheme needs `dt <= h^2 re / 4` and `dt <= h / |u|`.
 
-# Errors
+### Errors
 Returns an error for invalid grid size, mask shape, time step, Reynolds
 number or inflow, non-finite fields, incompatible flux in a closed
 fluid region, or an unconverged pressure solve.
@@ -39287,14 +39287,14 @@ its bottom face. Each step
 1. advances the intermediate velocity explicitly with first-order upwind
    advection and central diffusion with `nu = 1 / re`,
 2. solves `lap(phi) = div(u*) / dt` with the multigrid solver (the same
-   solver and zero-Dirichlet closure as [`run_channel_flow`]), and
+   solver and zero-Dirichlet closure as `run_channel_flow`), and
 3. corrects `u = u* - dt grad(phi)` and sets `p = phi`.
 
 The top row of `u` is the moving lid (`lid_velocity`), the bottom row and
 the side faces are at rest. The explicit scheme needs
 `dt <= h^2 re / 4` (diffusion) and `dt <= h / |u|` (advection) to stay stable.
 
-# Errors
+### Errors
 
 Returns an error if the grid is smaller than 3 points, if the cells are
 not square (`nx != ny`), or if the multigrid solver fails.
@@ -39335,11 +39335,11 @@ D = lim(ε→0) [log(N(ε)) / log(1/ε)]
 
 where N(ε) is the number of boxes of side ε needed to cover the set.
 
-# Arguments
+### Arguments
 * `points` - A slice of 2D points.
 * `num_scales` - Number of different box sizes to use.
 
-# Returns
+### Returns
 An estimate of the box-counting dimension.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_correlation_dimension` (Experimental)
@@ -39386,12 +39386,12 @@ Similar to the Mandelbrot set but uses absolute values:
 
 The resulting fractal resembles a burning ship.
 
-# Arguments
+### Arguments
 * `width`, `height` - The dimensions of the output image.
 * `x_range`, `y_range` - The region in the complex plane to plot.
 * `max_iter` - The maximum number of iterations per point.
 
-# Returns
+### Returns
 A 2D vector where each element is the escape time.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_henon_map` (Experimental)
@@ -39412,12 +39412,12 @@ The map is:
 
 Classic parameter values: a = 1.4, b = 0.3
 
-# Arguments
+### Arguments
 * `start_point` - The initial `(x, y)` coordinates.
 * `num_steps` - The number of iterations.
 * `a`, `b` - The Henon map parameters.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64)` tuples representing the trajectory.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_ifs_fractal` (Experimental)
@@ -39430,16 +39430,16 @@ Runs the affine chaos game in dimensionless coordinates with historical seed 123
 
 Generates an IFS fractal using the chaos game algorithm.
 
-# Arguments
+### Arguments
 * `transforms` - The affine transformations.
 * `probabilities` - Probabilities for selecting each transformation.
 * `start_point` - Initial point.
 * `num_points` - Number of points to generate.
 * `skip` - Number of initial points to skip (for convergence).
 
-# Returns
+### Returns
 A vector of 2D points on the fractal. Invalid input or a nonfinite orbit
-yields an empty vector. Use [`AffineIfs`] to reuse preparation or choose a seed.
+yields an empty vector. Use `AffineIfs` to reuse preparation or choose a seed.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_julia_set` (Experimental)
 
@@ -39452,16 +39452,16 @@ Generates the data for a Julia set image.
 The Julia set is defined by iterating `z = z*z + c` for a fixed c parameter.
 Unlike the Mandelbrot set, c is constant and z varies.
 
-# Arguments
+### Arguments
 * `width`, `height` - The dimensions of the output image.
 * `x_range`, `y_range` - The region in the complex plane to plot.
 * `c` - The constant c parameter `(real, imaginary)`.
 * `max_iter` - The maximum number of iterations per point.
 
-# Returns
+### Returns
 A 2D vector where each element is the escape time.
 
-# Example
+### Example
 ```
 use rssn::kernels::fractal_geometry_and_chaos::generate_julia_set;
 
@@ -39490,15 +39490,15 @@ The system is defined by:
 
 Uses standard parameters: σ = 10, ρ = 28, β = 8/3
 
-# Arguments
+### Arguments
 * `start_point` - The initial `(x, y, z)` coordinates.
 * `dt` - The time step for the integration.
 * `num_steps` - The number of integration steps to perform.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64, f64)` tuples representing the trajectory of the attractor.
 
-# Example
+### Example
 ```
 use rssn::kernels::fractal_geometry_and_chaos::generate_lorenz_attractor;
 
@@ -39515,13 +39515,13 @@ assert_eq!(points.len(), 1000);
 
 Generates a Lorenz attractor with custom parameters.
 
-# Arguments
+### Arguments
 * `start_point` - The initial `(x, y, z)` coordinates.
 * `dt` - The time step for the integration.
 * `num_steps` - The number of integration steps.
 * `sigma`, `rho`, `beta` - The Lorenz system parameters.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64, f64)` tuples representing the trajectory.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_mandelbrot_set` (Experimental)
@@ -39536,15 +39536,15 @@ The Mandelbrot set is a fractal defined by the iteration `z = z*z + c`.
 Points `c` for which the iteration remains bounded form the set.
 This function computes the escape time for each point in a given region.
 
-# Arguments
+### Arguments
 * `width`, `height` - The dimensions of the output image.
 * `x_range`, `y_range` - The region in the complex plane to plot.
 * `max_iter` - The maximum number of iterations per point.
 
-# Returns
+### Returns
 A 2D vector where each element is the number of iterations it took for that point to escape.
 
-# Example
+### Example
 ```
 use rssn::kernels::fractal_geometry_and_chaos::generate_mandelbrot_set;
 
@@ -39564,13 +39564,13 @@ Generates the Multibrot set with exponent d.
 The Multibrot set is a generalization where `z = z^d + c`.
 d=2 gives the standard Mandelbrot set.
 
-# Arguments
+### Arguments
 * `width`, `height` - The dimensions of the output image.
 * `x_range`, `y_range` - The region in the complex plane to plot.
 * `d` - The exponent (power).
 * `max_iter` - The maximum number of iterations per point.
 
-# Returns
+### Returns
 A 2D vector where each element is the escape time.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_newton_fractal` (Experimental)
@@ -39584,13 +39584,13 @@ Generates a Newton fractal for `z^3 - 1 = 0`.
 Newton's method applied to finding roots of `f(z) = z^3 - 1` produces
 a fractal pattern. Each pixel is colored based on which root it converges to.
 
-# Arguments
+### Arguments
 * `width`, `height` - The dimensions of the output image.
 * `x_range`, `y_range` - The region in the complex plane to plot.
 * `max_iter` - The maximum number of iterations per point.
 * `tolerance` - The convergence tolerance.
 
-# Returns
+### Returns
 A 2D vector where each element indicates which root (0, 1, or 2) was reached,
 or 3 if no convergence.
 
@@ -39612,13 +39612,13 @@ The system is defined by:
 
 Common parameter values: a = 0.2, b = 0.2, c = 5.7
 
-# Arguments
+### Arguments
 * `start_point` - The initial `(x, y, z)` coordinates.
 * `dt` - The time step for the integration.
 * `num_steps` - The number of integration steps.
 * `a`, `b`, `c` - The Rossler system parameters.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64, f64)` tuples representing the trajectory.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_generate_tinkerbell_map` (Experimental)
@@ -39637,12 +39637,12 @@ The Tinkerbell map is a two-dimensional iterated map:
 
 Classic parameter values: a = 0.9, b = -0.6013, c = 2.0, d = 0.5
 
-# Arguments
+### Arguments
 * `start_point` - The initial `(x, y)` coordinates.
 * `num_steps` - The number of iterations.
 * `a`, `b`, `c`, `d` - The map parameters.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64)` tuples representing the trajectory.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_julia_escape_time` (Experimental)
@@ -39666,14 +39666,14 @@ Generates data for a bifurcation diagram of the logistic map.
 For each value of r, the map is iterated and the final values after
 discarding transients are recorded.
 
-# Arguments
+### Arguments
 * `r_range` - The range of r values `(r_min, r_max)`.
 * `num_r_values` - Number of r values to sample.
 * `transient` - Number of initial iterations to discard.
 * `num_points` - Number of points to record after transient.
 * `x0` - Initial x value.
 
-# Returns
+### Returns
 A `Vec` of `(r, x)` pairs for plotting the bifurcation diagram.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_logistic_map_iterate` (Experimental)
@@ -39690,12 +39690,12 @@ It is a classic example of how complex behavior can arise from simple nonlinear
 dynamical equations. For r between 0 and 4, the dynamics range from stable
 fixed points to period doubling to chaos.
 
-# Arguments
+### Arguments
 * `x0` - Initial value (should be between 0 and 1).
 * `r` - The growth rate parameter.
 * `num_steps` - The number of iterations.
 
-# Returns
+### Returns
 A `Vec` of x values representing the orbit.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_lyapunov_exponent_logistic` (Experimental)
@@ -39712,13 +39712,13 @@ close trajectories. For the logistic map:
 
 Positive λ indicates chaos.
 
-# Arguments
+### Arguments
 * `r` - The growth rate parameter.
 * `x0` - Initial value.
 * `transient` - Number of iterations to discard.
 * `num_iterations` - Number of iterations for averaging.
 
-# Returns
+### Returns
 The estimated Lyapunov exponent.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_lyapunov_exponent_lorenz` (Experimental)
@@ -39731,13 +39731,13 @@ Computes the largest Lyapunov exponent for a 3D flow (e.g., Lorenz system).
 
 Uses the method of tracking the evolution of a small perturbation.
 
-# Arguments
+### Arguments
 * `start_point` - Initial point `(x, y, z)`.
 * `dt` - Time step.
 * `num_steps` - Number of integration steps.
 * `sigma`, `rho`, `beta` - Lorenz system parameters.
 
-# Returns
+### Returns
 The estimated largest Lyapunov exponent.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_mandelbrot_escape_time` (Experimental)
@@ -39748,12 +39748,12 @@ The estimated largest Lyapunov exponent.
 
 Computes the escape time for a single point in the Mandelbrot set.
 
-# Arguments
+### Arguments
 * `c_real` - Real part of the complex number c
 * `c_imag` - Imaginary part of the complex number c
 * `max_iter` - Maximum iterations
 
-# Returns
+### Returns
 The number of iterations before escape, or `max_iter` if the point is in the set.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_orbit_density` (Experimental)
@@ -39766,14 +39766,14 @@ Normalized phase-space point histogram. N x 2 input points and bounded bin count
 
 Computes the density distribution of orbit points in a 2D histogram.
 
-# Arguments
+### Arguments
 * `points` - The orbit trajectory.
 * `x_bins` - Number of bins in x direction.
 * `y_bins` - Number of bins in y direction.
 * `x_range` - Range for x axis.
 * `y_range` - Range for y axis.
 
-# Returns
+### Returns
 A 2D vector of counts for each bin.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_orbit_entropy` (Experimental)
@@ -39786,10 +39786,10 @@ Computes the entropy of an orbit from its density distribution.
 
 Uses Shannon entropy: H = -`sum(p_i` * `log(p_i)`)
 
-# Arguments
+### Arguments
 * `density` - A 2D density histogram from `orbit_density`.
 
-# Returns
+### Returns
 The Shannon entropy of the distribution.
 
 ## `numerical_vector.num_fractal_geometry_and_chaos_sierpinski_triangle_ifs` (Experimental)
@@ -39889,7 +39889,7 @@ Normalised Fresnel sine and cosine integrals `(S, C)` over `[a, b]`.
 Both integrands use the phase `π t² / 2`. Narrow intervals are integrated
 directly, and far from the origin the common endpoint limit cancels before
 rounding, so differences can survive even when the values from
-[`fresnel_sc`] round to the same number.
+`fresnel_sc` round to the same number.
 
 Reversing the limits negates both results. Infinite limits are interpreted
 as improper integrals. Equal limits give zero, including equal infinities.
@@ -39938,7 +39938,7 @@ Performs the Gram-Schmidt process to orthogonalize a set of functions. All funct
 
 Performs the Gram-Schmidt process to orthonormalize a set of functions.
 
-# Errors
+### Errors
 Returns an error if any pair of input functions has mismatched sample points.
 
 ## `numerical_vector.num_functional_infinity_norm` (Experimental)
@@ -39952,10 +39952,10 @@ Calculates the L-infinity norm of a function represented by discrete points.
 The L-infinity norm (or Chebyshev norm) is defined as `max(|f(x)|)`. For discrete points,
 it is simply the maximum absolute value among the sampled points.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples representing the function's samples.
 
-# Returns
+### Returns
 The numerical value of the L-infinity norm.
 
 ## `numerical_vector.num_functional_inner_product` (Experimental)
@@ -39969,14 +39969,14 @@ Calculates the inner product of two functions, `<f, g> = ∫f(x)g(x)dx`.
 Both functions must be sampled at the same x-coordinates. For discrete points,
 it is approximated as `Σ f(x_i)g(x_i)Δx_i`.
 
-# Arguments
+### Arguments
 * `f_points` - A slice of `(x, y)` tuples representing the first function's samples.
 * `g_points` - A slice of `(x, y)` tuples representing the second function's samples.
 
-# Returns
+### Returns
 A `Result` containing the numerical value of the inner product.
 
-# Errors
+### Errors
 Returns an error if the input functions have different numbers of sample points.
 
 ## `numerical_vector.num_functional_l1_norm` (Experimental)
@@ -39990,10 +39990,10 @@ Calculates the L1 norm of a function represented by discrete points.
 The L1 norm (or Manhattan norm) is defined as `∫|f(x)|dx`. For discrete points,
 it is approximated as `Σ|y_i|Δx_i`.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples representing the function's samples.
 
-# Returns
+### Returns
 The numerical value of the L1 norm.
 
 ## `numerical_vector.num_functional_l2_grid_new` (Experimental)
@@ -40006,7 +40006,7 @@ Prepares trapezoidal L2 weights for finite nondecreasing coordinates. The result
 
 Prepares the weights for finite, nondecreasing coordinates.
 
-# Errors
+### Errors
 Returns an error for a nonfinite coordinate or a decrease.
 
 ## `numerical_vector.num_functional_l2_grid_norm` (Experimental)
@@ -40019,7 +40019,7 @@ Returns the sampled L2 norm, with dimension equal to the ordinates' dimension ti
 
 Computes the sampled L2 norm using the prepared weights.
 
-# Errors
+### Errors
 Returns an error for the wrong number of ordinates or a nonfinite one.
 
 ## `numerical_vector.num_functional_l2_grid_norm_and_normalize` (Experimental)
@@ -40035,7 +40035,7 @@ Returns the L2 norm and normalized ordinates from one reduction.
 Zero measure leaves the ordinates as supplied. If the rounded norm
 overflows or underflows, normalization still uses its internal scale.
 
-# Errors
+### Errors
 Returns an error for the wrong number of ordinates or a nonfinite one.
 
 ## `numerical_vector.num_functional_l2_norm` (Experimental)
@@ -40050,10 +40050,10 @@ The L2 norm is `sqrt(∫|f(x)|²dx)`. For samples, the integral is the
 trapezoidal rule applied to the squared ordinates. On a finite
 nondecreasing grid, repeated coordinates give zero-width panels.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples representing the function's samples.
 
-# Returns
+### Returns
 The numerical value of the L2 norm.
 
 ## `numerical_vector.num_functional_normalize` (Experimental)
@@ -40225,7 +40225,7 @@ Actual native finite-volume/AMR method in explicit Length/Time/Mass/Temperature 
 
 Creates a grid.
 
-# Errors
+### Errors
 Returns an error for an invalid dimension, extent, spacing or storage size.
 
 ## `numerical_vector.num_fv_l1_error` (Experimental)
@@ -40258,7 +40258,7 @@ Actual native finite-volume/AMR method in explicit Length/Time/Mass/Temperature 
 
 Runs the solver from primitive initial data to `t_end`.
 
-# Errors
+### Errors
 Returns an error for an invalid grid, an invalid time or CFL number,
 inconsistent periodic faces or inadmissible initial data.
 
@@ -40272,7 +40272,7 @@ Actual native finite-volume/AMR method in explicit Length/Time/Mass/Temperature 
 
 Runs the AMR solver from primitive initial data (evaluated at the cell centres of every level) to `t_end`.
 
-# Errors
+### Errors
 For unsupported boundary conditions, a CFL number outside `(0, 1)`, an
 invalid grid or refinement extent, a non-finite or negative final time,
 non-admissible base initial data, or a step that cannot advance.
@@ -40285,14 +40285,14 @@ non-admissible base initial data, or a step that cannot advance.
 
 Actual native finite-volume/AMR method in explicit Length/Time/Mass/Temperature references. Primitive slots are density or depth, three velocities, pressure or unused zero; conserved and integrated outputs use their distinct physical units. Native reconstruction, Riemann solver, sources, boundary identity and scoped step/work limits are retained.
 
-Runs the solver with the source terms of [`Sources`].
+Runs the solver with the source terms of `Sources`.
 
 Gravity (Euler) uses the well-balanced interface pressure described in the
 module documentation; a bed (shallow water) uses the hydrostatic
 reconstruction, which is well-balanced for the lake at rest.
 
-# Errors
-As [`solve`], and for gravity with shallow water, a bed or Manning friction
+### Errors
+As `solve`, and for gravity with shallow water, a bed or Manning friction
 with Euler, or a bed or Manning friction with shallow water in 3D.
 
 ## `numerical_vector.num_fv_totals` (Experimental)
@@ -40389,9 +40389,9 @@ The 3D convex hull of `points`, returned as outward-oriented triangular faces (i
 
 The Euclidean distance between two points of the same dimension.
 
-# Errors
+### Errors
 
-[`GeometryError::ShapeMismatch`] when the dimensions differ.
+`GeometryError::ShapeMismatch` when the dimensions differ.
 
 ## `numerical_vector.num_geometry_point_in_polygon` (Experimental)
 
@@ -40478,7 +40478,7 @@ rate); when `None` every observation weighs one.
 Convergence is declared when `max |Δβ| / (1 + |β|) < tol`. Each step is
 halved up to `MAX_HALVINGS` times while the deviance would increase.
 
-# Errors
+### Errors
 Returns a lowercase message when the design and response disagree in
 length, the design is empty or non-finite, a weight is not strictly
 positive, the response leaves the family's support, `max_iter` is zero,
@@ -40534,10 +40534,10 @@ Predicts response means from a fitted model with the model's stored link. Design
 Predicts the mean response for new covariate rows.
 
 `x` holds one row of covariates per observation, without the intercept
-column, exactly as accepted by [`fit`](crate::kernels::glm::fit::fit). The
+column, exactly as accepted by `fit`. The
 returned values are on the response scale, `g⁻¹(x'β)`.
 
-# Errors
+### Errors
 Returns a lowercase message when the model has no coefficients or a row
 does not have one entry per fitted slope. A non-finite linear predictor
 or response is also an error.
@@ -40562,7 +40562,7 @@ Native staggered acoustic call in a mechanical reference frame. In dimension d, 
 
 Rigid-wall configuration with unit density.
 
-# Errors
+### Errors
 For a bad dimension or sizes.
 
 ## `numerical_vector.num_grid_acoustics_energy` (Experimental)
@@ -40614,7 +40614,7 @@ Native staggered acoustic call in a mechanical reference frame. In dimension d, 
 
 Creates the solver.
 
-# Errors
+### Errors
 For unsupported boundary conditions or a PML that is too thick.
 
 ## `numerical_vector.num_grid_acoustics_rest` (Experimental)
@@ -40626,7 +40626,7 @@ For unsupported boundary conditions or a PML that is too thick.
 Native staggered acoustic call in a mechanical reference frame. In dimension d, density is Mass/Length^d and pressure is Energy/Length^d, representing the explicitly reduced continuum. Velocity is Length/Time and total energy is Energy. All numeric coordinates, spacings, speed, density and arrays are normalized by these references. Compiled physical callbacks retain dimensions and finite evaluation budgets; failed mutations invalidate their solver handle.
 
 Initialises `v^{-1/2}` from `p^0` for a start from rest (velocity zero at `t = 0`);
-call once after [`Acoustics::set_pressure`]. Not for PML runs.
+call once after `Acoustics::set_pressure`. Not for PML runs.
 
 ## `numerical_vector.num_grid_acoustics_run` (Experimental)
 
@@ -40647,7 +40647,7 @@ Runs `steps` steps.
 Native staggered acoustic call in a mechanical reference frame. In dimension d, density is Mass/Length^d and pressure is Energy/Length^d, representing the explicitly reduced continuum. Velocity is Length/Time and total energy is Energy. All numeric coordinates, spacings, speed, density and arrays are normalized by these references. Compiled physical callbacks retain dimensions and finite evaluation budgets; failed mutations invalidate their solver handle.
 
 Sets a spatially varying medium from `x ↦ (c, ρ)` sampled at the cell
-centres, and re-derives [`Acoustics::dt`] and the PML from the result.
+centres, and re-derives `Acoustics::dt` and the PML from the result.
 
 The density on a face is the harmonic mean of the two cells it
 separates and the bulk modulus of a cell is `ρc²`, which is what keeps
@@ -40655,7 +40655,7 @@ the scheme second order across an interface (an interface is exact when
 it lies on a face). Call this before stepping: the fields, the clock and
 the sources are left alone.
 
-# Errors
+### Errors
 A non-positive or non-finite `c` or `ρ` at a cell centre.
 
 ## `numerical_vector.num_grid_acoustics_set_pressure` (Experimental)
@@ -40708,7 +40708,7 @@ Uses the penalty method for prescribed DOFs.
 Actual native finite-element assembly/structural method in an explicit mechanical frame. Matrices and loads are normalized in the declared DOF references; the energy reference and heterogeneous DOF references determine every physical coefficient. Assembly, geometry, bounds and mutation results are checked before retention.
 
 1D global stiffness assembly (one DOF per node); alias of
-[`assemble_global_stiffness_matrix`] named like its 2D/3D siblings.
+`assemble_global_stiffness_matrix` named like its 2D/3D siblings.
 
 ## `numerical_vector.num_grid_assemble_2d_stiffness_matrix` (Experimental)
 
@@ -40744,13 +40744,13 @@ Assembles the global stiffness matrix for a 1D structure composed of linear elem
 This function takes a list of local stiffness matrices and their connectivity
 to construct the global stiffness matrix for the entire structure.
 
-# Arguments
+### Arguments
 * `num_nodes` - The total number of nodes in the structure.
 * `elements` - A vector of tuples `(element_matrix, node1_idx, node2_idx)`,
   where `element_matrix` is the local stiffness matrix and `node1_idx`, `node2_idx`
   are the global indices of the nodes connected by this element.
 
-# Returns
+### Returns
 A `Matrix<f64>` representing the global stiffness matrix.
 
 ## `numerical_vector.num_grid_assemble_stiffness_matrix` (Experimental)
@@ -40764,11 +40764,11 @@ Actual native finite-element assembly/structural method in an explicit mechanica
 Assembles a global stiffness matrix from local matrices and DOF maps.
 
 `dof_map[i]` is the global DOF of local DOF `i`): the dimension-generic
-form of [`assemble_global_stiffness_matrix`] (1D bars, 2 DOFs),
-[`assemble_2d_stiffness_matrix`] (triangles, 6 DOFs) and
-[`assemble_3d_stiffness_matrix`] (tetrahedra, 12 DOFs).
+form of `assemble_global_stiffness_matrix` (1D bars, 2 DOFs),
+`assemble_2d_stiffness_matrix` (triangles, 6 DOFs) and
+`assemble_3d_stiffness_matrix` (tetrahedra, 12 DOFs).
 
-# Panics
+### Panics
 Panics if a local matrix is smaller than its DOF map or a DOF is out of range.
 
 ## `numerical_vector.num_grid_beam_global_stiffness_matrix` (Experimental)
@@ -40858,11 +40858,11 @@ This function sets up a circular boundary and applies boundary conditions
 corresponding to a uniform flow in the x-direction. It then uses the BEM solver
 to calculate the potential and flux on the cylinder's surface.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(u, q)` of potentials and fluxes on the cylinder surface,
 or an error string if the BEM system cannot be solved.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_laplace_bem_2d`
 function encounters an error.
@@ -40887,7 +40887,7 @@ Native BEM call. Numeric coordinates are normalized by the supplied PDE frame le
 
 Evaluates the potential at an internal point in the domain after solving the boundary.
 
-# Arguments
+### Arguments
 * `point` - The `(x, y)` coordinate of the internal point.
 * `elements` - The boundary elements.
 * `u` - The solved boundary potentials.
@@ -40994,7 +40994,7 @@ Native BEM call. Numeric coordinates are normalized by the supplied PDE frame le
 Checks that the mesh is a closed, consistently oriented surface with
 non-degenerate triangles and positive enclosed volume.
 
-# Errors
+### Errors
 Describes the first defect found.
 
 ## `numerical_vector.num_grid_bem_mesh_normal` (Experimental)
@@ -41028,7 +41028,7 @@ Native BEM call. Numeric coordinates are normalized by the supplied PDE frame le
 Checks that the mesh is a closed, consistently oriented surface with
 non-degenerate triangles and positive enclosed volume.
 
-# Errors
+### Errors
 Describes the first defect found.
 
 ## `numerical_vector.num_grid_bem_mesh_volume` (Experimental)
@@ -41060,9 +41060,9 @@ that contain it; the double-layer kernel vanishes on those (planar)
 elements, and the free-term/diagonal is fixed by the rigid-body identity
 `Σ_j H_ij = 0`. Exterior problems: pass `exterior = true` (orientation
 reversed and the flux sign convention of
-[`solve_laplace_bem_3d_exterior`]).
+`solve_laplace_bem_3d_exterior`).
 
-# Errors
+### Errors
 For an invalid mesh, wrong data length, or a singular system (pure Neumann
 interior problems are singular).
 
@@ -41075,7 +41075,7 @@ interior problems are singular).
 Solves the interior or exterior Laplace problem with ACA-compressed linear elements and GMRES. Each vertex has one Potential or Flux coefficient in the supplied frame's field or field-per-length reference. The positive tolerance, at most one, controls both ACA and GMRES.
 
 Solves the Laplace problem with **linear (P1) elements** like
-[`solve_laplace_bem_3d_p1`], but with hierarchical-matrix compression.
+`solve_laplace_bem_3d_p1`, but with hierarchical-matrix compression.
 
 The vertex collocation matrices `G` and `H` are assembled lazily from the
 element integrals (adaptive subdivision away from the collocation point,
@@ -41084,7 +41084,7 @@ cluster tree are compressed by adaptive cross approximation, the rigid-body
 diagonal of `H` follows from one compressed matrix-vector product with the
 vector of ones, and the system is solved by Jacobi-preconditioned GMRES.
 
-# Errors
+### Errors
 For an invalid mesh, wrong data length, non-finite data, a pure Neumann
 interior problem (singular) or GMRES failure.
 
@@ -41108,7 +41108,7 @@ Prepares an interior three-dimensional Laplace boundary-element solve and stores
 
 Factors the system for the supplied trianglewise boundary kinds.
 
-# Errors
+### Errors
 Rejects invalid meshes, a mismatched number of kinds, singular
 systems and non-finite boundary operators. Reports cancellation.
 
@@ -41121,13 +41121,13 @@ systems and non-finite boundary operators. Reports cancellation.
 Native BEM call. Numeric coordinates are normalized by the supplied PDE frame length, potentials by its field reference, and fluxes by field/length. Outputs retain explicit physical reference witnesses.
 
 Self-check of the 3D BEM: solves the Dirichlet problem `u = x` on a
-320-triangle unit icosphere with [`solve_laplace_bem_3d_mesh`] and
+320-triangle unit icosphere with `solve_laplace_bem_3d_mesh` and
 verifies the recovered flux against the exact `q = n_x`.
 
 This is the former argument-less entry point; the general solver is
-[`solve_laplace_bem_3d_mesh`].
+`solve_laplace_bem_3d_mesh`.
 
-# Errors
+### Errors
 Returns an error if the solve fails or the flux error exceeds 5 %.
 
 ## `numerical_vector.num_grid_bem_solution_fields` (Experimental)
@@ -41152,16 +41152,16 @@ using the Boundary Element Method (BEM) with constant elements.
 This function discretizes the boundary of the domain into elements and applies
 boundary conditions to solve for unknown potentials or fluxes on the boundary.
 
-# Arguments
+### Arguments
 * `points` - A `Vec` of `(x, y)` tuples defining the vertices of the boundary polygon.
 * `bcs` - A `Vec` of `BoundaryCondition` for each element, specifying known potential or flux.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(u, q)`, where `u` is a `Vec<f64>` of potentials
 and `q` is a `Vec<f64>` of normal fluxes on each element. Returns an `Err` string
 if the system is ill-posed or has no unique solution.
 
-# Errors
+### Errors
 
 This function will return an error if the number of points and boundary conditions
 do not match, or if the BEM system has no unique solution.
@@ -41197,10 +41197,10 @@ compatibility condition `sum_j q_j A_j = 0` to within `1e-6` of the flux
 scale.
 
 For repeated values with the same mesh and boundary kinds, use
-[`PreparedLaplaceBem3d`].
+`PreparedLaplaceBem3d`.
 
-# Errors
-Fails for an invalid mesh (see [`SurfaceMesh3D::validate`]), a number of
+### Errors
+Fails for an invalid mesh (see `SurfaceMesh3D::validate`), a number of
 boundary conditions different from the number of triangles, non-finite
 data, an incompatible pure-Neumann problem, or a singular system. Reports
 cancellation.
@@ -41215,7 +41215,7 @@ Solves for new per-triangle boundary values using prepared Laplace operators. Po
 
 Solves for new values in mesh triangle order, using the fixed boundary kinds.
 
-# Errors
+### Errors
 Rejects a mismatched number of values, non-finite data or an
 incompatible pure-Neumann problem. Reports cancellation or a non-finite solution.
 
@@ -41343,7 +41343,7 @@ Native spectral discretization with explicit coordinate/time/field references. T
 
 Creates a grid with the given degrees and bounds.
 
-# Errors
+### Errors
 For bad dimensions or degrees below 2.
 
 ## `numerical_vector.num_grid_chebyshev_node` (Experimental)
@@ -41386,7 +41386,7 @@ Native spectral discretization with explicit coordinate/time/field references. T
 
 Solves `-Δu + σ u = f` with the given boundary conditions.
 
-# Errors
+### Errors
 For unsupported boundary types or a singular system.
 
 ## `numerical_vector.num_grid_cnm_heat_nd` (Experimental)
@@ -41399,10 +41399,10 @@ Actual native grid/transform method in explicit Length/Time/field references; ar
 
 Crank–Nicolson (θ = 1/2) heat equation on a 1D, 2D or 3D grid.
 
-Any face conditions of [`crate::sim::boundary`] are allowed (Dirichlet,
+Any face conditions of `crate::sim::boundary` are allowed (Dirichlet,
 Neumann, Robin, periodic, time-dependent data); data are stored with `x` fastest.
 
-# Errors
+### Errors
 For inconsistent sizes or boundary descriptions.
 
 ## `numerical_vector.num_grid_cnm_schrodinger_1d` (Experimental)
@@ -41416,7 +41416,7 @@ Native nondimensional Crank-Nicolson Schrodinger equation i*psi_t=-Delta(psi)/2+
 Solves the 1D Schrödinger equation i * `psi_t` = -0.5 * `psi_xx` + V * psi
 using the Crank-Nicolson method.
 
-# Arguments
+### Arguments
 * `psi_initial` - The initial wave function (complex).
 * `v` - The potential energy distribution (real).
 * `dx` - The spatial step size.
@@ -41434,9 +41434,9 @@ Native nondimensional Crank-Nicolson Schrodinger equation i*psi_t=-Delta(psi)/2+
 2D Schrodinger equation `i psi_t = -1/2 Laplacian psi + V psi`.
 
 Zero Dirichlet, by the Cayley/Crank-Nicolson split of
-[`solve_schrodinger_cn_nd`]; `x` fastest. 2D counterpart of [`solve_schrodinger_1d_cn`]; conserves the norm.
+`solve_schrodinger_cn_nd`; `x` fastest. 2D counterpart of `solve_schrodinger_1d_cn`; conserves the norm.
 
-# Errors
+### Errors
 For inconsistent lengths or a non-positive step.
 
 ## `numerical_vector.num_grid_cnm_schrodinger_3d` (Experimental)
@@ -41448,10 +41448,10 @@ For inconsistent lengths or a non-positive step.
 Native nondimensional Crank-Nicolson Schrodinger equation i*psi_t=-Delta(psi)/2+V*psi. The explicit frame restores kinetic coefficient L²/(2T), potential frequency 1/T and complex amplitude units; it does not silently choose SI hbar or mass. Native spacing, method, layout and work bounds are retained.
 
 3D Schrodinger equation by the Cayley/Crank-Nicolson split; see
-[`solve_schrodinger_2d_cn`].
+`solve_schrodinger_2d_cn`.
 
-# Errors
-As [`solve_schrodinger_2d_cn`].
+### Errors
+As `solve_schrodinger_2d_cn`.
 
 ## `numerical_vector.num_grid_cnm_solve_heat_equation_2d_cn_adi` (Experimental)
 
@@ -41466,7 +41466,7 @@ Solves the 2D heat equation `u_t` = D * (`u_xx` + `u_yy`) using the ADI method.
 Uses homogeneous Dirichlet boundaries from the first half-step. With
 zero steps, returns the initial values verbatim. Grid data is x-fastest.
 
-# Panics
+### Panics
 
 Panics for a positive-step nonempty grid whose extents overflow or
 exceed the supplied data length.
@@ -41486,7 +41486,7 @@ fixed during both ADI half-steps. The grid has `nx * ny` nodes, including
 the boundaries. Spacings must be positive, and diffusivity and the time
 step must be nonnegative. A grid without interior nodes is stationary.
 
-# Errors
+### Errors
 
 Returns an error for shape mismatches, non-finite data or results, invalid
 physical parameters, unrepresentable coefficients, or cancellation.
@@ -41503,9 +41503,9 @@ Actual native grid/transform method in explicit Length/Time/field references; ar
 
 Uses approximate factorisation (ADI): three tridiagonal sweeps per step,
 unconditionally stable, second order, zero Dirichlet boundaries. `x` is the
-fastest index. 3D counterpart of [`solve_heat_equation_2d_cn_adi`].
+fastest index. 3D counterpart of `solve_heat_equation_2d_cn_adi`.
 
-# Errors
+### Errors
 For a wrong array length or non-positive step sizes.
 
 ## `numerical_vector.num_grid_compute_element_strain` (Experimental)
@@ -41587,11 +41587,11 @@ Time-dependent datum `g(t)`.
 
 Actual native grid/transform method in explicit Length/Time/field references; arrays and coefficients are normalized in that frame and native x-fastest storage is retained. Method identity, FFT normalization, boundary semantics and bounded work/history are preserved.
 
-Like [`solve_transport_nd`] but returns only the final state (no snapshot
+Like `solve_transport_nd` but returns only the final state (no snapshot
 history, so memory stays `O(n)`).
 
-# Errors
-As [`solve_transport_nd`].
+### Errors
+As `solve_transport_nd`.
 
 ## `numerical_vector.num_grid_dimensional_heat_adi` (Experimental)
 
@@ -41611,7 +41611,7 @@ per line and axis. For data that is a product of functions of the single axes
 it equals the product of the 1D Crank-Nicolson solutions. Boundary entries of
 `u0` are ignored (treated as zero).
 
-# Errors
+### Errors
 For inconsistent shapes, non-positive `dt`, negative diffusivity, or an
 unrepresentable diffusion coefficient at the given spacing and time step.
 A cancelled computation also returns an error.
@@ -41630,9 +41630,9 @@ Solves `∇²u = f` on a 1D, 2D or 3D grid by a stationary iteration.
 data. Iteration stops when the largest update is below `tolerance` or after
 `max_iter` sweeps. With a 1D grid this is the scalar tridiagonal iteration,
 with `dims = [nx, ny]` it reproduces
-[`crate::sim::physics_cfd::solve_poisson_2d_jacobi`] and friends.
+`crate::sim::physics_cfd::solve_poisson_2d_jacobi` and friends.
 
-# Errors
+### Errors
 For inconsistent shapes, spacings or lengths.
 
 ## `numerical_vector.num_grid_dimensional_schrodinger` (Experimental)
@@ -41653,7 +41653,7 @@ kinetic factors commute, every factor is unitary, so the scheme is second
 order in space and time and conserves the norm to round-off. For `V = 0` and
 separable data it equals the product of 1D Crank-Nicolson solutions.
 
-# Errors
+### Errors
 For inconsistent shapes, non-positive `dt`, or cancellation.
 
 ## `numerical_vector.num_grid_dimensional_solve_transport_nd` (Experimental)
@@ -41664,13 +41664,13 @@ For inconsistent shapes, non-positive `dt`, or cancellation.
 
 Actual native grid/transform method in explicit Length/Time/field references; arrays and coefficients are normalized in that frame and native x-fastest storage is retained. Method identity, FFT normalization, boundary semantics and bounded work/history are preserved.
 
-Advances a [`Transport`] equation `steps` explicit Euler steps on a 1D, 2D
+Advances a `Transport` equation `steps` explicit Euler steps on a 1D, 2D
 or 3D grid and returns all `steps + 1` snapshots (the first is `u0`).
 
 The scheme is only conditionally stable: keep `Σ|c_a| dt/h_a <= 1` and
 `2 α dt Σ 1/h_a² <= 1`.
 
-# Errors
+### Errors
 For inconsistent shapes, a velocity list of the wrong length, invalid time
 controls, too many snapshots, or cancellation.
 
@@ -41682,14 +41682,14 @@ controls, too many snapshots, or cancellation.
 
 Advance the retained transport equation and record step 0, positive multiples of save_every, and the final step. Data, spacings, and time steps are normalized in the equation's Length/Time/field frame. Returns x-fastest fields as rows with their physical reference. Work and retained history are bounded independently.
 
-Advances a [`Transport`] equation and retains snapshots at a fixed step cadence.
+Advances a `Transport` equation and retains snapshots at a fixed step cadence.
 
 The result holds step 0, every positive multiple of `save_every` through
 `steps`, and the final step if it is off cadence. The initial and final state
 share one snapshot when `steps` is zero. Boundary and stability conventions
-are those of [`solve_transport_nd`].
+are those of `solve_transport_nd`.
 
-# Errors
+### Errors
 For an inconsistent grid or equation, zero cadence, or an unrepresentable
 snapshot count, or cancellation.
 
@@ -41705,7 +41705,7 @@ Explicit leapfrog for `u_tt = c² Δu` with zero Dirichlet boundaries on a
 1D, 2D or 3D grid. Returns the `steps + 1` snapshots (`u0`, `u1`, ...), the
 first step using the initial velocity `ut0` (Taylor start).
 
-# Errors
+### Errors
 For inconsistent shapes, an unrepresentable snapshot count, a nonfinite
 speed or invalid time step, cancellation, or a violated CFL condition
 `|c| dt sqrt(Σ 1/h_a²) <= 1` (with a `10⁻¹²` rounding allowance).
@@ -41789,7 +41789,7 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 
 Solves the static problem.
 
-# Errors
+### Errors
 If the mesh dimension does not match the model, a displacement-free body
 (singular system) or an unsupported boundary type is met.
 
@@ -41804,12 +41804,12 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 Solves the static problem with a spatially varying material.
 
 `E(x)` and `ν(x)` are evaluated at every quadrature point; the per-cell
-stress recovery ([`ElasticSolution::stress_at_cell`]) uses the
+stress recovery (`ElasticSolution::stress_at_cell`) uses the
 constitutive matrix at the cell centroid. A constant material reproduces
-[`solve`] to round-off.
+`solve` to round-off.
 
-# Errors
-As [`solve`].
+### Errors
+As `solve`.
 
 ## `numerical_vector.num_grid_elastic_stress` (Experimental)
 
@@ -41908,7 +41908,7 @@ Native continuum model in an explicit positive Length/Time/field reference frame
 
 Whether `axis` is periodic (both faces must agree).
 
-# Errors
+### Errors
 If `axis` is out of range or only one face of the axis is periodic.
 
 ## `numerical_vector.num_grid_faces_dirichlet_zero` (Experimental)
@@ -42194,10 +42194,10 @@ Original native solve_advection: only its actual controls are exposed. The plain
 
 Solves advection with the first-order upwind scheme.
 
-# Errors
+### Errors
 
-[`FdmError::ShapeMismatch`] when the field does not fit, and
-[`FdmError::Domain`] when the CFL condition fails.
+`FdmError::ShapeMismatch` when the field does not fit, and
+`FdmError::Domain` when the CFL condition fails.
 
 ## `numerical_vector.num_grid_fdm_solve_advection_1d` (Experimental)
 
@@ -42209,9 +42209,9 @@ Original native solve_advection_1d: only its actual controls are exposed. The pl
 
 Solves 1D linear advection `u_t + v u_x = 0` on `grid` with boundary conditions `bc`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if `|v| dt / h > 1`, [`FdmError::ShapeMismatch`] if
+`FdmError::Domain` if `|v| dt / h > 1`, `FdmError::ShapeMismatch` if
 `initial.len() != grid.nx`.
 
 ## `numerical_vector.num_grid_fdm_solve_advection_3d` (Experimental)
@@ -42225,10 +42225,10 @@ Original native solve_advection_3d: only its actual controls are exposed. The pl
 Solves 3D linear advection `u_t + v·∇u = 0` on `grid` with velocity `(vx, vy, vz)`
 and boundary conditions `bc`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if `(|vx| + |vy| + |vz|) dt / h > 1`,
-[`FdmError::ShapeMismatch`] if `initial.len() != grid.len()`.
+`FdmError::Domain` if `(|vx| + |vy| + |vz|) dt / h > 1`,
+`FdmError::ShapeMismatch` if `initial.len() != grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_solve_advection_with_bc` (Experimental)
 
@@ -42241,9 +42241,9 @@ Original native solve_advection_with_bc: only its actual controls are exposed. T
 Solves 2D linear advection `u_t + v·∇u = 0` with general boundary conditions `bc`
 (including `Periodic`, `Dirichlet`, and outflow `Neumann`).
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if `(|vx| + |vy|) dt / h > 1`, [`FdmError::ShapeMismatch`]
+`FdmError::Domain` if `(|vx| + |vy|) dt / h > 1`, `FdmError::ShapeMismatch`
 if `spec.initial.len() != spec.grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_solve_heat` (Experimental)
@@ -42257,10 +42257,10 @@ Original native solve_heat: only its actual controls are exposed. The plain 2D/3
 Solves the heat equation with an explicit scheme, returning every snapshot
 including the initial one.
 
-# Errors
+### Errors
 
-[`FdmError::ShapeMismatch`] when the initial field does not fit, and
-[`FdmError::Domain`] when `α dt / h²` exceeds the stability limit.
+`FdmError::ShapeMismatch` when the initial field does not fit, and
+`FdmError::Domain` when `α dt / h²` exceeds the stability limit.
 
 ## `numerical_vector.num_grid_fdm_solve_heat_1d` (Experimental)
 
@@ -42277,10 +42277,10 @@ conditions `bc` and time-stepping `stepping` (`Explicit`, `BackwardEuler`,
 Implicit schemes (`BackwardEuler`, `CrankNicolson`, `Adi`) are unconditionally
 stable for any `\Delta t > 0`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid parameters or unstable explicit step,
-[`FdmError::ShapeMismatch`] if `initial.len() != grid.nx`.
+`FdmError::Domain` for invalid parameters or unstable explicit step,
+`FdmError::ShapeMismatch` if `initial.len() != grid.nx`.
 
 ## `numerical_vector.num_grid_fdm_solve_heat_3d` (Experimental)
 
@@ -42296,10 +42296,10 @@ Solves the 3D heat equation `u_t = \alpha ∇²u` on `grid` with boundary condit
 `bc` and time-stepping `stepping` (`Explicit`, `BackwardEuler`, `CrankNicolson`,
 or `Adi` Douglas–Gunn 3D Alternating Direction Implicit).
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid parameters or unstable explicit step (`r > 1/6`),
-[`FdmError::ShapeMismatch`] if `initial.len() != grid.len()`.
+`FdmError::Domain` for invalid parameters or unstable explicit step (`r > 1/6`),
+`FdmError::ShapeMismatch` if `initial.len() != grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_solve_heat_with_bc` (Experimental)
 
@@ -42318,10 +42318,10 @@ or `Adi` Peaceman–Rachford Alternating Direction Implicit).
 `BackwardEuler`, `CrankNicolson`, and `Adi` are unconditionally stable for
 arbitrarily large diffusion Courant numbers `\alpha \Delta t / h^2`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid grid, BCs, or unstable explicit CFL,
-[`FdmError::ShapeMismatch`] if `spec.initial.len() != spec.grid.len()`.
+`FdmError::Domain` for invalid grid, BCs, or unstable explicit CFL,
+`FdmError::ShapeMismatch` if `spec.initial.len() != spec.grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_solve_poisson` (Experimental)
 
@@ -42333,10 +42333,10 @@ Original native solve_poisson: only its actual controls are exposed. The plain 2
 
 Solves `∇²u = f` by successive over-relaxation.
 
-# Errors
+### Errors
 
-[`FdmError::ShapeMismatch`] when the source does not fit the grid, and
-[`FdmError::NotConverged`] when the sweep limit is reached.
+`FdmError::ShapeMismatch` when the source does not fit the grid, and
+`FdmError::NotConverged` when the sweep limit is reached.
 
 ## `numerical_vector.num_grid_fdm_solve_poisson_1d` (Experimental)
 
@@ -42352,10 +42352,10 @@ conditions `bc` using direct `O(N)` tridiagonal / cyclic-tridiagonal elimination
 Note: Pure Neumann or Periodic problems with zero reaction have a constant
 nullspace; in that case the first node is pinned to zero mean.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid grid or boundary conditions,
-[`FdmError::ShapeMismatch`] if `source.len() != grid.nx`.
+`FdmError::Domain` for invalid grid or boundary conditions,
+`FdmError::ShapeMismatch` if `source.len() != grid.nx`.
 
 ## `numerical_vector.num_grid_fdm_solve_poisson_3d` (Experimental)
 
@@ -42368,11 +42368,11 @@ Original native solve_poisson_3d: only its actual controls are exposed. The plai
 Solves the 3D Poisson equation `∇²u = source` on `grid` with boundary conditions
 `bc` using Successive Over-Relaxation (SOR).
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid grid or BCs,
-[`FdmError::ShapeMismatch`] if `source.len() != grid.len()`, and
-[`FdmError::NotConverged`] if `iterations` is exceeded.
+`FdmError::Domain` for invalid grid or BCs,
+`FdmError::ShapeMismatch` if `source.len() != grid.len()`, and
+`FdmError::NotConverged` if `iterations` is exceeded.
 
 ## `numerical_vector.num_grid_fdm_solve_poisson_with_bc` (Experimental)
 
@@ -42385,11 +42385,11 @@ Original native solve_poisson_with_bc: only its actual controls are exposed. The
 Solves the 2D Poisson equation `∇²u = spec.source` with general boundary
 conditions `bc` (Dirichlet, non-zero Dirichlet, Neumann, Robin, or Periodic).
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for invalid grid or BCs,
-[`FdmError::ShapeMismatch`] if `spec.source.len() != spec.grid.len()`, and
-[`FdmError::NotConverged`] if SOR does not converge within `spec.iterations`.
+`FdmError::Domain` for invalid grid or BCs,
+`FdmError::ShapeMismatch` if `spec.source.len() != spec.grid.len()`, and
+`FdmError::NotConverged` if SOR does not converge within `spec.iterations`.
 
 ## `numerical_vector.num_grid_fdm_solve_wave` (Experimental)
 
@@ -42404,10 +42404,10 @@ Solves the wave equation by leapfrog with zero Dirichlet boundaries.
 Returns the initial field with zeroed boundaries and each of the `steps`
 subsequent fields. Initial velocities on the boundary are ignored.
 
-# Errors
+### Errors
 
-[`FdmError::ShapeMismatch`] when a field does not fit, and
-[`FdmError::Domain`] for invalid grid or evolution parameters, including a
+`FdmError::ShapeMismatch` when a field does not fit, and
+`FdmError::Domain` for invalid grid or evolution parameters, including a
 CFL violation or an unrepresentable snapshot count.
 
 ## `numerical_vector.num_grid_fdm_solve_wave_1d` (Experimental)
@@ -42421,9 +42421,9 @@ Original native solve_wave_1d: only its actual controls are exposed. The plain 2
 Solves the 1D wave equation `u_{tt} = c^2 u_{xx}` using the leapfrog scheme
 with boundary conditions `bc`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if CFL `|c| dt / h > 1`, [`FdmError::ShapeMismatch`]
+`FdmError::Domain` if CFL `|c| dt / h > 1`, `FdmError::ShapeMismatch`
 if `initial` or `velocity` does not match `grid.nx`.
 
 ## `numerical_vector.num_grid_fdm_solve_wave_3d` (Experimental)
@@ -42436,9 +42436,9 @@ Original native solve_wave_3d: only its actual controls are exposed. The plain 2
 
 Solves the 3D wave equation `u_{tt} = c^2 ∇²u` on `grid` using the leapfrog scheme.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if CFL `|c| dt / h > 1/\sqrt{3}`, [`FdmError::ShapeMismatch`]
+`FdmError::Domain` if CFL `|c| dt / h > 1/\sqrt{3}`, `FdmError::ShapeMismatch`
 if `initial` or `velocity` does not match `grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_solve_wave_3d_with_bc` (Experimental)
@@ -42451,7 +42451,7 @@ Original native solve_wave_3d_with_bc: only its actual controls are exposed. The
 
 Three-dimensional leapfrog wave solver with Dirichlet, Neumann, Robin, or periodic faces.
 
-# Errors
+### Errors
 Invalid finite inputs, incompatible field dimensions, or unstable Courant number.
 
 ## `numerical_vector.num_grid_fdm_solve_wave_with_bc` (Experimental)
@@ -42464,10 +42464,10 @@ Original native solve_wave_with_bc: only its actual controls are exposed. The pl
 
 Solves the 2D wave equation `u_{tt} = c^2 ∇²u` with general boundary conditions `bc`.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] for an invalid time step, CFL `|c| dt / h > 1/\sqrt{2}`,
-or too many snapshots. [`FdmError::ShapeMismatch`] if `initial` or `velocity`
+`FdmError::Domain` for an invalid time step, CFL `|c| dt / h > 1/\sqrt{2}`,
+or too many snapshots. `FdmError::ShapeMismatch` if `initial` or `velocity`
 does not match `spec.grid.len()`.
 
 ## `numerical_vector.num_grid_fdm_zero_dirichlet` (Experimental)
@@ -42519,7 +42519,7 @@ Prepares the tensor-product Q1 finite-element Poisson operator on a two- or thre
 Prepares a grid with two or three positive element counts.
 Coordinates and output storage use x-fast order on the unit domain.
 
-# Errors
+### Errors
 Rejects invalid extents and grids too large for addressable storage.
 
 ## `numerical_vector.num_grid_fem_cartesian_solve_prepared` (Experimental)
@@ -42532,7 +42532,7 @@ Solves the prepared Poisson equation for a new compiled source. Each quadrature 
 
 Solves for a new source. The callback runs once per element quadrature point.
 
-# Errors
+### Errors
 Reports non-finite source values, cancellation and unrepresentable results.
 
 ## `numerical_vector.num_grid_fem_constant_problem` (Experimental)
@@ -42571,7 +42571,7 @@ face term is empty (the jump lives on a set of measure zero).
 
 Native simplex finite-element method with explicit geometry/time/field references. Diffusivity is normalized by L²/T, reaction by1/T, source by U/T; compiled callbacks use coherent coordinates and retained physical output domains. Mesh/DOF/refinement/callback work bounds are checked.
 
-[`error_indicators`] for spatially varying `k(x)`, `c(x)`:
+`error_indicators` for spatially varying `k(x)`, `c(x)`:
 
 `η_T² = h_T² ∫_T (f - c(x) u_h + ∇·(k ∇u_h))² + Σ_e ½ h_e ∫_e [k(x) ∂_n u_h]²`,
 
@@ -42637,7 +42637,7 @@ Native Poisson finite elements with explicit PDE reference frame. Numeric domain
 
 Example scenario for the 1D FEM Poisson solver.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_poisson_1d` function
 encounters an error.
@@ -42652,7 +42652,7 @@ Native Poisson finite elements with explicit PDE reference frame. Numeric domain
 
 Example scenario for the 2D FEM Poisson solver.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_poisson_2d` function
 encounters an error.
@@ -42667,7 +42667,7 @@ Native Poisson finite elements with explicit PDE reference frame. Numeric domain
 
 Example scenario for the 3D FEM Poisson solver.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_poisson_3d` function
 encounters an error.
@@ -42683,7 +42683,7 @@ Native Poisson finite elements with explicit PDE reference frame. Numeric domain
 Poisson/reaction–diffusion `-Δu + c u = f` on interval, triangle or
 tetrahedron meshes with P1/P2 elements and marker boundary conditions.
 
-# Errors
+### Errors
 For unsupported boundary conditions or a singular system.
 
 ## `numerical_vector.num_grid_fem_legacy_solve1` (Experimental)
@@ -42697,15 +42697,15 @@ Native Poisson finite elements with explicit PDE reference frame. Numeric domain
 Solves the 1D Poisson equation: -d^2u/dx^2 = f(x)
 with Dirichlet boundary conditions u(0) = 0, u(L) = 0.
 
-# Arguments
+### Arguments
 * `n_elements` - Number of linear elements.
 * `domain_length` - The length L of the domain.
 * `force_fn` - The forcing function f(x).
 
-# Returns
+### Returns
 A vector representing the solution u at each node.
 
-# Errors
+### Errors
 
 This function will return an error if `n_elements` is 0, or if the underlying
 linear system solver fails to converge or encounters numerical instability.
@@ -42723,7 +42723,7 @@ Solves the 2D Poisson equation on a unit square with zero Dirichlet boundaries.
 Uses the same tensor-product Q1 stiffness assembled from bilinear or
 trilinear elements, diagonalized by the discrete sine basis.
 
-# Errors
+### Errors
 Reports invalid extents, non-finite source values, cancellation or an
 unrepresentable result.
 
@@ -42740,7 +42740,7 @@ Solves the 3D Poisson equation on a unit cube with zero Dirichlet boundaries.
 Uses the same tensor-product Q1 stiffness assembled from bilinear or
 trilinear elements, diagonalized by the discrete sine basis.
 
-# Errors
+### Errors
 Reports invalid extents, non-finite source values, cancellation or an
 unrepresentable result.
 
@@ -42754,7 +42754,7 @@ Evaluates normalized cell residual indicators using prepared geometry and a cons
 
 Computes the cell indicators for constant coefficients.
 
-# Errors
+### Errors
 Returns an error when the solution length differs from the space size.
 
 ## `numerical_vector.num_grid_fem_residual_estimator_indicators_var` (Experimental)
@@ -42767,7 +42767,7 @@ Evaluates normalized cell residual indicators using prepared geometry and a vari
 
 Computes the cell indicators for spatially varying coefficients.
 
-# Errors
+### Errors
 Returns an error when the solution length differs from the space size.
 
 ## `numerical_vector.num_grid_fem_residual_estimator_new` (Experimental)
@@ -42780,7 +42780,7 @@ Prepares residual error estimation on a fixed P1 or P2 simplex space. The immuta
 
 Prepares cell geometry and interior face adjacency.
 
-# Errors
+### Errors
 Returns an error for an invalid space, degenerate cells, or geometry
 whose edge differences, diameters or barycentric gradients cannot be
 represented in f64.
@@ -42811,7 +42811,7 @@ Native simplex finite-element method with explicit geometry/time/field reference
 
 Integrates `u_t - ∇·(k ∇u) + c u = f` with the θ-method (`θ` in `[1/2, 1]`).
 
-# Errors
+### Errors
 For unsupported boundary conditions, a singular system or an invalid `theta`.
 
 ## `numerical_vector.num_grid_fem_solve_heat_var` (Experimental)
@@ -42822,9 +42822,9 @@ For unsupported boundary conditions, a singular system or an invalid `theta`.
 
 Native simplex finite-element method with explicit geometry/time/field references. Diffusivity is normalized by L²/T, reaction by1/T, source by U/T; compiled callbacks use coherent coordinates and retained physical output domains. Mesh/DOF/refinement/callback work bounds are checked.
 
-[`solve_heat`] with spatially varying `k(x)` and `c(x)`.
+`solve_heat` with spatially varying `k(x)` and `c(x)`.
 
-# Errors
+### Errors
 For unsupported boundary conditions, a singular system or an invalid `theta`.
 
 ## `numerical_vector.num_grid_fem_solve_static` (Experimental)
@@ -42837,7 +42837,7 @@ Native simplex finite-element method with explicit geometry/time/field reference
 
 Solves the static problem at time `t` (the source and boundary data are evaluated at `t`).
 
-# Errors
+### Errors
 For unsupported boundary conditions or a singular system.
 
 ## `numerical_vector.num_grid_fem_solve_static_var` (Experimental)
@@ -42848,9 +42848,9 @@ For unsupported boundary conditions or a singular system.
 
 Native simplex finite-element method with explicit geometry/time/field references. Diffusivity is normalized by L²/T, reaction by1/T, source by U/T; compiled callbacks use coherent coordinates and retained physical output domains. Mesh/DOF/refinement/callback work bounds are checked.
 
-[`solve_static`] with spatially varying `k(x)` and `c(x)`.
+`solve_static` with spatially varying `k(x)` and `c(x)`.
 
-# Errors
+### Errors
 For unsupported boundary conditions or a singular system.
 
 ## `numerical_vector.num_grid_fem_space_new` (Experimental)
@@ -42863,7 +42863,7 @@ Native simplex finite-element method with explicit geometry/time/field reference
 
 Builds the space.
 
-# Errors
+### Errors
 For a degree other than 1 or 2.
 
 ## `numerical_vector.num_grid_fem_space_size` (Experimental)
@@ -42895,7 +42895,7 @@ Native spectral discretization with explicit coordinate/time/field references. T
 In-place N-dimensional FFT of row-major (x fastest) data with extents `n`
 (each a power of two). The inverse includes the `1/N` normalisation.
 
-# Errors
+### Errors
 If an extent is not a power of two or the length does not match.
 
 ## `numerical_vector.num_grid_fluid_faces_get` (Experimental)
@@ -43038,9 +43038,9 @@ Solves `-Δu + σ u = f` spectrally with periodic boundaries.
 
 For `σ = 0` the forcing must have zero mean up to transform roundoff,
 and the solution has zero mean. For repeated or batched sources use
-[`Self::helmholtz_plan`].
+`Self::helmholtz_plan`.
 
-# Errors
+### Errors
 Invalid grid, shift or forcing, incompatible forcing in a singular
 mode, or a nonrepresentable symbol, transform or solution.
 
@@ -43055,8 +43055,8 @@ Solves (-Laplace + sigma) u = f on a periodic Fourier grid for one or more forci
 Solves several real periodic forcings in input order. Larger batches
 use independent workers under the active execution policy.
 
-# Errors
-The first failing source in input order, as for [`Self::solve`].
+### Errors
+The first failing source in input order, as for `Self::solve`.
 
 ## `numerical_vector.num_grid_fourier_k2` (Experimental)
 
@@ -43088,7 +43088,7 @@ Native spectral discretization with explicit coordinate/time/field references. T
 
 Creates a grid.
 
-# Errors
+### Errors
 For bad sizes.
 
 ## `numerical_vector.num_grid_fourier_size` (Experimental)
@@ -43177,7 +43177,7 @@ Native ideal-gas method in an explicit mechanical reference frame. Numeric primi
 
 The exact solution of the Riemann problem `l | r` at `ξ = x/t`.
 
-Use [`ExactRiemann`] to sample the same initial states at several points.
+Use `ExactRiemann` to sample the same initial states at several points.
 
 ## `numerical_vector.num_grid_gas_hllc` (Experimental)
 
@@ -43253,7 +43253,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 
 Crank–Nicolson heat integration with step-doubling error control.
 
-# Errors
+### Errors
 On solver failure or when `max_steps` is exceeded.
 
 ## `numerical_vector.num_grid_heat_fixed` (Experimental)
@@ -43267,7 +43267,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 Integrates the heat equation with the θ-method (`θ = 1` backward Euler,
 `θ = 1/2` Crank–Nicolson) using `steps` equal steps.
 
-# Errors
+### Errors
 On solver failure or an invalid `theta` / absorbing boundary.
 
 ## `numerical_vector.num_grid_heat_variable_adaptive` (Experimental)
@@ -43281,7 +43281,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 Crank–Nicolson integration of the variable-coefficient heat equation with
 step-doubling error control.
 
-# Errors
+### Errors
 On solver failure, a bad `alpha` or when `max_steps` is exceeded.
 
 ## `numerical_vector.num_grid_heat_variable_fixed` (Experimental)
@@ -43296,7 +43296,7 @@ Integrates the variable-coefficient heat equation with the θ-method
 (`θ = 1` backward Euler, `θ = 1/2` Crank–Nicolson) using `steps` equal
 steps.
 
-# Errors
+### Errors
 On solver failure, a bad `alpha` or an invalid `theta` / absorbing
 boundary.
 
@@ -43334,7 +43334,7 @@ Solves the exterior scattering problem.
 recommended `i / k`, `Some(0)` for the conventional equation, which is
 singular at the irregular frequencies).
 
-# Errors
+### Errors
 For an invalid mesh, `k <= 0` or a singular system.
 
 ## `numerical_vector.num_grid_helmholtz_solve_aca` (Experimental)
@@ -43345,12 +43345,12 @@ For an invalid mesh, `k <= 0` or a singular system.
 
 Native exterior Helmholtz solver. Wave number is normalized by inverse frame length, coupling by frame length, direction dimensionless. Unit incident amplitude corresponds to the frame potential reference; returned fields retain it. Mesh, dense work, ACA iterations and storage are bounded.
 
-[`solve_helmholtz_exterior`] with a hierarchical matrix: complex ACA for the admissible blocks
+`solve_helmholtz_exterior` with a hierarchical matrix: complex ACA for the admissible blocks
 and complex GMRES; no dense `n x n` matrix is formed. Returns the solution and storage
 statistics.
 
-# Errors
-As [`solve_helmholtz_exterior`]; also when GMRES does not converge.
+### Errors
+As `solve_helmholtz_exterior`; also when GMRES does not converge.
 
 ## `numerical_vector.num_grid_helmholtz_stats` (Experimental)
 
@@ -43414,9 +43414,9 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 
 First Piola–Kirchhoff stress `P(F)`.
 
-# Errors
+### Errors
 
-If the deformation or stress is invalid. See [`HyperelasticPoint::new`].
+If the deformation or stress is invalid. See `HyperelasticPoint::new`.
 
 ## `numerical_vector.num_grid_hyper_point_energy_density` (Experimental)
 
@@ -43428,7 +43428,7 @@ Returns the strain energy per reference volume of a prepared material point. The
 
 Stored strain energy per unit reference volume.
 
-# Errors
+### Errors
 
 Returns an error if the energy density is outside the finite range.
 
@@ -43442,7 +43442,7 @@ Returns the measured 3 by 3 first Piola stress of a prepared material point.
 
 First Piola–Kirchhoff stress `P(F)`.
 
-# Errors
+### Errors
 
 Returns an error if a stress component is outside the finite range.
 
@@ -43456,7 +43456,7 @@ Returns the measured 3 by 3 by 3 by 3 material tangent with indices (i, J, k, L)
 
 Material tangent `∂P[i][J] / ∂F[k][L]`, indexed as `a[i][J][k][L]`.
 
-# Errors
+### Errors
 
 Returns an error if a tangent component is outside the finite range.
 
@@ -43473,7 +43473,7 @@ Applies the material tangent to a dimensionless gradient increment.
 Returns the stress increment `dP(F)[h]` without forming the fourth-order
 tangent. The result has the same units as the stress.
 
-# Errors
+### Errors
 
 Returns an error for a non-finite direction or stress increment.
 
@@ -43487,7 +43487,7 @@ Prepares one hyperelastic material point at a dimensionless 3 by 3 deformation g
 
 Prepares a material with a dimensionless deformation gradient `f`.
 
-# Errors
+### Errors
 
 Returns an error for invalid Lamé parameters, non-finite gradients,
 `det F <= 1e-12`, or an unrepresentable inverse needed by neo-Hooke.
@@ -43510,7 +43510,7 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 
 Initial state at rest with the consistent initial acceleration `a = M⁻¹ (f_ext - f_int(u))`.
 
-# Errors
+### Errors
 If the mass matrix is singular or an element is inverted.
 
 ## `numerical_vector.num_grid_hyper_state_fields` (Experimental)
@@ -43535,7 +43535,7 @@ The load is applied in `steps` equal increments (the displacement data, traction
 are scaled by `s / steps`) with Newton iterations (tolerance on the free-dof residual relative to the
 largest external or internal force norm).
 
-# Errors
+### Errors
 If an element inverts, Newton fails to converge or the system is singular.
 
 ## `numerical_vector.num_grid_hyper_strain` (Experimental)
@@ -43548,7 +43548,7 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 
 Strain energy `∫ W dV` of the displacement field `u`.
 
-# Errors
+### Errors
 
 If the field length is wrong or the deformation or energy is invalid.
 
@@ -43562,9 +43562,9 @@ Native elasticity call in an explicit mechanical reference frame. Numeric displa
 
 Material tangent `A_{iJkL} = ∂P_{iJ}/∂F_{kL}` stored as `a[i][J][k][L]`.
 
-# Errors
+### Errors
 
-If the deformation or tangent is invalid. See [`HyperelasticPoint::new`].
+If the deformation or tangent is invalid. See `HyperelasticPoint::new`.
 
 ## `numerical_vector.num_grid_laplacian_apply` (Experimental)
 
@@ -43626,7 +43626,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 
 Assembles the operator for the given boundary conditions.
 
-# Errors
+### Errors
 If a Robin condition is nonfinite or degenerate (`alpha = beta = 0`),
 or the boundary periodicity differs from the grid's.
 
@@ -43687,10 +43687,10 @@ Measured native continuum adapter. Float matrices and mutable borrows use explic
 Measured native continuum adapter. Float matrices and mutable borrows use explicit checked tensor inputs and returned values; SI dimensions, grid shape, work/storage bounds and original native methods are preserved.
 
 2D viscous Burgers `u_t + u (u_x + u_y) = ν Δu` (upwinded); 2D counterpart of
-[`solve_burgers_1d`].
+`solve_burgers_1d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_legacy_burgers_3` (Experimental)
 
@@ -43700,10 +43700,10 @@ As [`solve_advection_2d`].
 
 Measured native continuum adapter. Float matrices and mutable borrows use explicit checked tensor inputs and returned values; SI dimensions, grid shape, work/storage bounds and original native methods are preserved.
 
-3D viscous Burgers `u_t + u (u_x + u_y + u_z) = ν Δu`; see [`solve_burgers_2d`].
+3D viscous Burgers `u_t + u (u_x + u_y + u_z) = ν Δu`; see `solve_burgers_2d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_legacy_cavity_mac` (Experimental)
 
@@ -43716,9 +43716,9 @@ Measured native continuum adapter. Float matrices and mutable borrows use explic
 Second-order MAC projection solver for the lid-driven cavity.
 
 2D, or 3D with `dim = 3`, at Reynolds number `re`, run to `t_end`; see
-[`crate::sim::ns_mac`] for obstacles, inflow/outflow and periodic faces.
+`crate::sim::ns_mac` for obstacles, inflow/outflow and periodic faces.
 
-# Errors
+### Errors
 For invalid sizes.
 
 ## `numerical_vector.num_grid_legacy_cavity_simple` (Experimental)
@@ -43731,14 +43731,14 @@ Measured native continuum adapter. Float matrices and mutable borrows use explic
 
 Simplified lid-driven cavity flow solver using stream function-vorticity formulation.
 
-# Arguments
+### Arguments
 * `nx`, `ny` - Grid dimensions
 * `re` - Reynolds number
 * `lid_velocity` - Top lid velocity
 * `num_steps` - Number of time steps
 * `dt` - Time step
 
-# Returns
+### Returns
 (stream function, vorticity)
 
 ## `numerical_vector.num_grid_legacy_compute_divergence` (Experimental)
@@ -43801,7 +43801,7 @@ Measured native continuum adapter. Float matrices and mutable borrows use explic
 
 Computes the vorticity ω = ∂v/∂x - ∂u/∂y from velocity field.
 
-# Arguments
+### Arguments
 * `u` - x-component of velocity (Matrix)
 * `v` - y-component of velocity (Matrix)
 * `dx`, `dy` - Grid spacing
@@ -43857,9 +43857,9 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 Heat equation `u_t = α Δu` on the grid of `initial` (1D, 2D or 3D).
 
 Face conditions `bcs` may be Dirichlet, Neumann, Robin, periodic or time
-dependent; the Crank–Nicolson method of [`crate::sim::structured`] is used.
+dependent; the Crank–Nicolson method of `crate::sim::structured` is used.
 
-# Errors
+### Errors
 For inconsistent sizes or boundary descriptions.
 
 ## `numerical_vector.num_grid_legacy_fdm_is_empty` (Experimental)
@@ -43902,7 +43902,7 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 
 Solves Poisson equation `∇²u = f` using Successive Over-Relaxation (SOR).
 
-# Panics
+### Panics
 
 Panics if the `source` grid's dimensions do not match the `width` and `height` provided.
 Panics if internal indexing operations go out of bounds due to incorrect `FdmGrid` usage,
@@ -43919,7 +43919,7 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 Poisson/Helmholtz equation `-Δu + σ u = f` on a 1D, 2D or 3D grid with
 face conditions `bcs`, solved by geometric multigrid.
 
-# Errors
+### Errors
 For inconsistent sizes or boundary descriptions.
 
 ## `numerical_vector.num_grid_legacy_fdm_poisson_nd` (Experimental)
@@ -43932,7 +43932,7 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 
 Solves `Δu = f` with zero Dirichlet boundaries on a 1D, 2D or 3D grid by SOR.
 
-# Errors
+### Errors
 For inconsistent shapes or lengths.
 
 ## `numerical_vector.num_grid_legacy_fdm_scenario_heat` (Experimental)
@@ -43984,7 +43984,7 @@ Initial displacement and velocity share a grid. Faces are zero from the
 initial sample onward. Retains step zero, every multiple of `save_every`,
 and the last step. Time advances by the signed step `dt`.
 
-# Errors
+### Errors
 Invalid shapes, spacing, speed, time step or cadence, a violated leapfrog
 CFL bound, non-finite data or states, allocation limits, or cancellation.
 
@@ -44017,7 +44017,7 @@ Solves the three-dimensional wave equation with zero initial velocity.
 Uses a second-order start and homogeneous Dirichlet faces for positive
 step counts. With zero steps the function returns the raw initial samples.
 Use time steps satisfying `Σ_a (c dt / h_a)^2 <= 1`. The same resident
-two-level GPU path and CPU fallback as in [`solve_wave_equation_2d`] apply.
+two-level GPU path and CPU fallback as in `solve_wave_equation_2d` apply.
 
 ## `numerical_vector.num_grid_legacy_fdm_wave_bc` (Experimental)
 
@@ -44030,7 +44030,7 @@ Explicit native Float FDM-grid and sampled-initializer specialization. Measured 
 Wave equation `u_tt = c² Δu` on a 1D, 2D or 3D grid with face conditions
 `bcs` (including first-order absorbing faces) by leapfrog.
 
-# Errors
+### Errors
 If the CFL condition is violated or the description is inconsistent.
 
 ## `numerical_vector.num_grid_legacy_fdm_with_value` (Experimental)
@@ -44125,9 +44125,9 @@ Actual native finite-volume specialization. Measured field, velocity, length and
 
 Solves the 2D linear advection equation using first-order upwind fluxes.
 Marked cells are set to zero each step. Unmarked exterior faces use zero
-inflow and free outflow, as in [`solve_advection_3d`].
+inflow and free outflow, as in `solve_advection_3d`.
 
-# Panics
+### Panics
 Panics if a mesh advanced for at least one step has inconsistent extents
 and cell storage.
 
@@ -44148,7 +44148,7 @@ outflow face. The returned values use the mesh's x-fastest storage order.
 For stability, choose `dt` so that the sum of the three directional
 Courant numbers `dt * |velocity| / spacing` is at most one.
 
-# Panics
+### Panics
 Panics if a mesh advanced for at least one step has inconsistent extents
 and cell storage.
 
@@ -44333,14 +44333,14 @@ This function implements the Jacobi iterative method to solve the Poisson equati
 on a 2D grid with Dirichlet boundary conditions (implicitly handled by the iteration
 not updating boundary points). It is suitable for steady-state problems.
 
-# Arguments
+### Arguments
 * `f` - Source term (2D grid) as a `Matrix<f64>`.
 * `u0` - Initial guess for `u` (2D grid) as a `Matrix<f64>`.
 * `dx`, `dy` - Grid spacing in x and y directions.
 * `max_iter` - Maximum number of iterations.
 * `tolerance` - Convergence tolerance for the maximum difference between successive iterations.
 
-# Returns
+### Returns
 A `Matrix<f64>` representing the solution `u`.
 
 ## `numerical_vector.num_grid_legacy_poisson_sor` (Experimental)
@@ -44353,7 +44353,7 @@ Measured native continuum adapter. Float matrices and mutable borrows use explic
 
 Solves the 2D Poisson equation using Successive Over-Relaxation (SOR).
 
-# Arguments
+### Arguments
 * `omega` - Relaxation parameter (1 < ω < 2 for over-relaxation)
 
 ## `numerical_vector.num_grid_legacy_velocity_from_stream_function` (Experimental)
@@ -44391,7 +44391,7 @@ of a single element. For a 1D linear element, it is given by:
 `[EA/L  -EA/L]`
 `[-EA/L  EA/L]`
 
-# Returns
+### Returns
 A `Matrix<f64>` representing the local stiffness matrix.
 
 ## `numerical_vector.num_grid_linear_system_new` (Experimental)
@@ -44404,7 +44404,7 @@ Native PDE in an explicit reference frame. Callback coordinates and outputs reta
 
 Prepares `a` for repeated solves.
 
-# Errors
+### Errors
 Invalid/non-finite CSR storage or tolerance, or a singular direct system.
 
 ## `numerical_vector.num_grid_linear_system_solve` (Experimental)
@@ -44417,7 +44417,7 @@ Native PDE in an explicit reference frame. Callback coordinates and outputs reta
 
 Solves `A x = b` (`x0` is the Krylov initial guess).
 
-# Errors
+### Errors
 Invalid/non-finite RHS or initial data, unrepresentable output, or an iterative solve that misses its tolerance.
 
 ## `numerical_vector.num_grid_marker_get` (Experimental)
@@ -44575,7 +44575,7 @@ Actual native structured multigrid hierarchy with explicit Length/Time/field ref
 
 Builds the hierarchy for `-Δu + σ u = f`.
 
-# Errors
+### Errors
 On invalid coefficients, boundary data or a singular coarsest problem.
 
 ## `numerical_vector.num_grid_multigrid_num_levels` (Experimental)
@@ -44606,7 +44606,7 @@ Native continuum multigrid solve, preserving normalized residual history and con
 
 Solves with source `f` at the nodes and boundary data evaluated at time `t`.
 
-# Errors
+### Errors
 If the source length is wrong, the time or active data are nonfinite,
 or the residual, solution or workspace cannot be represented.
 
@@ -44661,7 +44661,7 @@ Native PDE in an explicit reference frame. Callback coordinates and outputs reta
 Fixed-step implicit integration (θ-method) of nonlinear diffusion by
 Newton–Krylov.
 
-# Errors
+### Errors
 If Newton fails to converge or `theta` is outside `[1/2, 1]`.
 
 ## `numerical_vector.num_grid_nonlinear_diffusion_adaptive` (Experimental)
@@ -44675,7 +44675,7 @@ Native PDE in an explicit reference frame. Callback coordinates and outputs reta
 Adaptive (step-doubling, Crank–Nicolson) Newton–Krylov integration of
 nonlinear diffusion.
 
-# Errors
+### Errors
 If Newton fails to converge or `max_steps` is exceeded.
 
 ## `numerical_vector.num_grid_open_fraction` (Experimental)
@@ -44714,14 +44714,14 @@ Solves the 1D advection equation `du/dt + c * du/dx = 0` using an explicit finit
 
 This function implements a simple first-order upwind scheme for stability.
 
-# Arguments
+### Arguments
 * `u0` - Initial condition (vector of `u` values at `t=0`).
 * `c` - Advection speed.
 * `dx` - Spatial step size.
 * `dt` - Time step size.
 * `num_steps` - Number of time steps to simulate.
 
-# Returns
+### Returns
 A `Vec<Vec<f64>>` where each inner `Vec` is the solution `u` at a given time step.
 
 ## `numerical_vector.num_grid_physics_cfd_advection_2d` (Experimental)
@@ -44733,9 +44733,9 @@ A `Vec<Vec<f64>>` where each inner `Vec` is the solution `u` at a given time ste
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 2D upwind advection `u_t + c·∇u = 0` (periodic with period `n - 1` per axis);
-2D counterpart of [`solve_advection_1d`]. Returns all snapshots.
+2D counterpart of `solve_advection_1d`. Returns all snapshots.
 
-# Errors
+### Errors
 For inconsistent shapes or a non-positive `dt`.
 
 ## `numerical_vector.num_grid_physics_cfd_advection_3d` (Experimental)
@@ -44746,10 +44746,10 @@ For inconsistent shapes or a non-positive `dt`.
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D upwind advection; see [`solve_advection_2d`].
+3D upwind advection; see `solve_advection_2d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_physics_cfd_advection_diffusion_1d` (Experimental)
 
@@ -44768,10 +44768,10 @@ Native transport calculation in the supplied reference frame. Coordinates, veloc
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 2D advection-diffusion `u_t + c·∇u = α Δu`; 2D counterpart of
-[`solve_advection_diffusion_1d`].
+`solve_advection_diffusion_1d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_physics_cfd_advection_diffusion_3d` (Experimental)
 
@@ -44781,10 +44781,10 @@ As [`solve_advection_2d`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D advection-diffusion; see [`solve_advection_diffusion_2d`].
+3D advection-diffusion; see `solve_advection_diffusion_2d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_physics_cfd_diffusion_1d` (Experimental)
 
@@ -44803,10 +44803,10 @@ Native transport calculation in the supplied reference frame. Coordinates, veloc
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 2D explicit diffusion `u_t = α Δu` with frozen boundary values; 2D
-counterpart of [`solve_diffusion_1d`].
+counterpart of `solve_diffusion_1d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_physics_cfd_diffusion_3d` (Experimental)
 
@@ -44816,10 +44816,10 @@ As [`solve_advection_2d`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D explicit diffusion; see [`solve_diffusion_2d`].
+3D explicit diffusion; see `solve_diffusion_2d`.
 
-# Errors
-As [`solve_advection_2d`].
+### Errors
+As `solve_advection_2d`.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_1d_gauss_seidel` (Experimental)
 
@@ -44829,10 +44829,10 @@ As [`solve_advection_2d`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-1D Poisson equation by Gauss-Seidel iteration; see [`solve_poisson_1d_jacobi`].
+1D Poisson equation by Gauss-Seidel iteration; see `solve_poisson_1d_jacobi`.
 
-# Errors
-As [`solve_poisson_1d_jacobi`].
+### Errors
+As `solve_poisson_1d_jacobi`.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_1d_jacobi` (Experimental)
 
@@ -44843,9 +44843,9 @@ As [`solve_poisson_1d_jacobi`].
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 1D Poisson equation `u'' = f` by Jacobi iteration (Dirichlet values are the
-end values of `u0`). 1D counterpart of [`solve_poisson_2d_jacobi`].
+end values of `u0`). 1D counterpart of `solve_poisson_2d_jacobi`.
 
-# Errors
+### Errors
 For inconsistent lengths or a non-positive spacing.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_1d_sor` (Experimental)
@@ -44857,10 +44857,10 @@ For inconsistent lengths or a non-positive spacing.
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 1D Poisson equation by SOR with relaxation factor `omega`; see
-[`solve_poisson_1d_jacobi`].
+`solve_poisson_1d_jacobi`.
 
-# Errors
-As [`solve_poisson_1d_jacobi`].
+### Errors
+As `solve_poisson_1d_jacobi`.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_3d_gauss_seidel` (Experimental)
 
@@ -44870,10 +44870,10 @@ As [`solve_poisson_1d_jacobi`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D Poisson equation by Gauss-Seidel iteration; see [`solve_poisson_3d_jacobi`].
+3D Poisson equation by Gauss-Seidel iteration; see `solve_poisson_3d_jacobi`.
 
-# Errors
-As [`solve_poisson_3d_jacobi`].
+### Errors
+As `solve_poisson_3d_jacobi`.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_3d_jacobi` (Experimental)
 
@@ -44884,9 +44884,9 @@ As [`solve_poisson_3d_jacobi`].
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 3D Poisson equation `Δu = f` by Jacobi iteration on `dims = [nx, ny, nz]`
-(flat, `x` fastest). 3D counterpart of [`solve_poisson_2d_jacobi`].
+(flat, `x` fastest). 3D counterpart of `solve_poisson_2d_jacobi`.
 
-# Errors
+### Errors
 For inconsistent lengths or non-positive spacings.
 
 ## `numerical_vector.num_grid_physics_cfd_solve_poisson_3d_sor` (Experimental)
@@ -44897,10 +44897,10 @@ For inconsistent lengths or non-positive spacings.
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D Poisson equation by SOR; see [`solve_poisson_3d_jacobi`].
+3D Poisson equation by SOR; see `solve_poisson_3d_jacobi`.
 
-# Errors
-As [`solve_poisson_3d_jacobi`].
+### Errors
+As `solve_poisson_3d_jacobi`.
 
 ## `numerical_vector.num_grid_physics_cnm_simulate_1d_heat_conduction_cn_scenario` (Experimental)
 
@@ -44932,14 +44932,14 @@ Native transport calculation in the supplied reference frame. Coordinates, veloc
 
 Solves the 1D heat equation `u_t` = D * `u_xx` using the Crank-Nicolson method.
 
-# Arguments
+### Arguments
 * `initial_condition` - The initial temperature distribution.
 * `dx` - The spatial step size.
 * `dt` - The time step.
 * `d_coeff` - The diffusion coefficient D.
 * `steps` - The number of time steps to simulate.
 
-# Returns
+### Returns
 The final temperature distribution.
 
 ## `numerical_vector.num_grid_physics_cnm_solve_heat_equation_1d_cn_tridiagonal` (Experimental)
@@ -44972,10 +44972,10 @@ Native transport calculation in the supplied reference frame. Coordinates, veloc
 
 2D advection-diffusion `u_t + c·∇u = d Δu` (upwind + central, frozen
 boundaries); returns the final state. 2D counterpart of
-[`solve_advection_diffusion_1d`].
+`solve_advection_diffusion_1d`.
 
-# Errors
-As [`solve_burgers_2d`].
+### Errors
+As `solve_burgers_2d`.
 
 ## `numerical_vector.num_grid_physics_fdm_advection_diffusion_3d` (Experimental)
 
@@ -44985,10 +44985,10 @@ As [`solve_burgers_2d`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D advection-diffusion; see [`solve_advection_diffusion_2d`].
+3D advection-diffusion; see `solve_advection_diffusion_2d`.
 
-# Errors
-As [`solve_burgers_2d`].
+### Errors
+As `solve_burgers_2d`.
 
 ## `numerical_vector.num_grid_physics_fdm_burgers_1d` (Experimental)
 
@@ -45010,9 +45010,9 @@ Native transport calculation in the supplied reference frame. Coordinates, veloc
 
 2D Burgers' equation `u_t + u (u_x + u_y) = nu Δu` with central convection
 differences and frozen boundaries; returns the state after `steps` steps.
-2D counterpart of [`solve_burgers_1d`].
+2D counterpart of `solve_burgers_1d`.
 
-# Errors
+### Errors
 For inconsistent shapes or a non-positive `dt`.
 
 ## `numerical_vector.num_grid_physics_fdm_burgers_3d` (Experimental)
@@ -45023,10 +45023,10 @@ For inconsistent shapes or a non-positive `dt`.
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D Burgers' equation; see [`solve_burgers_2d`].
+3D Burgers' equation; see `solve_burgers_2d`.
 
-# Errors
-As [`solve_burgers_2d`].
+### Errors
+As `solve_burgers_2d`.
 
 ## `numerical_vector.num_grid_physics_fdm_solve_poisson_1d` (Experimental)
 
@@ -45037,10 +45037,10 @@ As [`solve_burgers_2d`].
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 1D Poisson equation `u'' = f`, zero Dirichlet ends, SOR. 1D counterpart of
-[`solve_poisson_2d`].
+`solve_poisson_2d`.
 
-# Errors
-As [`solve_poisson_nd`].
+### Errors
+As `solve_poisson_nd`.
 
 ## `numerical_vector.num_grid_physics_fdm_solve_poisson_3d` (Experimental)
 
@@ -45051,10 +45051,10 @@ As [`solve_poisson_nd`].
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
 3D Poisson equation `Δu = f`, zero Dirichlet boundaries, SOR. 3D counterpart
-of [`solve_poisson_2d`].
+of `solve_poisson_2d`.
 
-# Errors
-As [`solve_poisson_nd`].
+### Errors
+As `solve_poisson_nd`.
 
 ## `numerical_vector.num_grid_physics_fvm_burgers_2d` (Experimental)
 
@@ -45064,11 +45064,11 @@ As [`solve_poisson_nd`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-2D Burgers' equation; 2D counterpart of [`solve_burgers_1d`]. See
-[`solve_burgers_nd`].
+2D Burgers' equation; 2D counterpart of `solve_burgers_1d`. See
+`solve_burgers_nd`.
 
-# Errors
-As [`solve_burgers_nd`].
+### Errors
+As `solve_burgers_nd`.
 
 ## `numerical_vector.num_grid_physics_fvm_burgers_3d` (Experimental)
 
@@ -45078,10 +45078,10 @@ As [`solve_burgers_nd`].
 
 Native transport calculation in the supplied reference frame. Coordinates, velocities, diffusivities and timesteps are explicitly normalized by Length, Time and field references; no measured numeric input is silently erased. Solver work and storage are bounded.
 
-3D Burgers' equation; see [`solve_burgers_nd`].
+3D Burgers' equation; see `solve_burgers_nd`.
 
-# Errors
-As [`solve_burgers_nd`].
+### Errors
+As `solve_burgers_nd`.
 
 ## `numerical_vector.num_grid_physics_fvm_burgers_nd` (Experimental)
 
@@ -45096,11 +45096,11 @@ Burgers' equation `u_t + Σ_a (u²/2)_{x_a} = 0` on a 1D, 2D or 3D grid.
 The cells are stored flat, with x fastest. Uses the multi-dimensional
 Lax–Friedrichs flux with equal numerical-viscosity shares per axis and
 zero-gradient outflow boundaries. The one-dimensional stencil agrees with
-[`solve_burgers_1d`] up to arithmetic roundoff. See
-[`solve_burgers_nd_with_boundaries`] for the stability condition.
+`solve_burgers_1d` up to arithmetic roundoff. See
+`solve_burgers_nd_with_boundaries` for the stability condition.
 
-# Errors
-As [`solve_burgers_nd_with_boundaries`].
+### Errors
+As `solve_burgers_nd_with_boundaries`.
 
 ## `numerical_vector.num_grid_physics_fvm_burgers_nd_with_boundaries` (Experimental)
 
@@ -45120,7 +45120,7 @@ monotonicity condition is `D * dt * max|u| <= h[a]` on each active axis,
 where `D` is the number of axes. At fixed grid spacing, the one-step
 limit as `dt` tends to zero retains Lax–Friedrichs averaging.
 
-# Errors
+### Errors
 An invalid grid, boundary count, initial field, or step size, or a flux
 or state that cannot be represented.
 
@@ -45165,7 +45165,7 @@ Native finite-element model in an explicit Length/Time/Mass/Temperature frame. A
 Converts stress to principal stresses.
 Returns (sigma1, sigma2, angle) where sigma1 >= sigma2.
 
-# Panics
+### Panics
 Panics if the stress vector length is not 3.
 
 ## `numerical_vector.num_grid_quad_cantilever` (Experimental)
@@ -45183,7 +45183,7 @@ conditions at one end and applies a point load at the free end. It then runs
 the elasticity simulation and saves the original and deformed node positions
 to CSV files for visualization.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `run_elasticity_simulation`
 fails or if it cannot create or write to the output CSV files.
@@ -45366,12 +45366,12 @@ Advance existing unnormalized-forward 3D FFT coefficients with spectral Forward 
 
 Advances an existing complex Fourier spectrum by the configured Euler steps.
 
-The spectrum uses the unnormalized forward transform of [`fft3d`] and the
-same axis order, with x varying fastest, then y, then z. [`ifft3d`]
+The spectrum uses the unnormalized forward transform of `fft3d` and the
+same axis order, with x varying fastest, then y, then z. `ifft3d`
 divides by the grid size on returning to physical space. A zero-step
 or zero-time-step call keeps all validated coefficients unchanged.
 
-# Errors
+### Errors
 Rejects zero or overflowing extents, mismatched shape, nonfinite data,
 invalid spacing or periods, invalid diffusivity or time step, and
 nonfinite computed output.
@@ -45389,7 +45389,7 @@ Exact-in-time Fourier solution of `u_t + c·∇u = D Δu` on a periodic box of
 1D, 2D or 3D (power-of-two points per axis, data with `x` fastest):
 every mode is multiplied by `exp((-i c·k - D |k|²) t)`.
 
-# Errors
+### Errors
 For sizes that are not powers of two or inconsistent data.
 
 ## `numerical_vector.num_grid_sm_fft2d` (Experimental)
@@ -45465,7 +45465,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 Solves `-Δu + σ u = f` on the grid with the given boundary conditions
 (`σ` may be negative for the indefinite Helmholtz equation).
 
-# Errors
+### Errors
 On a singular problem (e.g. pure Neumann with `σ = 0`), a solver failure or
 an absorbing boundary.
 
@@ -45479,8 +45479,8 @@ Actual native continuum multigrid free solver with coherent compiled spatial sou
 
 Convenience wrapper: solves `-Δu + σu = f(x)` with multigrid.
 
-# Errors
-See [`MultigridSolver::new`].
+### Errors
+See `MultigridSolver::new`.
 
 ## `numerical_vector.num_grid_solve_poisson_multigrid_nd` (Experimental)
 
@@ -45495,7 +45495,7 @@ Geometric multigrid for `-Δu + σu = f` on a 1D, 2D or 3D grid.
 Face conditions may be Dirichlet, Neumann, Robin or periodic; V, W or full
 multigrid cycles. Data are stored with `x` fastest.
 
-# Errors
+### Errors
 For inconsistent sizes or boundary descriptions.
 
 ## `numerical_vector.num_grid_solve_static_structural` (Experimental)
@@ -45512,15 +45512,15 @@ This function takes the global stiffness matrix, applied forces, and boundary co
 to solve for the nodal displacements. It modifies the global stiffness matrix and force
 vector to incorporate Dirichlet boundary conditions.
 
-# Arguments
+### Arguments
 * `global_k` - The global stiffness matrix.
 * `forces` - The global force vector.
 * `fixed_dofs` - A vector of tuples `(node_idx, prescribed_displacement)` for fixed degrees of freedom.
 
-# Returns
+### Returns
 A `Result` containing a `Vec<f64>` of nodal displacements, or an error string if the system is singular.
 
-# Errors
+### Errors
 Returns an error if the force vector dimension mismatches the stiffness matrix, or if the resulting system is singular.
 
 ## `numerical_vector.num_grid_solve_variable_helmholtz` (Experimental)
@@ -45535,7 +45535,7 @@ Solves `-∇·(α(x)∇u) + σ u = f` with a node-sampled diffusivity and the
 given boundary conditions (`σ` may be negative for the indefinite
 Helmholtz equation). The face values of `α` use `averaging`.
 
-# Errors
+### Errors
 On a singular problem (e.g. pure Neumann with `σ = 0`), a solver failure,
 an absorbing boundary or a bad `alpha`.
 
@@ -45647,7 +45647,7 @@ Native continuum model in an explicit positive Length/Time/field reference frame
 
 Builds a grid; periodicity is read from `bcs`.
 
-# Errors
+### Errors
 For an invalid axis count or spacing, too few nodes, an unrepresentable
 grid size, or one-sided periodicity.
 
@@ -45671,8 +45671,8 @@ Native continuum model in an explicit positive Length/Time/field reference frame
 
 Unit hypercube `[0,1]^dim` with `n` nodes per axis.
 
-# Errors
-See [`Grid::new`].
+### Errors
+See `Grid::new`.
 
 ## `numerical_vector.num_grid_tetrahedron_b_matrix` (Experimental)
 
@@ -45844,7 +45844,7 @@ Native finite-element model in an explicit Length/Time/Mass/Temperature frame. A
 
 Computes element stresses given nodal displacements.
 
-# Panics
+### Panics
 Panics if the number of displacements is not 6.
 
 ## `numerical_vector.num_grid_triangle_constitutive_matrix` (Experimental)
@@ -45887,7 +45887,7 @@ Native finite-element model in an explicit Length/Time/Mass/Temperature frame. A
 
 Computes von Mises stress from stress components [σx, σy, τxy].
 
-# Panics
+### Panics
 Panics if the stress vector length is not 3.
 
 ## `numerical_vector.num_grid_variable_diffusion_apply` (Experimental)
@@ -45951,7 +45951,7 @@ Native structured PDE method in the grid reference frame; normalized numeric inp
 
 Assembles the operator for a node-sampled diffusivity.
 
-# Errors
+### Errors
 If `alpha` does not have one value per node, is negative or not
 finite, if a Robin condition is nonfinite or degenerate, or if the
 boundary periodicity differs from the grid's.
@@ -45986,7 +45986,7 @@ Native PDE in an explicit reference frame. Callback coordinates and outputs reta
 
 Leapfrog integration of the wave equation to `t_end` with `steps` steps.
 
-# Errors
+### Errors
 If the CFL condition `c dt <= h_min / sqrt(dim)` is violated.
 
 ## `numerical_callback.num_halley` (Experimental)
@@ -45999,8 +45999,8 @@ Dimensionless Halley root solver: initial guess,positive tolerance,max_iteration
 
 Halley's method (cubic convergence) using `f`, `f'` and `f''`.
 
-# Errors
-[`RootError::NoConvergence`] / [`RootError::Singular`].
+### Errors
+`RootError::NoConvergence` / `RootError::Singular`.
 
 ## `numerical_special.num_harmonic` (Experimental)
 
@@ -46180,7 +46180,7 @@ planar complex has no `H_2`).
 Native exact algebraic topology with session-owned, kind/version checked complex, chain and presentation handles. Complex inputs/exports use CSR offsets/indices. Handles are invalid in other sessions and after release; all objects own their data. Finite construction bounds: 4096 simplices, 12 vertices per simplex, 65536 face/storage words, 256 generators per chain group and 128 x 128 exact matrix elimination. Presentation simplification accepts sixteen generators and 256 input word coefficients with the native 4000-word intermediate limit; product frontiers are bounded to 1048576 coefficient slots. Cubical chains accept 64 pixels; direct cubical Betti accepts 4096. Filtrations carry a canonical value_unit witness verified against stored radius dimensions. Bars use explicit essential flags and zero death placeholders; bottleneck inputs are births/deaths/essential records and unequal essential counts give positive infinity. Products return None on their native simplex limit; malformed inputs and adapter budget exhaustion are errors. Pure source algorithms are invoked in RSSN kernels; opaque payloads contain only session handles, never serialized pointers.
 
 The chain complex of the cubical complex of a binary image (for
-cross-checking [`cubical_betti`] with the Smith normal form).
+cross-checking `cubical_betti` with the Smith normal form).
 
 ## `numerical_vector.num_homology_distance_matrix` (Experimental)
 
@@ -46371,7 +46371,7 @@ Return the rank of a rectangular integer matrix of at most 128 by 128 over a pri
 The rank of a rectangular integer matrix over the field with prime
 modulus `p`. Binary elimination packs 64 columns into each machine word.
 
-# Panics
+### Panics
 Panics for ragged rows or a modulus below two. The caller must supply a prime.
 
 ## `numerical_vector.num_homology_reduced_homology` (Experimental)
@@ -46529,7 +46529,7 @@ Interpolates one finite point on a prepared rectilinear grid. Queries are clampe
 
 Returns one clamped interpolant without rescanning the grid.
 
-# Errors
+### Errors
 Rejects non-finite coordinates.
 
 ## `numerical_vector.num_interp_bilinear_grid_prepare` (Experimental)
@@ -46540,9 +46540,9 @@ Rejects non-finite coordinates.
 
 Prepares a rectilinear grid with measured axes. The value tensor is [y axis length, x axis length] in row-major order. Each axis and the values may have independent units.
 
-Prepares a grid using the same validation as [`interp2`].
+Prepares a grid using the same validation as `interp2`.
 
-# Errors
+### Errors
 Rejects empty, non-finite or unordered axes and invalid grid storage.
 
 ## `numerical_vector.num_interp_ext_akima` (Experimental)
@@ -46558,7 +46558,7 @@ reduce oscillation near sharp corners. Queries outside the sampled interval
 extend the nearest segment's polynomial. One sample defines a constant and
 two samples define a line.
 
-# Errors
+### Errors
 Unequal sample lengths, empty samples, non-finite inputs, non-increasing
 knots, or local arithmetic outside the `f64` range.
 
@@ -46570,11 +46570,11 @@ knots, or local arithmetic outside the `f64` range.
 
 Evaluates an Akima interpolant at multiple coordinates, preserving query order.
 
-Uses the same knot and extrapolation rules as [`akima`]. Successive queries
+Uses the same knot and extrapolation rules as `akima`. Successive queries
 in the same segment reuse its coefficients. Duplicate queries are allowed.
 An empty query list returns an empty vector after validating the samples.
 
-# Errors
+### Errors
 Unequal sample lengths, empty samples, non-finite inputs, non-increasing
 knots, local arithmetic outside the `f64` range, or an unavailable output
 allocation.
@@ -46590,8 +46590,8 @@ Bicubic interpolation on a rectilinear 2D grid.
 `grid` is row-major of length `ys.len() * xs.len()` where `grid[j * xs.len() + i]`
 is the value at `(xs[i], ys[j])`.
 
-# Errors
-[`InterpError::ShapeMismatch`], [`InterpError::Empty`], or [`InterpError::Domain`].
+### Errors
+`InterpError::ShapeMismatch`, `InterpError::Empty`, or `InterpError::Domain`.
 
 ## `numerical_vector.num_interp_ext_bspline_eval` (Experimental)
 
@@ -46605,8 +46605,8 @@ Requires `knots.len() == coeffs.len() + degree + 1`, non-decreasing `knots`,
 and positive-width support. Queries outside the support are clamped to
 its endpoints.
 
-# Errors
-[`InterpError::ShapeMismatch`] or [`InterpError::Domain`].
+### Errors
+`InterpError::ShapeMismatch` or `InterpError::Domain`.
 
 ## `numerical_vector.num_interp_ext_chebyshev_fit` (Experimental)
 
@@ -46627,10 +46627,10 @@ Linear interpolation of `(xs, ys)` at `x`.
 Outside the range the nearest endpoint is extended linearly from its own
 segment, which is what a piecewise-linear interpolant does at its ends.
 
-# Errors
+### Errors
 
-[`InterpError::ShapeMismatch`] when the two samples differ in length, and
-[`InterpError::Empty`] when there are no points.
+`InterpError::ShapeMismatch` when the two samples differ in length, and
+`InterpError::Empty` when there are no points.
 
 ## `numerical_vector.num_interp_ext_interp2` (Experimental)
 
@@ -46642,9 +46642,9 @@ Bilinear interpolation on a rectilinear grid.
 
 `grid` is `ny × nx` in row-major order, with `xs` varying fastest.
 Finite coordinates outside the grid are clamped to its edges.
-Use [`BilinearGrid`] to reuse validation across a series of queries.
+Use `BilinearGrid` to reuse validation across a series of queries.
 
-# Errors
+### Errors
 
 Rejects empty or invalid axes, mismatched grid storage, and non-finite
 grid values or queries.
@@ -46660,8 +46660,8 @@ N-dimensional multilinear interpolation on a rectilinear grid.
 `axes[d]` gives the strictly increasing coordinates along axis `d`,
 `grid` is row-major of length `prod(axes[d].len())`, and `point` has length `axes.len()`.
 
-# Errors
-[`InterpError::ShapeMismatch`], [`InterpError::Empty`], or [`InterpError::Domain`].
+### Errors
+`InterpError::ShapeMismatch`, `InterpError::Empty`, or `InterpError::Domain`.
 
 ## `numerical_vector.num_interp_ext_pade` (Experimental)
 
@@ -46685,7 +46685,7 @@ for interior tangents and clipped one-sided formulas at the endpoints.
 Queries outside the sampled interval extend the nearest segment's polynomial.
 One sample defines a constant and two samples define a line.
 
-# Errors
+### Errors
 Unequal sample lengths, empty samples, non-finite inputs, non-increasing
 knots, or local arithmetic outside the `f64` range.
 
@@ -46697,11 +46697,11 @@ knots, or local arithmetic outside the `f64` range.
 
 Evaluates a PCHIP interpolant at multiple coordinates, preserving query order.
 
-Uses the same knot and extrapolation rules as [`pchip`]. Successive queries
+Uses the same knot and extrapolation rules as `pchip`. Successive queries
 in the same segment reuse its coefficients. Duplicate queries are allowed.
 An empty query list returns an empty vector after validating the samples.
 
-# Errors
+### Errors
 Unequal sample lengths, empty samples, non-finite inputs, non-increasing
 knots, local arithmetic outside the `f64` range, or an unavailable output
 allocation.
@@ -46714,10 +46714,10 @@ allocation.
 
 The coefficients of the least-squares polynomial of `degree`, ascending.
 
-# Errors
+### Errors
 
-[`InterpError::ShapeMismatch`] when the samples differ in length, and
-[`InterpError::Domain`] when there are fewer points than coefficients.
+`InterpError::ShapeMismatch` when the samples differ in length, and
+`InterpError::Domain` when there are fewer points than coefficients.
 
 ## `numerical_vector.num_interp_ext_polyval` (Experimental)
 
@@ -46735,8 +46735,8 @@ Evaluates a polynomial given its coefficients in ascending order.
 
 Evaluates a rational function `P(x) / Q(x)` with ascending-power coefficients.
 
-# Errors
-[`InterpError::Domain`] when `Q(x) == 0`.
+### Errors
+`InterpError::Domain` when `Q(x) == 0`.
 
 ## `numerical_vector.num_interp_ext_shepard_idw` (Experimental)
 
@@ -46749,9 +46749,9 @@ Shepard inverse-distance weighting (IDW) scattered-data interpolation.
 Scales weights by the nearest distance when direct weights exceed the
 Float range. An exact match uses the first sample at that coordinate.
 
-# Errors
-[`InterpError::Empty`] for no samples, [`InterpError::ShapeMismatch`] for
-inconsistent lengths, or [`InterpError::Domain`] for nonfinite data or
+### Errors
+`InterpError::Empty` for no samples, `InterpError::ShapeMismatch` for
+inconsistent lengths, or `InterpError::Domain` for nonfinite data or
 an invalid power.
 
 ## `numerical_vector.num_interp_ext_spline` (Experimental)
@@ -46762,10 +46762,10 @@ an invalid power.
 
 Natural cubic spline interpolation at `x`.
 
-# Errors
+### Errors
 
-[`InterpError::ShapeMismatch`] when the samples differ in length, and
-[`InterpError::Domain`] when fewer than three points are given (a natural
+`InterpError::ShapeMismatch` when the samples differ in length, and
+`InterpError::Domain` when fewer than three points are given (a natural
 spline needs a second derivative to pin down).
 
 ## `numerical_vector.num_interpolate_b_spline` (Experimental)
@@ -46780,16 +46780,16 @@ B-splines are generalizations of Bézier curves, offering more flexibility and l
 They are defined by control points, a degree, and a knot vector. This function uses
 the Cox-de Boor recursion formula to evaluate the curve at a given parameter `t`.
 
-# Arguments
+### Arguments
 * `control_points` - The control points.
 * `degree` - The degree of the spline, `p`.
 * `knots` - The knot vector, `U`.
 * `t` - The parameter.
 
-# Returns
+### Returns
 The coordinates of the point on the curve.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::b_spline;
 
@@ -46814,14 +46814,14 @@ This function uses De Casteljau's algorithm, a numerically stable and efficient 
 for evaluating Bézier curves. The curve passes through the first and last control points
 and is tangent to the segments connecting the first two and last two control points.
 
-# Arguments
+### Arguments
 * `control_points` - A slice of points, where each point is a slice of `f64` coordinates.
 * `t` - The parameter, typically in the range `[0, 1]`.
 
-# Returns
+### Returns
 The coordinates of the point on the curve.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::bezier_curve;
 
@@ -46840,7 +46840,7 @@ assert!((p[1] - 1.0).abs() < 1e-9);
 (Tensor<1, Float>, Tensor<1, Float>, Tensor<1, Float>, Float, Float) -> Float
 ```
 
-Bilinear interpolation on the grid `xs x ys` (`values[i + nx * j]`); the 2D case of [`multilinear_interpolation`].
+Bilinear interpolation on the grid `xs x ys` (`values[i + nx * j]`); the 2D case of `multilinear_interpolation`.
 
 ## `numerical_vector.num_interpolate_multilinear_interpolation` (Experimental)
 
@@ -46864,7 +46864,7 @@ Tensor-product cubic spline interpolation on a rectilinear grid (1D, 2D, 3D, ...
 (Tensor<1, Float>, Tensor<1, Float>, Tensor<1, Float>, Tensor<1, Float>, Float, Float, Float) -> Float
 ```
 
-Trilinear interpolation on the grid `xs x ys x zs` (`values[i + nx * (j + ny * k)]`); the 3D case of [`multilinear_interpolation`].
+Trilinear interpolation on the grid `xs x ys x zs` (`values[i + nx * (j + ny * k)]`); the 3D case of `multilinear_interpolation`.
 
 ## `numerical_special.num_inverse_beta_reg` (Experimental)
 
@@ -46881,7 +46881,7 @@ the one-unit-shape cases use their analytic values. Other cases bracket
 the quantile in binary64. Reflection gives the upper-tail probability
 directly from the forward kernel when `x > 0.5`.
 
-# Errors
+### Errors
 The shapes must be finite and positive, and the probability must lie in
 `[0, 1]`. A nonrepresentable forward evaluation returns an error.
 
@@ -46923,9 +46923,9 @@ Leave-one-out jackknife: sample vector, statistic-evaluation budget, statistic c
 
 Leave-one-out jackknife resampling for bias and standard error estimation.
 
-# Errors
+### Errors
 
-[`StatsExtError::Domain`] for fewer than two observations or a non-finite
+`StatsExtError::Domain` for fewer than two observations or a non-finite
 statistic. Callback errors propagate.
 
 ## `numerical_vector.num_kdtree_build` (Experimental)
@@ -46938,11 +46938,11 @@ Validate a rectangular point tensor and store it as a portable k-d-tree descript
 
 Builds a k-d tree from `points`.
 
-# Errors
+### Errors
 
-* [`GeometryError::Empty`] if `points` is empty or 0-dimensional.
-* [`GeometryError::ShapeMismatch`] if points have differing dimensions.
-* [`GeometryError::Domain`] if a coordinate is non-finite.
+* `GeometryError::Empty` if `points` is empty or 0-dimensional.
+* `GeometryError::ShapeMismatch` if points have differing dimensions.
+* `GeometryError::Domain` if a coordinate is non-finite.
 
 ## `numerical_vector.num_kdtree_nearest` (Experimental)
 
@@ -46954,9 +46954,9 @@ Exact k-nearest queries on a portable k-d-tree descriptor. Returns index and dis
 
 Finds up to `k` nearest points to `query`, sorted by ascending distance.
 
-# Errors
+### Errors
 
-As in [`Self::nearest`].
+As in `Self::nearest`.
 
 ## `numerical_vector.num_kdtree_nearest_batch` (Experimental)
 
@@ -46967,12 +46967,12 @@ As in [`Self::nearest`].
 Finds one nearest point per query row in a portable k-d tree, reconstructing the tree once. Indices follow query order and distances retain the descriptor's coordinate dimension. An empty query matrix returns empty index and distance vectors.
 
 Finds the nearest point for every query in input order, using the same
-selection rule as [`Self::nearest`]. Large batches use the execution
+selection rule as `Self::nearest`. Large batches use the execution
 policy for parallel mapping. A query does not allocate its own buffer.
 
-# Errors
+### Errors
 
-The error from the first invalid query, as in [`Self::nearest`].
+The error from the first invalid query, as in `Self::nearest`.
 
 ## `numerical_vector.num_kdtree_radius` (Experimental)
 
@@ -46986,9 +46986,9 @@ Finds all points within Euclidean `radius` of `query`, sorted by ascending dista
 
 A negative radius returns an empty result. Positive infinity includes every point.
 
-# Errors
+### Errors
 
-As in [`Self::nearest`]. A NaN radius returns [`GeometryError::Domain`].
+As in `Self::nearest`. A NaN radius returns `GeometryError::Domain`.
 
 ## `numerical_vector.num_kdtree_single_nearest` (Experimental)
 
@@ -47002,10 +47002,10 @@ Finds the nearest point to `query`, returning `(point_index, euclidean_distance)
 
 Distance is infinite if the mathematical distance exceeds the Float range.
 
-# Errors
+### Errors
 
-[`GeometryError::ShapeMismatch`] if `query.len()` does not match the tree dimension.
-[`GeometryError::Domain`] if a query coordinate is non-finite.
+`GeometryError::ShapeMismatch` if `query.len()` does not match the tree dimension.
+`GeometryError::Domain` if a query coordinate is non-finite.
 
 ## `numerical_special.num_koebe_distortion_bounds` (Experimental)
 
@@ -47114,9 +47114,9 @@ The reported scaled gradient is formed from `J[:,j]/max(abs(J[:,j]))` and
 Trial steps are accepted only on positive actual and predicted decrease.
 Residual length must remain constant on every evaluation.
 
-# Errors
+### Errors
 Invalid input, malformed callback results, or a failed decomposition return
-a [`LeastSquaresError`]. Nonconvergence is reported as a result status.
+a `LeastSquaresError`. Nonconvergence is reported as a result status.
 
 ## `numerical_matrix.num_linear_amg_build` (Experimental)
 
@@ -47128,8 +47128,8 @@ Native multigrid hierarchy in an explicit positive operator reference. RHS array
 
 Builds the hierarchy for a symmetric positive definite matrix.
 
-# Errors
-[`AmgError::BadMatrix`] for a non-square matrix or a non-positive
+### Errors
+`AmgError::BadMatrix` for a non-square matrix or a non-positive
 diagonal entry.
 
 ## `numerical_matrix.num_linear_amg_general_build` (Experimental)
@@ -47142,8 +47142,8 @@ Native multigrid hierarchy in an explicit positive operator reference. RHS array
 
 Builds the hierarchy.
 
-# Errors
-[`AmgError::BadMatrix`] for a non-square matrix, a non-positive
+### Errors
+`AmgError::BadMatrix` for a non-square matrix, a non-positive
 diagonal entry, or near-null-space vectors of the wrong length.
 
 ## `numerical_matrix.num_linear_amg_general_num_levels` (Experimental)
@@ -47176,7 +47176,7 @@ Native multigrid hierarchy in an explicit positive operator reference. RHS array
 
 Preconditioner action `z = M^{-1} r` (one cycle from zero).
 
-# Panics
+### Panics
 Panics if either vector length differs from the order of the fine operator.
 
 ## `numerical_matrix.num_linear_amg_general_precondition_many` (Experimental)
@@ -47189,8 +47189,8 @@ Applies the general AMG preconditioner from zero to each row of a rank-two RHS a
 
 Applies the preconditioner from zero with a caller-owned workspace.
 
-# Errors
-Returns [`NumericError::ShapeMismatch`] before modifying `z` or `workspace`
+### Errors
+Returns `NumericError::ShapeMismatch` before modifying `z` or `workspace`
 if either vector has the wrong length or the workspace is too short.
 
 ## `numerical_matrix.num_linear_amg_general_solve` (Experimental)
@@ -47203,7 +47203,7 @@ Native multigrid hierarchy in an explicit positive operator reference. RHS array
 
 Solves `A x = b` by repeated cycles.
 
-# Panics
+### Panics
 Panics if the right-hand side or supplied initial iterate has the wrong length.
 
 ## `numerical_matrix.num_linear_amg_general_vcycle` (Experimental)
@@ -47216,7 +47216,7 @@ Native multigrid hierarchy in an explicit positive operator reference. RHS array
 
 One cycle for `A x = b` starting from `x`.
 
-# Panics
+### Panics
 Panics if either vector length differs from the order of the fine operator.
 
 ## `numerical_matrix.num_linear_amg_general_workspace_len` (Experimental)
@@ -47303,9 +47303,9 @@ undamped method). A step whose least-squares problem is degenerate, or
 that produces non-finite numbers, falls back to the plain iterate and
 restarts the window.
 
-# Errors
-[`LowRankError::Shape`] when `g` changes the length of the vector or the
-start is not finite; [`LowRankError::NoConvergence`] when the residual is
+### Errors
+`LowRankError::Shape` when `g` changes the length of the vector or the
+start is not finite; `LowRankError::NoConvergence` when the residual is
 still above `tol` after `max_evaluations`.
 
 ## `numerical_matrix.num_linear_arnoldi` (Experimental)
@@ -47350,7 +47350,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Converts back to an `ndarray::ArrayD`.
 
-# Errors
+### Errors
 Returns an error if the shape and data are inconsistent.
 
 ## `numerical_matrix.num_linear_array_norm` (Experimental)
@@ -47371,8 +47371,8 @@ Computes the Frobenius norm of a tensor.
 
 Native sparse factor/preconditioner with its matrix entry reference. Application returns a normalized result with physical reference RHS/matrix; shapes, unit domains and factor work are checked.
 
-Borrows the selected factors as a [`Preconditioner`] for
-[`cg_with`], [`gmres_with`] and [`bicgstab_with`].
+Borrows the selected factors as a `Preconditioner` for
+`cg_with`, `gmres_with` and `bicgstab_with`.
 
 ## `numerical_matrix.num_linear_auto_apply` (Experimental)
 
@@ -47392,7 +47392,7 @@ Writes `M^-1 r` into `z`.
 
 Native sparse factor/preconditioner with its matrix entry reference. Application returns a normalized result with physical reference RHS/matrix; shapes, unit domains and factor work are checked.
 
-The preconditioner that [`AutoPreconditioner::new`] selected.
+The preconditioner that `AutoPreconditioner::new` selected.
 
 ## `numerical_matrix.num_linear_auto_new` (Experimental)
 
@@ -47413,7 +47413,7 @@ chain always terminates with Jacobi, so this never fails.
 
 Native sparse factor/preconditioner with its matrix entry reference. Application returns a normalized result with physical reference RHS/matrix; shapes, unit domains and factor work are checked.
 
-Builds an [`AutoPreconditioner`] for `a`; see [`AutoPreconditioner::new`].
+Builds an `AutoPreconditioner` for `a`; see `AutoPreconditioner::new`.
 
 ## `numerical_matrix.num_linear_b_is_positive_definite` (Experimental)
 
@@ -47471,7 +47471,7 @@ Both callbacks must overwrite every output entry with finite values.
 
 Native sparse solver with explicit matrix/RHS reference domains. Solutions retain RHS/matrix units; initial vectors use that normalized solution reference. Native method/preconditioner choices, residuals and convergence reports are preserved; shape and work budgets are checked.
 
-`BiCGSTAB` with an explicit [`Preconditioner`]; see [`bicgstab`].
+`BiCGSTAB` with an explicit `Preconditioner`; see `bicgstab`.
 
 ## `numerical_matrix.num_linear_bilu0_apply` (Experimental)
 
@@ -47483,7 +47483,7 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 `z = (L U)^-1 r`: block forward then backward substitution.
 
-# Panics
+### Panics
 A slice shorter than the matrix extent can panic.
 
 ## `numerical_matrix.num_linear_block_jacobi_apply` (Experimental)
@@ -47499,7 +47499,7 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 Blocks are independent, so large systems invert them in parallel without
 changing a bit: every output block keeps its own arithmetic order.
 
-# Panics
+### Panics
 A slice shorter than the matrix extent can panic.
 
 ## `numerical_matrix.num_linear_block_jacobi_block_size` (Experimental)
@@ -47522,10 +47522,10 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 Block ILU(0): incomplete block LU keeping the block sparsity pattern.
 
-# Errors
+### Errors
 Non-square or malformed input, an unrepresentable allocation,
-[`BsrError::MissingDiagonal`] for an absent block, or
-[`BsrError::SingularBlock`] for a singular pivot.
+`BsrError::MissingDiagonal` for an absent block, or
+`BsrError::SingularBlock` for a singular pivot.
 
 ## `numerical_matrix.num_linear_bsr_block_cols` (Experimental)
 
@@ -47557,9 +47557,9 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 Block-Jacobi preconditioner: the inverse of every diagonal block.
 
-# Errors
+### Errors
 Non-square or malformed input, an unrepresentable allocation, or
-[`BsrError::SingularBlock`] for the first absent or singular diagonal.
+`BsrError::SingularBlock` for the first absent or singular diagonal.
 
 ## `numerical_matrix.num_linear_bsr_block_rows` (Experimental)
 
@@ -47582,7 +47582,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 The square diagonal blocks, one dense row-major `b x b` block per block
 row (all zero when the block is not stored).
 
-# Errors
+### Errors
 Non-square or malformed input, or an unrepresentable allocation.
 
 ## `numerical_matrix.num_linear_bsr_fill_ratio` (Experimental)
@@ -47609,7 +47609,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 Converts a CSR matrix with one entry per coordinate. A block is stored
 when it contains a nonzero, and zeros inside the block are padding.
 
-# Errors
+### Errors
 An incompatible block shape, malformed CSR arrays, or an
 unrepresentable allocation.
 
@@ -47625,7 +47625,7 @@ Builds a matrix from `(row, col, value)` triplets. Out-of-range
 triplets are ignored, duplicate coordinates are summed in input order,
 and canceling blocks are omitted.
 
-# Errors
+### Errors
 An incompatible block shape or an unrepresentable allocation.
 
 ## `numerical_matrix.num_linear_bsr_matmul` (Experimental)
@@ -47642,7 +47642,7 @@ Blocks that cancel to exactly zero are omitted. Large products share
 independent ranges of block rows across workers while keeping the
 accumulation order within each output block fixed.
 
-# Errors
+### Errors
 Different inner extents or block sizes, malformed sparse arrays, or
 an unrepresentable or unavailable sparse allocation.
 
@@ -47657,9 +47657,9 @@ Multiplies a block sparse matrix by a rank-two array of right-hand sides. The re
 Multiplies a row-major dense matrix of shape `(ncols, rhs_cols)` by
 this BSR matrix on the left. Returns row-major `(nrows, rhs_cols)`.
 Each output is rounded once from the exact dot product, so running
-[`Self::matvec`] on each RHS column gives the same bits.
+`Self::matvec` on each RHS column gives the same bits.
 
-# Errors
+### Errors
 A malformed BSR matrix, a dense operand that disagrees with its given
 width, or an unrepresentable or unavailable output allocation.
 
@@ -47674,12 +47674,12 @@ Native sparse matrix operation with retained entry reference and physical unit d
 Matrix-vector product `y = A x`.
 
 Every entry of `y` is the correctly rounded dot product of its row, so
-the result equals [`Csr::matvec`] of [`Bsr::to_csr`] bit for bit,
+the result equals `Csr::matvec` of `Bsr::to_csr` bit for bit,
 whatever the block shape; block rows run in parallel for large
 matrices without changing a bit. Only the first `min(y.len(), nrows)`
 output entries are written.
 
-# Panics
+### Panics
 A malformed matrix or an input missing a referenced entry can panic.
 
 ## `numerical_matrix.num_linear_bsr_matvec_transpose` (Experimental)
@@ -47695,7 +47695,7 @@ Transposed product `y = A^T x` (`y` has `ncols` entries).
 Accumulates block by block in plain `f64`, which can round differently
 from the exact dot products in `transpose().matvec`.
 
-# Panics
+### Panics
 A malformed matrix or slices shorter than the corresponding extents
 can panic.
 
@@ -47729,7 +47729,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 
 Converts to CSR, dropping the zeros inside blocks.
 
-# Panics
+### Panics
 A malformed matrix or a scalar row count too large for the CSR
 row-pointer array can panic.
 
@@ -47743,7 +47743,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 
 The transpose, with block shape `(bc, br)`.
 
-# Panics
+### Panics
 A malformed matrix or a block-column count too large for the
 transposed row-pointer array can panic.
 
@@ -47757,7 +47757,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 
 Checks the representation invariants.
 
-# Errors
+### Errors
 A description of the first violated invariant.
 
 ## `numerical_matrix.num_linear_bsr_zeros` (Experimental)
@@ -47770,7 +47770,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 
 An all-zero matrix with no stored blocks.
 
-# Errors
+### Errors
 A zero or incompatible block extent, or an unrepresentable allocation.
 
 ## `numerical_matrix.num_linear_cg_with` (Experimental)
@@ -47781,9 +47781,9 @@ A zero or incompatible block extent, or an unrepresentable allocation.
 
 Native sparse solver with explicit matrix/RHS reference domains. Solutions retain RHS/matrix units; initial vectors use that normalized solution reference. Native method/preconditioner choices, residuals and convergence reports are preserved; shape and work budgets are checked.
 
-Conjugate gradients with an explicit [`Preconditioner`].
+Conjugate gradients with an explicit `Preconditioner`.
 
-[`Preconditioner::None`] dispatches to [`cg`] with [`identity_precond`],
+`Preconditioner::None` dispatches to `cg` with `identity_precond`,
 so selection and direct invocation use the same scale-safe algorithm.
 
 ## `numerical_matrix.num_linear_choose_block_size` (Experimental)
@@ -47797,8 +47797,8 @@ Native sparse matrix operation with retained entry reference and physical unit d
 Picks the block shape for `csr` among `candidates`.
 
 A candidate qualifies when it divides the matrix shape and its fill ratio
-(stored scalars per true nonzero, see [`Bsr::fill_ratio`]) is at most
-[`MAX_FILL_RATIO`]. The largest qualifying block wins, ties going to the
+(stored scalars per true nonzero, see `Bsr::fill_ratio`) is at most
+`MAX_FILL_RATIO`. The largest qualifying block wins, ties going to the
 lower fill ratio. The result is `(1, 1)` for malformed CSR arrays or
 when no candidate qualifies.
 
@@ -47830,7 +47830,7 @@ trace): the result has rank `ndim - 2` and entries
 `sum_t a[..., t, ..., t, ...]`, the remaining axes in their original
 order.
 
-# Errors
+### Errors
 Returns an error if the axes are equal, out of range, or of different
 lengths.
 
@@ -47849,9 +47849,9 @@ when present, adds it to `previous`. This supports exact, complex and physical
 host scalars without importing their runtime representation into the kernel.
 Zero-length contractions obtain each additive identity from `zero`.
 
-# Errors
-Returns [`ContractionError::ShapeOverflow`] when the output size is invalid
-or the allocation fails, or [`ContractionError::Element`] for the first scalar failure.
+### Errors
+Returns `ContractionError::ShapeOverflow` when the output size is invalid
+or the allocation fails, or `ContractionError::Element` for the first scalar failure.
 
 ## `numerical_matrix.num_linear_cp_als` (Experimental)
 
@@ -47869,7 +47869,7 @@ per mode per sweep (the standard ALS update on the mode-`k` unfolding
 against the Khatri-Rao product of the other factors). Factors are
 initialised uniformly at random from `options.seed` and normalised after
 every update, with the removed norms kept in
-[`CpDecomposition::weights`].
+`CpDecomposition::weights`.
 
 A rank-`R` tensor whose factors span a full-rank problem is recovered to
 rounding error, but the factors themselves are only determined up to
@@ -47882,7 +47882,7 @@ means a weight blew up, which is how a degenerate problem (border rank
 below rank) shows itself; `rank_deficient` means the least-squares system
 was numerically rank deficient in its direct SVD solve.
 
-# Errors
+### Errors
 Returns an error for a tensor of rank below 2, an empty dimension,
 non-finite entries/options, a zero rank, zero sweeps, or rescaling overflow.
 Updates solve the Khatri-Rao least-squares system directly by SVD, once
@@ -47935,7 +47935,7 @@ Native tensor decomposition with explicit reference scale and bounded factor/ord
 The dense tensor `sum_r weights[r] * a_r o b_r o ..` of a CP model, with
 `factors[k]` of size `n_k x rank`.
 
-# Errors
+### Errors
 Returns an error if there are fewer than two factors, a factor does not
 have one column per weight, or an extent is zero.
 
@@ -47978,17 +47978,17 @@ residual, reports `NonConvergence` as an error and requires a positive
 definite operator, so using it would change all three behaviours; the loop is
 kept, iterating over the faer storage.
 
-# Arguments
-* `a` - The sparse matrix `A` ([`SparseMat`]).
+### Arguments
+* `a` - The sparse matrix `A` (`SparseMat`).
 * `b` - The vector `b` (`Array1<f64>`).
 * `x0` - An initial guess for the solution `x`.
 * `max_iter` - The maximum number of iterations.
 * `tolerance` - The desired tolerance for the residual norm.
 
-# Returns
+### Returns
 A `Result` containing the solution vector `x`, or an error string.
 
-# Errors
+### Errors
 Returns an error if the matrix and vector dimensions are incompatible.
 
 ## `numerical_matrix.num_linear_csc_frobenius_norm` (Experimental)
@@ -48012,9 +48012,9 @@ normal range. An empty matrix has norm zero.
 
 Actual native CSC sparse kernel with explicit entry reference, preserving historical CSR function names without transposing logical rows/columns. Physical matrix/vector domains and normalized tolerances are checked; work and allocations are bounded.
 
-Converts back to a [`SparseMat`] sparse matrix.
+Converts back to a `SparseMat` sparse matrix.
 
-# Panics
+### Panics
 Panics if `indptr`, `indices` and `data` are not a consistent CSR
 representation of a `rows` by `cols` matrix.
 
@@ -48030,13 +48030,13 @@ Converts a dense `ndarray::Array` to a sparse matrix.
 
 Zero entries are dropped, so the result holds one stored entry per non-zero.
 
-# Arguments
+### Arguments
 * `arr` - The dense `ndarray::Array` to convert.
 
-# Returns
-A [`SparseMat`] representing the sparse matrix.
+### Returns
+A `SparseMat` representing the sparse matrix.
 
-# Panics
+### Panics
 Panics if the input array is not 2D.
 
 ## `numerical_matrix.num_linear_csc_from_triplets` (Experimental)
@@ -48053,15 +48053,15 @@ The historical name is kept for API stability; faer stores the result in CSC
 form regardless of the name. Duplicate `(row, col)` entries are summed, as
 they were before.
 
-# Arguments
+### Arguments
 * `rows` - The number of rows in the matrix.
 * `cols` - The number of columns in the matrix.
 * `triplets` - A slice of `(row_index, col_index, value)` tuples representing the non-zero entries.
 
-# Returns
-A [`SparseMat`] representing the sparse matrix.
+### Returns
+A `SparseMat` representing the sparse matrix.
 
-# Panics
+### Panics
 Panics if any triplet index is out of bounds for the given shape.
 
 ## `numerical_matrix.num_linear_csc_is_diagonal` (Experimental)
@@ -48123,14 +48123,14 @@ contributes `val * vector[column]` to `result[row]`. This is the same
 arithmetic as `y[i] = sum_j A[i][j] * x[j]`, but it never needs the transpose
 of the matrix.
 
-# Arguments
+### Arguments
 * `matrix` - The sparse matrix.
 * `vector` - The dense vector.
 
-# Returns
+### Returns
 A `Result` containing a `Vec<f64>` representing the result of the multiplication.
 
-# Errors
+### Errors
 Returns an error if matrix and vector dimensions are not compatible.
 
 ## `numerical_matrix.num_linear_csc_matvec_into` (Experimental)
@@ -48143,7 +48143,7 @@ Writes A times x to an existing native vector. The destination has one value per
 
 Computes `A x` into caller-owned storage, replacing every output element.
 
-# Errors
+### Errors
 The input needs one value per column and the output one per row.
 On a shape error the output is untouched.
 
@@ -48172,10 +48172,10 @@ Computes the rank of a sparse matrix by converting to dense and performing RREF.
 
 Note: This is inefficient for large sparse matrices and should only be used for small matrices.
 
-# Arguments
+### Arguments
 * `matrix` - The sparse matrix.
 
-# Returns
+### Returns
 The rank of the matrix as a `usize`.
 
 ## `numerical_matrix.num_linear_csc_to_dense` (Experimental)
@@ -48188,10 +48188,10 @@ Actual native CSC sparse kernel with explicit entry reference, preserving histor
 
 Converts a sparse matrix to a dense `ndarray::Array2`.
 
-# Arguments
+### Arguments
 * `matrix` - The sparse matrix.
 
-# Returns
+### Returns
 An `ndarray::Array2<f64>` representing the dense matrix.
 
 ## `numerical_matrix.num_linear_csc_trace` (Experimental)
@@ -48204,7 +48204,7 @@ Actual native CSC sparse kernel with explicit entry reference, preserving histor
 
 Computes the trace of a square sparse matrix.
 
-# Errors
+### Errors
 Returns an error if the matrix is not square.
 
 ## `numerical_matrix.num_linear_csc_transpose` (Experimental)
@@ -48220,7 +48220,7 @@ Transposes a sparse matrix.
 The transpose is a column-major view of a row-major matrix, so faer converts
 it without re-sorting the entries.
 
-# Panics
+### Panics
 Panics if the matrix cannot be converted to column-major format.
 
 ## `numerical_matrix.num_linear_csc_transpose_matvec` (Experimental)
@@ -48235,7 +48235,7 @@ Computes `Aᵀ x` by taking a dot product over each original column.
 
 Each dot product uses the stored order of the live entries.
 
-# Errors
+### Errors
 The vector length differs from the number of rows of `A`.
 
 ## `numerical_matrix.num_linear_csc_transpose_matvec_into` (Experimental)
@@ -48248,7 +48248,7 @@ Writes A transpose times x to an existing native vector without constructing a t
 
 Computes `Aᵀ x` into caller-owned storage, replacing every output element.
 
-# Errors
+### Errors
 The input needs one value per row and the output one per column.
 On a shape error the output is untouched.
 
@@ -48262,7 +48262,7 @@ Native sparse matrix operation with retained entry reference and physical unit d
 
 Approximate minimum degree ordering (quotient graph with element
 absorption, supervariables and mass elimination); see
-[`crate::kernels::ordering::amd_order`]. Returns `perm[new] = old`.
+`crate::kernels::ordering::amd_order`. Returns `perm[new] = old`.
 
 ## `numerical_matrix.num_linear_csr_bandwidth` (Experimental)
 
@@ -48298,9 +48298,9 @@ The lower triangular factor uses the strictly lower pattern of `A`;
 the upper triangle of `A` is ignored, so the matrix must be symmetric
 and positive definite for `M = L D L^T` to be a valid CG
 preconditioner. On a symmetric matrix this is the same operator as
-[`Csr::ilu0`] written as `L D L^T` instead of `L U`.
+`Csr::ilu0` written as `L D L^T` instead of `L U`.
 
-# Returns
+### Returns
 `None` for malformed CSR, a missing diagonal, a nonpositive pivot,
 or unrepresentable lower-triangular factor entries. The factor
 stores only the strict lower triangle, its transpose and the pivots.
@@ -48319,11 +48319,11 @@ The factors are stored in the pattern of `A`: the strictly lower
 entries of `L` (unit diagonal) and the entries of `U` in the same
 arrays. No fill is created and no pivoting is performed.
 
-# Returns
+### Returns
 `None` when the matrix has no entry on the diagonal of some row or
 when a zero pivot is met (structurally or after elimination). The
 factorisation never returns `NaN`: on `None` the caller keeps the
-unpreconditioned path or falls back to [`Csr::jacobi_inverse`].
+unpreconditioned path or falls back to `Csr::jacobi_inverse`.
 
 ## `numerical_matrix.num_linear_csr_ilut` (Experimental)
 
@@ -48335,8 +48335,8 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 Compute threshold incomplete LU with deterministic bounded row storage.
 
-# Errors
-Returns [`IlutError`] for malformed input, non-finite data, unsafe
+### Errors
+Returns `IlutError` for malformed input, non-finite data, unsafe
 pivots or unrepresentable factorisation arithmetic. No pivoting occurs.
 
 ## `numerical_matrix.num_linear_csr_jacobi_inverse` (Experimental)
@@ -48385,7 +48385,7 @@ degrees, lazily maintained heap). Returns `perm[new] = old`.
 Native sparse matrix operation with retained entry reference and physical unit domain. Indices are zero based; normalized array storage, capability kind/session and size/work budgets are checked.
 
 Nested dissection ordering; see
-[`crate::kernels::ordering::nested_dissection_order`].
+`crate::kernels::ordering::nested_dissection_order`.
 
 ## `numerical_matrix.num_linear_csr_new` (Experimental)
 
@@ -48443,10 +48443,10 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 Sparse LU factorisation with a fill-reducing symmetric ordering
 and threshold partial pivoting (left-looking Gilbert-Peierls with
-a depth-first symbolic reach); see [`SparseLu`].
+a depth-first symbolic reach); see `SparseLu`.
 
-# Errors
-[`SparseLuError::NotSquare`] or [`SparseLuError::Singular`].
+### Errors
+`SparseLuError::NotSquare` or `SparseLuError::Singular`.
 
 ## `numerical_matrix.num_linear_csr_sparse_lu_with` (Experimental)
 
@@ -48456,13 +48456,13 @@ a depth-first symbolic reach); see [`SparseLu`].
 
 Native sparse factor/preconditioner with its matrix entry reference. Application returns a normalized result with physical reference RHS/matrix; shapes, unit domains and factor work are checked.
 
-As [`Csr::sparse_lu`] with an explicit pivot threshold in `(0, 1]`:
+As `Csr::sparse_lu` with an explicit pivot threshold in `(0, 1]`:
 the diagonal entry is kept as pivot when it is at least
 `threshold` times the largest candidate (`1.0` is classical
 partial pivoting, small values favour sparsity).
 
-# Errors
-[`SparseLuError::NotSquare`] or [`SparseLuError::Singular`].
+### Errors
+`SparseLuError::NotSquare` or `SparseLuError::Singular`.
 
 ## `numerical_matrix.num_linear_cubic_spline_interpolation` (Experimental)
 
@@ -48478,17 +48478,17 @@ Cubic spline interpolation constructs a piecewise cubic polynomial that passes
 through each data point, ensuring smoothness (continuity of first and second derivatives)
 at the interior points. The input points must be sorted by their x-coordinates.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples. Must be sorted by x.
 
-# Returns
+### Returns
 A `Result` containing a closure `Arc<dyn Fn(f64) -> f64>` that can be used to evaluate
 the spline at any point.
 
-# Errors
+### Errors
 Returns an error if fewer than two points are provided, or if the x-coordinates are not strictly increasing.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::cubic_spline_interpolation;
 
@@ -48518,18 +48518,18 @@ with the exact end slopes, or not-a-knot — and second order for the natural co
 whose zero end curvature a general smooth function violates. Values outside the node
 range are extrapolated with the first or the last cubic.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples with strictly increasing `x`; at least three
-  of them, four for [`SplineEnd::NotAKnot`].
+  of them, four for `SplineEnd::NotAKnot`.
 * `ends` - The end condition.
 
-# Returns
+### Returns
 A `Result` containing a closure `Arc<dyn Fn(f64) -> f64>` evaluating the spline.
 
-# Errors
+### Errors
 Returns an error for too few points, non-increasing abscissae, or a singular system.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::SplineEnd;
 use rssn::kernels::interpolate::cubic_spline_with;
@@ -48562,8 +48562,8 @@ Native normalized-only convenience API: coordinates and ordinates are strictly d
 Uses barycentric coordinates inside the containing Delaunay triangle; if `query` lies
 outside the convex hull, falls back to Shepard IDW (`power = 2`).
 
-# Errors
-[`InterpError::ShapeMismatch`] or [`InterpError::Domain`] when fewer than 3 points are given.
+### Errors
+`InterpError::ShapeMismatch` or `InterpError::Domain` when fewer than 3 points are given.
 
 ## `numerical_matrix.num_linear_delaunay_linear_2d_physical` (Experimental)
 
@@ -48578,8 +48578,8 @@ Native Delaunay interpolation in the explicitly scaled coordinate metric: sample
 Uses barycentric coordinates inside the containing Delaunay triangle; if `query` lies
 outside the convex hull, falls back to Shepard IDW (`power = 2`).
 
-# Errors
-[`InterpError::ShapeMismatch`] or [`InterpError::Domain`] when fewer than 3 points are given.
+### Errors
+`InterpError::ShapeMismatch` or `InterpError::Domain` when fewer than 3 points are given.
 
 ## `numerical_matrix.num_linear_dense_cond_norm` (Experimental)
 
@@ -48591,7 +48591,7 @@ Checked native linear calculation in normalized reference coordinates. Physical 
 
 Condition number in the selected norm; singular matrices have infinite condition number.
 
-# Errors
+### Errors
 Returns shape, non-finite input, or factorization errors.
 
 ## `numerical_matrix.num_linear_dense_eigen` (Experimental)
@@ -48613,16 +48613,16 @@ eigenvectors; the transformation is accumulated, so the vectors belong to
 the original matrix. Eigenvectors of the quasi-triangular factor are
 obtained by block back substitution.
 
-For a symmetric matrix prefer [`eigen_symmetric`]: it is cheaper and
+For a symmetric matrix prefer `eigen_symmetric`: it is cheaper and
 returns real orthonormal vectors.
 
 A defective matrix (a Jordan block, for instance) has fewer independent
 eigenvectors than eigenvalues. This routine returns one vector per
-eigenvalue, flags the result through [`Eigen::defective`] and leaves the
+eigenvalue, flags the result through `Eigen::defective` and leaves the
 dependent vectors parallel; see the module-level limitations.
 
-# Errors
-[`DenseError::Shape`] for non-square input, [`DenseError::NoConvergence`]
+### Errors
+`DenseError::Shape` for non-square input, `DenseError::NoConvergence`
 when a Schur eigenvalue needs more than `200 n` QR sweeps.
 
 ## `numerical_matrix.num_linear_dense_eigen_generalized_symmetric` (Experimental)
@@ -48641,9 +48641,9 @@ For **indefinite** `B` the Cholesky reduction does not exist, and the eigenvalue
 `B^{-1} A` (LU solve, then the general QR algorithm), which may be complex pairs; no
 eigenvectors are returned then.
 
-# Errors
-[`DenseError::Shape`] for mismatched or non-square input, [`DenseError::Singular`] when `B`
-is indefinite and singular, [`DenseError::NoConvergence`] from the QR iteration.
+### Errors
+`DenseError::Shape` for mismatched or non-square input, `DenseError::Singular` when `B`
+is indefinite and singular, `DenseError::NoConvergence` from the QR iteration.
 
 ## `numerical_matrix.num_linear_dense_eigenvalues` (Experimental)
 
@@ -48656,8 +48656,8 @@ Checked native linear calculation in normalized reference coordinates. Physical 
 Eigenvalues `(re, im)` of a general real square matrix (Hessenberg
 reduction by elimination and the shifted QR algorithm of EISPACK `hqr`).
 
-# Errors
-[`DenseError::NoConvergence`] when a root needs more than 60 iterations.
+### Errors
+`DenseError::NoConvergence` when a root needs more than 60 iterations.
 
 ## `numerical_matrix.num_linear_dense_norm` (Experimental)
 
@@ -48669,7 +48669,7 @@ Checked native linear calculation in normalized reference coordinates. Physical 
 
 Matrix norm with checked shape and finite entries.
 
-# Errors
+### Errors
 Returns shape, non-finite input, or SVD convergence errors.
 
 ## `numerical_matrix.num_linear_echelon_odd_permutation` (Experimental)
@@ -48704,8 +48704,8 @@ Native eigensolver over a checked operator matrix, retaining explicit entry refe
 Implicitly restarted Arnoldi for the `k` wanted eigenpairs of a general
 real operator.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k >= n`; [`EigsError::Dense`] if
+### Errors
+`EigsError::Invalid` for `k == 0` or `k >= n`; `EigsError::Dense` if
 the small dense eigenproblem fails.
 
 ## `numerical_matrix.num_linear_eigs_gen_shift_invert` (Experimental)
@@ -48722,10 +48722,10 @@ General generalised eigenproblem `A x = lambda B x`.
 eigenvalues closest to `opts.sigma` by Krylov-Schur on
 `(A - sigma B)^{-1} B`. Eigenvalues may be complex.
 The residuals are the absolute 2-norms in the original pencil, as in
-[`eigs_gen_sym_shift_invert`].
+`eigs_gen_sym_shift_invert`.
 
-# Errors
-As [`eigs_krylov_schur`].
+### Errors
+As `eigs_krylov_schur`.
 
 ## `numerical_matrix.num_linear_eigs_gen_sym_shift_invert` (Experimental)
 
@@ -48750,13 +48750,13 @@ of each operator.
 
 **Indefinite `B`.** The `B` inner product only exists for positive definite `B`. The
 solver first estimates the extreme eigenvalues of `B` by Lanczos
-([`b_is_positive_definite`]); when `B` is not (numerically) positive definite it falls
-back to [`eigs_gen_shift_invert`] (Krylov-Schur on `(A - sigma B)^{-1} B`, any nonsingular
+(`b_is_positive_definite`); when `B` is not (numerically) positive definite it falls
+back to `eigs_gen_shift_invert` (Krylov-Schur on `(A - sigma B)^{-1} B`, any nonsingular
 `B`), whose eigenvalues may be complex pairs and whose eigenvectors are 2-normalised, not
 `B`-orthonormal.
 
-# Errors
-As [`eigs_sym_block`].
+### Errors
+As `eigs_sym_block`.
 
 ## `numerical_matrix.num_linear_eigs_jd` (Experimental)
 
@@ -48774,17 +48774,17 @@ The method works in complex arithmetic with a *partial Schur* deflation:
 the search space stays orthogonal to the locked Schur vectors `Q`
 (`A Q = Q R`, `R` upper triangular), harmonic Ritz pairs of the pencil
 `(W^H V, W^H W)`, `W = (I - Q Q^H)(A - target) V`, are extracted with the
-complex Schur decomposition [`complex_schur`], and the correction equation
+complex Schur decomposition `complex_schur`, and the correction equation
 `(I - Q~ Q~^H)(A - theta)(I - Q~ Q~^H) t = -r` (`Q~ = [Q, u]`) is solved by
 complex GMRES, optionally right-preconditioned by `precond`
 (`K^{-1}` for a real `K ~ A - theta`, applied to the real and imaginary
 parts). Eigenvalues are the diagonal of `R` and the eigenvectors are
 `Q y` with `y` the eigenvectors of `R`; `residuals` are true residuals
-`|A x - lambda x|`. As in [`eigs_jd_sym`], iteration continues after `k`
+`|A x - lambda x|`. As in `eigs_jd_sym`, iteration continues after `k`
 locks until no unlocked candidate is closer to the target.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k > n`; [`EigsError::Dense`] if a
+### Errors
+`EigsError::Invalid` for `k == 0` or `k > n`; `EigsError::Dense` if a
 projected problem fails.
 
 ## `numerical_matrix.num_linear_eigs_jd_sym` (Experimental)
@@ -48808,8 +48808,8 @@ smallest `|A - target|` residual direction, which is reliable for
 interior targets where ordinary Rayleigh-Ritz values do not converge to
 the nearest eigenvalues. Converged vectors are locked and deflated.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k > n`; [`EigsError::Dense`] if a
+### Errors
+`EigsError::Invalid` for `k == 0` or `k > n`; `EigsError::Dense` if a
 projected eigenproblem fails.
 
 ## `numerical_matrix.num_linear_eigs_jd_two_sided` (Experimental)
@@ -48840,8 +48840,8 @@ normalized vector and reports the measured residual. The restart tries
 to retain adjacent conjugate pairs together. `matvecs` counts complex
 actions, each requiring one or two real callback evaluations.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k > n`; [`EigsError::Dense`] if
+### Errors
+`EigsError::Invalid` for `k == 0` or `k > n`; `EigsError::Dense` if
 a projected solve fails or the iteration encounters non-finite arithmetic.
 
 ## `numerical_matrix.num_linear_eigs_shift_invert` (Experimental)
@@ -48852,10 +48852,10 @@ a projected solve fails or the iteration encounters non-finite arithmetic.
 
 Native eigensolver over a checked operator matrix, retaining explicit entry reference scales. Eigenvectors are normalized native rays; eigenvalue and residual references are returned separately (generalized eigenvalues use A/B). Native algorithm identity, convergence reports and work limits are preserved.
 
-General shift-invert eigensolver (see [`eigs_sym_shift_invert`]).
+General shift-invert eigensolver (see `eigs_sym_shift_invert`).
 
-# Errors
-As [`eigs`].
+### Errors
+As `eigs`.
 
 ## `numerical_matrix.num_linear_eigs_sym` (Experimental)
 
@@ -48868,8 +48868,8 @@ Native eigensolver over a checked operator matrix, retaining explicit entry refe
 Thick-restart Lanczos for the `k` wanted eigenpairs of a symmetric
 operator on `R^n`.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0` or `k > n`; [`EigsError::Dense`] if
+### Errors
+`EigsError::Invalid` for `k == 0` or `k > n`; `EigsError::Dense` if
 the projected eigenproblem fails.
 
 ## `numerical_matrix.num_linear_eigs_sym_block` (Experimental)
@@ -48888,9 +48888,9 @@ members of the tight clusters of the wanted part of the spectrum. The
 basis is kept orthonormal (two passes of Gram-Schmidt); the projected
 matrix is formed explicitly, so residuals are true residuals.
 
-# Errors
-[`EigsError::Invalid`] for `k == 0`, `k > n` or `block == 0`;
-[`EigsError::Dense`] if the projected eigenproblem fails.
+### Errors
+`EigsError::Invalid` for `k == 0`, `k > n` or `block == 0`;
+`EigsError::Dense` if the projected eigenproblem fails.
 
 ## `numerical_matrix.num_linear_eigs_sym_shift_invert` (Experimental)
 
@@ -48903,8 +48903,8 @@ Native eigensolver over a checked operator matrix, retaining explicit entry refe
 Symmetric shift-invert eigensolver: the eigenvalues of `A` closest to
 `sigma`, given the action `solve(x, y)` of `(A - sigma I)^{-1}`.
 
-# Errors
-As [`eigs_sym`].
+### Errors
+As `eigs_sym`.
 
 ## `numerical_matrix.num_linear_exact_lu` (Experimental)
 
@@ -48917,8 +48917,8 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 Exact partial-pivot LU with row-major factors satisfying `P A = L U`.
 Singular matrices retain valid factors with zero pivots.
 
-# Errors
-Returns [`ExactError::Shape`] for inconsistent dimensions or size overflow.
+### Errors
+Returns `ExactError::Shape` for inconsistent dimensions or size overflow.
 
 ## `numerical_matrix.num_linear_exact_qr` (Experimental)
 
@@ -48933,7 +48933,7 @@ An exact QR decomposition by modified Gram-Schmidt.
 The orthonormal columns of Q precede any unused zero columns. R retains
 the input's shape, including when the columns are dependent.
 
-# Errors
+### Errors
 
 Invalid matrix dimensions, size overflow, or an irrational column norm.
 
@@ -48958,7 +48958,7 @@ Native matrix-free Krylov exponential action with explicit dimensionless A*t and
 Action `exp(t A) v` for a matrix-free operator by adaptive Arnoldi projection.
 
 Controls the accumulated integral of the residual in 2-norm with absolute
-tolerance `tol`. For an expanding semigroup use [`phi_krylov`] with a
+tolerance `tol`. For an expanding semigroup use `phi_krylov` with a
 logarithmic norm bound to account for error amplification. As before,
 `m` is promoted to at least two directions when the dimension permits.
 
@@ -48992,7 +48992,7 @@ Solve `A x = b` by flexible GCROT and update a bounded recycle space.
 Each callback must overwrite all entries of its destination with finite
 values. The operator must remain fixed and linear within the solve.
 `precondition(v, z)` may vary at each call and should approximate a
-solution of `A z = v`. Use [`crate::kernels::krylov::identity_precond`]
+solution of `A z = v`. Use `crate::kernels::krylov::identity_precond`
 to run without preconditioning.
 
 At most the first `min(recycle, b.len())` incoming vectors are used.
@@ -49004,11 +49004,11 @@ Each cycle and each estimated convergence is checked by reapplying `A`.
 If projection alone predicts convergence incorrectly or a recycled cycle
 increases the residual, discard its basis and restart with the better
 verified iterate. A dependent image also stops a cycle. The returned
-[`GcrotReport::stop`] distinguishes budget exhaustion and breakdown from
+`GcrotReport::stop` distinguishes budget exhaustion and breakdown from
 convergence. The basis is updated even for ordinary nonconvergence.
 
-# Errors
-Returns [`GcrotError`] for invalid parameters or vectors, invalid callbacks,
+### Errors
+Returns `GcrotError` for invalid parameters or vectors, invalid callbacks,
 cancellation, failed compression or unrepresentable arithmetic (including
 inverse directions too large for `f64`). Leaves `space` intact on error.
 
@@ -49137,7 +49137,7 @@ Full multigrid: nested iteration from the coarsest grid upwards with
 `cycles` cycles per level, then (optionally) further cycles on the fine
 grid until the tolerance is met. One FMG sweep with one V-cycle per
 level already reaches discretisation accuracy.
-Uses the same residual and stopping criterion as [`Self::solve`].
+Uses the same residual and stopping criterion as `Self::solve`.
 
 ## `numerical_matrix.num_linear_geometric_level_size` (Experimental)
 
@@ -49186,7 +49186,7 @@ Interpolate from the adjacent coarser level by multilinear interpolation.
 The `level` argument identifies the fine output. Missing boundary
 coarse points have value zero, matching homogeneous Dirichlet data.
 
-# Errors
+### Errors
 
 Returns an error for a missing adjacent level or incorrect buffer
 lengths. The output is untouched on such errors.
@@ -49219,7 +49219,7 @@ x, y, z order on flat buffers with x varying fastest. Each pass
 rounds to `f64` before the next. The same workspace may be used
 for later transfers in either direction.
 
-# Errors
+### Errors
 
 Returns an error for a missing adjacent level or incorrect buffer
 lengths. The output is untouched on such errors.
@@ -49246,7 +49246,7 @@ Solves `A u = f` by repeated cycles from `u = 0` (or `x0`).
 
 The history records `||f - A u||₂ / ||f||₂` for nonzero `f`.
 For an exactly zero right-hand side, the denominator is
-[`f64::MIN_POSITIVE`]. A nonzero relative residual that underflows
+`f64::MIN_POSITIVE`. A nonzero relative residual that underflows
 is reported as the smallest positive subnormal. Non-finite
 right-hand sides or applied iterates give an undefined residual
 (NaN). Only a finite residual at or below the tolerance converges.
@@ -49299,7 +49299,7 @@ The residue of an integer.
 
 Native sparse solver with explicit matrix/RHS reference domains. Solutions retain RHS/matrix units; initial vectors use that normalized solution reference. Native method/preconditioner choices, residuals and convergence reports are preserved; shape and work budgets are checked.
 
-Restarted GMRES with an explicit [`Preconditioner`]; see [`gmres`].
+Restarted GMRES with an explicit `Preconditioner`; see `gmres`.
 
 ## `numerical_matrix.num_linear_hooi` (Experimental)
 
@@ -49323,7 +49323,7 @@ Input normalization protects intermediate norm calculations at uniformly
 small/large scales. No Gram matrices or condition-number squaring are used.
 Zero tensors use a rank-one zero core.
 
-# Errors
+### Errors
 Non-finite data, empty modes, invalid
 ranks/tolerance/budget, SVD failure, or arithmetic overflow return an error.
 
@@ -49345,7 +49345,7 @@ when an unfolding is rank deficient in floating point); a requested rank
 above that is clamped to it. The decomposition is exact before truncation
 and gives `||T - C x U||_F <= sqrt(sum_k sum_{j > r_k} sigma_{k,j}^2)`.
 
-# Errors
+### Errors
 Fails when `ranks` does not have one entry per mode, when a requested rank
 is zero, when a mode is empty, or when a mode unfolding has no nonzero
 singular value.
@@ -49384,9 +49384,9 @@ Native tensor decomposition with explicit reference scale and bounded factor/ord
 
 Reconstructs the tensor: `C x_1 U_1 ... x_N U_N`.
 
-# Errors
+### Errors
 Fails only on an inconsistent shape, which a value produced by
-[`hosvd`] cannot have.
+`hosvd` cannot have.
 
 ## `numerical_matrix.num_linear_ic0_apply` (Experimental)
 
@@ -49453,7 +49453,7 @@ Native sparse factor/preconditioner with its matrix entry reference. Application
 
 Apply `L^-1` and `U^-1` without changing `out` on failure.
 
-# Errors
+### Errors
 Rejects mismatched/non-finite inputs and non-finite triangular solves.
 
 ## `numerical_matrix.num_linear_ilut_stats` (Experimental)
@@ -49476,7 +49476,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Computes the inner product of two tensors of the same shape.
 
-# Errors
+### Errors
 Returns an error if the shapes mismatch or if tensors are not contiguous.
 
 ## `numerical_matrix.num_linear_integrate_simplex` (Experimental)
@@ -49494,13 +49494,13 @@ practical only in much lower dimensions. The result uses unsigned volume,
 regardless of vertex orientation. A zero-volume simplex returns zero
 without evaluating `f`. At least one tolerance must be positive.
 
-The returned [`Integral::converged`] is false if the evaluation budget is
+The returned `Integral::converged` is false if the evaluation budget is
 exhausted. If the budget cannot cover the initial grid, its value and error
-are NaN and its evaluation count is zero, as in [`cubature_genz_malik`].
+are NaN and its evaluation count is zero, as in `cubature_genz_malik`.
 Error estimates are heuristic and cannot certify accuracy.
 
-# Errors
-Returns [`SimplexError::InvalidInput`] for malformed vertices or tolerances,
+### Errors
+Returns `SimplexError::InvalidInput` for malformed vertices or tolerances,
 and reports non-finite integrands and arithmetic overflow separately.
 
 ## `numerical_matrix.num_linear_integrate_simplex_map` (Experimental)
@@ -49513,9 +49513,9 @@ Integrates a retained compiled scalar field over a prepared simplex using adapti
 
 Integrates a scalar function with the prepared geometry.
 
-Uses the same tolerances and work budget as [`integrate_simplex`].
+Uses the same tolerances and work budget as `integrate_simplex`.
 
-# Errors
+### Errors
 Returns an error for invalid tolerances, a non-finite integrand or
 a numerical overflow.
 
@@ -49528,10 +49528,10 @@ a numerical overflow.
 Native normalized-only convenience API: coordinates and ordinates are strictly dimensionless. Corresponding physical adapters accept explicit independent coordinate and ordinate references. Point/order/allocation bounds are enforced.
 
 Interpolates scalar grid data in any number of dimensions (1D, 2D, 3D, ...)
-with the chosen [`TensorOrder`]; see [`multilinear_interpolation`] and
-[`tensor_cubic_spline_interpolation`].
+with the chosen `TensorOrder`; see `multilinear_interpolation` and
+`tensor_cubic_spline_interpolation`.
 
-# Errors
+### Errors
 As the underlying routine.
 
 ## `numerical_matrix.num_linear_interpolate_nd_physical` (Experimental)
@@ -49543,10 +49543,10 @@ As the underlying routine.
 Native ND interpolation with separate positive physical references for every axis and the ordinate. Axis references and the query are records named axis0..axisN; this permits heterogeneous axis dimensions without mixing units in a numeric tensor. Sample axes/values are normalized by those explicit references.
 
 Interpolates scalar grid data in any number of dimensions (1D, 2D, 3D, ...)
-with the chosen [`TensorOrder`]; see [`multilinear_interpolation`] and
-[`tensor_cubic_spline_interpolation`].
+with the chosen `TensorOrder`; see `multilinear_interpolation` and
+`tensor_cubic_spline_interpolation`.
 
-# Errors
+### Errors
 As the underlying routine.
 
 ## `numerical_matrix.num_linear_interpolative_decomposition` (Experimental)
@@ -49563,7 +49563,7 @@ The actual rank is at most `max_rank`. The leading triangular block
 determines the interpolation coefficients; selected columns have identity
 coefficients. A zero-rank result has a zero-row coefficient matrix.
 
-# Errors
+### Errors
 
 Returns an error when the input has inconsistent storage or non-finite
 entries, the requested rank exceeds either extent, or the coefficients
@@ -49582,18 +49582,18 @@ Constructs a Lagrange interpolating polynomial that passes through a given set o
 Lagrange interpolation is a method of finding a polynomial that takes on certain values
 at specified points. The resulting polynomial is unique and passes exactly through all given points.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples.
 
-# Returns
+### Returns
 A `Result` containing a `Polynomial` struct representing the interpolating polynomial.
 
-# Errors
+### Errors
 Returns an error for repeated coordinates, nonfinite samples, or overflowing
 divided differences or power-basis coefficients. Empty input returns zero.
 For nonempty input the polynomial retains one coefficient per sample.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::lagrange_interpolation;
 
@@ -49617,18 +49617,18 @@ Constructs a Lagrange interpolating polynomial that passes through a given set o
 Lagrange interpolation is a method of finding a polynomial that takes on certain values
 at specified points. The resulting polynomial is unique and passes exactly through all given points.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples.
 
-# Returns
+### Returns
 A `Result` containing a `Polynomial` struct representing the interpolating polynomial.
 
-# Errors
+### Errors
 Returns an error for repeated coordinates, nonfinite samples, or overflowing
 divided differences or power-basis coefficients. Empty input returns zero.
 For nonempty input the polynomial retains one coefficient per sample.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::lagrange_interpolation;
 
@@ -49653,17 +49653,17 @@ Second order in the node spacing for a smooth function: the error on a segment o
 length `h` is `f''(xi) h^2 / 8`. Values outside the node range are extrapolated with
 the first or the last segment.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples with strictly increasing `x`.
 
-# Returns
+### Returns
 A `Result` containing a closure `Arc<dyn Fn(f64) -> f64>` evaluating the interpolant.
 
-# Errors
+### Errors
 Returns an error if fewer than two points are given or the abscissae are not strictly
 increasing.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::linear_interpolation;
 
@@ -49692,11 +49692,11 @@ residuals and the previous search directions, with the basis
 re-orthonormalised every time, which is what keeps the method stable when
 the directions become nearly dependent close to convergence.
 
-# Errors
-[`LowRankError::Shape`] when `k` is zero or more than `n / 3` would allow
+### Errors
+`LowRankError::Shape` when `k` is zero or more than `n / 3` would allow
 (`3 k <= n` is needed for the trial subspace), or a product is not
 finite, or when the tolerance is not positive and finite.
-Returns [`LowRankError::NoConvergence`] when `max_iterations` pass with a
+Returns `LowRankError::NoConvergence` when `max_iterations` pass with a
 residual above `tol * max(1, |lambda|)`.
 
 ## `numerical_matrix.num_linear_lyapunov_plan_new` (Experimental)
@@ -49709,7 +49709,7 @@ Prepares the continuous-time Lyapunov equation A X + X A^T = Q from one square n
 
 Prepares a reusable solver for `A X + X A^T = Q`.
 
-# Errors
+### Errors
 Returns an error for invalid matrix storage, non-finite values,
 cancellation or a failed Schur reduction.
 
@@ -49733,8 +49733,8 @@ Checked native linear calculation in normalized reference coordinates. Physical 
 
 Builds a matrix from row slices.
 
-# Errors
-Returns [`DenseError::Shape`] when rows have different lengths.
+### Errors
+Returns `DenseError::Shape` when rows have different lengths.
 
 ## `numerical_matrix.num_linear_mat_identity` (Experimental)
 
@@ -49846,7 +49846,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 The determinant of a square matrix.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_optimized_inv` (Experimental)
@@ -49859,7 +49859,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 The inverse of a square matrix.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_optimized_lstsq` (Experimental)
@@ -49873,7 +49873,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 Minimum-norm least-squares solve using the shared thin SVD and an absolute
 singular-value threshold of `1e-12`, retained for host API compatibility.
 
-# Errors
+### Errors
 Inconsistent shapes, non-finite input, or failed SVD convergence.
 
 ## `numerical_matrix.num_linear_optimized_lu` (Experimental)
@@ -49890,7 +49890,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 crate promises is the permutation *matrix*, so it is materialised from the
 forward array as `P[i][forward[i]] = 1`, which is `(P A)[i] = A[forward[i]]`.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_optimized_matmul` (Experimental)
@@ -49905,7 +49905,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 Large products use the active Rayon pool. Inputs and output use row-major
 storage throughout.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_optimized_qr` (Experimental)
@@ -49920,7 +49920,7 @@ QR factors of A. Q is orthonormal and has shape `rows × rows`. R
 stores its first `min(rows, cols)` rows with `cols` columns. The stored
 part reconstructs A with the same number of leading columns of Q.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_optimized_solve` (Experimental)
@@ -49933,7 +49933,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 `A x = b` for a square `A`.
 
-# Errors
+### Errors
 Invalid shapes or parameters, non-finite inputs, or numerical solver failure.
 
 ## `numerical_matrix.num_linear_outer` (Experimental)
@@ -49950,14 +49950,14 @@ The outer product of two tensors `A` (rank `r`) and `B` (rank `s`)
 results in a new tensor `C` of rank `r + s`. Each component of `C`
 is the product of a component from `A` and a component from `B`.
 
-# Arguments
+### Arguments
 * `a` - The first tensor (`ndarray::ArrayD<f64>`).
 * `b` - The second tensor (`ndarray::ArrayD<f64>`).
 
-# Returns
+### Returns
 The resulting outer product tensor as an `ndarray::ArrayD<f64>`.
 
-# Errors
+### Errors
 Returns an error if input tensors are not contiguous.
 
 ## `numerical_matrix.num_linear_pchip_interpolation` (Experimental)
@@ -49977,17 +49977,17 @@ spacing where the slope has one sign, second order at a data extremum, where the
 slope estimate is clipped to zero — the price of shape preservation. Values outside
 the node range are extrapolated with the first or the last Hermite cubic.
 
-# Arguments
+### Arguments
 * `points` - A slice of `(x, y)` tuples with strictly increasing `x`.
 
-# Returns
+### Returns
 A `Result` containing a closure `Arc<dyn Fn(f64) -> f64>` evaluating the interpolant.
 
-# Errors
+### Errors
 Returns an error if fewer than two points are given or the abscissae are not strictly
 increasing.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::interpolate::pchip_interpolation;
 
@@ -50032,10 +50032,10 @@ the final projection error. With `None` it controls the integrated defect
 of the augmented evolution, which can be amplified by a growing semigroup.
 Neither estimate accounts for roundoff or error in the callback.
 
-# Errors
-Returns [`DenseError::Shape`] for an empty list, incompatible vector sizes,
+### Errors
+Returns `DenseError::Shape` for an empty list, incompatible vector sizes,
 a zero space limit or nonpositive tolerance. Non-finite inputs or operator
-outputs give [`DenseError::NonFinite`]. Returns [`DenseError::NoConvergence`]
+outputs give `DenseError::NonFinite`. Returns `DenseError::NoConvergence`
 on arithmetic failure, a required substep smaller than `1e-12` of the
 interval or more than 100,000 steps. Cancellation and errors from the
 small projected exponential propagate.
@@ -50056,11 +50056,11 @@ A shared Taylor expansion of `k! phi_k` is followed by structured
 doubling with independent matrix products across orders. All matrices
 are at most `n x n`. Storage is `O((p+1) n²)` even for singular inputs.
 
-# Errors
-Returns [`DenseError::Shape`] for invalid sizes, [`DenseError::NonFinite`]
-for non-finite inputs, [`DenseError::NoConvergence`] for arithmetic
-failure, or [`DenseError::Cancelled`] on cancellation. For `p = 0`,
-errors from [`expm`] also propagate.
+### Errors
+Returns `DenseError::Shape` for invalid sizes, `DenseError::NonFinite`
+for non-finite inputs, `DenseError::NoConvergence` for arithmetic
+failure, or `DenseError::Cancelled` on cancellation. For `p = 0`,
+errors from `expm` also propagate.
 
 ## `numerical_matrix.num_linear_pivoted_qr` (Experimental)
 
@@ -50078,9 +50078,9 @@ numerical rank. Column norms are downdated and recomputed when
 cancellation makes the downdate unreliable. Each reflector applies to
 contiguous columns, with large independent column batches running in parallel.
 
-# Errors
-[`LowRankError::Shape`] for inconsistent storage or non-finite entries,
-and [`LowRankError::NoConvergence`] if the resulting factor exceeds the
+### Errors
+`LowRankError::Shape` for inconsistent storage or non-finite entries,
+and `LowRankError::NoConvergence` if the resulting factor exceeds the
 representable floating-point range.
 
 ## `numerical_matrix.num_linear_pivoted_qr_rank` (Experimental)
@@ -50105,8 +50105,8 @@ Actual native low-rank/operator method. Matrices and state arrays retain explici
 The basic solution of the least-squares problem `min |A x - b|`: the
 solution with zeros in the `n - rank` columns the pivoting put last.
 
-# Errors
-[`LowRankError::Shape`] when `b` has the wrong length.
+### Errors
+`LowRankError::Shape` when `b` has the wrong length.
 
 ## `numerical_matrix.num_linear_preconditioner_apply` (Experimental)
 
@@ -50145,9 +50145,9 @@ at most `2 (power_iterations + 1) (k + oversample)` products. Extreme
 sampled columns are rescaled before orthogonalisation. Singular values
 retain the scale of the original operator.
 
-# Errors
-[`LowRankError::Shape`] when `k` is zero or exceeds `min(m, n)`, or a
-product returns non-finite numbers; [`LowRankError::NoConvergence`] when
+### Errors
+`LowRankError::Shape` when `k` is zero or exceeds `min(m, n)`, or a
+product returns non-finite numbers; `LowRankError::NoConvergence` when
 the dense decomposition of the projected matrix fails.
 
 ## `numerical_matrix.num_linear_rational_domain_add` (Experimental)
@@ -50273,8 +50273,8 @@ The determinant of a square rational matrix, exactly, by modular
 determinants combined with the Chinese remainder theorem up to
 Hadamard's bound. `None` when the matrix is not square.
 
-Evaluates word-sized prime moduli in parallel via [`crate::kernels::par::map_indexed`]
-when [`crate::execution::should_split_work`] indicates enough work, and folds
+Evaluates word-sized prime moduli in parallel via `crate::kernels::par::map_indexed`
+when `crate::execution::should_split_work` indicates enough work, and folds
 the modular determinants in deterministic prime order via incremental CRT.
 
 ## `numerical_matrix.num_linear_rational_sparse_echelon` (Experimental)
@@ -50313,7 +50313,7 @@ Native exact sparse/domain operation specialized to BigRational or a validated p
 Builds a matrix from `(row, column, value)` triplets. Repeated
 positions are added and zeros dropped.
 
-# Errors
+### Errors
 When a triplet lies outside the shape.
 
 ## `numerical_matrix.num_linear_rational_sparse_matmul` (Experimental)
@@ -50413,7 +50413,7 @@ answer exact rather than "correct up to a bound".
 
 Returns `None` when the matrix is not square, `b` has the wrong length, or
 the matrix is singular modulo several primes in a row (which, for these
-primes, means singular); use [`solve`] to analyse a singular system.
+primes, means singular); use `solve` to analyse a singular system.
 
 ## `numerical_matrix.num_linear_rational_sparse_to_dense` (Experimental)
 
@@ -50497,7 +50497,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 Square determinant using the independent sequential LU reference kernel.
 
-# Errors
+### Errors
 Invalid shapes or non-finite entries.
 
 ## `numerical_matrix.num_linear_reference_inv` (Experimental)
@@ -50510,7 +50510,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 Square inverse using the sequential LU reference kernel.
 
-# Errors
+### Errors
 Invalid shapes, non-finite entries, or a singular matrix.
 
 ## `numerical_matrix.num_linear_reference_lu` (Experimental)
@@ -50523,7 +50523,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 Row-major permutation, lower and upper factors, including zero pivots.
 
-# Errors
+### Errors
 Invalid shapes or non-finite entries.
 
 ## `numerical_matrix.num_linear_reference_matmul` (Experimental)
@@ -50549,7 +50549,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 Householder QR with the historical thin Q zero-padded to square storage.
 
-# Errors
+### Errors
 Invalid shapes or non-finite entries.
 
 ## `numerical_matrix.num_linear_reference_solve` (Experimental)
@@ -50562,7 +50562,7 @@ Native row-major linear calculation in explicitly normalized reference coordinat
 
 Square solve using the sequential LU reference kernel.
 
-# Errors
+### Errors
 Invalid shapes, non-finite data, or a singular matrix.
 
 ## `numerical_matrix.num_linear_reference_tril` (Experimental)
@@ -50607,7 +50607,7 @@ Prepares the affine geometry of an n-dimensional simplex from n+1 rows of normal
 
 Builds a reusable map from a simplex's vertices in Euclidean space.
 
-# Errors
+### Errors
 Returns an error for invalid vertex data or unrepresentable geometry.
 
 ## `numerical_matrix.num_linear_simplex_map_volume` (Experimental)
@@ -50636,14 +50636,14 @@ and then analyzes the RREF to determine the nature of the solution:
 - **Parametric Solution**: Returns a particular solution and a basis for the null space.
 - **No Solution**: Indicates an inconsistent system.
 
-# Arguments
+### Arguments
 * `a` - The coefficient matrix `A`.
 * `b` - The constant vector `b`.
 
-# Returns
+### Returns
 A `Result` containing a `LinearSolution` enum, or an error string.
 
-# Errors
+### Errors
 Returns an error if the matrix and vector dimensions are incompatible, or if RREF/null space computation fails.
 
 ## `numerical_matrix.num_linear_solve_wiedemann` (Experimental)
@@ -50810,7 +50810,7 @@ Reduced row echelon form (Gauss-Jordan form) of a sparse matrix over `dom`.
 
 Scales every pivot row so its pivot entry is `1` and eliminates each pivot
 column from all earlier pivot rows as well as subsequent rows. Returns the
-reduced [`SparseMat<D::E>`] with pivot rows placed in canonical order at the
+reduced `SparseMat<D::E>` with pivot rows placed in canonical order at the
 top followed by any zero rows, together with the sorted list of pivot columns.
 
 ## `numerical_matrix.num_linear_sparse_exact_rational_to_prime` (Experimental)
@@ -50823,7 +50823,7 @@ Reduces a rational sparse matrix in the prepared field. A denominator divisible 
 
 Reduces a sparse rational matrix directly to `GF(p)` using Montgomery's
 trick batch inversion over all non-trivial denominators, leasing its
-workspace from [`crate::kernels::reuse::global_pool`].
+workspace from `crate::kernels::reuse::global_pool`.
 
 Returns `None` if the modulus is below two or any entry has a denominator
 divisible by it.
@@ -50838,7 +50838,7 @@ Returns a cached symmetric Reverse Cuthill–McKee ordering of a square sparse p
 
 Computes and caches a symmetric Reverse Cuthill-McKee bandwidth-reducing
 ordering for this matrix's sparsity pattern via
-[`crate::kernels::reuse::ComputeReusePool::sparse_ordering_plan`].
+`crate::kernels::reuse::ComputeReusePool::sparse_ordering_plan`.
 
 ## `numerical_matrix.num_linear_sparse_lu_dim` (Experimental)
 
@@ -50891,8 +50891,8 @@ Native sparse solver with explicit matrix/RHS reference domains. Solutions retai
 Unpreconditioned conjugate gradients for a symmetric positive-definite
 matrix, starting from zero.
 
-# Errors
-Returns shape and input-domain errors, or [`NumericError::NotPositiveDefinite`]
+### Errors
+Returns shape and input-domain errors, or `NumericError::NotPositiveDefinite`
 when a search direction has nonpositive curvature or the iteration breaks down.
 
 ## `numerical_matrix.num_linear_sparse_native_cg_precond` (Experimental)
@@ -50910,9 +50910,9 @@ selects rssn's block Jacobi / block ILU(0) for those kinds. A
 factorisation that breaks down falls back to Jacobi, and the kind that was
 really applied is reported in the result.
 
-# Errors
-[`NumericError::NotSquare`], [`NumericError::ShapeMismatch`], or
-[`NumericError::Domain`] for non-finite inputs or invalid tolerance.
+### Errors
+`NumericError::NotSquare`, `NumericError::ShapeMismatch`, or
+`NumericError::Domain` for non-finite inputs or invalid tolerance.
 
 ## `numerical_matrix.num_linear_sparse_native_cholesky_solve` (Experimental)
 
@@ -50924,10 +50924,10 @@ Native sparse solver with explicit matrix/RHS reference domains. Solutions retai
 
 Solves `A x = b` by sparse Cholesky (`A = L Lᵀ`, lower triangle read).
 
-# Errors
-[`NumericError::NotPositiveDefinite`] when `A` is not symmetric positive
+### Errors
+`NumericError::NotPositiveDefinite` when `A` is not symmetric positive
 definite (or the factorisation breaks down), plus the shape errors of
-[`lu_solve`].
+`lu_solve`.
 
 ## `numerical_matrix.num_linear_sparse_native_cholesky_solve_many` (Experimental)
 
@@ -50944,8 +50944,8 @@ The stored matrix is checked for symmetry after adding duplicate entries.
 For a nonempty matrix, zero columns return an empty result after CSR and
 RHS validation.
 
-# Errors
-As [`cholesky_solve`], including an overflow or mismatch in the RHS shape.
+### Errors
+As `cholesky_solve`, including an overflow or mismatch in the RHS shape.
 
 ## `numerical_matrix.num_linear_sparse_native_krylov_precond` (Experimental)
 
@@ -50965,10 +50965,10 @@ Native sparse solver with explicit matrix/RHS reference domains. Solutions retai
 
 Solves `A x = b` by sparse LU.
 
-# Errors
-[`NumericError::NotSquare`], [`NumericError::ShapeMismatch`] for a bad
-right-hand side, and [`NumericError::Singular`] when the factorisation
-fails or produces a non-finite solution. [`NumericError::Domain`] covers
+### Errors
+`NumericError::NotSquare`, `NumericError::ShapeMismatch` for a bad
+right-hand side, and `NumericError::Singular` when the factorisation
+fails or produces a non-finite solution. `NumericError::Domain` covers
 non-finite matrix entries and failed allocation of the dense solution.
 
 ## `numerical_matrix.num_linear_sparse_native_lu_solve_many` (Experimental)
@@ -50985,8 +50985,8 @@ The input and output are row-major arrays of shape `(A.rows, rhs_cols)`.
 A zero-row matrix or zero-column RHS returns an empty result after input
 validation.
 
-# Errors
-As [`lu_solve`], including an overflow or mismatch in the RHS shape.
+### Errors
+As `lu_solve`, including an overflow or mismatch in the RHS shape.
 
 ## `numerical_matrix.num_linear_sparse_native_matvec` (Experimental)
 
@@ -50998,8 +50998,8 @@ Native sparse solver with explicit matrix/RHS reference domains. Solutions retai
 
 `y = A x`.
 
-# Errors
-[`NumericError::ShapeMismatch`] when `x` does not have `cols` entries.
+### Errors
+`NumericError::ShapeMismatch` when `x` does not have `cols` entries.
 
 ## `numerical_matrix.num_linear_sparse_native_solve_auto` (Experimental)
 
@@ -51013,8 +51013,8 @@ Solves `A x = b`: sparse Cholesky when `A` is symmetric positive
 definite, otherwise (or when the factorisation fails) sparse LU. The
 second component names the factorisation used (`"Cholesky"` or `"LU"`).
 
-# Errors
-As [`lu_solve`].
+### Errors
+As `lu_solve`.
 
 ## `numerical_matrix.num_linear_sparse_native_solve_auto_many` (Experimental)
 
@@ -51027,11 +51027,11 @@ Solves a rank-two right-hand side with one sparse Cholesky or LU factorization. 
 Solves a batch of right-hand sides with sparse Cholesky or sparse LU.
 
 The RHS and result use row-major shape `(A.rows, rhs_cols)`. The returned
-method name is `"Cholesky"` or `"LU"` as in [`solve_auto`].
+method name is `"Cholesky"` or `"LU"` as in `solve_auto`.
 An empty batch is tagged `"LU"` after input validation.
 
-# Errors
-As [`lu_solve_many`].
+### Errors
+As `lu_solve_many`.
 
 ## `numerical_matrix.num_linear_sylvester_plan_new` (Experimental)
 
@@ -51043,7 +51043,7 @@ Prepares the Sylvester equation A X + X B = C from two square native arrays with
 
 Prepares a Sylvester solver for square matrices `A` and `B`.
 
-# Errors
+### Errors
 Returns an error for invalid matrix storage, non-finite values,
 cancellation or a failed Schur reduction.
 
@@ -51057,7 +51057,7 @@ Solves a prepared Sylvester or Lyapunov equation for a native right-hand side wi
 
 Solves the original equation for a new right-hand side with the plan's shape.
 
-# Errors
+### Errors
 Returns an error for inconsistent shape, non-finite input or arithmetic,
 cancellation, or a singular Sylvester operator.
 
@@ -51071,7 +51071,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Performs tensor-vector multiplication.
 
-# Errors
+### Errors
 Returns an error if the tensor has zero dimensions or if the last dimension mismatches the vector size.
 
 ## `numerical_matrix.num_linear_tensordot` (Experimental)
@@ -51085,10 +51085,10 @@ Native numerical method. Normalized coordinates and positive physical reference 
 Contracts two tensors along the paired axes in `axes_a` and `axes_b`.
 
 The free axes of `a` precede the free axes of `b`, each in its original
-order. See [`tensordot_views`] for the shape and borrowing rules.
+order. See `tensordot_views` for the shape and borrowing rules.
 
-# Errors
-Returns the axis and output shape errors of [`tensordot_views`].
+### Errors
+Returns the axis and output shape errors of `tensordot_views`.
 
 ## `numerical_matrix.num_linear_train_add` (Experimental)
 
@@ -51099,9 +51099,9 @@ Returns the axis and output shape errors of [`tensordot_views`].
 Native numerical method. Normalized coordinates and positive physical reference scales are checked; native object kind/session/lifetime and allocation/work budgets are enforced.
 
 Add two compressed tensors by direct sums of their internal bonds.
-Use [`Self::round`] afterwards to reduce the resulting bond ranks.
+Use `Self::round` afterwards to reduce the resulting bond ranks.
 
-# Errors
+### Errors
 Returns an error for different tensor shapes, SVD failure, or arithmetic overflow.
 
 ## `numerical_matrix.num_linear_train_contract_product` (Experimental)
@@ -51132,7 +51132,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Construct a finite, nonempty row-major core, validating all extents.
 
-# Errors
+### Errors
 Returns an error for zero/inconsistent extents, non-finite data, or size overflow.
 
 ## `numerical_matrix.num_linear_train_core_shape` (Experimental)
@@ -51165,7 +51165,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Evaluate one element without constructing the dense tensor.
 
-# Errors
+### Errors
 Returns an error for invalid indices or an unrepresentable contraction.
 
 ## `numerical_matrix.num_linear_train_from_cores` (Experimental)
@@ -51185,7 +51185,7 @@ cores; it is not a certificate about their original source data.
 Logical tensor size may exceed usize, in which case dense conversion
 fails while entry evaluation and compressed contractions remain usable.
 
-# Errors
+### Errors
 Returns an error for empty/mismatched bonds, SVD failure, or arithmetic overflow.
 
 ## `numerical_matrix.num_linear_train_hadamard` (Experimental)
@@ -51198,7 +51198,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Entrywise product using Kronecker products of the bond dimensions.
 
-# Errors
+### Errors
 Returns an error for different tensor shapes, SVD failure, or arithmetic overflow.
 
 ## `numerical_matrix.num_linear_train_inner` (Experimental)
@@ -51215,7 +51215,7 @@ Each physical slice advances the bond matrix `E` by a term `A_k^T E B_k`.
 The contraction order is selected from the bond ranks, and the same two bond
 buffers are reused across the cores.
 
-# Errors
+### Errors
 Returns an error for different shapes or an unrepresentable contraction.
 
 ## `numerical_matrix.num_linear_train_inner_workspace_len` (Experimental)
@@ -51226,11 +51226,11 @@ Returns an error for different shapes or an unrepresentable contraction.
 
 Reports the number of Float work slots for contracting two equal-shape tensor trains. Counts depend on bond ranks. A single core or two rank-one trains require no work slots.
 
-Number of `f64` entries required by [`Self::inner_with_workspace`].
+Number of `f64` entries required by `Self::inner_with_workspace`.
 
 The workspace is sized by the bond ranks. Two rank-one tensor trains need no workspace.
 
-# Errors
+### Errors
 Returns an error if the shapes differ or the workspace extent is unrepresentable.
 
 ## `numerical_matrix.num_linear_train_norm` (Experimental)
@@ -51258,7 +51258,7 @@ The tolerance controls additional Frobenius error relative to this
 represented tensor. The returned error also includes the input's
 previous truncation estimate, using the triangle inequality.
 
-# Errors
+### Errors
 Returns an error for invalid tolerance/rank, SVD failure, or arithmetic overflow.
 
 ## `numerical_matrix.num_linear_train_shape` (Experimental)
@@ -51291,7 +51291,7 @@ Native numerical method. Normalized coordinates and positive physical reference 
 
 Reconstruct the dense, row-major tensor. Allocates prod(shape) elements.
 
-# Errors
+### Errors
 Returns an error for size/allocation overflow or unrepresentable arithmetic.
 
 ## `numerical_matrix.num_linear_train_to_dense_with_limit` (Experimental)
@@ -51306,7 +51306,7 @@ Dense conversion with an explicit limit on the output element count.
 Use this when loading cores supplied by another process or when the
 logical tensor may be exponentially larger than its compressed storage.
 
-# Errors
+### Errors
 Returns an error when size exceeds the limit, allocation fails, or arithmetic overflows.
 
 ## `numerical_matrix.num_linear_train_tolerance_met` (Experimental)
@@ -51345,7 +51345,7 @@ returned truncation estimate. Zero tensors use bond rank one. A one-mode
 tensor is stored exactly. Input is normalized before decomposition to
 avoid squaring the input's scale in intermediate norm computations.
 
-# Errors
+### Errors
 Returns an error for invalid shape/options, non-finite input, SVD failure,
 allocation/size overflow or unrepresentable rescaling.
 
@@ -51384,7 +51384,7 @@ Native tensor decomposition with explicit reference scale and bounded factor/ord
 The dense tensor `core x_1 U_1 .. x_N U_N` of a Tucker model, with
 `factors[k]` of size `n_k x r_k` and `core` of shape `r_1 x .. x r_N`.
 
-# Errors
+### Errors
 Returns an error if the number of factors differs from the rank of the
 core, a factor's column count differs from its core extent, or the result
 would be empty.
@@ -51399,7 +51399,7 @@ Native tensor decomposition with explicit reference scale and bounded factor/ord
 
 Reconstruct the dense approximation.
 
-# Errors
+### Errors
 Returns an error if the public core/factor dimensions are inconsistent.
 
 ## `numerical_matrix.num_linear_word_primes` (Experimental)
@@ -51491,9 +51491,9 @@ numerical rank. Column norms are downdated and recomputed when
 cancellation makes the downdate unreliable. Each reflector applies to
 contiguous columns, with large independent column batches running in parallel.
 
-# Errors
-[`LowRankError::Shape`] for inconsistent storage or non-finite entries,
-and [`LowRankError::NoConvergence`] if the resulting factor exceeds the
+### Errors
+`LowRankError::Shape` for inconsistent storage or non-finite entries,
+and `LowRankError::NoConvergence` if the resulting factor exceeds the
 representable floating-point range.
 
 ## `numerical_vector.num_lp_norm` (Experimental)
@@ -51516,9 +51516,9 @@ Full-column-rank least-squares solution using QR.
 
 Least-squares solution of `min |A x - b|_2` (`m >= n`, full column rank) by QR.
 
-# Errors
-[`DenseError::Shape`] if `m < n` or `b` has the wrong length,
-[`DenseError::Singular`] if `A` is rank deficient.
+### Errors
+`DenseError::Shape` if `m < n` or `b` has the wrong length,
+`DenseError::Singular` if `A` is rank deficient.
 
 ## `numerical_matrix.num_matfun_expm` (Experimental)
 
@@ -51528,8 +51528,8 @@ Least-squares solution of `min |A x - b|_2` (`m >= n`, full column rank) by QR.
 
 Matrix exponential `exp(A)` of a square matrix.
 
-# Errors
-[`DenseError::Shape`] for non-square input, [`DenseError::Singular`] if a
+### Errors
+`DenseError::Shape` for non-square input, `DenseError::Singular` if a
 Pade denominator is singular (not expected for finite input).
 
 ## `numerical_matrix.num_matfun_logm` (Experimental)
@@ -51561,11 +51561,11 @@ identity, including for singular matrices. Negative powers require a
 positive definite matrix. Tiny negative eigenvalues from rounding the
 symmetric eigendecomposition are treated as zero for nonnegative powers.
 
-# Errors
-Returns [`DenseError::Shape`] for malformed, nonsquare or nonsymmetric
-matrices, [`DenseError::NonFinite`] for non-finite entries or exponent,
-[`DenseError::Singular`] outside the spectral domain, and
-[`DenseError::NoConvergence`] if the algorithm cannot compute a finite result.
+### Errors
+Returns `DenseError::Shape` for malformed, nonsquare or nonsymmetric
+matrices, `DenseError::NonFinite` for non-finite entries or exponent,
+`DenseError::Singular` outside the spectral domain, and
+`DenseError::NoConvergence` if the algorithm cannot compute a finite result.
 
 ## `numerical_matrix.num_matfun_sqrtm` (Experimental)
 
@@ -51585,8 +51585,8 @@ Dense matrix product.
 
 Matrix product.
 
-# Errors
-Returns [`DenseError::Shape`] for incompatible matrix dimensions or storage.
+### Errors
+Returns `DenseError::Shape` for incompatible matrix dimensions or storage.
 
 ## `numerical_matrix.num_matrix_float_cols` (Experimental)
 
@@ -51681,10 +51681,10 @@ Computes the determinant of a square matrix.
 This method uses block matrix decomposition (Schur complement) for efficient
 determinant calculation, especially for large matrices.
 
-# Returns
+### Returns
 The determinant of the matrix.
 
-# Errors
+### Errors
 Returns an error if:
 - The matrix is not square.
 - The matrix is singular or reduction fails.
@@ -51707,7 +51707,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the determinant using LU decomposition.
 
-# Errors
+### Errors
 
 This function will return an error if:
 - The matrix is not square.
@@ -51733,14 +51733,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Returns an immutable reference to the element at the specified row and column.
 
-# Arguments
+### Arguments
 * `row` - The row index.
 * `col` - The column index.
 
-# Returns
+### Returns
 An immutable reference to the element.
 
-# Panics
+### Panics
 Panics if the `row` or `col` indices are out of bounds.
 
 ## `numerical_matrix.num_matrix_float_get_cols` (Experimental)
@@ -51755,7 +51755,7 @@ Returns a `Vec` of `Vec<T>` where each inner `Vec` represents a column of the ma
 
 This method effectively transposes the matrix data into a column-major representation.
 
-# Returns
+### Returns
 A `Vec<Vec<T>>` where each inner vector is a column.
 
 ## `numerical_matrix.num_matrix_float_get_mut` (Experimental)
@@ -51768,14 +51768,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Returns a mutable reference to the element at the specified row and column.
 
-# Arguments
+### Arguments
 * `row` - The row index.
 * `col` - The column index.
 
-# Returns
+### Returns
 A mutable reference to the element.
 
-# Panics
+### Panics
 Panics if the `row` or `col` indices are out of bounds.
 
 ## `numerical_matrix.num_matrix_float_identity` (Experimental)
@@ -51811,7 +51811,7 @@ Computes the inverse of a square matrix.
 This method uses Gaussian elimination on an augmented matrix `[A | I]`
 to transform `A` into the identity matrix `I`, resulting in `[I | A^-1]`.
 
-# Returns
+### Returns
 * `Some(Matrix)` containing the inverse matrix if it exists.
 * `None` if the matrix is not square or is singular (not invertible).
 
@@ -51868,15 +51868,15 @@ Finds the eigenvalues and eigenvectors of a symmetric matrix using the Jacobi it
 The Jacobi method is an iterative algorithm for computing the eigenvalues and eigenvectors
 of a real symmetric matrix by performing a sequence of orthogonal similarity transformations.
 
-# Arguments
+### Arguments
 * `max_sweeps` - The maximum number of sweeps (iterations) to perform.
 * `tolerance` - The convergence tolerance for off-diagonal elements.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(eigenvalues, eigenvectors)` where `eigenvalues` is a `Vec<f64>`
 and `eigenvectors` is a `Matrix<f64>` (columns are eigenvectors).
 
-# Errors
+### Errors
 Returns an error if:
 - The matrix is not square.
 - The decomposition fails to converge within the maximum sweeps.
@@ -51911,10 +51911,10 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the LU decomposition of a square matrix.
 
-# Returns
+### Returns
 A tuple containing the LU matrix and the number of row swaps.
 
-# Errors
+### Errors
 Returns an error if:
 - The matrix is not square.
 - The matrix is singular.
@@ -51927,18 +51927,18 @@ Returns an error if:
 
 Validated portable Matrix specialization. Format/version, dense rank/shape, indices, finite values and allocation limits are checked. Real specializes exact rational arithmetic and permits only Native backend. Backend changes are immutable. Determinants return normalized magnitude, entry_unit and order, representing normalized*entry_unit^order; packed LU similarly operates on entries normalized by one canonical input unit. RREF/null-space vectors are dimensionless. No pointer or process-local handle is serialized.
 
-# Strassen's Matrix Multiplication
+### Strassen's Matrix Multiplication
 
 This function multiplies two matrices using Strassen's algorithm, which is more
 efficient for large matrices than the naive O(n^3) algorithm.
 
-## Arguments
+#### Arguments
 * `other` - The matrix to multiply with.
 
-## Returns
+#### Returns
 A new `Matrix` representing the product of the two matrices.
 
-## Errors
+#### Errors
 Returns an error if:
 - Matrix multiplication is not possible due to incompatible dimensions.
 - The matrices are not square (for the internal recursive calls).
@@ -51953,12 +51953,12 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Creates a new `Matrix` from dimensions and a flat `Vec` of data.
 
-# Arguments
+### Arguments
 * `rows` - The number of rows.
 * `cols` - The number of columns.
 * `data` - A `Vec` containing the matrix elements in row-major order.
 
-# Panics
+### Panics
 Panics if the product of the dimensions overflows or differs from `data.len()`.
 
 ## `numerical_matrix.num_matrix_float_null_space` (Experimental)
@@ -51975,10 +51975,10 @@ The null space of a matrix `A` is the set of all vectors `x` such that `Ax = 0`.
 This method finds the null space by first computing the RREF of the matrix,
 identifying pivot and free variables, and then constructing basis vectors.
 
-# Returns
+### Returns
 A `Matrix` whose columns form a basis for the null space.
 
-# Errors
+### Errors
 Returns an error if the RREF calculation fails.
 
 ## `numerical_matrix.num_matrix_float_rank` (Experimental)
@@ -51991,7 +51991,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the rank of the matrix.
 
-# Errors
+### Errors
 
 Returns an error if the RREF computation fails.
 
@@ -52018,10 +52018,10 @@ Computes the reduced row echelon form (RREF) of the matrix in-place.
 This method applies Gaussian elimination to transform the matrix into its RREF.
 It is used for solving linear systems, finding matrix inverses, and determining rank.
 
-# Returns
+### Returns
 The rank of the matrix (number of non-zero rows in RREF).
 
-# Errors
+### Errors
 Returns an error if a division by zero occurs during the elimination process,
 which can happen if the matrix elements are not from a proper field.
 
@@ -52045,7 +52045,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the trace of the matrix (sum of diagonal elements).
 
-# Errors
+### Errors
 Returns an error if the matrix is not square.
 
 ## `numerical_matrix.num_matrix_float_transpose` (Experimental)
@@ -52061,7 +52061,7 @@ Computes the transpose of the matrix.
 The transpose of a matrix `A` (denoted `A^T`) is obtained by flipping the matrix
 over its diagonal; that is, it switches the row and column indices of the matrix.
 
-# Returns
+### Returns
 A new `Matrix` representing the transpose.
 
 ## `numerical_matrix.num_matrix_float_with_backend` (Experimental)
@@ -52084,14 +52084,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Creates a new `Matrix` filled with the zero element of type `T`.
 
-# Arguments
+### Arguments
 * `rows` - The number of rows.
 * `cols` - The number of columns.
 
-# Returns
+### Returns
 A new `Matrix` of the specified dimensions, with all elements initialized to `T::zero()`.
 
-# Panics
+### Panics
 Panics if the product of the dimensions overflows.
 
 ## `numerical_matrix.num_matrix_real_cols` (Experimental)
@@ -52127,10 +52127,10 @@ Computes the determinant of a square matrix.
 This method uses block matrix decomposition (Schur complement) for efficient
 determinant calculation, especially for large matrices.
 
-# Returns
+### Returns
 The determinant of the matrix.
 
-# Errors
+### Errors
 Returns an error if:
 - The matrix is not square.
 - The matrix is singular or reduction fails.
@@ -52153,7 +52153,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the determinant using LU decomposition.
 
-# Errors
+### Errors
 
 This function will return an error if:
 - The matrix is not square.
@@ -52179,14 +52179,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Returns an immutable reference to the element at the specified row and column.
 
-# Arguments
+### Arguments
 * `row` - The row index.
 * `col` - The column index.
 
-# Returns
+### Returns
 An immutable reference to the element.
 
-# Panics
+### Panics
 Panics if the `row` or `col` indices are out of bounds.
 
 ## `numerical_matrix.num_matrix_real_get_cols` (Experimental)
@@ -52201,7 +52201,7 @@ Returns a `Vec` of `Vec<T>` where each inner `Vec` represents a column of the ma
 
 This method effectively transposes the matrix data into a column-major representation.
 
-# Returns
+### Returns
 A `Vec<Vec<T>>` where each inner vector is a column.
 
 ## `numerical_matrix.num_matrix_real_get_mut` (Experimental)
@@ -52214,14 +52214,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Returns a mutable reference to the element at the specified row and column.
 
-# Arguments
+### Arguments
 * `row` - The row index.
 * `col` - The column index.
 
-# Returns
+### Returns
 A mutable reference to the element.
 
-# Panics
+### Panics
 Panics if the `row` or `col` indices are out of bounds.
 
 ## `numerical_matrix.num_matrix_real_identity` (Experimental)
@@ -52257,7 +52257,7 @@ Computes the inverse of a square matrix.
 This method uses Gaussian elimination on an augmented matrix `[A | I]`
 to transform `A` into the identity matrix `I`, resulting in `[I | A^-1]`.
 
-# Returns
+### Returns
 * `Some(Matrix)` containing the inverse matrix if it exists.
 * `None` if the matrix is not square or is singular (not invertible).
 
@@ -52331,10 +52331,10 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the LU decomposition of a square matrix.
 
-# Returns
+### Returns
 A tuple containing the LU matrix and the number of row swaps.
 
-# Errors
+### Errors
 Returns an error if:
 - The matrix is not square.
 - The matrix is singular.
@@ -52347,18 +52347,18 @@ Returns an error if:
 
 Validated portable Matrix specialization. Format/version, dense rank/shape, indices, finite values and allocation limits are checked. Real specializes exact rational arithmetic and permits only Native backend. Backend changes are immutable. Determinants return normalized magnitude, entry_unit and order, representing normalized*entry_unit^order; packed LU similarly operates on entries normalized by one canonical input unit. RREF/null-space vectors are dimensionless. No pointer or process-local handle is serialized.
 
-# Strassen's Matrix Multiplication
+### Strassen's Matrix Multiplication
 
 This function multiplies two matrices using Strassen's algorithm, which is more
 efficient for large matrices than the naive O(n^3) algorithm.
 
-## Arguments
+#### Arguments
 * `other` - The matrix to multiply with.
 
-## Returns
+#### Returns
 A new `Matrix` representing the product of the two matrices.
 
-## Errors
+#### Errors
 Returns an error if:
 - Matrix multiplication is not possible due to incompatible dimensions.
 - The matrices are not square (for the internal recursive calls).
@@ -52373,12 +52373,12 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Creates a new `Matrix` from dimensions and a flat `Vec` of data.
 
-# Arguments
+### Arguments
 * `rows` - The number of rows.
 * `cols` - The number of columns.
 * `data` - A `Vec` containing the matrix elements in row-major order.
 
-# Panics
+### Panics
 Panics if the product of the dimensions overflows or differs from `data.len()`.
 
 ## `numerical_matrix.num_matrix_real_null_space` (Experimental)
@@ -52395,10 +52395,10 @@ The null space of a matrix `A` is the set of all vectors `x` such that `Ax = 0`.
 This method finds the null space by first computing the RREF of the matrix,
 identifying pivot and free variables, and then constructing basis vectors.
 
-# Returns
+### Returns
 A `Matrix` whose columns form a basis for the null space.
 
-# Errors
+### Errors
 Returns an error if the RREF calculation fails.
 
 ## `numerical_matrix.num_matrix_real_rank` (Experimental)
@@ -52411,7 +52411,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the rank of the matrix.
 
-# Errors
+### Errors
 
 Returns an error if the RREF computation fails.
 
@@ -52438,10 +52438,10 @@ Computes the reduced row echelon form (RREF) of the matrix in-place.
 This method applies Gaussian elimination to transform the matrix into its RREF.
 It is used for solving linear systems, finding matrix inverses, and determining rank.
 
-# Returns
+### Returns
 The rank of the matrix (number of non-zero rows in RREF).
 
-# Errors
+### Errors
 Returns an error if a division by zero occurs during the elimination process,
 which can happen if the matrix elements are not from a proper field.
 
@@ -52465,7 +52465,7 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Computes the trace of the matrix (sum of diagonal elements).
 
-# Errors
+### Errors
 Returns an error if the matrix is not square.
 
 ## `numerical_matrix.num_matrix_real_transpose` (Experimental)
@@ -52481,7 +52481,7 @@ Computes the transpose of the matrix.
 The transpose of a matrix `A` (denoted `A^T`) is obtained by flipping the matrix
 over its diagonal; that is, it switches the row and column indices of the matrix.
 
-# Returns
+### Returns
 A new `Matrix` representing the transpose.
 
 ## `numerical_matrix.num_matrix_real_with_backend` (Experimental)
@@ -52504,14 +52504,14 @@ Validated portable Matrix specialization. Format/version, dense rank/shape, indi
 
 Creates a new `Matrix` filled with the zero element of type `T`.
 
-# Arguments
+### Arguments
 * `rows` - The number of rows.
 * `cols` - The number of columns.
 
-# Returns
+### Returns
 A new `Matrix` of the specified dimensions, with all elements initialized to `T::zero()`.
 
-# Panics
+### Panics
 Panics if the product of the dimensions overflows.
 
 ## `numerical_stats.num_max` (Experimental)
@@ -52560,14 +52560,14 @@ Each coordinate is refreshed in turn from its full conditional. A
 conditional is a function of the current state and one uniform variate in
 `(0, 1)`; it returns the new value of its coordinate, normally by inverting
 the conditional CDF on a bracketed grid. One sweep over all coordinates is
-one iteration. [`MhOptions::proposal_sd`] is not used, because Gibbs moves
-have no proposal distribution; prefer [`gibbs_with_log_posterior`] with
-[`GibbsOptions`] when you also have the joint log density.
+one iteration. `MhOptions::proposal_sd` is not used, because Gibbs moves
+have no proposal distribution; prefer `gibbs_with_log_posterior` with
+`GibbsOptions` when you also have the joint log density.
 
-Because no joint density is provided, [`Chain::log_posterior`] is filled
+Because no joint density is provided, `Chain::log_posterior` is filled
 with `NaN`.
 
-# Errors
+### Errors
 Returns an error when the number of conditionals does not match the state,
 the state is empty, `n` or `thin` is zero, the iteration budget overflows,
 or a conditional returns a non-finite value.
@@ -52584,10 +52584,10 @@ Gibbs sampler driven by user-supplied full conditionals that also records
 the joint `log_posterior` at every kept draw.
 
 Each coordinate is refreshed in turn from its full conditional, exactly as
-in [`gibbs`]. After each retained sweep, `log_posterior(&state)` is
-evaluated and stored in [`Chain::log_posterior`].
+in `gibbs`. After each retained sweep, `log_posterior(&state)` is
+evaluated and stored in `Chain::log_posterior`.
 
-# Errors
+### Errors
 Returns an error when the number of conditionals does not match the state,
 the state is empty or contains non-finite values, `n` or `thin` is zero,
 the iteration budget overflows, a conditional returns a non-finite value,
@@ -52610,7 +52610,7 @@ with the Metropolis probability `min(1, exp(H_old - H_new))`. The returned
 chain holds `n` draws taken every `thin` iterations after `burn_in`
 discarded ones.
 
-# Errors
+### Errors
 Returns an error when the initial state is empty, the step size is not
 positive and finite, the number of leapfrog steps, `n` or `thin` is zero,
 the iteration budget overflows, the target log density is not finite at the
@@ -52632,7 +52632,7 @@ standard normal per coordinate and accepts it with probability
 density is not a number are rejected. The returned chain holds `n` draws
 taken every `thin` iterations after `burn_in` discarded ones.
 
-# Errors
+### Errors
 Returns an error when the initial state or `proposal_sd` is empty or
 mismatched, a proposal scale is not positive and finite, `n` or `thin` is
 zero, the iteration budget overflows, or the target log density is not
@@ -52700,12 +52700,12 @@ Seeded random-walk Metropolis with normalized coordinates, fixed Gaussian propos
 
 Random-walk Metropolis sampler.
 
-This is the same algorithm as [`metropolis_hastings`] with the per-coordinate
+This is the same algorithm as `metropolis_hastings` with the per-coordinate
 proposal scales taken as given: no adaptation of the step sizes is
 performed, so the chain stays a time-homogeneous Markov chain.
 
-# Errors
-Returns the errors of [`metropolis_hastings`].
+### Errors
+Returns the errors of `metropolis_hastings`.
 
 ## `numerical_stats.num_mcmc_split_rhat` (Experimental)
 
@@ -52725,10 +52725,10 @@ Arithmetic mean; zero for an empty sample.
 
 Computes the mean of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A unmutable slice of `f64` data points.
 
-# Returns
+### Returns
 The mean of the data as an `f64`.
 
 ## `numerical_stats.num_median` (Experimental)
@@ -52739,10 +52739,10 @@ The mean of the data as an `f64`.
 
 Computes the median of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `f64` data points.
 
-# Returns
+### Returns
 The median of the data as an `f64`.
 
 ## `numerical_vector.num_meshgen_advancing_front_2d` (Experimental)
@@ -52760,7 +52760,7 @@ new interior vertices are placed at the height of an equilateral triangle
 over the front. The returned mesh is counter-clockwise and covers the
 polygon.
 
-# Errors
+### Errors
 
 Returns `Err` when the boundary has fewer than three points, contains
 non-finite coordinates or repeated consecutive points, when the enclosed
@@ -52788,7 +52788,7 @@ owns it, so the faces of a closed mesh point outwards.
 Triangulates measured points while preserving zero-based constrained segment endpoints as chains of edges. Crossing constraints can create additional measured vertices up to the supplied vertex budget.
 
 Constrained Delaunay triangulation of `points` and `segments`, returning
-the full [`TriMesh2`] including any Steiner vertices inserted where input
+the full `TriMesh2` including any Steiner vertices inserted where input
 segments cross.
 
 Segments passing through existing collinear vertices are split at those
@@ -52797,7 +52797,7 @@ points (deduplicated against existing vertices within tolerance). Every
 input segment is guaranteed to be represented as a chain of constrained
 edges in the output mesh.
 
-# Errors
+### Errors
 
 Returns `Err` when the points are invalid, when a segment index is out of
 range, or when a segment joins a vertex to itself.
@@ -52813,13 +52813,13 @@ range, or when a segment joins a vertex to itself.
 Incremental Delaunay triangulation of `points`.
 
 This is the incremental entry point of the same Bowyer–Watson insertion
-used by [`delaunay_2d`]: points are inserted one at a time into the growing
+used by `delaunay_2d`: points are inserted one at a time into the growing
 triangulation, and each insertion only re-triangulates the cavity of
 triangles whose circumcircle contains the new point.
 
-# Errors
+### Errors
 
-Returns `Err` under the same conditions as [`delaunay_2d`].
+Returns `Err` under the same conditions as `delaunay_2d`.
 
 ## `numerical_vector.num_meshgen_min_angle_deg` (Experimental)
 
@@ -52957,7 +52957,7 @@ Builds a reducer for `modulus >= 2`, or `None` for `0` and `1`.
 Builds a reducer for a modulus the caller has already established as at
 least two.
 
-# Panics
+### Panics
 
 Panics if `modulus < 2`.
 
@@ -53174,7 +53174,7 @@ have certified the modulus, so the branch is a formality; it is checked
 rather than assumed because a silent wrong answer in modular arithmetic
 is far more expensive than one compare.
 
-# Panics
+### Panics
 
 Panics if `modulus <= 1` or `modulus` is even.
 
@@ -53196,7 +53196,7 @@ Panics if `modulus <= 1` or `modulus` is even.
 
 `num_modular_montgomery_one_mont(plan)` Returns the Montgomery representation of the multiplicative identity.
 
-`R mod p`, the Montgomery form of `1` (alias of [`Self::one`] kept for
+`R mod p`, the Montgomery form of `1` (alias of `Self::one` kept for
 the call sites that name the representation explicitly).
 
 ## `numerical_special.num_modular_montgomery_pow` (Experimental)
@@ -53304,7 +53304,7 @@ Returns a dyadic enclosure of the absolute values in the closed interval at the 
 
 The absolute value, as the hull of the endpoints' absolute values.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_acos` (Experimental)
@@ -53317,7 +53317,7 @@ Fails when an exponent leaves the range.
 
 A certified inverse cosine enclosure over a closed real interval.
 
-# Errors
+### Errors
 Fails if any part of the interval is outside [-1, 1] or a required exponent
 is out of range.
 
@@ -53331,7 +53331,7 @@ is out of range.
 
 The sum.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_asin` (Experimental)
@@ -53344,7 +53344,7 @@ Fails when an exponent leaves the range.
 
 A certified inverse sine enclosure over a closed real interval.
 
-# Errors
+### Errors
 Fails if any part of the interval is outside [-1, 1] or a required exponent
 is out of range.
 
@@ -53358,7 +53358,7 @@ is out of range.
 
 A certified inverse tangent enclosure over a closed dyadic interval.
 
-# Errors
+### Errors
 Fails when a required endpoint or result exponent is outside the range.
 
 ## `numerical_special.num_mp_ball_atan2` (Experimental)
@@ -53373,7 +53373,7 @@ The principal-angle enclosure of a closed rectangle with coordinates
 `x` and `y`. A rectangle lying wholly on the negative real axis has
 angle +pi under the point convention.
 
-# Errors
+### Errors
 Fails if the rectangle contains the origin or intersects the negative
 real axis without lying wholly on it, or an exponent is out of range.
 
@@ -53397,7 +53397,7 @@ Whether the interval contains zero.
 
 A certified cosine enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
 
 ## `numerical_special.num_mp_ball_cosh` (Experimental)
@@ -53410,7 +53410,7 @@ Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
 
 An outward hyperbolic cosine enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails when an endpoint or result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_ball_div` (Experimental)
@@ -53423,7 +53423,7 @@ Encloses all quotients of two closed dimensionless intervals. Both arguments and
 
 Encloses the quotients of the two intervals when the divisor excludes zero.
 
-# Errors
+### Errors
 Fails when the divisor contains zero or an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_endpoints` (Experimental)
@@ -53436,7 +53436,7 @@ Returns the lower endpoint rounded down and upper endpoint rounded up at the req
 
 The two endpoints, `mid - rad` and `mid + rad`.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_exp` (Experimental)
@@ -53449,7 +53449,7 @@ Fails when an exponent leaves the range.
 
 An outward dyadic enclosure of the exponential of a closed interval.
 
-# Errors
+### Errors
 Fails when a required endpoint or result exponent is out of range.
 
 ## `numerical_special.num_mp_ball_exp2` (Experimental)
@@ -53462,7 +53462,7 @@ Fails when a required endpoint or result exponent is out of range.
 
 A certified binary exponential enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails when a required endpoint or result exponent is out of range.
 
 ## `numerical_special.num_mp_ball_lipschitz` (Experimental)
@@ -53476,7 +53476,7 @@ Given the exact mapped midpoint and a caller-supplied nonnegative Lipschitz boun
 Encloses a mapped interval given the exact image of its midpoint
 and a nonnegative Lipschitz bound on the input interval.
 
-# Errors
+### Errors
 Fails for a negative bound, an invalid input radius, or an
 unrepresentable exponent.
 
@@ -53490,7 +53490,7 @@ unrepresentable exponent.
 
 A certified natural logarithm enclosure over a positive closed interval.
 
-# Errors
+### Errors
 Fails when the interval includes zero or negatives, or on exponent overflow.
 
 ## `numerical_special.num_mp_ball_log10` (Experimental)
@@ -53503,7 +53503,7 @@ Fails when the interval includes zero or negatives, or on exponent overflow.
 
 A certified decimal logarithm enclosure over a positive closed interval.
 
-# Errors
+### Errors
 Fails when the interval includes zero or negatives, or on exponent overflow.
 
 ## `numerical_special.num_mp_ball_log2` (Experimental)
@@ -53516,7 +53516,7 @@ Fails when the interval includes zero or negatives, or on exponent overflow.
 
 A certified binary logarithm enclosure over a positive closed interval.
 
-# Errors
+### Errors
 Fails when the interval includes zero or negatives, or on exponent overflow.
 
 ## `numerical_special.num_mp_ball_midpoint` (Experimental)
@@ -53539,7 +53539,7 @@ The midpoint.
 
 The product.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_neg` (Experimental)
@@ -53562,7 +53562,7 @@ Creates a closed interval from canonical dyadic midpoint and radius. The radius 
 
 The ball of radius `rad` around `mid`.
 
-# Errors
+### Errors
 Fails for a negative radius or when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_point` (Experimental)
@@ -53585,9 +53585,9 @@ The degenerate ball holding exactly `mid`.
 
 A certified power over closed real base and exponent intervals.
 
-# Errors
+### Errors
 Non-integer or varying exponents require a strictly positive base interval.
-Integral point exponents use the domain of [`powi_ball`].
+Integral point exponents use the domain of `powi_ball`.
 
 ## `numerical_special.num_mp_ball_pow_ratio` (Experimental)
 
@@ -53599,7 +53599,7 @@ Integral point exponents use the domain of [`powi_ball`].
 
 An outward rational power enclosure over a closed real interval.
 
-# Errors
+### Errors
 Fails for a zero denominator, negative input with an even reduced denominator,
 zero input with a negative exponent, or an exponent outside the range.
 
@@ -53613,7 +53613,7 @@ zero input with a negative exponent, or an exponent outside the range.
 
 An outward signed integer power enclosure over a closed real interval.
 
-# Errors
+### Errors
 Fails when a negative exponent meets zero or an endpoint exponent is outside
 the representable range.
 
@@ -53637,7 +53637,7 @@ The radius.
 
 A certified sine enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
 
 ## `numerical_special.num_mp_ball_sinh` (Experimental)
@@ -53650,7 +53650,7 @@ Fails if the midpoint magnitude exceeds 2^20 or an exponent is unsupported.
 
 An outward hyperbolic sine enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails when an endpoint or result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_ball_sqrt` (Experimental)
@@ -53663,7 +53663,7 @@ Fails when an endpoint or result exponent is outside the representable range.
 
 An outward dyadic enclosure of the square roots in the interval.
 
-# Errors
+### Errors
 Fails if the interval includes negative values or an exponent leaves
 the representable range.
 
@@ -53677,7 +53677,7 @@ the representable range.
 
 The difference.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_ball_tan` (Experimental)
@@ -53690,7 +53690,7 @@ Fails when an exponent leaves the range.
 
 A certified tangent enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails if the cosine enclosure intersects zero, the midpoint magnitude
 exceeds 2^20, or a result exponent is unsupported.
 
@@ -53704,7 +53704,7 @@ exceeds 2^20, or a result exponent is unsupported.
 
 An outward hyperbolic tangent enclosure over a closed interval.
 
-# Errors
+### Errors
 Fails when an endpoint or result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_ball_width` (Experimental)
@@ -53717,7 +53717,7 @@ Returns twice the radius as a dyadic. An out-of-range exponent is a domain error
 
 The width `2 * rad`.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_abs` (Experimental)
@@ -53730,7 +53730,7 @@ Fails when an exponent leaves the range.
 
 Modulus `|self| = sqrt(re^2 + im^2)`.
 
-# Errors
+### Errors
 Fails if an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_abs_sq` (Experimental)
@@ -53743,7 +53743,7 @@ Fails if an exponent leaves the range.
 
 Squared modulus `re^2 + im^2`.
 
-# Errors
+### Errors
 Fails if an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_acos` (Experimental)
@@ -53756,7 +53756,7 @@ Fails if an exponent leaves the range.
 
 Principal inverse cosine of a closed rectangle.
 
-# Errors
+### Errors
 Fails on the same cuts and exponent limits as [Self::asin].
 
 ## `numerical_special.num_mp_complex_acosh` (Experimental)
@@ -53769,7 +53769,7 @@ Fails on the same cuts and exponent limits as [Self::asin].
 
 Principal inverse hyperbolic cosine of a closed rectangle.
 
-# Errors
+### Errors
 Fails if the rectangle meets the real axis below one or a required
 exponent is out of range. One is included.
 
@@ -53783,7 +53783,7 @@ exponent is out of range. One is included.
 
 Addition `self + other`.
 
-# Errors
+### Errors
 Fails if an exponent leaves the supported range.
 
 ## `numerical_special.num_mp_complex_arg` (Experimental)
@@ -53796,7 +53796,7 @@ Fails if an exponent leaves the supported range.
 
 Principal argument `arg(self) = atan2(im, re)` in `(-pi, pi]`.
 
-# Errors
+### Errors
 Fails if the enclosure meets the non-positive real axis cut.
 
 ## `numerical_special.num_mp_complex_asin` (Experimental)
@@ -53809,7 +53809,7 @@ Fails if the enclosure meets the non-positive real axis cut.
 
 Principal inverse sine of a closed rectangle.
 
-# Errors
+### Errors
 Fails when the rectangle touches the real cuts to the left of -1
 or right of 1, including their endpoints for non-real rectangles,
 or a required exponent is out of range. Real intervals in [-1, 1]
@@ -53825,7 +53825,7 @@ include both endpoints.
 
 Principal inverse hyperbolic sine of a closed rectangle.
 
-# Errors
+### Errors
 Fails if the rectangle meets an imaginary branch cut or a required
 exponent is out of range. Imaginary intervals from -i to i include
 the endpoints.
@@ -53840,7 +53840,7 @@ the endpoints.
 
 Principal inverse tangent of a closed rectangle.
 
-# Errors
+### Errors
 Fails if the rectangle touches the imaginary axis at or beyond
 either of ±i, or a required exponent is out of range.
 
@@ -53854,7 +53854,7 @@ either of ±i, or a required exponent is out of range.
 
 Principal inverse hyperbolic tangent of a closed rectangle.
 
-# Errors
+### Errors
 Fails if the rectangle touches either real cut at or beyond ±1,
 or a required exponent is out of range.
 
@@ -53873,7 +53873,7 @@ plane with abs(Re(z)) + abs(Im(z)) <= 256. General orders require a
 nonnegative real part, use the principal argument branch, and support
 up to 512 requested bits.
 
-# Errors
+### Errors
 Fails when an operand meets an excluded branch or exceeds the work
 limits, or when an intermediate is outside the dyadic exponent range.
 
@@ -53897,7 +53897,7 @@ Complex conjugate `re - i * im`.
 
 Complex cosine `cos(x + i*y) = cos(x)cosh(y) - i*sin(x)sinh(y)`.
 
-# Errors
+### Errors
 Fails when the real midpoint exceeds the certified trigonometric
 range in magnitude or a required exponent is out of range.
 
@@ -53911,7 +53911,7 @@ range in magnitude or a required exponent is out of range.
 
 Complex hyperbolic cosine `cosh(x + i*y) = cosh(x)cos(y) + i*sinh(x)sin(y)`.
 
-# Errors
+### Errors
 Fails when the imaginary midpoint exceeds the certified trigonometric
 range in magnitude or a required exponent is out of range.
 
@@ -53925,7 +53925,7 @@ Encloses the logarithmic derivative of gamma for a closed dyadic rectangle separ
 
 Certified complex logarithmic derivative of gamma.
 
-# Errors
+### Errors
 Fails for a rectangle meeting a non-positive integer pole, or when
 precision, recurrence shift or exponents exceed the limits.
 
@@ -53939,7 +53939,7 @@ precision, recurrence shift or exponents exceed the limits.
 
 Division `self / other`.
 
-# Errors
+### Errors
 Fails if the divisor contains the origin or an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_erf` (Experimental)
@@ -53952,7 +53952,7 @@ Encloses the complex error function over a closed dyadic rectangle with a certif
 
 Certified complex error function `erf(z)` over a closed rectangle.
 
-# Errors
+### Errors
 Fails when the series cannot certify the tail within its work limit
 or a required exponent is outside the dyadic range.
 
@@ -53966,7 +53966,7 @@ Encloses the complex complementary error function over a closed dyadic rectangle
 
 Certified complex complementary error function `erfc(z)`.
 
-# Errors
+### Errors
 Fails when the series cannot certify the tail within its work limit
 or a required exponent is outside the dyadic range.
 
@@ -53980,7 +53980,7 @@ or a required exponent is outside the dyadic range.
 
 Complex exponential `exp(x + i*y) = exp(x) * (cos(y) + i*sin(y))`.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range or the imaginary midpoint
 lies outside the certified trigonometric range.
 
@@ -53992,7 +53992,7 @@ lies outside the certified trigonometric range.
 
 `num_mp_complex_from_real(real)` lifts the real interval into a rectangle with an exact zero imaginary part.
 
-Lifts a real [`Ball`] to `re + 0i`.
+Lifts a real `Ball` to `re + 0i`.
 
 ## `numerical_special.num_mp_complex_gamma` (Experimental)
 
@@ -54004,7 +54004,7 @@ Encloses gamma for a closed dyadic rectangle separated from the nonpositive inte
 
 Certified complex gamma on a closed rectangle away from its poles.
 
-# Errors
+### Errors
 Fails for a rectangle meeting a non-positive integer pole, or when
 precision, recurrence shift or exponents exceed the limits.
 
@@ -54028,7 +54028,7 @@ precision, recurrence shift or exponents exceed the limits.
 
 Principal complex logarithm `ln(z) = ln|z| + i*arg(z)`.
 
-# Errors
+### Errors
 Fails if the enclosure meets the branch cut `(-inf, 0]`.
 
 ## `numerical_special.num_mp_complex_log_gamma` (Experimental)
@@ -54041,7 +54041,7 @@ Encloses the analytic log-gamma branch real on positive reals. The closed dyadic
 
 Certified analytic log-gamma, real on the positive real axis.
 
-# Errors
+### Errors
 Fails if the rectangle meets the non-positive real axis or the
 requested precision, recurrence shift or exponents exceed the limits.
 
@@ -54055,7 +54055,7 @@ requested precision, recurrence shift or exponents exceed the limits.
 
 Multiplication `self * other`.
 
-# Errors
+### Errors
 Fails if an exponent leaves the supported range.
 
 ## `numerical_special.num_mp_complex_neg` (Experimental)
@@ -54076,7 +54076,7 @@ Negation `-self`.
 
 `num_mp_complex_new(real, imag)` constructs a rectangle from two closed dyadic intervals.
 
-Constructs an [`MpComplex`] from real and imaginary [`Ball`]s.
+Constructs an `MpComplex` from real and imaginary `Ball`s.
 
 ## `numerical_special.num_mp_complex_one` (Experimental)
 
@@ -54096,7 +54096,7 @@ Constructs an [`MpComplex`] from real and imaginary [`Ball`]s.
 
 `num_mp_complex_point(real, imag)` constructs an exact complex point from two dyadics.
 
-Constructs an exact point [`MpComplex`] from two [`Real`] values.
+Constructs an exact point `MpComplex` from two `Real` values.
 
 ## `numerical_special.num_mp_complex_polylog` (Experimental)
 
@@ -54108,7 +54108,7 @@ Encloses polylogarithm when the argument rectangle lies strictly within the unit
 
 Certified complex polylogarithm for arguments inside the open unit disk.
 
-# Errors
+### Errors
 Fails if the rectangle meets the unit circle or exceeds the order,
 precision, exponent or series work limits.
 
@@ -54120,10 +54120,10 @@ precision, exponent or series work limits.
 
 `num_mp_complex_pow(base, exponent, precision)` encloses a signed integer power or the principal complex power of dyadic rectangles.
 
-Complex power `self^w`. Uses [`Self::powi`] when `w` is an exact integer point,
+Complex power `self^w`. Uses `Self::powi` when `w` is an exact integer point,
 otherwise computes `exp(w * ln(self))`.
 
-# Errors
+### Errors
 Fails when an exact integer exponent does not fit a signed 64-bit
 integer, a non-integer power requires a logarithm on its branch cut,
 or a required exponent leaves the representable range.
@@ -54138,7 +54138,7 @@ or a required exponent leaves the representable range.
 
 Integer power `self^n` via binary exponentiation (exact at `n = 0` and for non-positive real bases).
 
-# Errors
+### Errors
 Fails if `n < 0` and `self` cannot be separated from zero, or on exponent overflow.
 
 ## `numerical_special.num_mp_complex_recip` (Experimental)
@@ -54151,7 +54151,7 @@ Fails if `n < 0` and `self` cannot be separated from zero, or on exponent overfl
 
 Reciprocal `1 / self`.
 
-# Errors
+### Errors
 Fails if the rectangle contains the origin or an exponent leaves the range.
 
 ## `numerical_special.num_mp_complex_riemann_zeta` (Experimental)
@@ -54164,7 +54164,7 @@ Encloses the analytic continuation of Riemann zeta. General order rectangles mus
 
 Certified Riemann zeta enclosure for closed dyadic rectangles.
 
-# Errors
+### Errors
 Fails at a rectangle containing the pole at one, out-of-budget
 orders or precision, or exponents outside the dyadic range.
 
@@ -54178,7 +54178,7 @@ orders or precision, or exponents outside the dyadic range.
 
 Complex sine `sin(x + i*y) = sin(x)cosh(y) + i*cos(x)sinh(y)`.
 
-# Errors
+### Errors
 Fails when the real midpoint exceeds the certified trigonometric
 range in magnitude or a required exponent is out of range.
 
@@ -54192,7 +54192,7 @@ range in magnitude or a required exponent is out of range.
 
 Complex hyperbolic sine `sinh(x + i*y) = sinh(x)cos(y) + i*cosh(x)sin(y)`.
 
-# Errors
+### Errors
 Fails when the imaginary midpoint exceeds the certified trigonometric
 range in magnitude or a required exponent is out of range.
 
@@ -54209,7 +54209,7 @@ Principal complex square root `sqrt(z)`.
 The negative real axis has the positive imaginary root. A rectangle
 straddling the branch cut can return both signs of the imaginary part.
 
-# Errors
+### Errors
 Fails when an intermediate or result exponent is out of range.
 
 ## `numerical_special.num_mp_complex_sub` (Experimental)
@@ -54222,7 +54222,7 @@ Fails when an intermediate or result exponent is out of range.
 
 Subtraction `self - other`.
 
-# Errors
+### Errors
 Fails if an exponent leaves the supported range.
 
 ## `numerical_special.num_mp_complex_tan` (Experimental)
@@ -54235,7 +54235,7 @@ Fails if an exponent leaves the supported range.
 
 Complex tangent `tan(z) = sin(z) / cos(z)`.
 
-# Errors
+### Errors
 Fails when the cosine enclosure includes zero, the real midpoint
 exceeds the certified trigonometric range in magnitude, or an
 intermediate or result exponent is out of range.
@@ -54250,7 +54250,7 @@ intermediate or result exponent is out of range.
 
 Complex hyperbolic tangent `tanh(z) = sinh(z) / cosh(z)`.
 
-# Errors
+### Errors
 Fails when the hyperbolic cosine enclosure includes zero, the
 imaginary midpoint exceeds the certified trigonometric range in
 magnitude, or an intermediate or result exponent is out of range.
@@ -54275,7 +54275,7 @@ magnitude, or an intermediate or result exponent is out of range.
 
 Encloses an exact decimal in a dyadic ball whose midpoint has `prec` bits.
 
-# Errors
+### Errors
 Fails on malformed text or when an input or result exceeds the limits.
 
 ## `numerical_special.num_mp_decimal_exponent` (Experimental)
@@ -54299,7 +54299,7 @@ The decimal exponent of `x`, `floor(log10(|x|))`, or `None` for zero.
 The digits `ball` pins down, or an error when its radius straddles a
 rounding boundary.
 
-# Errors
+### Errors
 Fails when the two endpoints round to different text.
 
 ## `numerical_special.num_mp_decimal_from_text` (Experimental)
@@ -54315,7 +54315,7 @@ The exact value of decimal text, rounded to `prec` bits.
 Accepts an optional sign, digits with an optional decimal point, and an
 optional `e` or `E` exponent. Spaces around the text are ignored.
 
-# Errors
+### Errors
 Fails on malformed text, an empty mantissa, or an exponent outside the
 representable range.
 
@@ -54329,7 +54329,7 @@ representable range.
 
 Rounds an exact decimal to binary precision in the requested mode.
 
-# Errors
+### Errors
 Fails on malformed text or when an input or result exceeds the limits.
 
 ## `numerical_special.num_mp_decimal_round_text` (Experimental)
@@ -54342,7 +54342,7 @@ Fails on malformed text or when an input or result exceeds the limits.
 
 Rounds decimal text to `digits` significant digits in `mode`.
 
-# Errors
+### Errors
 Fails on malformed text or when an exponent leaves the range.
 
 ## `numerical_special.num_mp_decimal_significant_digits` (Experimental)
@@ -54354,7 +54354,7 @@ Fails on malformed text or when an exponent leaves the range.
 `num_mp_decimal_significant_digits(value)` Counts digits in the exact terminating decimal, capped at 10000.
 
 The number of significant digits of the terminating decimal for `x`,
-capped at [`MAX_DIGITS`]. Zero has one significant digit.
+capped at `MAX_DIGITS`. Zero has one significant digit.
 
 ## `numerical_special.num_mp_decimal_to_text` (Experimental)
 
@@ -54366,7 +54366,7 @@ capped at [`MAX_DIGITS`]. Zero has one significant digit.
 
 `x` as decimal text with `digits` significant digits, correctly rounded.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_decimal_to_text_in` (Experimental)
@@ -54379,7 +54379,7 @@ Fails when an exponent leaves the range.
 
 `x` as decimal text with `digits` significant digits, rounded in `mode`.
 
-# Errors
+### Errors
 Fails when an exponent leaves the range.
 
 ## `numerical_special.num_mp_decimal_working_bits` (Experimental)
@@ -54402,7 +54402,7 @@ Evaluates a bounded arithmetic expression to a dyadic enclosure. Invalid syntax,
 
 Evaluates `text` at `prec` bits.
 
-# Errors
+### Errors
 Fails on malformed text, an unknown name, a domain error, or when an
 exponent leaves the representable range.
 
@@ -54426,7 +54426,7 @@ The absolute value.
 
 A certified inverse cosine enclosure of an exact dyadic.
 
-# Errors
+### Errors
 Fails for inputs outside [-1, 1] or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_add` (Experimental)
@@ -54439,7 +54439,7 @@ Adds two canonical dyadic records and rounds the exact sum once to the requested
 
 The sum, rounded once to `prec` bits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_asin` (Experimental)
@@ -54452,7 +54452,7 @@ Fails when the exponent would leave the representable range.
 
 A certified inverse sine enclosure of an exact dyadic.
 
-# Errors
+### Errors
 Fails for inputs outside [-1, 1] or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_atan` (Experimental)
@@ -54465,7 +54465,7 @@ Fails for inputs outside [-1, 1] or when a result exponent is out of range.
 
 A certified outward enclosure of the real inverse tangent.
 
-# Errors
+### Errors
 Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_atan2` (Experimental)
@@ -54478,7 +54478,7 @@ Fails when a result exponent is outside the representable range.
 
 The certified principal angle of `(x, y)` in `(-pi, pi]`.
 
-# Errors
+### Errors
 Fails at the origin or when a result exponent is outside the range.
 
 ## `numerical_special.num_mp_real_cbrt` (Experimental)
@@ -54491,7 +54491,7 @@ Fails at the origin or when a result exponent is outside the range.
 
 An outward dyadic enclosure of the real cube root.
 
-# Errors
+### Errors
 Fails when an exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_cbrt_in` (Experimental)
@@ -54504,7 +54504,7 @@ Fails when an exponent leaves the representable range.
 
 The cube root, rounded once to `prec` bits in the requested direction.
 
-# Errors
+### Errors
 Fails when the result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_compare` (Experimental)
@@ -54528,7 +54528,7 @@ Total order: `-1`, `0` or `1` as `self` is below, equal to or above
 
 Correctly rounded `e` at `prec` bits.
 
-# Errors
+### Errors
 Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_enclose` (Experimental)
@@ -54541,7 +54541,7 @@ Fails if the working precision limit cannot certify rounding.
 
 A certified dyadic enclosure of the named constant.
 
-# Errors
+### Errors
 Fails for an unknown name or when the working precision limit cannot
 certify the midpoint.
 
@@ -54553,7 +54553,7 @@ certify the midpoint.
 
 `num_mp_real_const_functions()` lists the function names recognized by the multiprecision expression parser.
 
-The names [`evaluate`] accepts as functions, for diagnostics and help.
+The names `evaluate` accepts as functions, for diagnostics and help.
 
 ## `numerical_special.num_mp_real_const_ln2` (Experimental)
 
@@ -54565,7 +54565,7 @@ The names [`evaluate`] accepts as functions, for diagnostics and help.
 
 Correctly rounded `ln 2` at `prec` bits.
 
-# Errors
+### Errors
 Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_named` (Experimental)
@@ -54578,7 +54578,7 @@ Fails if the working precision limit cannot certify rounding.
 
 The correctly rounded constant `name` at `prec` bits.
 
-# Errors
+### Errors
 Fails for an unknown name or when the working precision limit cannot
 certify rounding.
 
@@ -54590,7 +54590,7 @@ certify rounding.
 
 `num_mp_real_const_names()` lists the exact names accepted by the dyadic constant functions.
 
-The names accepted by [`named`] and [`named_ball`].
+The names accepted by `named` and `named_ball`.
 
 ## `numerical_special.num_mp_real_const_phi` (Experimental)
 
@@ -54602,7 +54602,7 @@ The names accepted by [`named`] and [`named_ball`].
 
 Correctly rounded golden ratio `(1 + sqrt 5) / 2` at `prec` bits.
 
-# Errors
+### Errors
 Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_pi` (Experimental)
@@ -54615,7 +54615,7 @@ Fails if the working precision limit cannot certify rounding.
 
 Correctly rounded `pi` at `prec` bits.
 
-# Errors
+### Errors
 Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_const_pi_scaled` (Experimental)
@@ -54628,8 +54628,8 @@ Fails if the working precision limit cannot certify rounding.
 
 The exact integer floor of `pi * 2^bits`.
 
-# Errors
-Fails when `bits` exceeds [`MAX_BITS`] or the working precision limit
+### Errors
+Fails when `bits` exceeds `MAX_BITS` or the working precision limit
 cannot certify the result.
 
 ## `numerical_special.num_mp_real_const_sqrt2` (Experimental)
@@ -54642,7 +54642,7 @@ cannot certify the result.
 
 Correctly rounded `sqrt 2` at `prec` bits.
 
-# Errors
+### Errors
 Fails if the working precision limit cannot certify rounding.
 
 ## `numerical_special.num_mp_real_cos` (Experimental)
@@ -54655,7 +54655,7 @@ Fails if the working precision limit cannot certify rounding.
 
 A certified outward enclosure of `cos(x)`.
 
-# Errors
+### Errors
 Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 ## `numerical_special.num_mp_real_cosh` (Experimental)
@@ -54668,7 +54668,7 @@ Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 An outward enclosure of the hyperbolic cosine of an exact dyadic.
 
-# Errors
+### Errors
 Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_div` (Experimental)
@@ -54681,7 +54681,7 @@ Divides two canonical dyadic records and rounds the exact quotient once to the r
 
 The quotient, rounded once to `prec` bits.
 
-# Errors
+### Errors
 Fails on division by zero or when the exponent leaves the range.
 
 ## `numerical_special.num_mp_real_exp` (Experimental)
@@ -54694,7 +54694,7 @@ Fails on division by zero or when the exponent leaves the range.
 
 An outward dyadic enclosure of the exponential of an exact real input.
 
-# Errors
+### Errors
 Fails when an exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_exp2` (Experimental)
@@ -54707,7 +54707,7 @@ Fails when an exponent leaves the representable range.
 
 A certified outward enclosure of `2^x`.
 
-# Errors
+### Errors
 Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_exponent` (Experimental)
@@ -54740,7 +54740,7 @@ Returns floor(log2(abs(value))) or None if value is zero.
 
 The integer `value` at precision `prec`, rounded when it does not fit.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_from_f64` (Experimental)
@@ -54753,7 +54753,7 @@ Fails when the exponent would leave the representable range.
 
 The exact value of an `f64` at precision `prec`.
 
-# Errors
+### Errors
 Fails for an infinity or a NaN, or when the exponent leaves the range.
 
 ## `numerical_special.num_mp_real_from_i64` (Experimental)
@@ -54766,7 +54766,7 @@ Fails for an infinity or a NaN, or when the exponent leaves the range.
 
 The integer `value` at precision `prec`, exactly when it fits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_hypot` (Experimental)
@@ -54779,7 +54779,7 @@ Fails when the exponent would leave the representable range.
 
 An outward dyadic enclosure of `sqrt(a^2 + b^2)`.
 
-# Errors
+### Errors
 Fails when the result exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_is_integer` (Experimental)
@@ -54822,7 +54822,7 @@ Numeric limits of the dyadic format used by the multiprecision kernel.
 
 A certified outward enclosure of the natural logarithm of `x`.
 
-# Errors
+### Errors
 Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_log10` (Experimental)
@@ -54835,7 +54835,7 @@ Fails for a non-positive operand or when a result exponent is out of range.
 
 A certified outward enclosure of the decimal logarithm of `x`.
 
-# Errors
+### Errors
 Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_log2` (Experimental)
@@ -54848,7 +54848,7 @@ Fails for a non-positive operand or when a result exponent is out of range.
 
 A certified outward enclosure of the binary logarithm of `x`.
 
-# Errors
+### Errors
 Fails for a non-positive operand or when a result exponent is out of range.
 
 ## `numerical_special.num_mp_real_mantissa` (Experimental)
@@ -54859,7 +54859,7 @@ Fails for a non-positive operand or when a result exponent is out of range.
 
 `num_mp_real_mantissa(value)` Returns the exact arbitrary-width integer mantissa.
 
-The mantissa, normalised to [`Self::precision`] bits.
+The mantissa, normalised to `Self::precision` bits.
 
 ## `numerical_special.num_mp_real_mul` (Experimental)
 
@@ -54871,7 +54871,7 @@ Multiplies two canonical dyadic records and rounds the exact product once to the
 
 The product, rounded once to `prec` bits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_neg` (Experimental)
@@ -54904,7 +54904,7 @@ The value one at precision `prec`.
 
 A certified real power of exact dyadic operands.
 
-# Errors
+### Errors
 Fails for negative bases with non-integer exponents, zero with a negative
 exponent, integer exponents outside signed 64-bit range, or exponent overflow.
 
@@ -54918,7 +54918,7 @@ exponent, integer exponents outside signed 64-bit range, or exponent overflow.
 
 An outward power enclosure for a reduced exact rational exponent.
 
-# Errors
+### Errors
 Fails for a zero denominator, zero base with a negative exponent, negative
 base with an even reduced denominator, or exponent overflow.
 
@@ -54932,7 +54932,7 @@ base with an even reduced denominator, or exponent overflow.
 
 An outward power enclosure for an exact signed integer exponent.
 
-# Errors
+### Errors
 Fails for zero with a negative exponent or when a result exponent is outside
 the representable range. Exponent zero returns one.
 
@@ -54956,7 +54956,7 @@ Rounds mantissa times 2^exponent once to the requested bit precision. Returns th
 
 `mant * 2^exp` rounded to `prec` bits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_rounding_mode` (Experimental)
@@ -54969,7 +54969,7 @@ Fails when the exponent would leave the representable range.
 
 The rounding modes an operator accepts, by name.
 
-# Errors
+### Errors
 Fails for an unknown name.
 
 ## `numerical_special.num_mp_real_scale_decimal` (Experimental)
@@ -54982,7 +54982,7 @@ Fails for an unknown name.
 
 `x * 10^n` rounded once to the target precision with ties to even.
 
-# Errors
+### Errors
 Fails when an exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_scale_decimal_in` (Experimental)
@@ -54995,7 +54995,7 @@ Fails when an exponent is outside the representable range.
 
 `x * 10^n` rounded once in the requested direction.
 
-# Errors
+### Errors
 Fails when an exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_scale_pow2` (Experimental)
@@ -55008,7 +55008,7 @@ Multiplies a dyadic by an integer power of two exactly. Zero keeps its canonical
 
 `self * 2^k`, exact.
 
-# Errors
+### Errors
 Fails when the exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_sign` (Experimental)
@@ -55031,7 +55031,7 @@ Fails when the exponent leaves the representable range.
 
 A certified outward enclosure of `sin(x)`.
 
-# Errors
+### Errors
 Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 ## `numerical_special.num_mp_real_sin_cos` (Experimental)
@@ -55044,7 +55044,7 @@ Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 Computes both sine and cosine with one certified argument reduction.
 
-# Errors
+### Errors
 Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 ## `numerical_special.num_mp_real_sinh` (Experimental)
@@ -55057,7 +55057,7 @@ Fails for an argument magnitude greater than 2^20 or an unsupported exponent.
 
 An outward enclosure of the hyperbolic sine of an exact dyadic.
 
-# Errors
+### Errors
 Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_sqrt` (Experimental)
@@ -55070,7 +55070,7 @@ Rounds the square root of a nonnegative dyadic at the requested bit precision. A
 
 The square root, rounded once to `prec` bits.
 
-# Errors
+### Errors
 Fails for a negative operand or an exponent outside the range.
 
 ## `numerical_special.num_mp_real_sub` (Experimental)
@@ -55083,7 +55083,7 @@ Subtracts two canonical dyadic records and rounds the exact difference once to t
 
 The difference, rounded once to `prec` bits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_tan` (Experimental)
@@ -55096,7 +55096,7 @@ Fails when the exponent would leave the representable range.
 
 A certified outward enclosure of `tan(x)`.
 
-# Errors
+### Errors
 Fails if the cosine enclosure intersects zero, the argument magnitude
 exceeds 2^20, or a result exponent is unsupported.
 
@@ -55110,7 +55110,7 @@ exceeds 2^20, or a result exponent is unsupported.
 
 An outward enclosure of the hyperbolic tangent of an exact dyadic.
 
-# Errors
+### Errors
 Fails when a result exponent is outside the representable range.
 
 ## `numerical_special.num_mp_real_to_f64` (Experimental)
@@ -55137,7 +55137,7 @@ Truncates a dyadic toward zero and returns an exact integer. The dyadic represen
 
 The value truncated toward zero to an integer.
 
-# Errors
+### Errors
 Fails when the exponent leaves the representable range.
 
 ## `numerical_special.num_mp_real_with_precision` (Experimental)
@@ -55150,7 +55150,7 @@ Rounds an existing canonical dyadic to a new bit precision. The rounding modes a
 
 The same value rounded to `prec` bits.
 
-# Errors
+### Errors
 Fails when the exponent would leave the representable range.
 
 ## `numerical_special.num_mp_real_zero` (Experimental)
@@ -55201,8 +55201,8 @@ AAA algorithm (Nakatsukasa, Sete, Trefethen) on real samples
 `(z_i, f_i)`: greedy support-point selection and a least-squares
 weight vector from the SVD of the Loewner matrix.
 
-# Errors
-[`ApproxError::Invalid`] for fewer than 3 samples.
+### Errors
+`ApproxError::Invalid` for fewer than 3 samples.
 
 ## `numerical_vector.num_native_aaa_degree` (Experimental)
 
@@ -55257,7 +55257,7 @@ Generates `num_points` transformed points after `skip` burn-in steps.
 The seed selects the same draw stream on every call. The starting
 point itself is excluded. A request for zero points skips the burn-in.
 
-# Errors
+### Errors
 A nonfinite starting point or step, work count overflow, or allocation
 failure.
 
@@ -55274,7 +55274,7 @@ Prepares an affine IFS from finite coefficients and relative weights.
 Zero-weight transformations are excluded. Bounds are inclusive at
 the upper end of each draw interval.
 
-# Errors
+### Errors
 Invalid shape, weights, coefficients or a failed allocation.
 
 ## `numerical_callback.num_native_augmented_lagrangian_scaled` (Experimental)
@@ -55395,7 +55395,7 @@ Evaluates a polynomial system and its Jacobian at one complex point. Returns {va
 Evaluates the values and complex Jacobian at a point using one power cache.
 
 The arithmetic is ordinary complex `f64` arithmetic. The exponent
-convention matches [`eval_value_and_jacobian_terms`].
+convention matches `eval_value_and_jacobian_terms`.
 
 ## `numerical_vector.num_native_ball_values_at` (Experimental)
 
@@ -55429,7 +55429,7 @@ Corrects up to `t` bit errors in a (possibly shortened) codeword.
 
 Returns the corrected codeword and the number of corrected bits.
 
-# Errors
+### Errors
 Fails if the word is empty, longer than `n`, not binary, or if the
 error pattern is uncorrectable (more than `t` errors that are
 detected; patterns of more than `t` errors may also be mis-decoded
@@ -55446,8 +55446,8 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Decodes a (possibly shortened) codeword to its message bits,
 correcting up to `t` errors.
 
-# Errors
-See [`Bch::correct`].
+### Errors
+See `Bch::correct`.
 
 ## `numerical_vector.num_native_bch_encode` (Experimental)
 
@@ -55460,7 +55460,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Encodes `data` (`1..=k` bits) into a systematic codeword
 `data ++ parity` of `data.len() + (n - k)` bits.
 
-# Errors
+### Errors
 Fails for an empty message, a message longer than `k`, or entries
 other than `0` and `1`.
 
@@ -55475,7 +55475,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Builds the smallest-length code of degree `m <= 16` correcting `t`
 errors that carries at least `data_bits` information bits.
 
-# Errors
+### Errors
 Fails if no supported code is large enough.
 
 ## `numerical_vector.num_native_bch_generator` (Experimental)
@@ -55538,7 +55538,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds the BCH code of length `2^m - 1` correcting `t` errors.
 
-# Errors
+### Errors
 Fails if `m` is outside `2..=16`, `t == 0`, or `t` is so large that
 the code has no information bits (`k < 1`).
 
@@ -55582,7 +55582,7 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `BinomialDist` instance.
 
-# Errors
+### Errors
 Returns an error if `p < 0.0` or `p > 1.0`.
 
 ## `numerical_vector.num_native_binomial_dist_pmf` (Experimental)
@@ -55614,7 +55614,7 @@ Returns the length of the original weight slice.
 Return an integer tensor of zero-based draws in stream order. It advances the supplied session random stream exactly as repeated scalar sampling would. Rust callers can fill existing storage.
 
 Fills an existing slice with the same draws as repeated calls to
-[`Self::sample`], including the advancement of the random stream.
+`Self::sample`, including the advancement of the random stream.
 
 ## `numerical_vector.num_native_categorical_new` (Experimental)
 
@@ -55631,7 +55631,7 @@ zero-weight entry. At least one weight must be positive. The total
 need not be finite before scaling. Conditional alias probabilities
 are rounded down to multiples of `2^-64`.
 
-# Errors
+### Errors
 
 Returns an error for an empty slice, an invalid weight, an all-zero
 slice or an allocation failure.
@@ -55750,7 +55750,7 @@ An upper bound of `|z|` over the rectangle.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-A [`Cx`] as a point ball.
+A `Cx` as a point ball.
 
 ## `numerical_vector.num_native_cball_one` (Experimental)
 
@@ -55925,7 +55925,7 @@ Value at `x in [a, b]`.
 
 Construct a portable native Chebyshev series from a checked serial callback with independent physical coordinate and ordinate units. Bounds, degree, finite callback values, original callback failures and evaluation budgets are checked. Adaptive max_degree is a power of two from 8 through 64. Returns the same coefficient model accepted by native evaluation, derivative, integral and root methods.
 
-Interpolates `f` at the Chebyshev extrema in [`chebyshev_points`] order.
+Interpolates `f` at the Chebyshev extrema in `chebyshev_points` order.
 
 Degree zero and equal endpoints use one function evaluation.
 
@@ -55937,7 +55937,7 @@ Degree zero and equal endpoints use one function evaluation.
 
 Portable native approximation model with independent coordinate and ordinate dimensions. Every query checks kind/version, defining data lengths, finite data, monotone grids where required, interval and allocation budgets. Derivatives restore ordinate/coordinate powers; integrals restore their product. Model values contain only defining data and no process-local references.
 
-Interpolates already sampled values in [`chebyshev_points`] order.
+Interpolates already sampled values in `chebyshev_points` order.
 
 `values[0]` is the sample at `b` for two or more values. One value
 represents a constant on the whole interval. An empty slice
@@ -55963,8 +55963,8 @@ Portable native approximation model with independent coordinate and ordinate dim
 
 Real roots in `[a, b]` from the eigenvalues of the colleague matrix.
 
-# Errors
-[`ApproxError::Singular`] if the eigenvalue iteration fails.
+### Errors
+`ApproxError::Singular` if the eigenvalue iteration fails.
 
 ## `numerical_vector.num_native_classical_gravitational_potential_energy` (Experimental)
 
@@ -56027,10 +56027,10 @@ Simulates projectile motion with air resistance (drag).
 Uses Euler integration to solve equations of motion:
 `F_drag` = -0.5 * ρ * A * Cd * v² * `v_hat`
 
-# Arguments
+### Arguments
 * `params` - Simulation parameters
 
-# Returns
+### Returns
 Vector of (time, x, y, vx, vy) tuples
 
 ## `numerical_vector.num_native_classical_simulate_ising_model` (Experimental)
@@ -56047,12 +56047,12 @@ The Ising model is a mathematical model of ferromagnetism in statistical mechani
 This function simulates the evolution of a 2D lattice of spins using the Metropolis-Hastings
 algorithm to reach thermal equilibrium at a given temperature.
 
-# Arguments
+### Arguments
 * `size` - The dimension of the square lattice (e.g., `size x size`).
 * `temperature` - The temperature of the system.
 * `steps` - The number of Monte Carlo steps to perform.
 
-# Returns
+### Returns
 A `Vec<Vec<i8>>` representing the final spin configuration of the lattice.
 
 ## `numerical_vector.num_native_classical_simulate_n_body` (Experimental)
@@ -56080,7 +56080,7 @@ Simulates the 3D motion of a particle under a force field.
 This function integrates Newton's second law (`F=ma`) for a single particle
 in a given force field using the fourth-order Runge-Kutta method.
 
-# Arguments
+### Arguments
 * `force` - The force `(Fx, Fy, Fz)` as a function of time and the state
   `[x, y, z, vx, vy, vz]`.
 * `mass` - The mass of the particle.
@@ -56089,11 +56089,11 @@ in a given force field using the fourth-order Runge-Kutta method.
 * `t_range` - The time interval `(t_start, t_end)` for the simulation.
 * `num_steps` - The number of time steps.
 
-# Returns
+### Returns
 A `Result` containing a `Vec<Vec<f64>>` representing the trajectory over time,
 or an error string if evaluation fails.
 
-# Errors
+### Errors
 Returns an error if the integration produces a non-finite state.
 
 ## `numerical_vector.num_native_classical_solve_1d_schrodinger` (Experimental)
@@ -56113,16 +56113,16 @@ All supplied grid points are unknowns, including the range endpoints.
 The stencil assumes zero values one grid spacing beyond each endpoint.
 Assumes `hbar = 1` and `m = 1`.
 
-# Arguments
+### Arguments
 * `potential` - The potential `V(x)` as a function of the coordinates.
 * `range` - The spatial range `(x_min, x_max)`.
 * `num_points` - The number of grid points.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(eigenvalues, eigenvectors_matrix)`,
 or an error string if the number of points is too small or evaluation fails.
 
-# Errors
+### Errors
 Returns an error if `num_points` is less than 3, if symbolic evaluation fails, or if the decomposition fails to converge.
 
 ## `numerical_vector.num_native_classical_solve_2d_schrodinger` (Experimental)
@@ -56143,18 +56143,18 @@ retained with separate boundary modes at the diagonal values `1e12 + V`.
 Assumes `hbar = 1` and `m = 1`.
 Warning: For large grids, this dense matrix approach can be very slow and memory-intensive.
 
-# Arguments
+### Arguments
 * `potential_fn` - The potential `V(x,y)` as a function of the coordinates.
 * `ranges` - The spatial ranges `(x_min, x_max, y_min, y_max)`.
 * `grid` - The number of grid points `(nx, ny)` in each direction (including boundaries).
 
 Eigenvectors are columns. Grid rows vary `y` fastest.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(eigenvalues, eigenvectors_matrix)`,
 or an error string if grid dimensions are too small or evaluation fails.
 
-# Errors
+### Errors
 Returns an error if grid dimensions are less than 3, if symbolic evaluation fails, or if the decomposition fails to converge.
 
 ## `numerical_vector.num_native_classical_solve_3d_schrodinger` (Experimental)
@@ -56176,18 +56176,18 @@ Assumes `hbar = 1` and `m = 1`.
 Warning: For large grids, this dense matrix approach can be extremely slow and memory-intensive.
 Consider smaller grids or sparse/iterative methods for higher performance.
 
-# Arguments
+### Arguments
 * `potential_fn` - The potential `V(x,y,z)` as a function of the coordinates.
 * `ranges` - The spatial ranges `(x_min, x_max, y_min, y_max, z_min, z_max)`.
 * `grid` - The number of grid points `(nx, ny, nz)` in each direction (including boundaries).
 
 Eigenvectors are columns. Grid rows vary `z` fastest.
 
-# Returns
+### Returns
 A `Result` containing a tuple `(eigenvalues, eigenvectors_matrix)`,
 or an error string if grid dimensions are too small, too large, or evaluation fails.
 
-# Errors
+### Errors
 Returns an error if grid dimensions are less than 3, if the total number of points exceeds 25,000, if symbolic evaluation fails, or if the decomposition fails to converge.
 
 ## `numerical_vector.num_native_classical_solve_heat_equation_1d_crank_nicolson` (Experimental)
@@ -56207,11 +56207,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 2D Crank-Nicolson heat equation; 2D counterpart of
-[`solve_heat_equation_1d_crank_nicolson`]. `init_func(x, y)`; arrays are flat
+`solve_heat_equation_1d_crank_nicolson`. `init_func(x, y)`; arrays are flat
 with `x` fastest.
 
-# Errors
-As [`solve_heat_equation_nd_crank_nicolson`].
+### Errors
+As `solve_heat_equation_nd_crank_nicolson`.
 
 ## `numerical_vector.num_native_classical_solve_heat_equation_3d_crank_nicolson` (Experimental)
 
@@ -56221,10 +56221,10 @@ As [`solve_heat_equation_nd_crank_nicolson`].
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-3D Crank-Nicolson heat equation; see [`solve_heat_equation_2d_crank_nicolson`].
+3D Crank-Nicolson heat equation; see `solve_heat_equation_2d_crank_nicolson`.
 
-# Errors
-As [`solve_heat_equation_nd_crank_nicolson`].
+### Errors
+As `solve_heat_equation_nd_crank_nicolson`.
 
 ## `numerical_vector.num_native_classical_solve_heat_equation_nd_crank_nicolson` (Experimental)
 
@@ -56239,9 +56239,9 @@ Heat equation `u_t = alpha Laplacian u` on a box by Crank-Nicolson.
 Factorised ADI, any of 1D, 2D, 3D, with zero Dirichlet boundaries.
 `ranges[a]` is the extent of axis `a`, `nodes[a]` its node count (flat arrays,
 `x` fastest) and `init_func` receives the coordinates. Returns `nt + 1`
-snapshots like [`solve_heat_equation_1d_crank_nicolson`].
+snapshots like `solve_heat_equation_1d_crank_nicolson`.
 
-# Errors
+### Errors
 For a bad shape (1 to 3 axes, >= 3 nodes each), `nt < 1` or a bad range.
 
 ## `numerical_vector.num_native_classical_solve_wave_equation_1d` (Experimental)
@@ -56258,7 +56258,7 @@ This function implements a basic explicit finite-difference scheme for the 1D wa
 It requires initial displacement and velocity profiles and applies Dirichlet boundary conditions.
 Stability is governed by the CFL condition (`c*dt/dx <= 1`).
 
-# Arguments
+### Arguments
 * `initial_u` - Initial displacement vector (length `num_points`).
 * `initial_ut` - Initial velocity vector (length `num_points`).
 * `c` - Wave speed.
@@ -56266,11 +56266,11 @@ Stability is governed by the CFL condition (`c*dt/dx <= 1`).
 * `dt` - Time step size (must satisfy CFL condition).
 * `num_steps` - Number of time steps to march.
 
-# Returns
+### Returns
 A `Result` containing a `Vec<Vec<f64>>` where each inner `Vec` is the solution `u`
 at a given time step, or an error string if input dimensions mismatch or CFL is violated.
 
-# Errors
+### Errors
 Returns an error if initial vectors have different lengths, if `num_points` < 3, or if the CFL stability condition is violated.
 
 ## `numerical_vector.num_native_classical_solve_wave_equation_2d` (Experimental)
@@ -56284,9 +56284,9 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 2D wave equation `u_tt = c^2 (u_xx + u_yy)` by explicit leapfrog.
 
 Zero Dirichlet boundaries, flat arrays with `x` fastest. 2D counterpart of
-[`solve_wave_equation_1d`]; stable for `|c| dt sqrt(1/dx^2 + 1/dy^2) <= 1`.
+`solve_wave_equation_1d`; stable for `|c| dt sqrt(1/dx^2 + 1/dy^2) <= 1`.
 
-# Errors
+### Errors
 For inconsistent lengths or a violated CFL condition.
 
 ## `numerical_vector.num_native_classical_solve_wave_equation_3d` (Experimental)
@@ -56297,10 +56297,10 @@ For inconsistent lengths or a violated CFL condition.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-3D wave equation by explicit leapfrog; see [`solve_wave_equation_2d`].
+3D wave equation by explicit leapfrog; see `solve_wave_equation_2d`.
 
-# Errors
-As [`solve_wave_equation_2d`].
+### Errors
+As `solve_wave_equation_2d`.
 
 ## `numerical_vector.num_native_classical_total_kinetic_energy` (Experimental)
 
@@ -56562,10 +56562,10 @@ Portable native approximation model with independent coordinate and ordinate dim
 
 Builds an interpolating spline through `(x, y)`.
 
-# Errors
-[`ApproxError::Invalid`] for fewer than 3 points (4 for not-a-knot)
+### Errors
+`ApproxError::Invalid` for fewer than 3 points (4 for not-a-knot)
 non-increasing abscissae, or non-finite data or clamped derivatives;
-[`ApproxError::Singular`] if the system overflows or cannot be solved.
+`ApproxError::Singular` if the system overflows or cannot be solved.
 
 ## `numerical_callback.num_native_curl_scaled` (Experimental)
 
@@ -56590,7 +56590,7 @@ Damped harmonic oscillator solution.
 Returns position for underdamped case: x(t) = A * e^(-γt) * cos(ω't + φ)
 where ω' = √(ω₀² - γ²)
 
-# Arguments
+### Arguments
 * `amplitude` - Initial amplitude
 * `omega0` - Natural angular frequency ω₀
 * `gamma` - Damping coefficient γ
@@ -56717,11 +56717,11 @@ Explicit native array/device object specialization. IR, buffer and generic stora
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
 `c = a * b` for row-major `a` (`m x k`), `b` (`k x n`), `c` (`m x n`),
-through [`matmul_kernel`]. This is what a device without a tuned
+through `matmul_kernel`. This is what a device without a tuned
 `matmul` of its own uses.
 
-# Errors
-[`DeviceError::Mismatch`] on wrong sizes; any error of the launch.
+### Errors
+`DeviceError::Mismatch` on wrong sizes; any error of the launch.
 
 ## `numerical_vector.num_native_device_array_reduce` (Experimental)
 
@@ -56731,10 +56731,10 @@ through [`matmul_kernel`]. This is what a device without a tuned
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-Reduces a whole one-column buffer on the device (see [`reduce_column`]).
+Reduces a whole one-column buffer on the device (see `reduce_column`).
 
-# Errors
-As [`reduce_column`].
+### Errors
+As `reduce_column`.
 
 ## `numerical_vector.num_native_device_backend` (Experimental)
 
@@ -56800,7 +56800,7 @@ Number of elements.
 
 Explicit native array/device object specialization. IR, buffer and generic storage values are normalized; physical programs retain their tape reference frame. Shapes and native execution work are bounded before launch.
 
-Wraps device storage. For [`Device`] implementors.
+Wraps device storage. For `Device` implementors.
 
 ## `numerical_vector.num_native_device_buffer_owner` (Experimental)
 
@@ -56810,7 +56810,7 @@ Wraps device storage. For [`Device`] implementors.
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-The [`DeviceInfo`]-independent unique number of the owning device.
+The `DeviceInfo`-independent unique number of the owning device.
 
 ## `numerical_vector.num_native_device_buffer_storage_extra` (Experimental)
 
@@ -56840,7 +56840,7 @@ The device-private storage, mutably.
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-The device kinds this *build* can offer, as [`DeviceKind::tag`]s.
+The device kinds this *build* can offer, as `DeviceKind::tag`s.
 
 A compile-time fact (it does not probe hardware), so it can go in the kernel
 manifest. `gpu-wgpu` here means the build can drive GPUs; whether one is
@@ -56856,8 +56856,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Finishes with the given outputs.
 
-# Errors
-[`DeviceError::InvalidKernel`] when the result does not validate.
+### Errors
+`DeviceError::InvalidKernel` when the result does not validate.
 
 ## `numerical_vector.num_native_device_builder_finish_fold` (Experimental)
 
@@ -56869,8 +56869,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Finishes a program with a loop.
 
-# Errors
-[`DeviceError::InvalidKernel`] when the result does not validate.
+### Errors
+`DeviceError::InvalidKernel` when the result does not validate.
 
 ## `numerical_vector.num_native_device_builder_idx` (Experimental)
 
@@ -56953,10 +56953,10 @@ its own fold, if any, is not carried over: splice elementwise programs.
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-Checks the arguments of a [`Device::copy`]. For implementors.
+Checks the arguments of a `Device::copy`. For implementors.
 
-# Errors
-[`DeviceError::Mismatch`].
+### Errors
+`DeviceError::Mismatch`.
 
 ## `numerical_vector.num_native_device_check_launch` (Experimental)
 
@@ -56968,8 +56968,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Checks the buffers and sizes of a launch. For implementors.
 
-# Errors
-[`DeviceError::Mismatch`].
+### Errors
+`DeviceError::Mismatch`.
 
 ## `numerical_vector.num_native_device_check_launch_cols` (Experimental)
 
@@ -56979,11 +56979,11 @@ Checks the buffers and sizes of a launch. For implementors.
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-Checks the buffers and sizes of a [`Device::launch_cols`]. For
+Checks the buffers and sizes of a `Device::launch_cols`. For
 implementors.
 
-# Errors
-[`DeviceError::Mismatch`]; [`DeviceError::Unsupported`] when a length
+### Errors
+`DeviceError::Mismatch`; `DeviceError::Unsupported` when a length
 does not fit the 32-bit indices every device shares.
 
 ## `numerical_vector.num_native_device_cmp` (Experimental)
@@ -57123,9 +57123,9 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Emits `ir` for the target in `options`.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `ir` does not validate or the
-workgroup size is zero; [`DeviceError::Unsupported`] when the target has
+### Errors
+`DeviceError::InvalidKernel` when `ir` does not validate or the
+workgroup size is zero; `DeviceError::Unsupported` when the target has
 no type of the requested precision.
 
 ## `numerical_vector.num_native_device_emit_ds` (Experimental)
@@ -57138,11 +57138,11 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Emits the double-single WGSL module for `ir`.
 
-The bindings are those of [`super::emit`] with `array<vec2<f32>>` for
+The bindings are those of `super::emit` with `array<vec2<f32>>` for
 `rssn_in`, `rssn_params` and `rssn_out`.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `ir` does not validate or the
+### Errors
+`DeviceError::InvalidKernel` when `ir` does not validate or the
 workgroup size is zero.
 
 ## `numerical_vector.num_native_device_emit_wgsl` (Experimental)
@@ -57155,8 +57155,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Emits the WGSL module.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `ir` does not validate or the
+### Errors
+`DeviceError::InvalidKernel` when `ir` does not validate or the
 workgroup size is zero.
 
 ## `numerical_vector.num_native_device_emitter_emit` (Experimental)
@@ -57187,14 +57187,14 @@ Integrates `y' = f([t,] y; params)` from `t0` to `t1 > t0` for many
 initial conditions at once with adaptive Dormand-Prince 5(4) steps.
 
 Every trajectory carries its own time and step size on the device
-([`dopri5_step`]), so a stiff row takes small steps while the others take
+(`dopri5_step`), so a stiff row takes small steps while the others take
 large ones. The host only asks, every few launches, for the minimum of
-the time column ([`reduce_column`]): one number crosses per check. The
+the time column (`reduce_column`): one number crosses per check. The
 result for a row does not depend on the rest of the batch.
 
-# Errors
-Any [`DeviceError`]; [`DeviceError::Mismatch`] for `t1 < t0`, a wrong
-parameter count or ragged initial conditions; [`DeviceError::Backend`]
+### Errors
+Any `DeviceError`; `DeviceError::Mismatch` for `t1 < t0`, a wrong
+parameter count or ragged initial conditions; `DeviceError::Backend`
 when some trajectory has not arrived after `tolerance.max_launches`
 launches (a blow-up, or a tolerance the float type cannot meet).
 
@@ -57207,16 +57207,16 @@ launches (a blow-up, or a tolerance the float type cannot meet).
 Explicit native array/device object specialization. IR, buffer and generic storage values are normalized; physical programs retain their tape reference frame. Shapes and native execution work are bounded before launch.
 
 Integrates `y' = f([t,] y; params)` for many initial conditions at once
-with fixed-step RK4, entirely through [`Device::launch`].
+with fixed-step RK4, entirely through `Device::launch`.
 
 `y0[i][row]` is state variable `i` of trajectory `row`. Returns the states
-at `t1` in the same layout. The step kernel ([`rk4_step`]) is compiled once;
+at `t1` in the same layout. The step kernel (`rk4_step`) is compiled once;
 each of the `steps` launches advances every trajectory by
 `(t1 - t0) / steps`. Trajectories are independent, so the result for a row
 does not depend on the rest of the batch.
 
-# Errors
-Any [`DeviceError`]; [`DeviceError::Mismatch`] for `steps == 0`.
+### Errors
+Any `DeviceError`; `DeviceError::Mismatch` for `steps == 0`.
 
 ## `numerical_vector.num_native_device_eval_at_extra` (Experimental)
 
@@ -57247,8 +57247,8 @@ Explicit native backend specialization. Feature-disabled JIT/GPU builds return U
 
 Opens `adapter`.
 
-# Errors
-[`DeviceError::Backend`] when the device cannot be created.
+### Errors
+`DeviceError::Backend` when the device cannot be created.
 
 ## `numerical_vector.num_native_device_gpu_probe` (Experimental)
 
@@ -57303,9 +57303,9 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Lowers a tape.
 
-# Errors
-[`DeviceError::Unsupported`] when the tape contains a host call
-(`Call`, `Extern1`, `Extern2`); [`DeviceError::InvalidKernel`] when it
+### Errors
+`DeviceError::Unsupported` when the tape contains a host call
+(`Call`, `Extern1`, `Extern2`); `DeviceError::InvalidKernel` when it
 is malformed.
 
 ## `numerical_vector.num_native_device_kernel_is_elementwise` (Experimental)
@@ -57342,8 +57342,8 @@ Checks SSA order, index ranges, register types and phases. Every
 device calls this before it runs or emits a program, so a malformed
 program cannot index outside a register file or a buffer.
 
-# Errors
-[`DeviceError::InvalidKernel`].
+### Errors
+`DeviceError::InvalidKernel`.
 
 ## `numerical_vector.num_native_device_kind` (Experimental)
 
@@ -57390,11 +57390,11 @@ A WGSL `f32` expression for a constant.
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
 Upload, launch, download: `columns[i][row]` in, one vector per output out.
-The simple path; hold [`Buffer`]s yourself to keep data on the device
+The simple path; hold `Buffer`s yourself to keep data on the device
 between launches.
 
-# Errors
-Any [`DeviceError`].
+### Errors
+Any `DeviceError`.
 
 ## `numerical_vector.num_native_device_map_physical` (Experimental)
 
@@ -57415,8 +57415,8 @@ Explicit native array/device object specialization. IR, buffer and generic stora
 `op` over every output of `map` applied to `columns`, fused: one value
 per output of `map`, and no mapped column is ever stored.
 
-# Errors
-Any [`DeviceError`]; [`DeviceError::Mismatch`] when the columns differ in
+### Errors
+Any `DeviceError`; `DeviceError::Mismatch` when the columns differ in
 length or number.
 
 ## `numerical_vector.num_native_device_map_reduce_pass` (Experimental)
@@ -57433,8 +57433,8 @@ The first pass of a fused map-reduce.
 the reduction block and each of its outputs is combined with `op`. The
 mapped columns never exist.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `map` is not elementwise or uses
+### Errors
+`DeviceError::InvalidKernel` when `map` is not elementwise or uses
 `gather`.
 
 ## `numerical_vector.num_native_device_matmul` (Experimental)
@@ -57457,7 +57457,7 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 column 1), one row of the launch per element of `C` (`m * n` rows).
 Parameter 0 is `n`; `k` follows from the length of `B`.
 
-# Errors
+### Errors
 Never in practice; the kernel is fixed.
 
 ## `numerical_vector.num_native_device_native_compile` (Experimental)
@@ -57497,7 +57497,7 @@ bailed (the caller then interprets the launch).
 
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
-A fresh owner number for a [`Buffer`]'s device. Each device instance takes
+A fresh owner number for a `Buffer`'s device. Each device instance takes
 one at construction.
 
 ## `numerical_vector.num_native_device_num_to_idx` (Experimental)
@@ -57577,7 +57577,7 @@ The operand registers (at most three) and how many are used.
 Explicit checked native device adapter. Machine IR and buffers use normalized coordinates; use physical map for independently measured columns. Session, shape and bounded work are validated before native execution.
 
 The type of the value this instruction defines (`select` takes the
-type of its branches, which [`KernelIr::analyse`] resolves; here it
+type of its branches, which `KernelIr::analyse` resolves; here it
 reports a number).
 
 ## `numerical_vector.num_native_device_op_unary` (Experimental)
@@ -57619,8 +57619,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Packs columns into one column-major host vector.
 
-# Errors
-[`DeviceError::Mismatch`] when the columns differ in length.
+### Errors
+`DeviceError::Mismatch` when the columns differ in length.
 
 ## `numerical_vector.num_native_device_pairwise_kernel_extra` (Experimental)
 
@@ -57638,8 +57638,8 @@ of the result is the `op`-combination over every `j` of output `k` of
 `pair`. With `skip_self` the term `j == i` is left out. The attributes of
 body `i` are loaded once per row, not once per pair.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `pair` does not have that shape.
+### Errors
+`DeviceError::InvalidKernel` when `pair` does not have that shape.
 
 ## `numerical_vector.num_native_device_plan_add_extra` (Experimental)
 
@@ -57652,8 +57652,8 @@ Explicit native array/device object specialization. IR, buffer and generic stora
 Adds a kernel reading `inputs` (one source per input column of `ir`)
 with the uniform `params`.
 
-# Errors
-[`DeviceError::InvalidKernel`] when the kernel does not validate, the
+### Errors
+`DeviceError::InvalidKernel` when the kernel does not validate, the
 counts do not match, or a source names a later kernel, a missing
 output or a missing external column.
 
@@ -57677,7 +57677,7 @@ launches removed.
 
 Explicit native array/device object specialization. IR, buffer and generic storage values are normalized; physical programs retain their tape reference frame. Shapes and native execution work are bounded before launch.
 
-The number of launches [`Plan::run`] performs.
+The number of launches `Plan::run` performs.
 
 ## `numerical_vector.num_native_device_plan_new_extra` (Experimental)
 
@@ -57697,11 +57697,11 @@ A plan over `externals` input columns.
 
 Explicit native array/device object specialization. IR, buffer and generic storage values are normalized; physical programs retain their tape reference frame. Shapes and native execution work are bounded before launch.
 
-Asks for `source` to be returned by [`Plan::run`] (results come back
+Asks for `source` to be returned by `Plan::run` (results come back
 in the order they were asked for).
 
-# Errors
-[`DeviceError::InvalidKernel`] for a source that does not exist.
+### Errors
+`DeviceError::InvalidKernel` for a source that does not exist.
 
 ## `numerical_vector.num_native_device_plan_run_extra` (Experimental)
 
@@ -57714,8 +57714,8 @@ Explicit native array/device object specialization. IR, buffer and generic stora
 Runs the plan on `device`: `externals[i]` is external column `i`
 (`rows` values each). Returns the requested results.
 
-# Errors
-[`DeviceError::Mismatch`] when a column has the wrong length or the
+### Errors
+`DeviceError::Mismatch` when a column has the wrong length or the
 count of externals is wrong; any error of the device.
 
 ## `numerical_vector.num_native_device_preferred_dtype` (Experimental)
@@ -57750,8 +57750,8 @@ Reduces column `column` of `buffer`, whose columns have the lengths
 Only the final value crosses to the host. An empty column gives the
 identity of `op`.
 
-# Errors
-Any [`DeviceError`]; [`DeviceError::Unsupported`] on a device without
+### Errors
+Any `DeviceError`; `DeviceError::Unsupported` on a device without
 structured kernels.
 
 ## `numerical_vector.num_native_device_reduce_combine` (Experimental)
@@ -57786,8 +57786,8 @@ One pass of a tree reduction over column `column` of a buffer with
 `inputs` columns: row `r` combines elements `r * FAN_IN ..` of that
 column.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `column >= inputs`.
+### Errors
+`DeviceError::InvalidKernel` when `column >= inputs`.
 
 ## `numerical_vector.num_native_device_registry_default` (Experimental)
 
@@ -57872,8 +57872,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 
 Adds a device.
 
-# Errors
-[`DeviceError::Mismatch`] when the id is taken.
+### Errors
+`DeviceError::Mismatch` when the id is taken.
 
 ## `numerical_vector.num_native_device_rhs_shape` (Experimental)
 
@@ -57886,8 +57886,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 Checks that `rhs` is an ODE right-hand side for `n_state` variables and
 reports whether it takes the time as input 0.
 
-# Errors
-[`DeviceError::InvalidKernel`].
+### Errors
+`DeviceError::InvalidKernel`.
 
 ## `numerical_vector.num_native_device_rk4` (Experimental)
 
@@ -57907,8 +57907,8 @@ followed by two more, `t` at index `rhs.params` and the step `h` at
 `steps` times with a changing `t` integrates every row, that is every
 initial condition, with the same program: the ODE-ensemble pattern.
 
-# Errors
-[`DeviceError::InvalidKernel`] when the shape of `rhs` does not match, or
+### Errors
+`DeviceError::InvalidKernel` when the shape of `rhs` does not match, or
 when `rhs` is not elementwise or uses `gather` (which addresses columns
 and cannot be composed).
 
@@ -57930,8 +57930,8 @@ followed by two more, `t` at index `rhs.params` and the step `h` at
 `steps` times with a changing `t` integrates every row, that is every
 initial condition, with the same program: the ODE-ensemble pattern.
 
-# Errors
-[`DeviceError::InvalidKernel`] when the shape of `rhs` does not match, or
+### Errors
+`DeviceError::InvalidKernel` when the shape of `rhs` does not match, or
 when `rhs` is not elementwise or uses `gather` (which addresses columns
 and cannot be composed).
 
@@ -57946,8 +57946,8 @@ Explicit checked native device adapter. Machine IR and buffers use normalized co
 Launches `ir` over host columns of independent lengths and downloads the
 outputs, one vector per output column.
 
-# Errors
-Any [`DeviceError`].
+### Errors
+Any `DeviceError`.
 
 ## `numerical_vector.num_native_device_select_is_true` (Experimental)
 
@@ -57974,7 +57974,7 @@ vector. One row of the launch per matrix row.
 Row pointers and column indices are stored as floats, so they are exact
 below `2^24` on an `f32` device (`2^53` on an `f64` one).
 
-# Errors
+### Errors
 Never in practice; the kernel is fixed.
 
 ## `numerical_vector.num_native_device_stencil1d_extra` (Experimental)
@@ -57987,8 +57987,8 @@ Explicit native array/device object specialization. IR, buffer and generic stora
 
 A 1-D stencil: `out[r] = sum of weight * x[r + offset]` over `points`.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `points` is empty or an offset does
+### Errors
+`DeviceError::InvalidKernel` when `points` is empty or an offset does
 not fit 32 bits.
 
 ## `numerical_vector.num_native_device_stencil2d_extra` (Experimental)
@@ -58005,8 +58005,8 @@ A 2-D stencil on a row-major `ny x nx` grid stored in one column.
 (`(dx, dy, weight)`). Parameter 0 is `nx`; `ny` follows from the column
 length. The boundary rule applies per axis.
 
-# Errors
-[`DeviceError::InvalidKernel`] when `points` is empty or an offset does
+### Errors
+`DeviceError::InvalidKernel` when `points` is empty or an offset does
 not fit 32 bits.
 
 ## `numerical_vector.num_native_device_storage_as_any_extra` (Experimental)
@@ -58152,15 +58152,15 @@ The probability density (or mass) at `x`.
 
 Native inverse CDF restored to sample units. Valid infinite endpoint quantiles are preserved.
 
-The `u`-quantile, `0 ≤ u ≤ 1`: the inverse of [`Distribution::cdf`].
+The `u`-quantile, `0 ≤ u ≤ 1`: the inverse of `Distribution::cdf`.
 
 Closed-form inverses are used when available. Other continuous distributions
 invert the CDF by bracketed bisection, and discrete distributions search
 for the smallest supported count whose CDF reaches `u`.
 
-# Errors
+### Errors
 
-[`DistError::Domain`] when `u` is outside `[0, 1]` or a
+`DistError::Domain` when `u` is outside `[0, 1]` or a
 parameter is unusable.
 
 ## `numerical_vector.num_native_distribution_sample` (Experimental)
@@ -58173,9 +58173,9 @@ Native FnMut uniform-source specialization using the shared session-owned Rng. B
 
 One sample, from a uniform source on `[0, 1)`.
 
-# Errors
+### Errors
 
-[`DistError::Domain`] for a parameter the sampler cannot use.
+`DistError::Domain` for a parameter the sampler cannot use.
 
 ## `numerical_vector.num_native_distribution_variance` (Experimental)
 
@@ -58257,7 +58257,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Random uniform positions and Maxwell velocities with zero total momentum.
 
-# Errors
+### Errors
 For a bad dimension, a box smaller than three cut-offs, or fewer than two particles.
 
 ## `numerical_vector.num_native_dpd_pressure` (Experimental)
@@ -58296,11 +58296,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Replaces the periodic boundary along `wall.axis` by a slab bounded by two walls at `0`
 and `L`. Particles outside are folded back and reflected; the wall force acts on later
 steps. Pair forces along that axis use the plain (not minimum-image) distance, and
-[`Dpd::pressure`] includes the virial of the wall force. Only one axis can be walled.
+`Dpd::pressure` includes the virial of the wall force. Only one axis can be walled.
 
-# Errors
+### Errors
 For an axis outside the dimension, a negative `a_wall`, or a
-[`WallKind::NoSlip`] friction outside `[0, 1]`.
+`WallKind::NoSlip` friction outside `[0, 1]`.
 
 ## `numerical_vector.num_native_dpd_state` (Experimental)
 
@@ -58520,7 +58520,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Sets the general cell matrix (rows are lattice vectors), refreshing `len` and the inverse.
 
-# Errors
+### Errors
 Fails if the matrix is singular.
 
 ## `numerical_vector.num_native_engine_box_set_cell_d2` (Experimental)
@@ -58533,7 +58533,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Sets the general cell matrix (rows are lattice vectors), refreshing `len` and the inverse.
 
-# Errors
+### Errors
 Fails if the matrix is singular.
 
 ## `numerical_vector.num_native_engine_box_set_cell_d3` (Experimental)
@@ -58546,7 +58546,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Sets the general cell matrix (rows are lattice vectors), refreshing `len` and the inverse.
 
-# Errors
+### Errors
 Fails if the matrix is singular.
 
 ## `numerical_vector.num_native_engine_box_to_fractional_d1` (Experimental)
@@ -58589,7 +58589,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Fully periodic triclinic box with lattice vectors `h[k]` (rows).
 
-# Errors
+### Errors
 Fails if the lattice vectors are linearly dependent.
 
 ## `numerical_vector.num_native_engine_box_triclinic_d2` (Experimental)
@@ -58602,7 +58602,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Fully periodic triclinic box with lattice vectors `h[k]` (rows).
 
-# Errors
+### Errors
 Fails if the lattice vectors are linearly dependent.
 
 ## `numerical_vector.num_native_engine_box_triclinic_d3` (Experimental)
@@ -58615,7 +58615,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Fully periodic triclinic box with lattice vectors `h[k]` (rows).
 
-# Errors
+### Errors
 Fails if the lattice vectors are linearly dependent.
 
 ## `numerical_vector.num_native_engine_box_volume_d1` (Experimental)
@@ -58694,8 +58694,8 @@ only on the list length; the blocks run concurrently and are added in block orde
 is independent of the thread count (it differs from the single-accumulator sum of shorter lists
 in the last bits).
 
-# Errors
-Propagates [`ForceField::validate`] errors.
+### Errors
+Propagates `ForceField::validate` errors.
 
 ## `numerical_vector.num_native_engine_compute_forces_d2` (Experimental)
 
@@ -58712,8 +58712,8 @@ only on the list length; the blocks run concurrently and are added in block orde
 is independent of the thread count (it differs from the single-accumulator sum of shorter lists
 in the last bits).
 
-# Errors
-Propagates [`ForceField::validate`] errors.
+### Errors
+Propagates `ForceField::validate` errors.
 
 ## `numerical_vector.num_native_engine_compute_forces_d3` (Experimental)
 
@@ -58730,8 +58730,8 @@ only on the list length; the blocks run concurrently and are added in block orde
 is independent of the thread count (it differs from the single-accumulator sum of shorter lists
 in the last bits).
 
-# Errors
-Propagates [`ForceField::validate`] errors.
+### Errors
+Propagates `ForceField::validate` errors.
 
 ## `numerical_vector.num_native_engine_energy_drift_slope` (Experimental)
 
@@ -58805,7 +58805,7 @@ Couples a Nose-Hoover chain of `m` thermostats (relaxation time `tau`, temperatu
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Adds a Langevin piston with the given friction (see [`FlexibleBarostat::cell_friction`]).
+Adds a Langevin piston with the given friction (see `FlexibleBarostat::cell_friction`).
 
 ## `numerical_vector.num_native_engine_flexible_with_tensor` (Experimental)
 
@@ -58919,7 +58919,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Validates the force field for dimension `D`.
 
-# Errors
+### Errors
 Dihedrals need `D = 3`; angles need `D >= 2`.
 
 ## `numerical_vector.num_native_engine_forcefield_validate_d2` (Experimental)
@@ -58932,7 +58932,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Validates the force field for dimension `D`.
 
-# Errors
+### Errors
 Dihedrals need `D = 3`; angles need `D >= 2`.
 
 ## `numerical_vector.num_native_engine_forcefield_validate_d3` (Experimental)
@@ -58945,7 +58945,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Validates the force field for dimension `D`.
 
-# Errors
+### Errors
 Dihedrals need `D = 3`; angles need `D >= 2`.
 
 ## `numerical_vector.num_native_engine_forces_data_d1` (Experimental)
@@ -59400,7 +59400,7 @@ Both accumulators must use the same bins, cutoff and coordinate units.
 Each group's original per-frame population and volume determine its
 weight in the merged result.
 
-# Errors
+### Errors
 Mismatched bin counts or cutoffs, or a nonfinite combined count.
 
 ## `numerical_vector.num_native_engine_rdf_merge_d2` (Experimental)
@@ -59417,7 +59417,7 @@ Both accumulators must use the same bins, cutoff and coordinate units.
 Each group's original per-frame population and volume determine its
 weight in the merged result.
 
-# Errors
+### Errors
 Mismatched bin counts or cutoffs, or a nonfinite combined count.
 
 ## `numerical_vector.num_native_engine_rdf_merge_d3` (Experimental)
@@ -59434,7 +59434,7 @@ Both accumulators must use the same bins, cutoff and coordinate units.
 Each group's original per-frame population and volume determine its
 weight in the merged result.
 
-# Errors
+### Errors
 Mismatched bin counts or cutoffs, or a nonfinite combined count.
 
 ## `numerical_vector.num_native_engine_rdf_new_d1` (Experimental)
@@ -59570,7 +59570,7 @@ Construct the actual native driver with an owned force field transferred once. T
 
 Creates a simulation and evaluates the initial forces.
 
-# Errors
+### Errors
 Propagates force-field validation errors.
 
 ## `numerical_vector.num_native_engine_simulation_new_d2` (Experimental)
@@ -59583,7 +59583,7 @@ Construct the actual native driver with an owned force field transferred once. T
 
 Creates a simulation and evaluates the initial forces.
 
-# Errors
+### Errors
 Propagates force-field validation errors.
 
 ## `numerical_vector.num_native_engine_simulation_new_d3` (Experimental)
@@ -59596,7 +59596,7 @@ Construct the actual native driver with an owned force field transferred once. T
 
 Creates a simulation and evaluates the initial forces.
 
-# Errors
+### Errors
 Propagates force-field validation errors.
 
 ## `numerical_vector.num_native_engine_simulation_pressure_d1` (Experimental)
@@ -59667,7 +59667,7 @@ Pressure tensor `(sum m v v + virial) / V`.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Replaces [`MdSimulation::constraint_virial`] by the exact instantaneous constraint-force
+Replaces `MdSimulation::constraint_virial` by the exact instantaneous constraint-force
 virial of the current state (plain Newtonian flow, see the module notes).
 
 ## `numerical_vector.num_native_engine_simulation_refresh_constraint_virial_d2` (Experimental)
@@ -59678,7 +59678,7 @@ virial of the current state (plain Newtonian flow, see the module notes).
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Replaces [`MdSimulation::constraint_virial`] by the exact instantaneous constraint-force
+Replaces `MdSimulation::constraint_virial` by the exact instantaneous constraint-force
 virial of the current state (plain Newtonian flow, see the module notes).
 
 ## `numerical_vector.num_native_engine_simulation_refresh_constraint_virial_d3` (Experimental)
@@ -59689,7 +59689,7 @@ virial of the current state (plain Newtonian flow, see the module notes).
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Replaces [`MdSimulation::constraint_virial`] by the exact instantaneous constraint-force
+Replaces `MdSimulation::constraint_virial` by the exact instantaneous constraint-force
 virial of the current state (plain Newtonian flow, see the module notes).
 
 ## `numerical_vector.num_native_engine_simulation_run_d1` (Experimental)
@@ -59702,7 +59702,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Runs `n` steps.
 
-# Errors
+### Errors
 Propagates step errors.
 
 ## `numerical_vector.num_native_engine_simulation_run_d2` (Experimental)
@@ -59715,7 +59715,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Runs `n` steps.
 
-# Errors
+### Errors
 Propagates step errors.
 
 ## `numerical_vector.num_native_engine_simulation_run_d3` (Experimental)
@@ -59728,7 +59728,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Runs `n` steps.
 
-# Errors
+### Errors
 Propagates step errors.
 
 ## `numerical_vector.num_native_engine_simulation_set_barostat_d1` (Experimental)
@@ -59837,7 +59837,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Advances one time step.
 
-# Errors
+### Errors
 Fails for unsupported combinations (isotropic MTK with a thermostat or constraints, Langevin with a flexible cell) or force-field errors.
 
 ## `numerical_vector.num_native_engine_simulation_step_d2` (Experimental)
@@ -59850,7 +59850,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Advances one time step.
 
-# Errors
+### Errors
 Fails for unsupported combinations (isotropic MTK with a thermostat or constraints, Langevin with a flexible cell) or force-field errors.
 
 ## `numerical_vector.num_native_engine_simulation_step_d3` (Experimental)
@@ -59863,7 +59863,7 @@ Actual native MD method with checked physical or explicitly reduced reference fr
 
 Advances one time step.
 
-# Errors
+### Errors
 Fails for unsupported combinations (isotropic MTK with a thermostat or constraints, Langevin with a flexible cell) or force-field errors.
 
 ## `numerical_vector.num_native_engine_simulation_temperature_d1` (Experimental)
@@ -60266,7 +60266,7 @@ Targets on a characteristic return the interpolated boundary data.
 Independent interior targets can be evaluated concurrently and the output
 order matches the input order.
 
-# Errors
+### Errors
 Returns a shape error for missing or misaligned samples. Domain errors
 cover nonfinite or unordered data, inconsistent corner values, targets
 outside `r ≥ r₀ > s ≥ s₀` or the sampled coordinate ranges, and quadrature
@@ -60314,9 +60314,9 @@ Complete Ewald energy and forces for a triclinic cell.
 
 The real-space sum runs over all
 periodic images within `rcut` (no minimum-image restriction, self-images included), the
-reciprocal part is [`ewald_reciprocal_cell`].
+reciprocal part is `ewald_reciprocal_cell`.
 
-# Errors
+### Errors
 Fails for a singular cell.
 
 ## `numerical_vector.num_native_ewald_ewald_extra` (Experimental)
@@ -60338,7 +60338,7 @@ Force callback adding the direct-Ewald reciprocal, self and background terms to 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 Direct reciprocal-space Ewald sum of an orthorhombic box with all wave vectors `|n_a| <= kmax`,
-plus self and background terms. See [`ewald_reciprocal_cell`] for general cells.
+plus self and background terms. See `ewald_reciprocal_cell` for general cells.
 
 ## `numerical_vector.num_native_ewald_ewald_reciprocal_cell` (Experimental)
 
@@ -60354,7 +60354,7 @@ The rows of `h` are lattice vectors. Returns energy, forces and the
 reciprocal virial, including self and neutralising terms in the energy.
 Small fixed-cell plans are retained for repeated evaluations.
 
-# Errors
+### Errors
 
 Invalid cell or particle data, or an unrepresentable result.
 
@@ -60389,7 +60389,7 @@ running over the `(2 n_alias + 1)^3` aliases `k_m = k + m K b`. The field is obt
 assignment function; the virial uses the analytic Ewald reciprocal form with the optimal `G`
 (exact up to the aliasing error). The self and neutralising-background terms are included.
 
-# Errors
+### Errors
 Fails for a singular cell, an odd or too small spline order, or a mesh smaller than the order.
 
 ## `numerical_vector.num_native_ewald_pme_extra` (Experimental)
@@ -60411,7 +60411,7 @@ Force callback adding the PME reciprocal, self and background terms.
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 Smooth PME reciprocal energy, forces and virial (plus self/background terms) of an
-orthorhombic box. See [`pme_reciprocal_cell`] for general cells.
+orthorhombic box. See `pme_reciprocal_cell` for general cells.
 
 `grid` are the mesh sizes (any size, powers of two are fastest), `order` the (even) B-spline order.
 
@@ -60431,7 +60431,7 @@ derivatives (chain rule through `h^-1`). The structure-factor correction and the
 reciprocal-space influence function are those of the sheared lattice (`k = m_1 b_1 + m_2 b_2 +
 m_3 b_3`).
 
-# Errors
+### Errors
 Fails for a singular cell, an odd or too small spline order, or a mesh smaller than the order.
 
 ## `numerical_vector.num_native_ewald_real_space_pair` (Experimental)
@@ -60455,7 +60455,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Reciprocal lattice vectors (rows `b_i` with `b_i . a_j = 2 pi delta_ij`) of the cell `h`
 whose rows are the lattice vectors.
 
-# Errors
+### Errors
 Fails for a singular cell.
 
 ## `numerical_vector.num_native_ewald_reciprocal_plan_evaluate` (Experimental)
@@ -60473,7 +60473,7 @@ coupling constant scales energies, forces and virial. Fixed-order
 reduction keeps repeated evaluations bitwise independent of worker
 count.
 
-# Errors
+### Errors
 
 Wrong charge length, non-finite input, or unrepresentable phases or
 results.
@@ -60488,7 +60488,7 @@ Prepares the direct reciprocal Ewald sum in the periodic cell and physical refer
 
 Prepares all nonzero reciprocal wave pairs with `|n_i| <= kmax`.
 
-# Errors
+### Errors
 
 Invalid cell, screening or cutoff, unrepresentable reciprocal
 geometry, or inability to allocate the wave list.
@@ -60525,7 +60525,7 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `ExponentialDist` instance.
 
-# Errors
+### Errors
 Returns an error if `rate <= 0.0`.
 
 ## `numerical_vector.num_native_exponential_dist_pdf` (Experimental)
@@ -60552,7 +60552,7 @@ The returned arrays use shape `(width, height)` and record the electric
 field after time steps 1, 6, 11, and so on. The soft point source is added
 before the ten-cell boundary belt damps the electric field.
 
-# Panics
+### Panics
 Panics if the source lies outside the grid or its dimensions overflow
 addressable field storage.
 
@@ -60569,9 +60569,9 @@ Returns the electric field after the last requested time step.
 The model starts from zero fields and records only the final array in
 `(width, height)` order. Zero steps return the unexcited field. The
 half-Courant update, point source and boundary damping are shared with
-[`run_fdtd_simulation`].
+`run_fdtd_simulation`.
 
-# Errors
+### Errors
 Returns an error for an out-of-grid source, oversized dimensions or a
 non-finite frequency.
 
@@ -60585,7 +60585,7 @@ IO: call the actual legacy1D zero-initial-field FDTD NPY writer. The explicit na
 
 An example scenario that runs an FDTD simulation and saves the final state.
 
-# Errors
+### Errors
 
 This function will return an error if the `ez` array cannot be reshaped
 or if the final state cannot be written to the file.
@@ -60600,7 +60600,7 @@ Evaluates a prepared open-boundary two-dimensional FMM with new source strengths
 
 Evaluates the field in input particle order with new source strengths.
 
-# Errors
+### Errors
 Rejects a wrong source count, non-finite strengths, coincident
 unsoftened points and fields that are outside the finite range.
 
@@ -60619,9 +60619,9 @@ Expansions use the unsoftened kernel `1/z`. Interactions closer than
 `eps / sqrt(theta^(order + 1))` are summed directly so the softening
 error is bounded by the same scale as the truncation error. Softening
 comparable to the domain extent can therefore require a quadratic sum.
-Use [`PreparedFmm2d`] to evaluate new source strengths at fixed positions.
+Use `PreparedFmm2d` to evaluate new source strengths at fixed positions.
 
-# Errors
+### Errors
 Rejects empty, mismatched or non-finite input, invalid options, coincident
 unsoftened points and fields that are outside the finite range.
 
@@ -60639,7 +60639,7 @@ The P2M, near-field, M2L and L2P passes are parallel over nodes/leaves
 (each owns its output, so the result is bit-identical to the serial
 sweep); M2M and L2L are level-sequential and stay serial.
 
-# Errors
+### Errors
 Fails for empty input, length mismatch or `theta` outside `(0, 1)`.
 
 ## `numerical_vector.num_native_fmm_periodic_fmm3d` (Experimental)
@@ -60657,12 +60657,12 @@ cell `h` (rows are the lattice vectors) with tinfoil boundary conditions and a
 neutralising background.
 
 The central cell and its `(2w+1)^3 - 1` nearest images are summed by the adaptive tree code
-([`fmm3d`], Plummer softening `opts.fmm.eps` included); the rest of the lattice enters through
+(`fmm3d`, Plummer softening `opts.fmm.eps` included); the rest of the lattice enters through
 the Taylor expansion (degree `2 far_half_order`) of the regularised Ewald lattice potential
 about the cell centre, combined with the cell's multipole moments. Positions are wrapped into
 the cell. Self-image interactions are included, the particle's own `n = 0` image is not.
 
-# Errors
+### Errors
 Fails for empty input, mismatched lengths, a singular cell, or invalid FMM options.
 
 ## `numerical_vector.num_native_fmm_plan_count2d` (Experimental)
@@ -60685,7 +60685,7 @@ Prepares an open-boundary two-dimensional FMM on fixed measured positions. The o
 
 Prepares the input positions and the expansion and softening options.
 
-# Errors
+### Errors
 Rejects empty or non-finite positions and invalid expansion options.
 
 ## `numerical_vector.num_native_fractal_data_get` (Experimental)
@@ -60750,7 +60750,7 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `GammaDist` instance.
 
-# Errors
+### Errors
 Returns an error if `shape <= 0.0` or `rate <= 0.0`.
 
 ## `numerical_vector.num_native_gamma_dist_pdf` (Experimental)
@@ -60797,7 +60797,7 @@ roots, one for each sign of the Killing energy. The branches coincide
 when the discriminant vanishes. The nonpositive branch is available only
 where the stationary Killing vector is spacelike.
 
-# Errors
+### Errors
 
 Returns an error for nonfinite inputs, a radius on or inside the outer
 horizon, or a state without a representable future-directed root on
@@ -60820,7 +60820,7 @@ This function sets up and runs simulations for:
 
 The results are saved to `.csv` files for external visualization.
 
-# Errors
+### Errors
 
 This function will return an error if it fails to create the output directory.
 The files `orbit_<name>.csv` are written into `output_dir`, which is created
@@ -60844,15 +60844,15 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Runs a geodesic simulation around a Schwarzschild black hole.
 
-Delegates to [`run_kerr_newman_geodesic`] (`a = Q = 0`): the symplectic implicit-midpoint engine
-of [`crate::sim::relativity`]. If the engine cannot start from the given state it falls back to
+Delegates to `run_kerr_newman_geodesic` (`a = Q = 0`): the symplectic implicit-midpoint engine
+of `crate::sim::relativity`. If the engine cannot start from the given state it falls back to
 the adaptive Dormand-Prince 5(4) integration of the reduced Schwarzschild equations.
 
-# Arguments
+### Arguments
 * `params` - A reference to `GeodesicParameters` containing the black hole mass,
   initial state of the particle, total proper time, and initial time step.
 
-# Returns
+### Returns
 A `Vec` of `(f64, f64)` tuples, where each tuple is an `(x, y)` coordinate
 in Cartesian space, representing the simulated orbit.
 
@@ -60865,7 +60865,7 @@ in Cartesian space, representing the simulated orbit.
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 Adaptive Dormand-Prince 5(4) integration of the reduced Schwarzschild equations (the legacy
-path, kept as an independent reference and as the fallback of [`run_geodesic_simulation`]).
+path, kept as an independent reference and as the fallback of `run_geodesic_simulation`).
 
 An invalid proper-time target or initial step returns only the initial Cartesian position.
 
@@ -60882,12 +60882,12 @@ Equatorial timelike Kerr-Newman geodesic on the symplectic engine.
 The spacetime has (mass `params.black_hole_mass`, spin
 parameter `spin = a`, charge `charge = Q`, geometric units) integrated for the proper time
 `params.proper_time_end` with the symplectic implicit-midpoint engine of
-[`crate::sim::relativity`] (step `params.initial_dt`, mass-shell projection). This uses
-the [`EquatorialEnergyBranch::Nonnegative`] branch. The initial state is
-`[r, dr/dtau, phi, dphi/dtau]` as in [`GeodesicParameters`]. Returns the Cartesian path
+`crate::sim::relativity` (step `params.initial_dt`, mass-shell projection). This uses
+the `EquatorialEnergyBranch::Nonnegative` branch. The initial state is
+`[r, dr/dtau, phi, dphi/dtau]` as in `GeodesicParameters`. Returns the Cartesian path
 `(r cos phi, r sin phi)`; the run stops at the horizon (`r <= 1.001 r_+`) or on escape.
 
-# Errors
+### Errors
 Fails when the initial data are not a valid timelike state outside the horizon or the
 implicit step does not converge.
 
@@ -60906,9 +60906,9 @@ steps, and the final reached position, including an event between samples.
 A stride of one gives the full trajectory. The stride changes output
 storage only. The same initial step, proper-time target, horizon and
 escape tests, and model step limit apply at every stride. The selected
-energy branch has the meaning of [`equatorial_timelike_geodesic`].
+energy branch has the meaning of `equatorial_timelike_geodesic`.
 
-# Errors
+### Errors
 
 Returns an error for an invalid initial state, a nonfinite or negative
 proper-time target, a nonfinite or nonpositive initial step, or a failed
@@ -60925,7 +60925,7 @@ Native finite-difference differential geometry over homogeneous physical coordin
 Christoffel symbols of the second kind `Γ^k_{ij}` at `point`, computed as
 `½ g^{km} (∂_j g_{mi} + ∂_i g_{mj} - ∂_m g_{ij})`.
 
-# Errors
+### Errors
 
 Returns an error for an invalid metric sample, a singular metric at
 `point`, or an unrepresentable stencil, inverse or result.
@@ -60940,7 +60940,7 @@ Native finite-difference differential geometry over homogeneous physical coordin
 
 Evaluates the metric at `point`, retaining the callback's entries.
 
-# Errors
+### Errors
 
 Returns an error for non-finite coordinates or a non-finite, asymmetric
 or incorrectly shaped metric. Symmetry is checked relative to the largest
@@ -60964,7 +60964,7 @@ let curvature = ricci_curvature(flat, &[0.0, 0.0])?;
 assert_eq!(curvature.scalar, 0.0);
 ```
 
-# Errors
+### Errors
 
 Returns an error for an invalid or singular metric at a connection stencil
 point, or an unrepresentable stencil or result.
@@ -60979,7 +60979,7 @@ Native finite-difference differential geometry over homogeneous physical coordin
 
 Ricci scalar `R = g^{μν} R_{μν}` at `point`.
 
-# Errors
+### Errors
 
 Returns an error for an invalid or singular metric at a connection stencil
 point, or an unrepresentable stencil or result.
@@ -60996,7 +60996,7 @@ Ricci tensor `R_{σν} = R^μ_{σμν}` at `point`.
 
 The derivative and product terms are contracted as they are evaluated.
 
-# Errors
+### Errors
 
 Returns an error for an invalid or singular metric at a connection stencil
 point, or an unrepresentable stencil or result.
@@ -61011,7 +61011,7 @@ Native finite-difference differential geometry over homogeneous physical coordin
 
 Riemann curvature tensor `R^ρ_{σμν}` at `point`.
 
-# Errors
+### Errors
 
 Returns an error for an invalid or singular metric at a connection stencil
 point, or an unrepresentable stencil or result.
@@ -61030,7 +61030,7 @@ The ground-state probability density `|psi|^2` has rows along `y` and
 columns along `x`, with physical normalization `sum(|psi|^2) dx dy = 1`.
 Zero steps or a zero time increment return the normalized initial profile.
 
-# Errors
+### Errors
 Returns an error for an empty or oversized grid, unrepresentable spacing,
 non-positive box lengths, negative imaginary time, non-finite coefficients,
 or a propagated state whose normalized density cannot be represented.
@@ -61045,7 +61045,7 @@ IO: execute the original reduced-unit128x128,500-step GPE demonstration and writ
 
 An example scenario that finds the ground state of a BEC, which may contain a vortex.
 
-# Errors
+### Errors
 
 This function will return an error if the GPE ground state finder fails
 or if the final density cannot be written to the NPY file.
@@ -61072,15 +61072,15 @@ Appends one directed arc with a finite weight in the graph’s declared physical
 
 Adds a directed edge with a weight between two nodes.
 
-# Arguments
+### Arguments
 * `u` - The index of the source node.
 * `v` - The index of the destination node.
 * `weight` - The weight of the edge.
 
 The caller must supply a valid destination and a weight in the domain
-of each algorithm it will call. [`Self::from_edges`] validates input.
+of each algorithm it will call. `Self::from_edges` validates input.
 
-# Panics
+### Panics
 
 Panics when `u` is outside the vertex range.
 
@@ -61094,10 +61094,10 @@ Returns one vertex’s outgoing endpoints and matching coherent weights, in inse
 
 Returns an immutable slice of the neighbors and edge weights for a given node.
 
-# Arguments
+### Arguments
 * `u` - The index of the node.
 
-# Returns
+### Returns
 A slice of `(usize, f64)` tuples, where each tuple is `(neighbor_index, edge_weight)`.
 
 ## `numerical_vector.num_native_graph_bellman_ford` (Experimental)
@@ -61120,7 +61120,7 @@ Performs a Breadth-First Search (BFS) starting from a node.
 Returns the unweighted shortest path distances from the start node to all other reachable nodes.
 Returns `usize::MAX` for unreachable nodes.
 
-# Panics
+### Panics
 
 Panics on an out-of-range start vertex or encountered edge endpoint.
 
@@ -61148,7 +61148,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 The generators of the automorphism group found by the search.
 
-They generate the full group when [`is_exact`](Self::is_exact) holds,
+They generate the full group when `is_exact` holds,
 and a subgroup of it otherwise.
 
 ## `numerical_vector.num_native_graph_canonical_group_order` (Experimental)
@@ -61189,7 +61189,7 @@ Returns the labelling with the smallest code found within `budget` nodes,
 the generators and orbits of the automorphism group found on the way, and
 whether the search was exact (see the module docs for the fallback).
 
-# Complexity
+### Complexity
 
 Each node refines the partition by sorting vertex signatures until it
 becomes equitable. Comparing a leaf takes up to `O(n^2)`. The search
@@ -61250,7 +61250,7 @@ becomes vertex `i` of the canonical form.
 
 When the automorphism group is non-trivial the minimum code is reached
 by several leaves; any of their orders is returned, and all of them
-give the same [`code`](Self::code).
+give the same `code`.
 
 ## `numerical_vector.num_native_graph_canonical_position` (Experimental)
 
@@ -61382,8 +61382,8 @@ Labels an undirected graph represented by symmetric arcs. For asymmetric arcs, u
 
 Finds the connected components of an undirected graph stored as symmetric arcs.
 
-For directed reachability in both directions, use [`strongly_connected_components`].
-For weak connectivity of asymmetric arcs, use [`weakly_connected_components`].
+For directed reachability in both directions, use `strongly_connected_components`.
+For weak connectivity of asymmetric arcs, use `weakly_connected_components`.
 Returns a vector where each element corresponds to a node and contains its component ID.
 
 ## `numerical_vector.num_native_graph_dag_shortest_paths` (Experimental)
@@ -61408,11 +61408,11 @@ using Dijkstra's algorithm.
 Dijkstra's algorithm is a greedy algorithm that solves the single-source
 shortest path problem for a graph with non-negative edge weights.
 
-# Arguments
+### Arguments
 * `graph` - The graph to search.
 * `start_node` - The index of the starting node.
 
-# Returns
+### Returns
 A tuple containing:
   - A vector of distances from the start node to each node.
   - A vector of predecessors to reconstruct the shortest paths.
@@ -61420,7 +61420,7 @@ A tuple containing:
 Unreachable vertices have infinite distance and no predecessor. When
 costs tie, the queue visits vertices in increasing vertex order.
 
-# Panics
+### Panics
 
 Panics on an out-of-range start vertex or encountered edge endpoint.
 
@@ -61439,7 +61439,7 @@ distance from `i` to `j`, or positive infinity when `j` is unreachable.
 A negative diagonal entry detects a negative cycle, in which case
 distances that can traverse a cycle are undefined.
 
-# Panics
+### Panics
 
 Panics on an out-of-range edge endpoint or a matrix too large to allocate.
 
@@ -61507,10 +61507,10 @@ Creates a new graph with a specified number of nodes.
 
 The graph is initialized with no edges.
 
-# Arguments
+### Arguments
 * `num_nodes` - The total number of nodes in the graph.
 
-# Returns
+### Returns
 A new `Graph` instance.
 
 ## `numerical_vector.num_native_graph_num_edges` (Experimental)
@@ -61543,17 +61543,17 @@ Returns dimensionless PageRank scores. Each outgoing arc counts equally and dang
 
 Computes the `PageRank` of the nodes in the graph.
 
-# Arguments
+### Arguments
 * `graph` - The graph.
 * `damping_factor` - The probability of continuing following links (usually 0.85).
 * `tolerance` - The convergence tolerance.
 * `max_iter` - The maximum number of iterations.
 
-# Returns
+### Returns
 A vector of scores summing to 1, or an empty vector for an empty graph.
 Parallel arcs each contribute an equal share, and weights are ignored.
 
-# Panics
+### Panics
 
 Panics on an encountered out-of-range edge endpoint.
 
@@ -61817,7 +61817,7 @@ Labels are dense and topological: every edge crossing components points
 from a smaller label to a larger one. Edge weights are ignored. The
 traversal uses explicit stacks so deep paths do not grow the call stack.
 
-# Errors
+### Errors
 
 Reports an invalid edge endpoint.
 
@@ -61835,7 +61835,7 @@ An edge from `u` to `v` puts `u` before `v`. Parallel edges are counted
 separately, all vertices are returned, and edge weights are ignored.
 The traversal takes linear time in the number of vertices and edges.
 
-# Errors
+### Errors
 
 Reports an invalid edge endpoint or a directed cycle, including a self-loop.
 
@@ -61869,7 +61869,7 @@ A necessary condition for isomorphism, and an exact test on trees; on
 random and on most structured inputs it decides as well, but it is fooled
 by every pair of strongly regular graphs with the same parameters (the 4x4
 rook graph and the Shrikhande graph, for instance), by which time only
-[`canonical_labelling`] can tell them apart.
+`canonical_labelling` can tell them apart.
 
 ## `numerical_vector.num_native_graphics_angle_between` (Experimental)
 
@@ -61903,7 +61903,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Evaluates a cubic Bezier curve at parameter t.
 
-# Arguments
+### Arguments
 * `p0`, `p1`, `p2`, `p3` - Control points
 * `t` - Parameter in [0, 1]
 
@@ -61917,7 +61917,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Evaluates a quadratic Bezier curve at parameter t.
 
-# Arguments
+### Arguments
 * `p0`, `p1`, `p2` - Control points
 * `t` - Parameter in [0, 1]
 
@@ -62041,7 +62041,7 @@ Computes the dot product of two 2D vectors.
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 Computes the dot product of two 3D vectors; the explicitly named 3D sibling of
-[`dot_product_2d`] (identical to [`dot_product`]).
+`dot_product_2d` (identical to `dot_product`).
 
 ## `numerical_vector.num_native_graphics_identity_matrix` (Experimental)
 
@@ -62081,7 +62081,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Generates a 4x4 look-at view matrix.
 
-# Arguments
+### Arguments
 * `eye` - Camera position.
 * `center` - Point the camera is looking at.
 * `up` - Up direction vector.
@@ -62106,7 +62106,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Generates a 4x4 perspective projection matrix.
 
-# Arguments
+### Arguments
 * `fov_y` - Field of view in the y-direction (radians).
 * `aspect` - Aspect ratio (width / height).
 * `near` - Distance to the near clipping plane.
@@ -62215,7 +62215,7 @@ Intersect at most 4096 origin handles with a common dimensionless unit direction
 Intersects parallel rays with a common direction and parameter range.
 
 Results follow the order of `origins`, using the same bounds as
-[`Self::intersect`]. Rays along the projection axis are culled against
+`Self::intersect`. Rays along the projection axis are culled against
 the triangle's projected bounding box. An invalid shared setting
 gives no hits.
 
@@ -62411,7 +62411,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Intersects a ray with a triangle using a minimum ray parameter of `1e-6`.
 
-Use [`PreparedTriangle`] to reuse triangle geometry or specify another
+Use `PreparedTriangle` to reuse triangle geometry or specify another
 parameter range. The returned normal follows the vertex winding.
 
 ## `numerical_vector.num_native_graphics_reflect` (Experimental)
@@ -62501,7 +62501,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Generates a 4x4 shearing matrix.
 
-# Arguments
+### Arguments
 * `xy` - Shear X by Y
 * `xz` - Shear X by Z
 * `yx` - Shear Y by X
@@ -63069,9 +63069,9 @@ Computes the Hessian diagonal with a separate nominal step for each axis.
 If a step would leave a coordinate unchanged, it uses the adjacent
 representable coordinate and the actual distance in the difference.
 
-# Errors
-Returns [`NumericError::ShapeMismatch`] for a mismatched step count and
-[`NumericError::Domain`] for nonfinite coordinates or unusable steps.
+### Errors
+Returns `NumericError::ShapeMismatch` for a mismatched step count and
+`NumericError::Domain` for nonfinite coordinates or unusable steps.
 
 ## `numerical_callback.num_native_hessian_scaled` (Experimental)
 
@@ -63155,9 +63155,9 @@ Certifies one node of a homotopy path: proves that `H(·, t)` has exactly
 one zero in a small box around the homogeneous point `x`.
 
 `homogenised` and `degrees` are the data of
-[`crate::kernels::homotopy::homotopy_solve`]'s problem; `x` has `n + 1`
+`crate::kernels::homotopy::homotopy_solve`'s problem; `x` has `n + 1`
 entries. Used by the tracker when
-[`crate::kernels::homotopy::HomotopyOptions::certify_steps`] is set.
+`crate::kernels::homotopy::HomotopyOptions::certify_steps` is set.
 
 ## `numerical_vector.num_native_homotopy_certify_zero` (Experimental)
 
@@ -63210,15 +63210,15 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Runs [`homotopy_solve`] and certifies the endpoints.
+Runs `homotopy_solve` and certifies the endpoints.
 
-Certification is [`certify_endpoints`]. If the run is in plain `f64` and not every path ends
+Certification is `certify_endpoints`. If the run is in plain `f64` and not every path ends
 in a certified, distinct zero, the whole solve is repeated with
-[`crate::kernels::homotopy::Precision::Adaptive`] and the more complete
+`crate::kernels::homotopy::Precision::Adaptive` and the more complete
 result is returned.
 
-# Errors
-As [`homotopy_solve`].
+### Errors
+As `homotopy_solve`.
 
 ## `numerical_vector.num_native_homotopy_homotopy_solve_verified` (Experimental)
 
@@ -63228,16 +63228,16 @@ As [`homotopy_solve`].
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Runs [`homotopy_solve`] and certifies the endpoints rigorously.
+Runs `homotopy_solve` and certifies the endpoints rigorously.
 
 Tracking steps are certified as well
-([`HomotopyOptions::certify_steps`] is turned on for the run, which the
-double-precision arithmetic supports). Runs with [`Precision::Double`]
-escalate to [`Precision::Adaptive`] when the rigorous report is
+(`HomotopyOptions::certify_steps` is turned on for the run, which the
+double-precision arithmetic supports). Runs with `Precision::Double`
+escalate to `Precision::Adaptive` when the rigorous report is
 incomplete and the escalated run certifies more distinct zeros.
 
-# Errors
-As [`homotopy_solve`].
+### Errors
+As `homotopy_solve`.
 
 ## `numerical_vector.num_native_homotopy_node_terms` (Experimental)
 
@@ -63253,7 +63253,7 @@ variables.
 
 `H_i = γ (1 - t)(X_{i+1}^{d_i} - X_0^{d_i}) + t f_i(X)` for
 `i = 0..n`, plus the patch equation `-1 + Σ_k a_k X_k` (the same rows as
-[`crate::kernels::homotopy`] evaluates). `None` for a malformed system.
+`crate::kernels::homotopy` evaluates). `None` for a malformed system.
 
 ## `numerical_vector.num_native_homotopy_smale_alpha` (Experimental)
 
@@ -63284,14 +63284,14 @@ Solves the square polynomial system `system[i] = 0` (terms of equation
 homotopy continuation in projective coordinates with a Cauchy endgame
 and path-jumping protection; see the module documentation.
 
-One [`PathEnd`] is returned per start solution (the product of the
+One `PathEnd` is returned per start solution (the product of the
 degrees). Regular finite endpoints are Newton-polished; singular finite
 endpoints and endpoints at infinity are classified with their winding
-number. [`HomotopyOptions::precision`] selects double, double-double or
+number. `HomotopyOptions::precision` selects double, double-double or
 adaptive extended-precision tracking.
 
-# Errors
-[`RootError::Invalid`] for an empty system, exponent vectors of the wrong
+### Errors
+`RootError::Invalid` for an empty system, exponent vectors of the wrong
 length, nonfinite coefficients, equations without a positive declared
 degree, or a product of equation degrees above 100 000.
 
@@ -63459,8 +63459,8 @@ Transform a finite rank-one half spectrum with n/2 + 1 bins, or zero bins for n 
 
 Writes one inverse real FFT to the supplied sample slice.
 
-# Errors
-Returns [`IrfftError::Shape`] and leaves the output untouched unless
+### Errors
+Returns `IrfftError::Shape` and leaves the output untouched unless
 both slices match the plan.
 
 ## `numerical_vector.num_native_irfft_plan_new` (Experimental)
@@ -63473,8 +63473,8 @@ Prepare a fixed-length inverse real FFT for repeated half spectra in this sessio
 
 Prepares an inverse transform whose output has `n` real samples.
 
-# Errors
-Returns [`IrfftError::Length`] if the output or FFT workspace size
+### Errors
+Returns `IrfftError::Length` if the output or FFT workspace size
 exceeds the maximum size of a slice.
 
 ## `numerical_vector.num_native_irfft_plan_output_len` (Experimental)
@@ -63519,7 +63519,7 @@ axes have two bonds between the same pair. Susceptibility uses the
 variance of absolute magnetization. Binder is NaN when all measured
 magnetizations vanish.
 
-# Errors
+### Errors
 
 Returns an error for an invalid lattice, an overflowing sweep total,
 no complete measurement interval, or a nonpositive temperature or
@@ -63536,7 +63536,7 @@ IO: execute the original native hard-coded phase-transition scenario, create its
 An example scenario that simulates the Ising model across a range of temperatures
 to observe the phase transition.
 
-# Errors
+### Errors
 
 This function will return an error if it fails to reshape the `Array2<f64>` for NPY
 output or if it fails to create or write to the output files (CSV or NPY).
@@ -63552,9 +63552,9 @@ created if missing.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-Runs an Ising model simulation with the fixed seed [`DEFAULT_ISING_SEED`].
+Runs an Ising model simulation with the fixed seed `DEFAULT_ISING_SEED`.
 
-Equivalent to [`run_ising_simulation_seeded`]; repeated calls with the same
+Equivalent to `run_ising_simulation_seeded`; repeated calls with the same
 parameters return identical results.
 
 ## `numerical_vector.num_native_ising_run_ising_simulation_seeded` (Experimental)
@@ -63584,10 +63584,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Monte Carlo of a spin model on a hypercubic lattice of any dimension.
 
 Ising, Potts, XY or Heisenberg on a lattice of **any**
-dimension `D` (periodic or open), delegating to [`crate::sim::spin_models`]. Returns the
+dimension `D` (periodic or open), delegating to `crate::sim::spin_models`. Returns the
 per-site averages over `sweeps` measurements after `thermalisation` updates.
 
-# Errors
+### Errors
 Fails for invalid lattices, `temperature <= 0` or unsupported model/algorithm combinations
 (for example cluster updates with a field).
 
@@ -63602,10 +63602,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Monte Carlo of a spin model on a hypercubic lattice of any dimension.
 
 Ising, Potts, XY or Heisenberg on a lattice of **any**
-dimension `D` (periodic or open), delegating to [`crate::sim::spin_models`]. Returns the
+dimension `D` (periodic or open), delegating to `crate::sim::spin_models`. Returns the
 per-site averages over `sweeps` measurements after `thermalisation` updates.
 
-# Errors
+### Errors
 Fails for invalid lattices, `temperature <= 0` or unsupported model/algorithm combinations
 (for example cluster updates with a field).
 
@@ -63620,10 +63620,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Monte Carlo of a spin model on a hypercubic lattice of any dimension.
 
 Ising, Potts, XY or Heisenberg on a lattice of **any**
-dimension `D` (periodic or open), delegating to [`crate::sim::spin_models`]. Returns the
+dimension `D` (periodic or open), delegating to `crate::sim::spin_models`. Returns the
 per-site averages over `sweeps` measurements after `thermalisation` updates.
 
-# Errors
+### Errors
 Fails for invalid lattices, `temperature <= 0` or unsupported model/algorithm combinations
 (for example cluster updates with a field).
 
@@ -63643,7 +63643,7 @@ and free of critical slowing down, so it samples near `T_c` far better
 than local Metropolis updates. `sweeps` cluster updates are measured
 after `thermalisation` discarded ones.
 
-Runs on the dimension-generic engine [`crate::sim::spin_models::OnModel`] (cold start,
+Runs on the dimension-generic engine `crate::sim::spin_models::OnModel` (cold start,
 periodic `width x height` lattice); the observables are `NaN` for lattices the engine
 rejects (periodic sides below 3).
 
@@ -63694,8 +63694,8 @@ Concurrent callers for the same tape share one compilation and code
 owner. Optimize the tape first when desired; this method preserves the
 supplied instruction order and validates it before native code emission.
 
-# Errors
-Returns [`BackendError::Codegen`] for an invalid tape, unsupported host,
+### Errors
+Returns `BackendError::Codegen` for an invalid tape, unsupported host,
 or a code-generation failure.
 
 ## `numerical_vector.num_native_jit_backend_key_extra` (Experimental)
@@ -63739,7 +63739,7 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 A backend whose cache keys are mixed with `key_extra`.
 
-Pass [`target_key`] combined with the manifest hash:
+Pass `target_key` combined with the manifest hash:
 `backend = CraneliftBackend::with_key(manifest.hash_u64() ^ target_key())`.
 
 ## `numerical_vector.num_native_jit_compile` (Experimental)
@@ -63752,8 +63752,8 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 Compiles `tape` (which should already be optimised).
 
-# Errors
-[`BackendError::Codegen`] when Cranelift rejects the program or the
+### Errors
+`BackendError::Codegen` when Cranelift rejects the program or the
 host is unsupported, or the tape fails structural/arity validation.
 
 ## `numerical_vector.num_native_jit_eval` (Experimental)
@@ -63772,7 +63772,7 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds return Unsupported. Compiled expression calls retain physical tape frames; low-level LIR has explicit normalized values and bounded acyclic control flow.
 
-Whether a tiered function returned by [`TieredBackend`] has switched to
+Whether a tiered function returned by `TieredBackend` has switched to
 machine code (for diagnostics and tests).
 
 ## `numerical_vector.num_native_jit_lir_call` (Experimental)
@@ -63785,9 +63785,9 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 Calls `func` with `args` in machine code.
 
-# Errors
+### Errors
 The arguments do not match the function (see
-[`Module::check_args`]).
+`Module::check_args`).
 
 ## `numerical_vector.num_native_jit_lir_compile` (Experimental)
 
@@ -63799,7 +63799,7 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 Verifies and compiles every function of `module`.
 
-# Errors
+### Errors
 The module does not verify, or Cranelift rejects it.
 
 ## `numerical_vector.num_native_jit_lir_module` (Experimental)
@@ -63822,7 +63822,7 @@ Actual feature-gated native JIT adapter. Requires RSSN jit; disabled builds retu
 
 Compile a pure, well-formed multi-output scalar step to native control flow.
 
-# Errors
+### Errors
 Returns a code-generation error for invalid or unsupported tapes or
 hosts that cannot generate machine code.
 
@@ -63883,10 +63883,10 @@ first `n_terms` partial sums.
 Returns `(estimate, error_estimate)` where the error estimate is the
 difference of the two highest-order transforms; the best (smallest
 successive difference) transform is reported. Prefer
-[`levin_sum_lazy`] when the terms are available directly, since this
+`levin_sum_lazy` when the terms are available directly, since this
 path differences the partial sums to recover them.
 
-# Errors
+### Errors
 Returns an error if fewer than four terms are requested or no finite
 transform could be formed.
 
@@ -63904,10 +63904,10 @@ first `n_terms` partial sums.
 Returns `(estimate, error_estimate)` where the error estimate is the
 difference of the two highest-order transforms; the best (smallest
 successive difference) transform is reported. Prefer
-[`levin_sum_lazy`] when the terms are available directly, since this
+`levin_sum_lazy` when the terms are available directly, since this
 path differences the partial sums to recover them.
 
-# Errors
+### Errors
 Returns an error if fewer than four terms are requested or no finite
 transform could be formed.
 
@@ -63925,10 +63925,10 @@ first `n_terms` partial sums.
 Returns `(estimate, error_estimate)` where the error estimate is the
 difference of the two highest-order transforms; the best (smallest
 successive difference) transform is reported. Prefer
-[`levin_sum_lazy`] when the terms are available directly, since this
+`levin_sum_lazy` when the terms are available directly, since this
 path differences the partial sums to recover them.
 
-# Errors
+### Errors
 Returns an error if fewer than four terms are requested or no finite
 transform could be formed.
 
@@ -64289,10 +64289,10 @@ The function's parameters are the input columns (`inputs` slices), the
 parameter vector (one slice), the output columns (`outputs` slices) and
 the row count (`I64`): for `row < rows` it stores output `k` of `row` into
 `out_k[row]`. Missing input elements read NaN, exactly like
-[`Compiled::call_batch`](super::Compiled::call_batch). Constants and
+`Compiled::call_batch`. Constants and
 parameters are loop-invariant and evaluated once before the loop.
 
-Every row gets the bits [`Tape::eval`](super::tape::Tape::eval) gives it:
+Every row gets the bits `Tape::eval` gives it:
 each tape instruction maps to the LIR instruction with the same IEEE
 semantics. Returns `None` for tapes with `Gather` (its column is chosen
 per row, which a column-per-parameter signature cannot express).
@@ -64338,7 +64338,7 @@ Typed native LIR adapter. Machine instructions use explicit normalized IEEE valu
 
 Checks host arguments against a function's parameters.
 
-# Errors
+### Errors
 Unknown function, wrong arity or types, or a read-only slice for a
 function that writes, or a function returning a slice.
 
@@ -64361,7 +64361,7 @@ The block being emitted into.
 Typed native LIR adapter. Machine instructions use explicit normalized IEEE values, checked register/block/type references and bounded native interpreter steps.
 
 `x` truncated toward zero to an integer, or `None` for NaN and values
-outside the `i64` range (the bail condition of [`Inst::FToI`]).
+outside the `i64` range (the bail condition of `Inst::FToI`).
 
 ## `numerical_vector.num_native_lir_fcmp` (Experimental)
 
@@ -64383,7 +64383,7 @@ Typed native LIR adapter. Machine instructions use explicit normalized IEEE valu
 
 The finished function.
 
-# Errors
+### Errors
 A block without a terminator.
 
 ## `numerical_vector.num_native_lir_fmax` (Experimental)
@@ -64416,7 +64416,7 @@ Typed native LIR adapter. Machine instructions use explicit normalized IEEE valu
 
 Checks types, arities and references.
 
-# Errors
+### Errors
 The first problem found.
 
 ## `numerical_vector.num_native_lir_icmp` (Experimental)
@@ -64438,8 +64438,8 @@ The comparison of two integers.
 Typed native LIR adapter. Machine instructions use explicit normalized IEEE values, checked register/block/type references and bounded native interpreter steps.
 
 Emits `inst` into a fresh register of its natural type and returns it.
-For [`Inst::Call`] and [`Inst::Copy`], whose type is not determined by
-the instruction alone, use [`FunctionBuilder::ins_typed`].
+For `Inst::Call` and `Inst::Copy`, whose type is not determined by
+the instruction alone, use `FunctionBuilder::ins_typed`.
 
 ## `numerical_vector.num_native_lir_ins_typed` (Experimental)
 
@@ -64468,9 +64468,9 @@ Typed native LIR adapter. Machine instructions use explicit normalized IEEE valu
 Typed native LIR adapter. Machine instructions use explicit normalized IEEE values, checked register/block/type references and bounded native interpreter steps.
 
 Runs `func` in the reference interpreter with at most `max_steps`
-instructions (a runaway loop bails with [`BAIL_STEPS`]).
+instructions (a runaway loop bails with `BAIL_STEPS`).
 
-# Errors
+### Errors
 The module does not verify, or the arguments do not match the
 function's parameters, or a read-only slice is passed to a function
 that writes.
@@ -64513,7 +64513,7 @@ Typed native LIR adapter. Machine instructions use explicit normalized IEEE valu
 
 Checks types, arities and references.
 
-# Errors
+### Errors
 The first problem found.
 
 ## `numerical_vector.num_native_lir_new_block` (Experimental)
@@ -64535,9 +64535,9 @@ A new, empty block.
 Typed native LIR adapter. Machine instructions use explicit normalized IEEE values, checked register/block/type references and bounded native interpreter steps.
 
 Runs `func` in the reference interpreter with at most `max_steps`
-instructions (a runaway loop bails with [`BAIL_STEPS`]).
+instructions (a runaway loop bails with `BAIL_STEPS`).
 
-# Errors
+### Errors
 The module does not verify, or the arguments do not match the
 function's parameters, or a read-only slice is passed to a function
 that writes.
@@ -64651,7 +64651,7 @@ Berendsen thermostat.
 
 Gently couples the system to a heat bath.
 
-# Arguments
+### Arguments
 * `particles` - System particles
 * `target_temp` - Target temperature
 * `tau` - Coupling time constant
@@ -64667,7 +64667,7 @@ Physical particle adapter. Coordinates, velocity, mass, charge, force, energy an
 
 Calculates the center of mass of the system.
 
-# Errors
+### Errors
 Returns an error if the particle list is empty.
 
 ## `numerical_vector.num_native_md_cloud` (Experimental)
@@ -64698,11 +64698,11 @@ Coulomb (electrostatic) potential.
 
 V(r) = `k_e` * q1 * q2 / r
 
-# Arguments
+### Arguments
 * `p1`, `p2` - The two particles (with charge fields)
 * `k_coulomb` - Coulomb constant (in appropriate units)
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_create_cubic_lattice` (Experimental)
@@ -64765,12 +64765,12 @@ Harmonic (spring) potential.
 
 V(r) = 0.5 * k * (r - r0)²
 
-# Arguments
+### Arguments
 * `p1`, `p2` - The two particles
 * `k` - Spring constant
 * `r0` - Equilibrium distance
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_initialize_velocities_maxwell_boltzmann` (Experimental)
@@ -64797,7 +64797,7 @@ half kick (B), half drift (A), exact Ornstein–Uhlenbeck velocity update
 with friction `gamma` at temperature `kt` (O), half drift, half kick.
 Samples the canonical ensemble with configurational error `O(dt²)`.
 
-# Errors
+### Errors
 Propagates errors of the force calculation.
 
 ## `numerical_vector.num_native_md_integrate_nose_hoover` (Experimental)
@@ -64822,17 +64822,17 @@ The Velocity Verlet algorithm is a popular numerical integration scheme for mole
 simulations. It is time-reversible and preserves phase space volume, making it suitable
 for long-term simulations.
 
-# Arguments
+### Arguments
 * `particles` - A mutable vector of `Particle`s.
 * `dt` - The time step.
 * `num_steps` - The number of simulation steps.
 * `force_calculator` - A closure that computes the total force on each particle.
   It takes `&mut Vec<Particle>` and returns `Result<(), String>`.
 
-# Returns
+### Returns
 A `Vec<Vec<Particle>>` representing the trajectory of the particles over time.
 
-# Errors
+### Errors
 Returns an error if the force calculator fails or if vector operations fail due to dimension mismatch.
 
 ## `numerical_vector.num_native_md_lennard_jones_interaction` (Experimental)
@@ -64849,16 +64849,16 @@ The Lennard-Jones potential is a simple mathematical model that describes the
 interaction between a pair of neutral atoms or molecules. It has a repulsive
 term at short distances and an attractive term at long distances.
 
-# Arguments
+### Arguments
 * `p1`, `p2` - The two particles.
 * `epsilon` - The depth of the potential well.
 * `sigma` - The finite distance at which the inter-particle potential is zero.
 
-# Returns
+### Returns
 A tuple `(potential, force_on_p1)` where `potential` is the scalar potential energy
 and `force_on_p1` is the force vector acting on `p1` due to `p2`.
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_mean_square_displacement` (Experimental)
@@ -64895,17 +64895,17 @@ Morse potential for diatomic molecules.
 
 V(r) = De * (1 - exp(-a(r - re)))²
 
-# Arguments
+### Arguments
 * `p1`, `p2` - The two particles
 * `de` - Dissociation energy
 * `a` - Controls the width of the potential well
 * `re` - Equilibrium bond distance
 
 Separations below `1e-9` return infinite energy and a zero force vector.
-[`morse_radial`] evaluates the scalar curve at all nonnegative distances.
+`morse_radial` evaluates the scalar curve at all nonnegative distances.
 
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_morse_radial` (Experimental)
@@ -64922,7 +64922,7 @@ The minimum is zero at `r = re`. At `r = 0` the scalar force is the
 one-sided radial derivative with a negative sign. There is no direction
 to assign to that force at coincident particle positions.
 
-# Errors
+### Errors
 The distance, depth and equilibrium distance must be finite and
 nonnegative. The inverse length `a` must be finite and positive.
 Returns an error when the energy or radial force exceeds finite range.
@@ -64961,7 +64961,7 @@ Physical particle adapter. Coordinates, velocity, mass, charge, force, energy an
 
 Distance to another particle
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_particle_kinetic_energy` (Experimental)
@@ -65036,13 +65036,13 @@ Physical particle adapter. Coordinates, velocity, mass, charge, force, energy an
 
 Calculates the radial distribution function g(r).
 
-# Arguments
+### Arguments
 * `particles` - System particles
 * `box_size` - Box dimensions
 * `num_bins` - Number of histogram bins
 * `r_max` - Maximum distance to consider
 
-# Returns
+### Returns
 (`r_values`, `g_r`) where `r_values` are bin centers and `g_r` are g(r) values
 
 ## `numerical_vector.num_native_md_remove_com_velocity` (Experimental)
@@ -65055,7 +65055,7 @@ Physical particle adapter. Coordinates, velocity, mass, charge, force, energy an
 
 Removes center of mass velocity from the system.
 
-# Errors
+### Errors
 Returns an error if the particle list is empty.
 
 ## `numerical_vector.num_native_md_run_engine_md` (Experimental)
@@ -65069,11 +65069,11 @@ Run the real native MD engine. Physical thermal targets are Kelvin in SI frames 
 Runs Lennard-Jones MD for a runtime dimension on the const-generic engine.
 
 Parameters `(epsilon, sigma, r_cut)` give a shifted-force potential in a
-periodic box on the const-generic engine ([`crate::sim::md_engine::MdSimulation`]) for a **runtime**
+periodic box on the const-generic engine (`crate::sim::md_engine::MdSimulation`) for a **runtime**
 dimension of 1, 2 or 3, and writes positions, velocities and forces back into `particles`.
 Returns the final total energy.
 
-# Errors
+### Errors
 Fails for dimensions other than 1-3, mismatching vector lengths or engine errors.
 
 ## `numerical_vector.num_native_md_soft_sphere_interaction` (Experimental)
@@ -65088,7 +65088,7 @@ Soft-sphere potential for avoiding particle overlap.
 
 V(r) = ε * (σ/r)^n for r < σ, 0 otherwise
 
-# Errors
+### Errors
 Returns an error if the particles have different dimensions.
 
 ## `numerical_vector.num_native_md_temperature` (Experimental)
@@ -65124,7 +65124,7 @@ Physical particle adapter. Coordinates, velocity, mass, charge, force, energy an
 
 Calculates the total momentum of the system.
 
-# Errors
+### Errors
 Returns an error if the particle list is empty.
 
 ## `numerical_vector.num_native_md_velocity_rescale` (Experimental)
@@ -65184,7 +65184,7 @@ This function initializes a block of fluid particles (the "dam") and simulates
 its collapse and flow under gravity. It demonstrates the SPH method's ability
 to model fluid dynamics without a fixed mesh.
 
-# Returns
+### Returns
 A `Vec` of tuples `(x, y)` representing the final positions of the particles.
 
 ## `numerical_vector.num_native_mm_integrate` (Experimental)
@@ -65264,7 +65264,7 @@ Execute the original native analytic multigrid demonstration in normalized coord
 Solves a 1D Poisson problem with a known analytical solution.
 `-u_xx = 2` on `[0, 1]` with `u(0)=u(1)=0`. Exact solution is `u(x) = x(1-x)`.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_poisson_1d_multigrid` function
 encounters an error, e.g., if the grid size is invalid.
@@ -65279,7 +65279,7 @@ Execute the original native analytic multigrid demonstration in normalized coord
 
 Solves a 2D Poisson problem with a known analytical solution.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `solve_poisson_2d_multigrid` function
 encounters an error, e.g., if the grid size is invalid.
@@ -65294,15 +65294,15 @@ Actual native zero-Dirichlet multigrid on its unit interval/cube, mapped to an e
 
 Solves the 1D Poisson equation `-u_xx = f` using the multigrid method.
 
-# Arguments
+### Arguments
 * `n` - Number of interior points on the finest grid. Must be `2^k - 1`.
 * `f` - The right-hand side function values on the finest grid.
 * `num_cycles` - The number of V-cycles to perform.
 
-# Returns
+### Returns
 The solution vector `u`.
 
-# Errors
+### Errors
 
 This function will return an error if the grid size `n` is not of the form `2^k - 1`.
 
@@ -65320,7 +65320,7 @@ Input and output are both flattened with x varying fastest. All boundary
 values are fixed to zero, and source entries on those boundaries are ignored.
 With zero cycles, or with a boundary-only 2×2 grid, the result is all zeros.
 
-# Errors
+### Errors
 
 Returns an error if `n` is not of the form `2^k + 1` for a nonnegative integer
 `k`, or if `f` does not have exactly `n * n` entries.
@@ -65337,10 +65337,10 @@ Solves the 3D Poisson equation `-Δu = f` on the unit cube.
 
 Zero Dirichlet boundary, `n` nodes per axis including the boundary, `x` fastest, `n = 2^k + 1`)
 with `num_cycles` multigrid V-cycles. 3D counterpart of
-[`solve_poisson_2d_multigrid`]; the general 1D/2D/3D entry point with any
-boundary conditions is [`solve_poisson_multigrid_nd`].
+`solve_poisson_2d_multigrid`; the general 1D/2D/3D entry point with any
+boundary conditions is `solve_poisson_multigrid_nd`.
 
-# Errors
+### Errors
 
 This function will return an error if `n` is not of the form `2^k + 1`, if
 `f.len() != n^3` or if the multigrid hierarchy cannot be built.
@@ -65355,7 +65355,7 @@ Interpolate a rank-one point in axis order using an existing session-local grid.
 
 Interpolates an in-bounds point without allocating or rescanning the grid.
 
-# Errors
+### Errors
 Returns an error if the point has the wrong dimension or any coordinate
 is non-finite or outside its axis.
 
@@ -65367,9 +65367,9 @@ is non-finite or outside its axis.
 
 Create an immutable session-local rectilinear grid. Axes is an ordered rank-one tensor of measured rank-one axis tensors, with independent units and possibly different lengths. Values is a measured rank-one tensor laid out with the first axis varying fastest. Axes must contain at least two finite increasing nodes each. Shape, unit, and allocation bounds are checked at construction.
 
-Prepares a shared grid for calls to [`Self::evaluate`].
+Prepares a shared grid for calls to `Self::evaluate`.
 
-# Errors
+### Errors
 Returns an error if there are no axes, any axis has fewer than two
 finite strictly increasing nodes, the size overflows, or the values
 are non-finite or have the wrong length.
@@ -65384,9 +65384,9 @@ Native covariance matrix retains squared coordinate units.
 
 The row-major `d × d` covariance matrix.
 
-# Errors
+### Errors
 
-[`DistError::Empty`], [`DistError::ShapeMismatch`], or [`DistError::Domain`]
+`DistError::Empty`, `DistError::ShapeMismatch`, or `DistError::Domain`
 on invalid parameters.
 
 ## `numerical_vector.num_native_multivariate_dim` (Experimental)
@@ -65409,12 +65409,12 @@ Native log density relative to the constructor explicit reference measure, avoid
 
 The natural logarithm of the probability density at `x`.
 
-# Errors
+### Errors
 
-[`DistError::Empty`] if the distribution has dimension 0,
-[`DistError::ShapeMismatch`] if `x` or `cov` has the wrong length,
-[`DistError::Domain`] if `Dirichlet` parameters are non-positive, or
-[`DistError::NotPositiveDefinite`] if `cov` is not positive definite.
+`DistError::Empty` if the distribution has dimension 0,
+`DistError::ShapeMismatch` if `x` or `cov` has the wrong length,
+`DistError::Domain` if `Dirichlet` parameters are non-positive, or
+`DistError::NotPositiveDefinite` if `cov` is not positive definite.
 
 ## `numerical_vector.num_native_multivariate_mean` (Experimental)
 
@@ -65426,9 +65426,9 @@ Native mean vector retains coordinate units.
 
 The mean vector.
 
-# Errors
+### Errors
 
-[`DistError::Empty`] or [`DistError::Domain`] on invalid parameters.
+`DistError::Empty` or `DistError::Domain` on invalid parameters.
 
 ## `numerical_vector.num_native_multivariate_normal_new` (Experimental)
 
@@ -65448,9 +65448,9 @@ Native density with inverse coordinate units raised to the checked distribution 
 
 The probability density at `x`.
 
-# Errors
+### Errors
 
-Propagates validation errors from [`MultivariateDistribution::log_pdf`].
+Propagates validation errors from `MultivariateDistribution::log_pdf`.
 
 ## `numerical_vector.num_native_multivariate_sample` (Experimental)
 
@@ -65462,7 +65462,7 @@ Native FnMut uniform-source specialization using the shared authenticated random
 
 Draw one `d`-dimensional sample using a uniform source on `[0, 1)`.
 
-# Errors
+### Errors
 
 Propagates domain, shape, or positive-definiteness errors.
 
@@ -65578,7 +65578,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut Coulomb forces `F_i = -k q_i sum_j q_j K(x_j - x_i)` (like charges repel).
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_coulomb_forces_d2` (Experimental)
@@ -65591,7 +65591,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut Coulomb forces `F_i = -k q_i sum_j q_j K(x_j - x_i)` (like charges repel).
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_coulomb_forces_d3` (Experimental)
@@ -65604,7 +65604,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut Coulomb forces `F_i = -k q_i sum_j q_j K(x_j - x_i)` (like charges repel).
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_direct_field_d1` (Experimental)
@@ -65617,11 +65617,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Direct `O(N^2)` field of all sources at every body, excluding its own contribution.
 
-Use [`direct_field_into`] when the input lengths need to be checked or the output storage
+Use `direct_field_into` when the input lengths need to be checked or the output storage
 is already available. `eps` sets the Plummer softening length by its magnitude. Distinct
 coincident bodies with zero softening have an undefined pair contribution (`NaN`).
 
-# Panics
+### Panics
 Panics in positive dimensions if there are at least two bodies and `src` is shorter than `pos`.
 
 ## `numerical_vector.num_native_nbody_direct_field_d2` (Experimental)
@@ -65634,11 +65634,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Direct `O(N^2)` field of all sources at every body, excluding its own contribution.
 
-Use [`direct_field_into`] when the input lengths need to be checked or the output storage
+Use `direct_field_into` when the input lengths need to be checked or the output storage
 is already available. `eps` sets the Plummer softening length by its magnitude. Distinct
 coincident bodies with zero softening have an undefined pair contribution (`NaN`).
 
-# Panics
+### Panics
 Panics in positive dimensions if there are at least two bodies and `src` is shorter than `pos`.
 
 ## `numerical_vector.num_native_nbody_direct_field_d3` (Experimental)
@@ -65651,11 +65651,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Direct `O(N^2)` field of all sources at every body, excluding its own contribution.
 
-Use [`direct_field_into`] when the input lengths need to be checked or the output storage
+Use `direct_field_into` when the input lengths need to be checked or the output storage
 is already available. `eps` sets the Plummer softening length by its magnitude. Distinct
 coincident bodies with zero softening have an undefined pair contribution (`NaN`).
 
-# Panics
+### Panics
 Panics in positive dimensions if there are at least two bodies and `src` is shorter than `pos`.
 
 ## `numerical_vector.num_native_nbody_fmm2d_field` (Experimental)
@@ -65669,7 +65669,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Field `sum_j s_j (x_j - x_i) / |x_j - x_i|^2` at every point (self excluded) by an
 adaptive 2-D FMM of order `p` with about `ppb` points per leaf box.
 
-# Errors
+### Errors
 Fails for empty input or length mismatch.
 
 ## `numerical_vector.num_native_nbody_fmm3d_field` (Experimental)
@@ -65683,7 +65683,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Field `sum_j s_j (x_j - x_i) / |x_j - x_i|^3` at every point (self excluded) by the
 adaptive 3-D FMM of order `p` with about `ppb` points per leaf box.
 
-# Errors
+### Errors
 Fails for empty input or length mismatch.
 
 ## `numerical_vector.num_native_nbody_gravity_accelerations_d1` (Experimental)
@@ -65696,7 +65696,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut gravitational accelerations `a_i = G sum_j m_j K(x_j - x_i)`.
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_gravity_accelerations_d2` (Experimental)
@@ -65709,7 +65709,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut gravitational accelerations `a_i = G sum_j m_j K(x_j - x_i)`.
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_gravity_accelerations_d3` (Experimental)
@@ -65722,7 +65722,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Barnes-Hut gravitational accelerations `a_i = G sum_j m_j K(x_j - x_i)`.
 
-# Errors
+### Errors
 Propagates tree construction errors.
 
 ## `numerical_vector.num_native_nbody_tree_field_d1` (Experimental)
@@ -65765,7 +65765,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds the tree for sources `src` at `pos`.
 
-# Errors
+### Errors
 Fails for `D > 3`, empty input or length mismatch.
 
 ## `numerical_vector.num_native_nbody_tree_new_d2` (Experimental)
@@ -65778,7 +65778,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds the tree for sources `src` at `pos`.
 
-# Errors
+### Errors
 Fails for `D > 3`, empty input or length mismatch.
 
 ## `numerical_vector.num_native_nbody_tree_new_d3` (Experimental)
@@ -65791,7 +65791,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds the tree for sources `src` at `pos`.
 
-# Errors
+### Errors
 Fails for `D > 3`, empty input or length mismatch.
 
 ## `numerical_callback.num_native_nelder_mead_scaled` (Experimental)
@@ -65815,10 +65815,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Returns the cumulative distribution function (CDF) value at `x`.
 
-# Arguments
+### Arguments
 * `x` - The value at which to evaluate the CDF.
 
-# Returns
+### Returns
 The CDF value as an `f64`.
 
 ## `numerical_vector.num_native_normal_dist_inverse_cdf` (Experimental)
@@ -65844,7 +65844,7 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `NormalDist` instance.
 
-# Errors
+### Errors
 Returns an error unless both parameters are finite and `std_dev > 0`.
 
 ## `numerical_vector.num_native_normal_dist_pdf` (Experimental)
@@ -65857,10 +65857,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Returns the probability density function (PDF) value at `x`.
 
-# Arguments
+### Arguments
 * `x` - The value at which to evaluate the PDF.
 
-# Returns
+### Returns
 The PDF value as an `f64`.
 
 ## `numerical_vector.num_native_number_exact_binomial` (Experimental)
@@ -66008,7 +66008,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Merge another independent accumulator into this one.
 
-# Errors
+### Errors
 Reports a dimension mismatch, count overflow, or arithmetic overflow.
 
 ## `numerical_vector.num_native_online_covariance_new` (Experimental)
@@ -66021,8 +66021,8 @@ Create an online accumulator for homogeneous observation units specified by a po
 
 Construct an empty accumulator for `dimension` variables.
 
-# Errors
-Returns [`OnlineStatsError::InvalidDimension`] for zero or an
+### Errors
+Returns `OnlineStatsError::InvalidDimension` for zero or an
 unallocatable matrix size.
 
 ## `numerical_vector.num_native_online_covariance_population_covariance` (Experimental)
@@ -66045,7 +66045,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Incorporate one observation.
 
-# Errors
+### Errors
 Reports a dimension mismatch, non-finite input, or arithmetic overflow.
 
 ## `numerical_vector.num_native_online_covariance_push_batch` (Experimental)
@@ -66058,11 +66058,11 @@ Atomically incorporate a row-major tensor of observations with the accumulator's
 
 Incorporate a flat row-major batch atomically.
 
-Each row contains [`Self::dimension`] values. Large batches use bounded
+Each row contains `Self::dimension` values. Large batches use bounded
 shards and combine them in row order, independent of worker count.
 An empty batch leaves the accumulator unchanged.
 
-# Errors
+### Errors
 Returns an error for an incomplete row, non-finite input, count or
 arithmetic overflow, or failure to allocate a shard.
 
@@ -66084,7 +66084,7 @@ by the resulting count minus one. Floating-point results can differ
 from pushing each repetition individually. Shards and their merge order
 are independent of worker count.
 
-# Errors
+### Errors
 An incomplete row, a frequency vector of the wrong length, a non-finite
 value, count or arithmetic overflow, or a shard allocation failure
 leaves the accumulator unchanged.
@@ -66114,7 +66114,7 @@ Returns `perm` with `perm[new] = old` (a permutation of `0..adj.len()`).
 The pattern must be symmetric. Duplicate entries and self loops do not
 affect the ordering.
 
-# Panics
+### Panics
 A neighbour index is outside `0..adj.len()`.
 
 ## `numerical_vector.num_native_ordering_cholesky_fill` (Experimental)
@@ -66144,7 +66144,7 @@ Edges may be listed in either or both directions. Duplicate and diagonal
 entries leave both metrics unchanged. The work is linear in the number
 of vertices and listed edges, with linear storage in the vertex count.
 
-# Errors
+### Errors
 The permutation is malformed, a neighbour is out of range, or the
 accumulated profile does not fit a `usize`.
 
@@ -66159,7 +66159,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Best of approximate minimum degree and multilevel nested dissection.
 
 Two leaf sizes are tried and judged by the exact symbolic Cholesky fill
-([`cholesky_fill`]); the result is never worse than [`amd_order`] and, on large
+(`cholesky_fill`); the result is never worse than `amd_order` and, on large
 two- and three-dimensional meshes, usually better.
 
 ## `numerical_vector.num_native_ordering_ml_multilevel_nested_dissection_order` (Experimental)
@@ -66181,7 +66181,7 @@ module documentation). Returns `perm` with `perm[new] = old`.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-As [`multilevel_nested_dissection_order`] with explicit parameters.
+As `multilevel_nested_dissection_order` with explicit parameters.
 
 ## `numerical_vector.num_native_ordering_ml_vertex_separator_bisection` (Experimental)
 
@@ -66204,7 +66204,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Nested dissection ordering by recursive level-structure bisection.
 
-Pieces of at most 300 vertices are ordered by [`amd_order`]; larger
+Pieces of at most 300 vertices are ordered by `amd_order`; larger
 connected pieces are split by a vertex separator taken from a BFS level
 structure rooted at a pseudo-peripheral vertex (the level near the middle
 with the best size/balance trade-off, pruned of vertices without
@@ -66220,7 +66220,7 @@ Compute the full linear convolution of a real recording with the prepared filter
 
 Applies the filter with zero extension and returns the full convolution.
 
-# Errors
+### Errors
 
 Errors on non-finite inputs or output, or an unallocatable output extent.
 
@@ -66234,13 +66234,13 @@ Convolve up to 4096 real recordings sharing one sample dimension. Supply flat sa
 
 Applies this prepared filter to several recordings in input order.
 
-Each result has the same length and zero extension as [`Self::apply`].
+Each result has the same length and zero extension as `Self::apply`.
 Empty recordings give empty results. Independent recordings can run in
 parallel under the active execution policy.
 
-# Errors
+### Errors
 
-Returns the error for the first recording that fails [`Self::apply`].
+Returns the error for the first recording that fails `Self::apply`.
 
 ## `numerical_vector.num_native_overlap_save_plan_new` (Experimental)
 
@@ -66252,7 +66252,7 @@ Prepare the spectrum of a measured real filter with at most 65536 taps. The immu
 
 Creates a plan for a real finite impulse response filter.
 
-# Errors
+### Errors
 
 Errors for an empty or non-finite filter, a non-finite transform or
 an unallocatable FFT extent.
@@ -66358,8 +66358,8 @@ Portable native approximation model with independent coordinate and ordinate dim
 
 Builds the interpolant.
 
-# Errors
-[`ApproxError::Invalid`] for non-finite data, mismatched lengths,
+### Errors
+`ApproxError::Invalid` for non-finite data, mismatched lengths,
 fewer than two samples, or non-increasing coordinates.
 
 ## `numerical_vector.num_native_poisson_dist_cdf` (Experimental)
@@ -66382,7 +66382,7 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `PoissonDist` instance.
 
-# Errors
+### Errors
 Returns an error if `rate <= 0.0`.
 
 ## `numerical_vector.num_native_poisson_dist_pmf` (Experimental)
@@ -66429,10 +66429,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Evaluates the polynomial at a given point using Horner's method.
 
-# Arguments
+### Arguments
 * `x` - The evaluation point in GF(2^8).
 
-# Returns
+### Returns
 The value p(x) in GF(2^8).
 
 ## `numerical_vector.num_native_poly_gf256_new` (Experimental)
@@ -66445,7 +66445,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a new polynomial from coefficients.
 
-# Arguments
+### Arguments
 * `coeffs` - Coefficients in ascending order of powers (`coeffs[i]` is the
   coefficient of `x^i`).
 
@@ -66482,13 +66482,13 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Divides two polynomials over GF(2^8).
 
-# Arguments
+### Arguments
 * `divisor` - The divisor polynomial.
 
-# Returns
+### Returns
 A tuple (quotient, remainder), or an error if divisor is zero.
 
-# Errors
+### Errors
 Returns an error if the divisor polynomial is empty (zero polynomial).
 
 ## `numerical_vector.num_native_poly_gf256_poly_mul` (Experimental)
@@ -66554,7 +66554,7 @@ Computes the multiplicative inverse of the element.
 The inverse `x` of an element `a` is such that `a * x = 1 (mod modulus)`.
 This implementation uses the Extended Euclidean Algorithm.
 
-# Returns
+### Returns
 * `Some(PrimeFieldElement)` containing the inverse if it exists.
 * `None` if the element is not invertible (i.e., its value is not coprime to the modulus).
 
@@ -66580,7 +66580,7 @@ Creates a new `PrimeFieldElement`.
 
 The initial value is reduced modulo the `modulus`.
 
-# Arguments
+### Arguments
 * `value` - The initial value of the element.
 * `modulus` - The prime modulus of the field.
 
@@ -66755,7 +66755,7 @@ The rank of a matrix whose rows have length `cols`.
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
 Reduces `v` modulo the span of the echelon rows `basis` (with their
-`pivots`, as returned by [`rref`]): the remainder vanishes exactly on
+`pivots`, as returned by `rref`): the remainder vanishes exactly on
 the span.
 
 ## `numerical_vector.num_native_qlinalg_rref` (Experimental)
@@ -66897,10 +66897,10 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Finds a non-trivial divisor of the odd composite `n`.
 
 Returns `Some(d)` with `1 < d < n` and `d | n`, or `None` for invalid
-input, for a prime, when `n` has more than [`QsLimits::MAX_DIGITS`]
+input, for a prime, when `n` has more than `QsLimits::MAX_DIGITS`
 decimal digits, when the relation matrix would exceed
-[`QsLimits::MAX_FACTOR_BASE_COLUMNS`], and when the polynomial or
-[`QsLimits::max_sieve_positions`] budget is exhausted. An even `n > 2`
+`QsLimits::MAX_FACTOR_BASE_COLUMNS`, and when the polynomial or
+`QsLimits::max_sieve_positions` budget is exhausted. An even `n > 2`
 returns `2` directly.
 
 The input may contain small factors: trial division by the primes
@@ -66921,7 +66921,7 @@ Finds two ordered nontrivial exact factors within the quadratic sieve limits and
 
 Splits `n` into two proper factors in ascending order.
 
-Uses the same limits and early factor checks as [`qs_factor`]. The
+Uses the same limits and early factor checks as `qs_factor`. The
 product of the returned factors is exactly `n`. Either may be composite.
 
 ## `numerical_vector.num_native_qs_factor_with` (Experimental)
@@ -66932,7 +66932,7 @@ product of the returned factors is exactly `n`. Either may be composite.
 
 Checked native method over explicitly normalized values. Session/kind, shape and work/allocation bounds are enforced.
 
-[`qs_factor`] with an explicit configuration and run statistics.
+`qs_factor` with an explicit configuration and run statistics.
 
 The same guarantees hold: the returned divisor is always in
 `(1, n)` and divides `n`; `None` means "no factor found", not "n is
@@ -67001,7 +67001,7 @@ IO: execute the original reduced-unit 256 by 256, 300-step double-slit demonstra
 
 An example scenario simulating a wave packet hitting a double slit.
 
-# Errors
+### Errors
 
 This function will return an error if the underlying `run_schrodinger_simulation` fails
 or if the final state cannot be written to the NPY file.
@@ -67021,7 +67021,7 @@ Evolves the periodic 2D wave by Strang splitting and returns density frames.
 Frames are sampled after steps 1, 11, 21, and so on. Each frame has `ny`
 rows and `nx` columns. On success the supplied wave becomes the final state.
 
-# Errors
+### Errors
 Invalid geometry or samples, an unrepresentable phase, wave or density,
 failed allocations, or cancellation.
 
@@ -67040,7 +67040,7 @@ within the requested interval. A zero step count emits no samples.
 Pass `None` for final-state-only evolution. A uniform potential can
 then be advanced directly in one pair of Fourier transforms.
 
-# Errors
+### Errors
 Invalid initial samples or shape, an unrepresentable evolved state,
 failed allocations, cancellation or an error from the observer.
 
@@ -67057,7 +67057,7 @@ Prepares the signed time increment, grid and physical potential.
 The evolution call supplies the step count. The `time_steps` field
 controls the legacy snapshot-returning entry point.
 
-# Errors
+### Errors
 Returns an error for invalid geometry or coefficients, an
 unrepresentable phase angle, or failure to reserve phase storage.
 
@@ -67075,7 +67075,7 @@ Root isolation and refinement reuse the same Sturm chain. When distinct
 roots stay together in a bracket narrower than `tolerance`, the method
 returns one representative for that cluster.
 
-# Errors
+### Errors
 Invalid coefficients or tolerance, an unrepresentable root bound or
 Sturm chain, or failure to isolate or refine a bracket.
 
@@ -67091,9 +67091,9 @@ Finds numerical real roots in the finite closed interval `[left, right]`.
 
 Includes roots at either endpoint and returns results in ascending order.
 Endpoint checks use the original binary coefficients. Only the requested
-interval is searched, with the tolerance and cluster behavior of [`find_roots`].
+interval is searched, with the tolerance and cluster behavior of `find_roots`.
 
-# Errors
+### Errors
 Non-finite or reversed endpoints, invalid coefficients or tolerance,
 or a Sturm chain that cannot resolve the requested interval.
 
@@ -67111,7 +67111,7 @@ Intervals are closed. A bracket may be wider than `precision` if its
 Sturm count is one. Roots that stay together in a bracket narrower than
 `precision` are returned as one cluster interval.
 
-# Errors
+### Errors
 Invalid coefficients or precision, an unrepresentable root bound or
 Sturm chain, or failure to separate adjacent brackets in floating point.
 
@@ -67143,10 +67143,10 @@ The Sturm sequence is a sequence of polynomials derived from the original polyno
 and its derivative. It is used to determine the number of distinct real roots
 of a polynomial in a given interval.
 
-# Arguments
+### Arguments
 * `poly` - The input polynomial as a `Polynomial`.
 
-# Returns
+### Returns
 A `Vec<Polynomial>` representing the Sturm sequence.
 
 ## `numerical_vector.num_native_relativity_circular_orbit` (Experimental)
@@ -67185,7 +67185,7 @@ Native geometrized relativity with positive length reference. Mass, spin and cha
 
 Circular equatorial timelike orbit at radius `r`.
 
-# Errors
+### Errors
 Fails if no circular orbit exists at `r`.
 
 ## `numerical_vector.num_native_relativity_geodesic_constraint` (Experimental)
@@ -67206,9 +67206,9 @@ Value of the constraint residual `H + mu^2/2` (zero on the mass shell).
 
 Native geometrized relativity with positive length reference. Mass, spin and charge metric parameters use geometric lengths; coordinate/proper time restore seconds, Mino time uses inverse length, specific energy and angles are dimensionless.
 
-As [`Geodesic::new`] with the initial data bundled in a [`GeodesicInit`].
+As `Geodesic::new` with the initial data bundled in a `GeodesicInit`.
 
-# Errors
+### Errors
 Fails when the constraint has no real solution (forbidden region).
 
 ## `numerical_vector.num_native_relativity_geodesic_integrate` (Experimental)
@@ -67326,7 +67326,7 @@ cos(theta_min)` (`0` = equatorial); `prograde` selects the sign of `L`. The cons
 `(E, L, Q)` are found by Newton iteration. The orbit starts at periapsis on the
 equator-crossing side of the polar motion.
 
-# Errors
+### Errors
 Fails if the iteration does not converge or the resulting orbit is not bound.
 
 ## `numerical_vector.num_native_relativity_orbit_new` (Experimental)
@@ -67341,7 +67341,7 @@ Closed-form bound geodesic with constants `(E, L, Q)` starting at `(r0, theta0, 
 `radial_out` / `polar_down` give the signs of `dr/dlambda` and of `dtheta/dlambda`
 (`polar_down`: theta increasing, i.e. moving toward the south pole).
 
-# Errors
+### Errors
 Fails unless `E < 1`, the radial polynomial has four real roots with `r1 > r2 > r3`,
 `r2` is outside the horizon, `r0` lies in `[r2, r1]` and the polar motion is allowed.
 
@@ -67483,7 +67483,7 @@ Starts a geodesic from Boyer-Lindquist data: position `(r, theta, phi)`, constan
 motion `(E, L, Q)`, mass-shell value `mu2` (1 timelike, 0 null) and the signs of `dr/d tau`
 and `d theta / d tau`.
 
-# Errors
+### Errors
 Fails if the position is inside the horizon, on the axis, or the motion is forbidden there.
 
 ## `numerical_vector.num_native_relativity_schild_radius` (Experimental)
@@ -67528,7 +67528,7 @@ The impact parameters are `xi = L/E`, `eta = Q/E^2` from the observer at
 `(r_o, theta_o)` inwards (initial direction: decreasing `r`, polar motion toward larger
 `theta` if `polar_down`) by integrating the Mino-time equations with RK4.
 
-# Errors
+### Errors
 Fails if the ray is not allowed at the observer (`R(r_o) < 0` or `Theta(theta_o) < 0`),
 the step budget is exhausted.
 
@@ -67584,7 +67584,7 @@ Native geometrized relativity with positive length reference. Mass, spin and cha
 Starts a geodesic with constants `(E, L, Q)` at `(r, theta, phi)`; `radial_out` /
 `polar_down` give the signs of `dr/dlambda` and of `dtheta/dlambda`.
 
-# Errors
+### Errors
 Fails unless `M > 0`, `|a| < M`, `Q >= 0`, `0 < E`, `E^2 >= mu^2` (an orbit that can
 reach infinity), `r` is outside the horizon and both potentials allow the motion there.
 
@@ -67615,7 +67615,7 @@ The azimuth is completed analytically: the two legs still missing between the st
 radius and infinity contribute `b (u0 + u1)` to leading order, so the start radius has to
 be large compared with the impact parameter.
 
-# Errors
+### Errors
 Fails if the state does not move inward, if the orbit is parabolic (`E^2 = mu^2`) or if
 the step budget is exhausted.
 
@@ -67648,9 +67648,9 @@ Exact native AD with normalized callback variables and independent physical refe
 Exact value and gradient `(f(x), grad f(x))` of `f(&[Var]) -> Var` at `x`
 in a single reverse-mode pass.
 
-# Errors
+### Errors
 
-[`AdError::Empty`] when `x` is empty.
+`AdError::Empty` when `x` is empty.
 
 ## `numerical_callback.num_native_richardson_derivative_scaled` (Experimental)
 
@@ -67725,7 +67725,7 @@ Builds the rigid-body state from the site positions and velocities in `sys`.
 the sites. The current site positions must already form rigid molecules (their
 shape defines the body frame); velocities are projected onto rigid motion.
 
-# Errors
+### Errors
 Fails if the molecules do not partition the sites or the box is not fully periodic.
 
 ## `numerical_vector.num_native_rigid_md_pressure_tensor` (Experimental)
@@ -67749,8 +67749,8 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Runs `n` steps using one rotor composition for the entire run.
 
-# Errors
-Propagates the errors of [`Self::step`]. Completed steps remain applied.
+### Errors
+Propagates the errors of `Self::step`. Completed steps remain applied.
 
 ## `numerical_vector.num_native_rigid_md_state` (Experimental)
 
@@ -67770,7 +67770,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Advances the centre of mass by velocity Verlet and applies the selected rotor composition.
 
-# Errors
+### Errors
 Invalid rotation order or non-finite step times are reported before state updates.
 A force-field error during propagation can leave the state partially advanced.
 
@@ -68231,7 +68231,7 @@ Encodes a tensor of exact bytes using a retained Reed–Solomon encoder. The res
 
 Encodes `message` as data followed by parity bytes.
 
-# Errors
+### Errors
 Returns an error if the combined output exceeds 255 symbols.
 
 ## `numerical_vector.num_native_rs_encoder_new` (Experimental)
@@ -68244,7 +68244,7 @@ Prepares a Reed–Solomon encoder for the supplied number of parity bytes. The s
 
 Prepares the generator's feedback rows for a given parity length.
 
-# Errors
+### Errors
 More than 255 parity symbols cannot fit in a block.
 
 ## `numerical_vector.num_native_rs_encoder_parity_symbols` (Experimental)
@@ -68407,7 +68407,7 @@ returns its results as JSON.
 Arrays are encoded the way `ndarray` serialises them:
 `{"v": 1, "dim": [rows, cols], "data": [...]}`.
 
-# Errors
+### Errors
 An unknown scenario, parameters that do not parse, or a failure of the
 simulation itself.
 
@@ -68422,10 +68422,10 @@ Execute actual native parallel run_many over bounded named JSON requests. Input 
 Runs independent scenarios `(name, params)` and returns their results in
 request order.
 
-Every request is evaluated exactly as by [`run`]; the requests share
+Every request is evaluated exactly as by `run`; the requests share
 nothing, so the result is the same as `requests.iter().map(run)` for any
 thread count (scenarios that take an explicit `seed` are reproducible;
-unseeded stochastic ones are as random as in [`run`]). Nested parallelism
+unseeded stochastic ones are as random as in `run`). Nested parallelism
 inside a scenario runs on the same rayon pool (work stealing).
 
 ## `numerical_vector.num_native_schema_catalog` (Experimental)
@@ -68446,7 +68446,7 @@ The catalog of every scenario (see the module documentation).
 
 Read the native scenario catalog JSON including parameter defaults and unit notes.
 
-[`catalog`] as JSON text, the form a host reads.
+`catalog` as JSON text, the form a host reads.
 
 ## `numerical_vector.num_native_schema_infer` (Experimental)
 
@@ -68466,7 +68466,7 @@ Infers the type of a JSON value.
 
 Parse native schema type syntax and return its serialized native FieldType enum if valid.
 
-Parses the catalog's type notation of [`Note::ty`]: `bool`, `int`,
+Parses the catalog's type notation of `Note::ty`: `bool`, `int`,
 `float`, `str`, `choice`, a trailing `[]` per tensor axis, a trailing `?`
 for an optional value.
 
@@ -68484,7 +68484,7 @@ Runs every scenario on its request and infers the shape of its result
 Independent scenarios use the
 active execution pool, and the first failure is reported in catalog order.
 
-# Errors
+### Errors
 A scenario failed on its own defaults or example.
 
 ## `numerical_callback.num_native_second_derivative_scaled` (Experimental)
@@ -68514,10 +68514,10 @@ space of the active constraint Jacobian and tests the reduced Hessian for
 positive definiteness. Active inequalities are those with `g_j(x)` at least
 `-1e-8` or with a strictly positive reported multiplier.
 
-Returns [`SecondOrderStatus::Sufficient`] when the smallest eigenvalue of the
+Returns `SecondOrderStatus::Sufficient` when the smallest eigenvalue of the
 reduced Hessian is larger than a finite-difference margin, and
-[`SecondOrderStatus::NotSufficient`] when it is more negative than that
-margin. Returns [`SecondOrderStatus::Inconclusive`] when the active
+`SecondOrderStatus::NotSufficient` when it is more negative than that
+margin. Returns `SecondOrderStatus::Inconclusive` when the active
 constraint gradients span the whole space (no feasible direction), when the
 null space or the eigenproblem cannot be formed, or when the eigenvalue is
 inside the margin.
@@ -68538,7 +68538,7 @@ Finds the limit of the sequence `term(0), term(1), ..., term(max_terms-1)`
 by applying Aitken's process repeatedly until the last two accelerated
 values differ by less than `tolerance`.
 
-# Errors
+### Errors
 
 Returns an error if a term is not finite, or if the tolerance is not
 reached with the given number of terms.
@@ -68625,7 +68625,7 @@ Calculates the CFL (Courant-Friedrichs-Lewy) number.
 
 For stability, typically CFL ≤ 1 for explicit methods.
 
-# Arguments
+### Arguments
 * `velocity` - Flow velocity (m/s)
 * `dt` - Time step (s)
 * `dx` - Grid spacing (m)
@@ -68654,7 +68654,7 @@ Calculates the diffusion number for stability analysis. For stability, typically
 
 Calculates the Froude number: Fr = V/√(gL)
 
-# Arguments
+### Arguments
 * `velocity` - Flow velocity (m/s)
 * `length` - Characteristic length (m)
 * `gravity` - Gravitational acceleration (m/s²)
@@ -68667,7 +68667,7 @@ Calculates the Froude number: Fr = V/√(gL)
 
 Calculates the Mach number: Ma = V/c
 
-# Arguments
+### Arguments
 * `velocity` - Flow velocity (m/s)
 * `speed_of_sound` - Speed of sound in the medium (m/s)
 
@@ -68679,7 +68679,7 @@ Calculates the Mach number: Ma = V/c
 
 Calculates the Reynolds number: Re = ρVL/μ = VL/ν
 
-# Arguments
+### Arguments
 * `velocity` - Characteristic velocity (m/s)
 * `length` - Characteristic length (m)
 * `kinematic_viscosity` - Kinematic viscosity ν (m²/s)
@@ -68753,7 +68753,7 @@ Evaluates prepared SPH mass density for one measured mass and smoothing length p
 
 Evaluates the mass density for a new mass, smoothing and kernel field.
 
-# Errors
+### Errors
 
 Wrong field lengths, negative or non-finite masses, invalid smoothing
 lengths or an unrepresentable density.
@@ -68768,7 +68768,7 @@ Evaluates prepared SPH mass density for one measured mass and smoothing length p
 
 Evaluates the mass density for a new mass, smoothing and kernel field.
 
-# Errors
+### Errors
 
 Wrong field lengths, negative or non-finite masses, invalid smoothing
 lengths or an unrepresentable density.
@@ -68783,7 +68783,7 @@ Evaluates prepared SPH mass density for one measured mass and smoothing length p
 
 Evaluates the mass density for a new mass, smoothing and kernel field.
 
-# Errors
+### Errors
 
 Wrong field lengths, negative or non-finite masses, invalid smoothing
 lengths or an unrepresentable density.
@@ -68798,7 +68798,7 @@ Prepares SPH mass-density neighborhoods at the current positions and boundaries 
 
 Prepares a density plan with smoothing lengths up to `max_h`.
 
-# Errors
+### Errors
 
 Unsupported dimension, non-finite positions, invalid smoothing
 length or invalid periodic or reflecting extents.
@@ -68813,7 +68813,7 @@ Prepares SPH mass-density neighborhoods at the current positions and boundaries 
 
 Prepares a density plan with smoothing lengths up to `max_h`.
 
-# Errors
+### Errors
 
 Unsupported dimension, non-finite positions, invalid smoothing
 length or invalid periodic or reflecting extents.
@@ -68828,7 +68828,7 @@ Prepares SPH mass-density neighborhoods at the current positions and boundaries 
 
 Prepares a density plan with smoothing lengths up to `max_h`.
 
-# Errors
+### Errors
 
 Unsupported dimension, non-finite positions, invalid smoothing
 length or invalid periodic or reflecting extents.
@@ -69258,7 +69258,7 @@ Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pa
 configurations. Independent blocks traverse one representative of each pair
 in Gray-code order, updating only the bonds of the flipped spin.
 
-# Errors
+### Errors
 Fails for lattices larger than 26 sites or invalid geometry.
 
 ## `numerical_vector.num_native_spin_enumerate_ising_dos_d2` (Experimental)
@@ -69275,7 +69275,7 @@ Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pa
 configurations. Independent blocks traverse one representative of each pair
 in Gray-code order, updating only the bonds of the flipped spin.
 
-# Errors
+### Errors
 Fails for lattices larger than 26 sites or invalid geometry.
 
 ## `numerical_vector.num_native_spin_enumerate_ising_dos_d3` (Experimental)
@@ -69292,7 +69292,7 @@ Returns sorted `(energy, count)` pairs for `E = -sum s_i s_j`. Spin inversion pa
 configurations. Independent blocks traverse one representative of each pair
 in Gray-code order, updating only the bonds of the flipped spin.
 
-# Errors
+### Errors
 Fails for lattices larger than 26 sites or invalid geometry.
 
 ## `numerical_vector.num_native_spin_fit_exponent` (Experimental)
@@ -69319,7 +69319,7 @@ The unit vector has density `P(s) ~ exp(beta s . f)` on the sphere `S^(N-1)`: th
 (von Mises-Fisher distribution; `N = 1` logistic, `N = 2` Best-Fisher, `N = 3` exact inverse
 CDF, `N >= 4` Wood's rejection algorithm).
 
-# Errors
+### Errors
 Fails for `N = 0`.
 
 ## `numerical_vector.num_native_spin_heat_bath_direction_n2` (Experimental)
@@ -69336,7 +69336,7 @@ The unit vector has density `P(s) ~ exp(beta s . f)` on the sphere `S^(N-1)`: th
 (von Mises-Fisher distribution; `N = 1` logistic, `N = 2` Best-Fisher, `N = 3` exact inverse
 CDF, `N >= 4` Wood's rejection algorithm).
 
-# Errors
+### Errors
 Fails for `N = 0`.
 
 ## `numerical_vector.num_native_spin_heat_bath_direction_n3` (Experimental)
@@ -69353,7 +69353,7 @@ The unit vector has density `P(s) ~ exp(beta s . f)` on the sphere `S^(N-1)`: th
 (von Mises-Fisher distribution; `N = 1` logistic, `N = 2` Best-Fisher, `N = 3` exact inverse
 CDF, `N >= 4` Wood's rejection algorithm).
 
-# Errors
+### Errors
 Fails for `N = 0`.
 
 ## `numerical_vector.num_native_spin_heat_bath_direction_n4` (Experimental)
@@ -69370,7 +69370,7 @@ The unit vector has density `P(s) ~ exp(beta s . f)` on the sphere `S^(N-1)`: th
 (von Mises-Fisher distribution; `N = 1` logistic, `N = 2` Best-Fisher, `N = 3` exact inverse
 CDF, `N >= 4` Wood's rejection algorithm).
 
-# Errors
+### Errors
 Fails for `N = 0`.
 
 ## `numerical_vector.num_native_spin_ising1d_energy_per_site` (Experimental)
@@ -69486,7 +69486,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds a lattice; periodic lattices need every side `>= 3`.
 
-# Errors
+### Errors
 Returns a message for empty or too small sides.
 
 ## `numerical_vector.num_native_spin_lattice_new_d2` (Experimental)
@@ -69499,7 +69499,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds a lattice; periodic lattices need every side `>= 3`.
 
-# Errors
+### Errors
 Returns a message for empty or too small sides.
 
 ## `numerical_vector.num_native_spin_lattice_new_d3` (Experimental)
@@ -69512,7 +69512,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Builds a lattice; periodic lattices need every side `>= 3`.
 
-# Errors
+### Errors
 Returns a message for empty or too small sides.
 
 ## `numerical_vector.num_native_spin_lattice_second_neighbours_d1` (Experimental)
@@ -70059,7 +70059,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d1_n2` (Experimental)
@@ -70074,7 +70074,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d1_n3` (Experimental)
@@ -70089,7 +70089,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d1_n4` (Experimental)
@@ -70104,7 +70104,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d2_n1` (Experimental)
@@ -70119,7 +70119,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d2_n2` (Experimental)
@@ -70134,7 +70134,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d2_n3` (Experimental)
@@ -70149,7 +70149,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d2_n4` (Experimental)
@@ -70164,7 +70164,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d3_n1` (Experimental)
@@ -70179,7 +70179,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d3_n2` (Experimental)
@@ -70194,7 +70194,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d3_n3` (Experimental)
@@ -70209,7 +70209,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_heat_bath_sweep_d3_n4` (Experimental)
@@ -70224,7 +70224,7 @@ One heat-bath sweep: every site is redrawn from its exact conditional distributi
 `P(s) ~ exp(beta s . f)` (`f` = local field). Ising: logistic; XY: von Mises
 (Best-Fisher rejection); Heisenberg: exact inverse CDF of `exp(a cos theta)`.
 
-# Errors
+### Errors
 Returns an error for `N = 0`.
 
 ## `numerical_vector.num_native_spin_on_local_field_d1_n1` (Experimental)
@@ -70597,7 +70597,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d1_n2` (Experimental)
@@ -70610,7 +70610,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d1_n3` (Experimental)
@@ -70623,7 +70623,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d1_n4` (Experimental)
@@ -70636,7 +70636,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d2_n1` (Experimental)
@@ -70649,7 +70649,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d2_n2` (Experimental)
@@ -70662,7 +70662,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d2_n3` (Experimental)
@@ -70675,7 +70675,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d2_n4` (Experimental)
@@ -70688,7 +70688,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d3_n1` (Experimental)
@@ -70701,7 +70701,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d3_n2` (Experimental)
@@ -70714,7 +70714,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d3_n3` (Experimental)
@@ -70727,7 +70727,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_new_d3_n4` (Experimental)
@@ -70740,7 +70740,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a model with a hot (random) start and `j = 1`, `j2 = 0`, `field = 0`.
 
-# Errors
+### Errors
 Propagates lattice construction errors.
 
 ## `numerical_vector.num_native_spin_on_overrelax_sweep_d1_n1` (Experimental)
@@ -70883,11 +70883,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d1_n2` (Experimental)
@@ -70910,11 +70910,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d1_n3` (Experimental)
@@ -70937,11 +70937,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d1_n4` (Experimental)
@@ -70964,11 +70964,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d2_n1` (Experimental)
@@ -70991,11 +70991,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d2_n2` (Experimental)
@@ -71018,11 +71018,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d2_n3` (Experimental)
@@ -71045,11 +71045,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d2_n4` (Experimental)
@@ -71072,11 +71072,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d3_n1` (Experimental)
@@ -71099,11 +71099,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d3_n2` (Experimental)
@@ -71126,11 +71126,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d3_n3` (Experimental)
@@ -71153,11 +71153,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_swendsen_wang_step_d3_n4` (Experimental)
@@ -71180,11 +71180,11 @@ independent, so the sweep becomes a cluster-level Metropolis: every cluster is f
 atomically, in a fixed order, and accepted with `min(1, exp(-beta dE))`, `dE` being the
 change of `2 J2 sum p_i p_j` over the diagonal bonds that cross it, evaluated against the
 configuration left by the clusters already flipped in the same sweep (`p_i = s_i . r` is
-the projection on the embedding direction, see [`Self::wolff_step`]). Both branches are
+the projection on the embedding direction, see `Self::wolff_step`). Both branches are
 exact; for `j2 < 0` only the independence of the clusters — and hence the reading of the
 sweep as independent Fortuin-Kasteleyn clusters — is lost.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_update_d1_n1` (Experimental)
@@ -71197,7 +71197,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d1_n2` (Experimental)
@@ -71210,7 +71210,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d1_n3` (Experimental)
@@ -71223,7 +71223,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d1_n4` (Experimental)
@@ -71236,7 +71236,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d2_n1` (Experimental)
@@ -71249,7 +71249,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d2_n2` (Experimental)
@@ -71262,7 +71262,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d2_n3` (Experimental)
@@ -71275,7 +71275,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d2_n4` (Experimental)
@@ -71288,7 +71288,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d3_n1` (Experimental)
@@ -71301,7 +71301,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d3_n2` (Experimental)
@@ -71314,7 +71314,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d3_n3` (Experimental)
@@ -71327,7 +71327,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_update_d3_n4` (Experimental)
@@ -71340,7 +71340,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Applies one update of the chosen kind (one sweep, or one Wolff cluster).
 
-# Errors
+### Errors
 Propagates unsupported-combination errors.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d1_n1` (Experimental)
@@ -71373,7 +71373,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d1_n2` (Experimental)
@@ -71406,7 +71406,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d1_n3` (Experimental)
@@ -71439,7 +71439,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d1_n4` (Experimental)
@@ -71472,7 +71472,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d2_n1` (Experimental)
@@ -71505,7 +71505,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d2_n2` (Experimental)
@@ -71538,7 +71538,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d2_n3` (Experimental)
@@ -71571,7 +71571,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d2_n4` (Experimental)
@@ -71604,7 +71604,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d3_n1` (Experimental)
@@ -71637,7 +71637,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d3_n2` (Experimental)
@@ -71670,7 +71670,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d3_n3` (Experimental)
@@ -71703,7 +71703,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_on_wolff_step_d3_n4` (Experimental)
@@ -71736,7 +71736,7 @@ frustrated bond is not. The proposal is symmetric (the bond construction uses on
 inside the cluster, whose products the flip leaves unchanged), so the correction keeps
 detailed balance.
 
-# Errors
+### Errors
 Fails for `J <= 0`.
 
 ## `numerical_vector.num_native_spin_onsager_energy_per_site` (Experimental)
@@ -71813,7 +71813,7 @@ The output has one entry per color. Probabilities use shifted log
 weights and include the infinite-coupling limits. The model and RNG
 are read-only.
 
-# Errors
+### Errors
 
 Returns an error for an invalid site, output length, local spin label
 or undefined effective coupling.
@@ -71832,7 +71832,7 @@ The output has one entry per color. Probabilities use shifted log
 weights and include the infinite-coupling limits. The model and RNG
 are read-only.
 
-# Errors
+### Errors
 
 Returns an error for an invalid site, output length, local spin label
 or undefined effective coupling.
@@ -71851,7 +71851,7 @@ The output has one entry per color. Probabilities use shifted log
 weights and include the infinite-coupling limits. The model and RNG
 are read-only.
 
-# Errors
+### Errors
 
 Returns an error for an invalid site, output length, local spin label
 or undefined effective coupling.
@@ -71938,7 +71938,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a Potts model with a random start.
 
-# Errors
+### Errors
 Propagates lattice errors; requires `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_new_d2` (Experimental)
@@ -71951,7 +71951,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a Potts model with a random start.
 
-# Errors
+### Errors
 Propagates lattice errors; requires `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_new_d3` (Experimental)
@@ -71964,7 +71964,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates a Potts model with a random start.
 
-# Errors
+### Errors
 Propagates lattice errors; requires `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_order_parameter_d1` (Experimental)
@@ -72037,7 +72037,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures and `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_tempering_new_d2` (Experimental)
@@ -72050,7 +72050,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures and `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_tempering_new_d3` (Experimental)
@@ -72063,7 +72063,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures and `q >= 2`.
 
 ## `numerical_vector.num_native_spin_potts_tempering_run_d1` (Experimental)
@@ -72177,7 +72177,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d1_n2` (Experimental)
@@ -72198,7 +72198,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d1_n3` (Experimental)
@@ -72219,7 +72219,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d1_n4` (Experimental)
@@ -72240,7 +72240,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d2_n1` (Experimental)
@@ -72261,7 +72261,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d2_n2` (Experimental)
@@ -72282,7 +72282,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d2_n3` (Experimental)
@@ -72303,7 +72303,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d2_n4` (Experimental)
@@ -72324,7 +72324,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d3_n1` (Experimental)
@@ -72345,7 +72345,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d3_n2` (Experimental)
@@ -72366,7 +72366,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d3_n3` (Experimental)
@@ -72387,7 +72387,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_replica_exchange_wang_landau_d3_n4` (Experimental)
@@ -72408,7 +72408,7 @@ derivatives agree best. Works for the Ising model (`N = 1`) and continuous O(N) 
 
 Returns `(bin centre, ln g)` for the visited bins, normalised to `sum g = 1`.
 
-# Errors
+### Errors
 Fails for invalid options, lattice errors, or if a walker cannot be placed in its window.
 
 ## `numerical_vector.num_native_spin_reweight` (Experimental)
@@ -72452,11 +72452,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d1_n2` (Experimental)
@@ -72469,11 +72469,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d1_n3` (Experimental)
@@ -72486,11 +72486,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d1_n4` (Experimental)
@@ -72503,11 +72503,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d2_n1` (Experimental)
@@ -72520,11 +72520,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d2_n2` (Experimental)
@@ -72537,11 +72537,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d2_n3` (Experimental)
@@ -72554,11 +72554,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d2_n4` (Experimental)
@@ -72571,11 +72571,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d3_n1` (Experimental)
@@ -72588,11 +72588,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d3_n2` (Experimental)
@@ -72605,11 +72605,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d3_n3` (Experimental)
@@ -72622,11 +72622,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_new_d3_n4` (Experimental)
@@ -72639,11 +72639,11 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Creates replicas at the given inverse temperatures (`j = 1`, `j2 = 0`).
 
-The replicas are ordinary [`OnModel`]s, so a next-nearest-neighbour coupling is set by
+The replicas are ordinary `OnModel`s, so a next-nearest-neighbour coupling is set by
 assigning `j2` on every replica before the run; the exchange criterion only uses
-[`OnModel::energy`], which includes it.
+`OnModel::energy`, which includes it.
 
-# Errors
+### Errors
 Propagates lattice errors; requires at least two temperatures.
 
 ## `numerical_vector.num_native_spin_tempering_run_d1_n1` (Experimental)
@@ -72656,7 +72656,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d1_n2` (Experimental)
@@ -72669,7 +72669,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d1_n3` (Experimental)
@@ -72682,7 +72682,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d1_n4` (Experimental)
@@ -72695,7 +72695,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d2_n1` (Experimental)
@@ -72708,7 +72708,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d2_n2` (Experimental)
@@ -72721,7 +72721,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d2_n3` (Experimental)
@@ -72734,7 +72734,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d2_n4` (Experimental)
@@ -72747,7 +72747,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d3_n1` (Experimental)
@@ -72760,7 +72760,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d3_n2` (Experimental)
@@ -72773,7 +72773,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d3_n3` (Experimental)
@@ -72786,7 +72786,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_tempering_run_d3_n4` (Experimental)
@@ -72799,7 +72799,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 Performs `rounds` rounds of (`update` on every replica, then an exchange sweep).
 
-# Errors
+### Errors
 Propagates unsupported update errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_ising_d1` (Experimental)
@@ -72814,9 +72814,9 @@ Wang-Landau estimate of the Ising density of states, normalised to `sum g = 2^N`
 
 The move set is single spin flips; the flatness criterion is `min H > flatness * mean H`
 over the energies visited so far; `ln f` starts at 1 and is halved until `ln_f_final`.
-Nearest-neighbour only (`J2 = 0`); the energy levels are those of [`Lattice::bonds`].
+Nearest-neighbour only (`J2 = 0`); the energy levels are those of `Lattice::bonds`.
 
-# Errors
+### Errors
 Propagates lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_ising_d2` (Experimental)
@@ -72831,9 +72831,9 @@ Wang-Landau estimate of the Ising density of states, normalised to `sum g = 2^N`
 
 The move set is single spin flips; the flatness criterion is `min H > flatness * mean H`
 over the energies visited so far; `ln f` starts at 1 and is halved until `ln_f_final`.
-Nearest-neighbour only (`J2 = 0`); the energy levels are those of [`Lattice::bonds`].
+Nearest-neighbour only (`J2 = 0`); the energy levels are those of `Lattice::bonds`.
 
-# Errors
+### Errors
 Propagates lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_ising_d3` (Experimental)
@@ -72848,9 +72848,9 @@ Wang-Landau estimate of the Ising density of states, normalised to `sum g = 2^N`
 
 The move set is single spin flips; the flatness criterion is `min H > flatness * mean H`
 over the energies visited so far; `ln f` starts at 1 and is halved until `ln_f_final`.
-Nearest-neighbour only (`J2 = 0`); the energy levels are those of [`Lattice::bonds`].
+Nearest-neighbour only (`J2 = 0`); the energy levels are those of `Lattice::bonds`.
 
-# Errors
+### Errors
 Propagates lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d1_n1` (Experimental)
@@ -72868,9 +72868,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d1_n2` (Experimental)
@@ -72888,9 +72888,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d1_n3` (Experimental)
@@ -72908,9 +72908,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d1_n4` (Experimental)
@@ -72928,9 +72928,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d2_n1` (Experimental)
@@ -72948,9 +72948,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d2_n2` (Experimental)
@@ -72968,9 +72968,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d2_n3` (Experimental)
@@ -72988,9 +72988,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d2_n4` (Experimental)
@@ -73008,9 +73008,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d3_n1` (Experimental)
@@ -73028,9 +73028,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d3_n2` (Experimental)
@@ -73048,9 +73048,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d3_n3` (Experimental)
@@ -73068,9 +73068,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_spin_wang_landau_on_d3_n4` (Experimental)
@@ -73088,9 +73088,9 @@ Single-spin moves of width `delta`; `ln f` starts at 1 and is halved whenever th
 of visited bins satisfies `min H > flatness * mean H` (checked every `check` attempted
 moves) until `ln_f_final`. Returns `(bin centre, ln g)` for the visited bins, normalised
 to `sum g = 1`. The model is the nearest-neighbour one (`J2 = 0`); the signature carries no
-coupling, so a next-nearest-neighbour run has to use [`ParallelTempering`].
+coupling, so a next-nearest-neighbour run has to use `ParallelTempering`.
 
-# Errors
+### Errors
 Fails for invalid bins or lattice errors.
 
 ## `numerical_vector.num_native_split_centered` (Experimental)
@@ -73103,8 +73103,8 @@ Actual native split-step solver in1D/2D/3D with independent physical coordinate/
 
 Box `[-len/2, len/2]^dim` with `n` points per axis.
 
-# Errors
-See [`SpectralGrid::new`].
+### Errors
+See `SpectralGrid::new`.
 
 ## `numerical_vector.num_native_split_centered_normalized` (Experimental)
 
@@ -73193,7 +73193,7 @@ Evolves one wave function for `steps` steps, with no resampling of the potential
 
 A zero step count or a zero time step returns the original samples exactly.
 
-# Errors
+### Errors
 A wrong input length, a non-finite sample, or a nonrepresentable wave function.
 
 ## `numerical_vector.num_native_split_linear_plan_new` (Experimental)
@@ -73211,7 +73211,7 @@ and the mass must be finite and positive. The potential is sampled at
 every grid point. `dt` may be negative for inverse time evolution or zero
 for the identity.
 
-# Errors
+### Errors
 Invalid grid dimensions, lengths, mass, time step or potential, a phase
 angle outside the representable range, or failure to reserve storage.
 
@@ -73245,8 +73245,8 @@ Prepares a fixed linear propagator using an existing centered split-step solver'
 
 Prepares a fixed real potential sampled at the points of this box.
 
-# Errors
-See [`LinearSplitPlan::new`].
+### Errors
+See `LinearSplitPlan::new`.
 
 ## `numerical_vector.num_native_split_rotate` (Experimental)
 
@@ -73259,7 +73259,7 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 Rotates the pattern of `psi` counterclockwise by `angle` (`|angle| <= π/2`) in the
 `x`-`y` plane about the box centre, as three shears.
 
-# Panics
+### Panics
 For a one-dimensional grid.
 
 ## `numerical_vector.num_native_split_sample` (Experimental)
@@ -73294,12 +73294,12 @@ Sequential quadratic programming for `min f(x)` subject to
 `h(x) = 0` and `g(x) <= 0`.
 
 Each iteration linearises the constraints, solves the quadratic program
-of [`qp_active_set`] for a step `d`, and takes a backtracking step on the
+of `qp_active_set` for a step `d`, and takes a backtracking step on the
 `l1` merit function `f + rho (|h|_1 + max(0, g)_1)`. A least-squares
 restoration phase is run whenever the iterate is infeasible, so the
 constraints are satisfied to `tol` rather than merely penalised. The
-multipliers returned in [`ConstrainedResult::lambda`] and
-[`ConstrainedResult::mu`] are the ones of the final quadratic program,
+multipliers returned in `ConstrainedResult::lambda` and
+`ConstrainedResult::mu` are the ones of the final quadratic program,
 i.e. the exact multipliers of the Lagrangian `L = f + lambda . h + mu . g`;
 in particular `-mu_i` is the derivative of the optimal value with respect
 to relaxing `g_i(x) <= 0` to `g_i(x) <= eps`.
@@ -73350,7 +73350,7 @@ Actual native XXZ with transverse Jxy=one exchange-energy reference, unit spin h
 
 Creates a simulation on the given bonds.
 
-# Errors
+### Errors
 Fails for an empty or unencodable bond list, invalid sites or
 couplings, a non-positive inverse temperature, or a graph that is
 not bipartite.
@@ -73410,9 +73410,9 @@ Checked native method over explicitly normalized values. Session/kind, shape and
 
 One-sample Kolmogorov–Smirnov test against a reference continuous CDF.
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`] when `sample` is empty.
+`StatsExtError::Empty` when `sample` is empty.
 
 ## `numerical_vector.num_native_std_rng_new` (Experimental)
 
@@ -73432,9 +73432,9 @@ Evaluates the dimensionless product of positive f(x)/value_reference factors fro
 
 Evaluate the indefinite product with an explicit callback budget.
 
-# Errors
+### Errors
 
-Returns the errors of [`indefinite_sum_with_budget`] or an error if `f`
+Returns the errors of `indefinite_sum_with_budget` or an error if `f`
 is not positive and finite where needed.
 
 ## `numerical_vector.num_native_sum_indefinite_sum` (Experimental)
@@ -73453,7 +73453,7 @@ fallback may use the remaining budget. If the shifts exceed the budget,
 Taylor can use it in full. A finite normalization point itself needs no
 calls. The callback receives only finite coordinates.
 
-# Errors
+### Errors
 
 Returns an error for non-finite endpoints, zero or non-finite step, or an
 offset outside the exact floating-point lattice range. It also errors if
@@ -73498,7 +73498,7 @@ Native antidifference of coefficients in normalized coordinate u=x/coordinate_re
 
 Antidifference of the power series `Σ coefficients[m] (t - center)^m`,
 normalised to zero at `t = center`. For repeated evaluation or differences
-between nearby points, use [`PolynomialAntidifference`].
+between nearby points, use `PolynomialAntidifference`.
 
 ## `numerical_vector.num_native_tape_column_gather` (Experimental)
 
@@ -73511,7 +73511,7 @@ Prepare a tape that selects one of 1 to 62 measured source columns for each row.
 Builds a tape that selects one of `sources` input columns.
 
 Input zero supplies a zero-based offset and the remaining inputs hold
-the sources. [`Inst::Gather`] defines the offset and missing-value rules.
+the sources. `Inst::Gather` defines the offset and missing-value rules.
 Returns `None` if there are no sources or the input count cannot be represented.
 
 ## `numerical_vector.num_native_tape_enclose` (Experimental)
@@ -73547,14 +73547,14 @@ Native column tape evaluation; each coordinate/output column has independent ret
 Evaluates the program at every row of a batch, column-wise.
 
 `columns[i][row]` is input `i` (a missing element reads NaN, like a
-missing input of [`Tape::eval`]); `out[k][row]` receives output `k`
+missing input of `Tape::eval`); `out[k][row]` receives output `k`
 for `row < min(out lengths)`. Rows are processed in blocks of
-[`COLUMN_BLOCK`]: each instruction runs over a whole block before
+`COLUMN_BLOCK`: each instruction runs over a whole block before
 the next one, which turns the per-instruction dispatch of the scalar
 interpreter into one dispatch per block and lets the arithmetic
 vectorise. Large pure batches split independent row chunks across the
 active CPU pool while respecting cancellation and producing the exact
-same bits as [`Tape::eval`].
+same bits as `Tape::eval`.
 
 ## `numerical_vector.num_native_tape_function_from_tape` (Experimental)
 
@@ -73564,7 +73564,7 @@ same bits as [`Tape::eval`].
 
 Wrap a real native tape in the multiple-output executor.
 
-Wraps a lowered program (the host fallback of [`device::DeviceBackend`]).
+Wraps a lowered program (the host fallback of `device::DeviceBackend`).
 
 ## `numerical_vector.num_native_tape_function_object` (Experimental)
 
@@ -73574,7 +73574,7 @@ Wraps a lowered program (the host fallback of [`device::DeviceBackend`]).
 
 Retain the exact native TapeFunction type, including its physical frame.
 
-Wraps a lowered program (the host fallback of [`device::DeviceBackend`]).
+Wraps a lowered program (the host fallback of `device::DeviceBackend`).
 
 ## `numerical_vector.num_native_tape_function_tape` (Experimental)
 
@@ -73597,7 +73597,7 @@ Native forward tape gradient; each returned Value cell has its own output/input 
 The gradient of output `k` with respect to every input at `inputs`
 (forward mode, one pass per input).
 
-This reference path retains its floating-point evaluation order; use [`Self::gradient_reverse`] for
+This reference path retains its floating-point evaluation order; use `Self::gradient_reverse` for
 one forward pass and one reverse sweep on large input spaces.
 
 ## `numerical_vector.num_native_tape_gradient_reverse` (Experimental)
@@ -73679,7 +73679,7 @@ Lower elementary expressions in declared symbol/parameter order. Every coordinat
 Lowers the concrete terms `roots` to one tape with an output per root,
 as functions of `inputs` and `params` (in that order).
 
-# Errors
+### Errors
 An unbound symbol, a non-numeric literal or an operator without scalar
 semantics.
 
@@ -73718,8 +73718,8 @@ parameter must lie within the declared arity. Call argument ranges
 must exist and all outputs must name instructions. Gather offsets are
 checked at runtime, since their values are data dependent.
 
-# Errors
-Returns [`BackendError::Codegen`] describing the invalid instruction or
+### Errors
+Returns `BackendError::Codegen` describing the invalid instruction or
 output. Native backends call this before generating any memory loads.
 
 ## `numerical_vector.num_native_tape_vjp` (Experimental)
@@ -73761,7 +73761,7 @@ Compute the mixed derivative of a weighted gradient at `inputs`.
 Each direction is repeated the number of times given by its order.
 No factorial normalization remains in the returned vector.
 
-For example, with orders [1,1] and directions u,v this returns
+For example, with orders `[1, 1]` and directions `u`, `v` this returns
 `D³(wᵀF)(x)[u,v,·]` in one forward and one reverse sweep.
 
 ```
@@ -73785,8 +73785,8 @@ let result =
 assert_eq!(result, [2.0, 0.0]);
 ```
 
-# Errors
-Reports invalid dimensions or seeds, any [`Tape::taylor_vjp`] failure
+### Errors
+Reports invalid dimensions or seeds, any `Tape::taylor_vjp` failure
 or overflow while converting normalized coefficients to derivatives.
 
 ## `numerical_vector.num_native_taylor_plan` (Experimental)
@@ -73800,8 +73800,8 @@ Create a session-local Taylor plan from positive per-axis orders. Width is the p
 Construct a layout, checking the per-scalar coefficient budget
 before allocating the degree table. An empty list means order zero.
 
-# Errors
-Returns [`TaylorError::Width`] for a zero order, an unrepresentable
+### Errors
+Returns `TaylorError::Width` for a zero order, an unrepresentable
 width, or more than `max_coefficients` coefficients per register.
 
 ## `numerical_vector.num_native_taylor_total_degree` (Experimental)
@@ -73869,10 +73869,10 @@ square with horizontal coordinates `fl(1 ± radius)` and imaginary parts
 The real approach ends at the left side's midpoint. The
 attempt budget covers the approach and all traversals together.
 
-# Errors
-As for [`certify_path`]. The two sides must lie strictly on either side
-of one and the left side must be positive. [`TubeError::NoReturn`] or
-[`TubeError::AmbiguousReturn`] indicates insufficient cycle evidence.
+### Errors
+As for `certify_path`. The two sides must lie strictly on either side
+of one and the left side must be positive. `TubeError::NoReturn` or
+`TubeError::AmbiguousReturn` indicates insufficient cycle evidence.
 
 ## `numerical_vector.num_native_tube_certify_path` (Experimental)
 
@@ -73888,8 +73888,8 @@ total-degree start.
 A single vertex `1+0i` requests a proof all the way to
 a regular target. The budget counts accepted and rejected steps together.
 
-# Errors
-Returns [`TubeError`] for invalid input, an unresolved start, cancellation,
+### Errors
+Returns `TubeError` for invalid input, an unresolved start, cancellation,
 exhausted budget or failed subdivision. Singular targets need not admit
 a tube up to the final parameter.
 
@@ -73904,9 +73904,9 @@ Certifies selected starts in order with independent path errors. Retrieve each p
 Certifies selected starts in parallel, in input order. Each path gets
 the full attempt budget and can fail independently of the others.
 
-# Errors
+### Errors
 Invalid systems, polygons and indices are rejected before launching the
-batch. Per-path errors are the same as for [`certify_path`].
+batch. Per-path errors are the same as for `certify_path`.
 
 ## `numerical_vector.num_native_tube_certify_permutation` (Experimental)
 
@@ -73925,8 +73925,8 @@ The lifts run in parallel with `attempts` allowed per start. Retaining
 all proofs costs space proportional to the total number of accepted
 steps times the number of homogeneous coordinates.
 
-# Errors
-Returns [`MonodromyError`] if any lift, image link or permutation check
+### Errors
+Returns `MonodromyError` if any lift, image link or permutation check
 fails. The entire start fiber must be regular along the loop.
 
 ## `numerical_vector.num_native_tube_cycle_turns` (Experimental)
@@ -73947,11 +73947,11 @@ Returns the disjoint cycles of a certified permutation in start indices.
 
 Canonical cycle decomposition of the candidate permutation. Each
 cycle begins with its least index, and cycles follow increasing
-minima. This checks only the combinatorics. Use [`replay_permutation`]
+minima. This checks only the combinatorics. Use `replay_permutation`
 to establish that these cycles belong to the requested homotopy.
 
-# Errors
-Returns [`MonodromyError`] for empty or malformed permutations.
+### Errors
+Returns `MonodromyError` for empty or malformed permutations.
 
 ## `numerical_vector.num_native_tube_family_decompose` (Experimental)
 
@@ -73963,8 +73963,8 @@ Replays a family and extracts the exact orbit, normal block and quotient decompo
 
 Compute orbits, a normal subgroup and a faithful quotient action.
 
-# Errors
-Returns [`ActionError`] on an empty family, cancellation or an
+### Errors
+Returns `ActionError` on an empty family, cancellation or an
 inconsistent block image.
 
 ## `numerical_vector.num_native_tube_family_insert` (Experimental)
@@ -73978,8 +73978,8 @@ Rechecks a closed-loop proof against the family system and seed and returns an e
 Check every lift and return link before extending the generator list.
 Include the final zero in the polygon.
 
-# Errors
-Returns the [`replay_permutation`] error. The family stays unchanged.
+### Errors
+Returns the `replay_permutation` error. The family stays unchanged.
 
 ## `numerical_vector.num_native_tube_family_new` (Experimental)
 
@@ -73991,8 +73991,8 @@ Starts an immutable loop family for a normalized polynomial system and seed.
 
 Fix the polynomial system, projective patch and order of the starts.
 
-# Errors
-Returns [`ActionError::InvalidSystem`] for an invalid start fiber.
+### Errors
+Returns `ActionError::InvalidSystem` for an invalid start fiber.
 
 ## `numerical_vector.num_native_tube_group` (Experimental)
 
@@ -74005,8 +74005,8 @@ Checks a quotient degree limit and constructs an exact loop group capability.
 Complete the exact group computation on the smaller degree.
 A stabilizer chain can require cubic storage in its degree.
 
-# Errors
-Returns [`ActionError::QuotientLimit`] before creating a chain if the
+### Errors
+Returns `ActionError::QuotientLimit` before creating a chain if the
 residual degree exceeds the supplied limit, or cancellation.
 
 ## `numerical_vector.num_native_tube_group_contains` (Experimental)
@@ -74073,8 +74073,8 @@ Checks an approach and a proposed first-return period. Every earlier
 return must be excluded by disjoint enclosures. The last enclosure must
 fit in the initial base slice, which has just one zero.
 
-# Errors
-As for [`replay_path`], or if the claimed traversal count is not proved.
+### Errors
+As for `replay_path`, or if the claimed traversal count is not proved.
 
 ## `numerical_vector.num_native_tube_replay_path` (Experimental)
 
@@ -74087,8 +74087,8 @@ Checks the entire path proof against the supplied inputs and returns a certified
 Verifies every slab and every joint in parallel against the given inputs.
 The endpoint is recomputed from interval evidence.
 
-# Errors
-Returns [`TubeError`] for invalid inputs, cancellation, an unresolved
+### Errors
+Returns `TubeError` for invalid inputs, cancellation, an unresolved
 start, or a failed proof. No prefix is returned as a complete lift.
 
 ## `numerical_vector.num_native_tube_replay_permutation` (Experimental)
@@ -74102,8 +74102,8 @@ Replays all lifts and returns zero-based images only after proving bijectivity a
 Replays all continuous lifts and checks that every image belongs to
 the stated start. No phase estimates or Newton corrections are used.
 
-# Errors
-Returns [`MonodromyError`] for invalid inputs or any failed proof.
+### Errors
+Returns `MonodromyError` for invalid inputs or any failed proof.
 
 ## `numerical_vector.num_native_uniform_dist_cdf` (Experimental)
 
@@ -74137,14 +74137,14 @@ Checked native legacy distribution. Continuous parameters and queries retain coh
 
 Creates a new `UniformDist` instance.
 
-# Arguments
+### Arguments
 * `min` - The minimum value of the distribution.
 * `max` - The maximum value of the distribution.
 
-# Returns
+### Returns
 A `Result` containing the `UniformDist` instance, or an error string if parameters are invalid.
 
-# Errors
+### Errors
 Returns an error if `min >= max`.
 
 ## `numerical_vector.num_native_uniform_dist_pdf` (Experimental)
@@ -74209,7 +74209,7 @@ Normalize a nonzero vector.
 
 Normalizes a vector to have a magnitude of 1.
 
-# Errors
+### Errors
 Returns an error if the vector is a zero vector.
 
 ## `numerical_matrix.num_npy_decode` (Stable)
@@ -74225,7 +74225,7 @@ Decodes a `.npy` file (§8.11).
 Fortran-order input is converted to row-major storage. Large transpositions
 can share work across the active RSSN CPU pool.
 
-# Errors
+### Errors
 
 `E0903` for malformed/truncated data, `E0904` for an unsupported dtype. The message carries the code, because the language-level
 result is `Result<Tensor<…>, DataError>`.
@@ -74240,7 +74240,7 @@ Encode shape and dimensionless row-major Float storage as little-endian NumPy fl
 
 Encode a dimensionless row-major Float array as NPY 1.0.
 
-# Errors
+### Errors
 Rejects inconsistent or unrepresentable shape and header sizes.
 
 ## `numerical_vector.num_ns_cell_index` (Experimental)
@@ -74273,7 +74273,7 @@ Native staggered flow in explicit Length/Time/Mass/Temperature references. Field
 
 Creates a configuration with all walls no-slip.
 
-# Errors
+### Errors
 For bad dimensions or sizes.
 
 ## `numerical_vector.num_ns_data` (Experimental)
@@ -74323,7 +74323,7 @@ geometry, the norms divide each aperture-weighted residual by that
 cell's fluid fraction. The net flux integrates the represented open
 grid faces. An all-solid grid returns zeros.
 
-# Errors
+### Errors
 
 The velocity buffers or cell spacings are invalid, or the
 fluid-cell divergence or integrated diagnostics are unrepresentable.
@@ -74424,7 +74424,7 @@ Consumes one native NS configuration and constructs its actual staggered solver.
 
 Creates a solver with the given initial velocity (faces) and time step.
 
-# Errors
+### Errors
 For inconsistent periodic faces or singular systems.
 
 ## `numerical_vector.num_ns_run` (Experimental)
@@ -74437,8 +74437,8 @@ Native staggered flow in explicit Length/Time/Mass/Temperature references. Field
 
 Runs `steps` steps.
 
-# Errors
-See [`NsSolver::step`].
+### Errors
+See `NsSolver::step`.
 
 ## `numerical_vector.num_ns_sample_pressure` (Experimental)
 
@@ -74472,7 +74472,7 @@ Overwrites the density field and rebuilds the projection operator.
 
 The two updates take effect together after the new operator is valid.
 
-# Errors
+### Errors
 Without a density field, for a wrong length, for a non-positive or
 non-finite value, or when the new pressure operator cannot be prepared.
 
@@ -74486,7 +74486,7 @@ Native staggered flow in explicit Length/Time/Mass/Temperature references. Field
 
 Overwrites the temperature field.
 
-# Errors
+### Errors
 Without a thermal model or for a wrong length.
 
 ## `numerical_vector.num_ns_step` (Experimental)
@@ -74499,7 +74499,7 @@ Native staggered flow in explicit Length/Time/Mass/Temperature references. Field
 
 Advances one time step.
 
-# Errors
+### Errors
 If a linear solve fails.
 
 ## `numerical_vector.num_ns_steps` (Experimental)
@@ -74615,11 +74615,11 @@ parameters (`D` the first of `5, -7, 9, -11, ...` with Jacobi symbol `-1`,
 Batched modular exponentiation computing `bases[i]^exponents[i] mod modulus` in `[0, modulus)`.
 
 Uses division-free Montgomery multiplication (`MontU64`) when `modulus` is odd
-and parallelizes across large batches via [`par::map_indexed`].
+and parallelizes across large batches via `par::map_indexed`.
 
-# Errors
-Returns [`NumberExtError::ShapeMismatch`] if `bases` and `exponents` differ in
-length, or [`NumberExtError::Domain`] if `modulus <= 0`.
+### Errors
+Returns `NumberExtError::ShapeMismatch` if `bases` and `exponents` differ in
+length, or `NumberExtError::Domain` if `modulus <= 0`.
 
 ## `numerical_special.num_number_ext_catalan_exact` (Experimental)
 
@@ -74640,7 +74640,7 @@ Chinese Remainder Theorem: solves `x ≡ remainders[i] (mod moduli[i])`.
 Returns `(first, period)` with `0 <= first < period`. The period is the
 least common multiple of the moduli. Non-coprime moduli are supported.
 
-# Errors
+### Errors
 The inputs must be nonempty, of the same length, and have positive moduli
 and consistent congruences. The period must fit in `i64`.
 
@@ -74655,9 +74655,9 @@ Arbitrary-precision Chinese Remainder Theorem solving `x ≡ remainders[i] (mod 
 Returns `(first, period)` with `0 <= first < period`, where `period` is the
 least common multiple of `moduli`. Non-coprime moduli are supported.
 
-# Errors
-Returns [`NumberExtError::ShapeMismatch`] if slice lengths differ,
-[`NumberExtError::Empty`] if the slices are empty, or [`NumberExtError::Domain`]
+### Errors
+Returns `NumberExtError::ShapeMismatch` if slice lengths differ,
+`NumberExtError::Empty` if the slices are empty, or `NumberExtError::Domain`
 if any modulus is nonpositive or the congruences are inconsistent.
 
 ## `numerical_special.num_number_ext_mobius` (Experimental)
@@ -74680,7 +74680,7 @@ The value at index zero is zero. Each composite is visited once using
 its smallest prime factor, so consecutive values need no separate
 factorizations. The sieve uses `O(limit)` time and storage.
 
-# Errors
+### Errors
 The inclusive length must fit the address space and its storage must be
 allocatable.
 
@@ -74692,7 +74692,7 @@ allocatable.
 
 Modular multiplicative inverse in `[0, modulus)`.
 
-# Errors
+### Errors
 The modulus must be positive and relatively prime to `a`.
 
 ## `numerical_special.num_number_ext_mod_pow` (Experimental)
@@ -74703,7 +74703,7 @@ The modulus must be positive and relatively prime to `a`.
 
 Modular exponentiation: `base^exponent mod modulus`, in `[0, modulus)`.
 
-# Errors
+### Errors
 The modulus must be positive.
 
 ## `numerical_special.num_number_ext_partition_count` (Experimental)
@@ -74716,7 +74716,7 @@ Integer partition function `p(n)` via Euler's pentagonal number theorem.
 
 Negative arguments produce zero. The recurrence retains values through `n`.
 
-# Panics
+### Panics
 Panics when the table does not fit the host's address space.
 
 ## `numerical_special.num_number_ext_solve_linear_congruence` (Experimental)
@@ -74733,7 +74733,7 @@ The period is `modulus / gcd(a, modulus)`. Returns `None` when the
 congruence has no solution. Modulus one admits all integers.
 For example, `6 * x ≡ 8 (mod 14)` gives `(6, 7)`.
 
-# Errors
+### Errors
 The modulus must be nonzero.
 
 ## `numerical_special.num_number_ext_stirling_first` (Experimental)
@@ -74746,7 +74746,7 @@ Unsigned Stirling numbers of the first kind `c(n, k)`.
 
 Returns zero when `n < 0` or `k` lies outside `0..=n`.
 
-# Panics
+### Panics
 Panics when the recurrence's workspace length cannot fit the address space.
 
 ## `numerical_special.num_number_ext_stirling_first_signed` (Experimental)
@@ -74757,7 +74757,7 @@ Panics when the recurrence's workspace length cannot fit the address space.
 
 Signed Stirling numbers of the first kind `s(n, k) = (-1)^(n - k) c(n, k)`.
 
-Uses the same domain and workspace as [`stirling_first`].
+Uses the same domain and workspace as `stirling_first`.
 
 ## `numerical_special.num_number_ext_stirling_second_exact` (Experimental)
 
@@ -74769,7 +74769,7 @@ Exact Stirling numbers of the second kind `S(n, k)`.
 
 Returns zero when `n < 0` or `k` lies outside `0..=n`.
 
-# Panics
+### Panics
 Panics when the recurrence's workspace length cannot fit the address space.
 
 ## `numerical_special.num_number_ext_totient_sieve` (Experimental)
@@ -74781,10 +74781,10 @@ Panics when the recurrence's workspace length cannot fit the address space.
 Computes Euler's totient `φ(0)` through `φ(limit)` with a linear sieve.
 
 The value at index zero is zero and `φ(1) = 1`. Uses pooled prime scratch
-storage from [`global_pool`] and runs in `O(limit)` time.
+storage from `global_pool` and runs in `O(limit)` time.
 
-# Errors
-Returns [`NumberExtError::Domain`] when the inclusive length overflows
+### Errors
+Returns `NumberExtError::Domain` when the inclusive length overflows
 `usize` or cannot be reserved in memory.
 
 ## `numerical_special.num_number_ext_xgcd` (Experimental)
@@ -74946,7 +74946,7 @@ Returns `0` when `n == 0`, `n` is even, or $\gcd(a, n) > 1$. For `n == 1`, retur
 Computes the least common multiple (LCM) of two numbers.
 
 Returns `0` when either argument is `0`, and `u64::MAX` when the true
-value does not fit (use [`checked_lcm`] to tell the two apart).
+value does not fit (use `checked_lcm` to tell the two apart).
 
 ## `numerical_special.num_number_theory_legendre_symbol` (Experimental)
 
@@ -74989,7 +74989,7 @@ algorithm in `i128`. The modulus may be negative (its absolute value is
 used); `m == 0` has no inverse. The result lies in `0..|m|`, and
 `|m| == 1` gives `Some(0)`.
 
-# Returns
+### Returns
 An `Option<i64>` containing the modular inverse if it exists, otherwise `None`.
 
 ## `numerical_special.num_number_theory_mod_pow` (Experimental)
@@ -75042,7 +75042,7 @@ Returns `0` when `m <= 1`.
 
 Computes Euler's totient function φ(n) (`φ(0) = 0`).
 
-Uses [`factorize`], so it is fast for every `u64`.
+Uses `factorize`, so it is fast for every `u64`.
 
 ## `numerical_special.num_number_theory_prime_sqrt_plan_modulus` (Experimental)
 
@@ -75085,9 +75085,9 @@ The argument is reduced modulo the prime. Non-residues give `None`.
 Generates primes up to `limit` using the Sieve of Eratosthenes.
 
 For `limit <= 1_000_000`, reuses the cached prime table in
-[`crate::kernels::reuse::global_pool`]. For larger limits, executes an
+`crate::kernels::reuse::global_pool`. For larger limits, executes an
 odd-only bit-packed L1-cache-resident segmented sieve leasing scratch
-storage from [`crate::kernels::reuse::global_pool`].
+storage from `crate::kernels::reuse::global_pool`.
 
 Returns an empty vector when the sieve table cannot be allocated
 (`limit` near `usize::MAX`) instead of aborting.
@@ -75113,7 +75113,7 @@ for an odd prime $p$), or `None` otherwise.
 A square root of `n` modulo the prime `p`, choosing the smaller root.
 
 Accepts `p = 2`. Returns `None` for a composite or invalid modulus or
-when `n` is a non-residue. Use [`PrimeSqrtPlan`] for repeated queries
+when `n` is a non-residue. Use `PrimeSqrtPlan` for repeated queries
 with the same prime modulus.
 
 ## `numerical_callback.num_ode_bdf` (Experimental)
@@ -75125,11 +75125,11 @@ with the same prime modulus.
 Serial adaptive vector IVP: initial time, final time, initial state vector, absolute state tolerance, relative tolerance, positive finite maximal time step, positive attempt budget, RHS callback. RHS(time,state) returns a same-length vector with state/time dimensions. Returns accepted times/states/evaluations/rejected; the rank-two state tensor has one row per accepted time. Coefficients use coherent units. Callback failures propagate unchanged, rejected attempts consume the budget, and numerical error estimates are heuristic. Events, DAEs and dense-output handles use the native Rust API.
 
 Variable-order BDF (orders 1 to 5, NDF coefficients) with a
-finite-difference Jacobian; see [`bdf_jac`].
+finite-difference Jacobian; see `bdf_jac`.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid`.
 
 ## `numerical_callback.num_ode_dopri5` (Experimental)
 
@@ -75146,8 +75146,8 @@ Dormand-Prince 5(4) integration of `y' = f(t, y)` from `t0` to `t1`
 Brent iteration on the continuous extension; a terminal event ends the
 integration at the event time.
 
-# Errors
-[`OdeError::StepLimit`] or [`OdeError::NonFinite`].
+### Errors
+`OdeError::StepLimit` or `OdeError::NonFinite`.
 
 ## `numerical_callback.num_ode_gauss4_adaptive` (Experimental)
 
@@ -75173,7 +75173,7 @@ Dimension-aware adaptive requested-method integration: t0,t1,y0,atol,rtol,h0,h_m
 
 Evaluate a cubic Hermite solution history after validating its storage.
 
-# Errors
+### Errors
 Malformed, empty or nonfinite history, nonincreasing times, or an out-of-span query.
 
 ## `numerical_callback.num_ode_midpoint_adaptive` (Experimental)
@@ -75193,11 +75193,11 @@ Dimension-aware adaptive requested-method integration: t0,t1,y0,atol,rtol,h0,h_m
 Serial adaptive vector IVP: initial time, final time, initial state vector, absolute state tolerance, relative tolerance, positive finite maximal time step, positive attempt budget, RHS callback. RHS(time,state) returns a same-length vector with state/time dimensions. Returns accepted times/states/evaluations/rejected; the rank-two state tensor has one row per accepted time. Coefficients use coherent units. Callback failures propagate unchanged, rejected attempts consume the budget, and numerical error estimates are heuristic. Events, DAEs and dense-output handles use the native Rust API.
 
 Radau IIA(5) integration of `y' = f(t, y)` with a finite-difference
-Jacobian; see [`radau5_jac`].
+Jacobian; see `radau5_jac`.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`], [`OdeError::SolveFailed`]
-or [`OdeError::Invalid`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite`, `OdeError::SolveFailed`
+or `OdeError::Invalid`.
 
 ## `numerical_callback.num_ode_rk4_adaptive` (Experimental)
 
@@ -75219,10 +75219,10 @@ Rosenbrock 2(3) (the `ode23s` pair) for stiff problems.
 
 The Jacobian and the explicit time derivative are obtained by finite
 differences at every step. Dense output is the cubic Hermite
-interpolant of the step ([`OdeSolution::eval`]); events are not supported.
+interpolant of the step (`OdeSolution::eval`); events are not supported.
 
-# Errors
-[`OdeError::StepLimit`], [`OdeError::NonFinite`] or [`OdeError::SolveFailed`].
+### Errors
+`OdeError::StepLimit`, `OdeError::NonFinite` or `OdeError::SolveFailed`.
 
 ## `numerical_callback.num_ode_ruth4_adaptive` (Experimental)
 
@@ -75250,11 +75250,11 @@ Runs a bounded bracketed root search with a scoped normalized callback. Newton a
 
 Finds a root of `f` inside `bracket`.
 
-`derivative` is used by [`RootSolver::Newton`] and
-[`RootSolver::Halley`]; when it is `None` a central difference stands in,
+`derivative` is used by `RootSolver::Newton` and
+`RootSolver::Halley`; when it is `None` a central difference stands in,
 and Halley's second derivative is differenced from the same source.
 
-# Errors
+### Errors
 Returns an error when the bracket is not finite and ordered, when the
 endpoints do not bracket a sign change, or when the solver reports a
 non-convergent failure.
@@ -75315,7 +75315,7 @@ Prepares an objective from an immutable unit-scale tape, an output slot, dimensi
 
 Builds a problem from a cost closure and an optional gradient closure.
 
-`bounds` is `(lower, upper)`; a free side uses [`f64::INFINITY`]. When
+`bounds` is `(lower, upper)`; a free side uses `f64::INFINITY`. When
 `bounds` is `None` every variable is free.
 
 ## `numerical_vector.num_optimizer_problem_try_new` (Experimental)
@@ -75366,7 +75366,7 @@ Number of coefficients, including the intercept.
 
 Prepares the regression objective in its stored normalized coordinates and response scale, with an intercept followed by slopes.
 
-The problem form used by [`minimize`].
+The problem form used by `minimize`.
 
 ## `numerical_vector.num_optimizer_regression_residuals` (Experimental)
 
@@ -75428,7 +75428,7 @@ Evaluates a prepared objective and its analytic gradient at one normalized point
 
 Cost and gradient at `x`.
 
-# Errors
+### Errors
 Returns an error when the cost fails or the problem has no gradient.
 
 ## `numerical_vector.num_optimizer_with_bounds` (Experimental)
@@ -75461,7 +75461,7 @@ parallel execution produce bit-identical results.
 
 Deterministic Euclidean (`L2`) norm of `a` using fixed blocks of `block` elements.
 
-Uses [`dot_fixed`] on the ordinary path and falls back to scale-normalized block
+Uses `dot_fixed` on the ordinary path and falls back to scale-normalized block
 accumulation when intermediate squares overflow or underflow, keeping serial
 (`grain = usize::MAX`) and parallel results bit-identical.
 
@@ -75504,7 +75504,7 @@ Tolerance-controlled PDE evolution with explicit coordinate L, time T, and field
 
 Adaptive periodic scalar DG advection with the existing SSPRK3 time method.
 
-# Errors
+### Errors
 Invalid mesh/nodal data, failed CFL checks or exhausted temporal budgets.
 
 ## `numerical_callback.num_pde_dg_adaptive_event` (Experimental)
@@ -75517,7 +75517,7 @@ Tolerance-controlled PDE evolution with explicit coordinate L, time T, and field
 
 Adaptive periodic scalar DG advection with the existing SSPRK3 time method.
 
-# Errors
+### Errors
 Invalid mesh/nodal data, failed CFL checks or exhausted temporal budgets.
 
 ## `numerical_callback.num_pde_dg_nd_adaptive` (Experimental)
@@ -75530,7 +75530,7 @@ Tolerance-controlled PDE evolution with explicit coordinate L, time T, and field
 
 Adaptive periodic one- or two-dimensional nodal DG advection, using SSPRK3.
 
-# Errors
+### Errors
 Invalid mesh/velocity/state, CFL bound, temporal controls or exhausted budgets.
 
 ## `numerical_callback.num_pde_dg_nd_adaptive_event` (Experimental)
@@ -75543,7 +75543,7 @@ Tolerance-controlled PDE evolution with explicit coordinate L, time T, and field
 
 Adaptive periodic one- or two-dimensional nodal DG advection, using SSPRK3.
 
-# Errors
+### Errors
 Invalid mesh/velocity/state, CFL bound, temporal controls or exhausted budgets.
 
 ## `numerical_callback.num_pde_fem_be_adaptive` (Experimental)
@@ -75559,7 +75559,7 @@ Adaptive FEM heat evolution from existing nodal degrees of freedom.
 Theta one is backward Euler; theta one half is Crank-Nicolson. This controls
 temporal error on a fixed mesh; spatial mesh refinement is a separate solve.
 
-# Errors
+### Errors
 Invalid nodal data, theta, controls, boundary data or linear-system failure.
 
 ## `numerical_callback.num_pde_fem_be_adaptive_event` (Experimental)
@@ -75575,7 +75575,7 @@ Adaptive FEM heat evolution from existing nodal degrees of freedom.
 Theta one is backward Euler; theta one half is Crank-Nicolson. This controls
 temporal error on a fixed mesh; spatial mesh refinement is a separate solve.
 
-# Errors
+### Errors
 Invalid nodal data, theta, controls, boundary data or linear-system failure.
 
 ## `numerical_callback.num_pde_fem_be_source_adaptive` (Experimental)
@@ -75607,7 +75607,7 @@ Adaptive FEM heat evolution from existing nodal degrees of freedom.
 Theta one is backward Euler; theta one half is Crank-Nicolson. This controls
 temporal error on a fixed mesh; spatial mesh refinement is a separate solve.
 
-# Errors
+### Errors
 Invalid nodal data, theta, controls, boundary data or linear-system failure.
 
 ## `numerical_callback.num_pde_fem_cn_adaptive_event` (Experimental)
@@ -75623,7 +75623,7 @@ Adaptive FEM heat evolution from existing nodal degrees of freedom.
 Theta one is backward Euler; theta one half is Crank-Nicolson. This controls
 temporal error on a fixed mesh; spatial mesh refinement is a separate solve.
 
-# Errors
+### Errors
 Invalid nodal data, theta, controls, boundary data or linear-system failure.
 
 ## `numerical_callback.num_pde_fem_cn_source_adaptive` (Experimental)
@@ -75787,9 +75787,9 @@ Robin boundary conditions.
 
 Returns `(chebyshev_node_coords, nodal_values)`.
 
-# Errors
+### Errors
 
-Returns [`FdmError::Domain`] for invalid degrees (`< 2`), bounds, or BCs.
+Returns `FdmError::Domain` for invalid degrees (`< 2`), bounds, or BCs.
 
 ## `numerical_vector.num_pde_native_dg_advection_1d` (Experimental)
 
@@ -75807,9 +75807,9 @@ elements over `[x0, x1]` with periodic boundary conditions.
 
 Returns `(lgl_nodes_x, nodal_values)` at `t = t_end`.
 
-# Errors
+### Errors
 
-Returns [`FdmError::Domain`] if parameters are invalid.
+Returns `FdmError::Domain` if parameters are invalid.
 
 ## `numerical_vector.num_pde_native_fem_1d` (Experimental)
 
@@ -75825,9 +75825,9 @@ Solves the 1D reaction-diffusion BVP `-(k u_x)_x + c u = f(x)` on `[x0, x1]`
 with `nx` simplex intervals using `P1` or `P2` Lagrange finite elements
 (`crate::sim::fem_simplex`) and boundary conditions `bc` (Dirichlet, Neumann, or Robin).
 
-# Errors
+### Errors
 
-Returns [`FdmError::Domain`] if the mesh, coefficients, or BCs are invalid.
+Returns `FdmError::Domain` if the mesh, coefficients, or BCs are invalid.
 
 ## `numerical_vector.num_pde_native_fem_2d` (Experimental)
 
@@ -75884,10 +75884,10 @@ using `crate::sim::physics_fvm::solve_shallow_water_1d`.
 
 Returns `(height_h, momentum_hu)` at `t = steps * dt`.
 
-# Errors
+### Errors
 
-[`FdmError::ShapeMismatch`] if `initial_h.len() != initial_hu.len()`,
-[`FdmError::Domain`] for non-positive parameters.
+`FdmError::ShapeMismatch` if `initial_h.len() != initial_hu.len()`,
+`FdmError::Domain` for non-positive parameters.
 
 ## `numerical_vector.num_pde_native_solve_fvm_burgers_1d` (Experimental)
 
@@ -75900,9 +75900,9 @@ Actual public high-level PDE entry point, with explicit Length/Time/field refere
 Solves the 1D inviscid Burgers' equation `u_t + (u^2 / 2)_x = 0` using
 `crate::sim::physics_fvm::solve_burgers_1d` or high-resolution MUSCL-Hancock FVM.
 
-# Errors
+### Errors
 
-Returns [`FdmError::Domain`] for invalid grid or step parameters.
+Returns `FdmError::Domain` for invalid grid or step parameters.
 
 ## `numerical_vector.num_pde_native_solve_fvm_conservation_1d` (Experimental)
 
@@ -75937,10 +75937,10 @@ sizes `extents` using Fourier pseudospectral inversion (`crate::sim::spectral::S
 For `σ == 0.0` (pure periodic Poisson `-Δu = f`), the source `f` must have zero mean
 and the returned solution has zero mean.
 
-# Errors
+### Errors
 
-[`FdmError::Domain`] if extents are not powers of two (`>= 4`) or if `σ == 0`
-with non-zero mean source, [`FdmError::ShapeMismatch`] if `source.len()` does not match.
+`FdmError::Domain` if extents are not powers of two (`>= 4`) or if `σ == 0`
+with non-zero mean source, `FdmError::ShapeMismatch` if `source.len()` does not match.
 
 ## `numerical_callback.num_pde_spectral_etdrk4_adaptive` (Experimental)
 
@@ -75998,7 +75998,7 @@ Tolerance-controlled PDE evolution with explicit coordinate L, time T, and field
 
 The cycle type: the sorted cycle lengths, fixed points included.
 
-# Panics
+### Panics
 Panics if an image is outside the permutation's degree.
 
 ## `numerical_vector.num_permgroup_cycles` (Experimental)
@@ -76011,7 +76011,7 @@ Cycles of a checked bijective permutation (fixed points included). CSR offsets/i
 
 The cycles of `p` (fixed points included), each starting at its least point.
 
-# Panics
+### Panics
 Panics if an image is outside the permutation's degree.
 
 ## `numerical_vector.num_permgroup_element_order` (Experimental)
@@ -76022,7 +76022,7 @@ Panics if an image is outside the permutation's degree.
 
 The order of `p` (the lcm of its cycle lengths).
 
-# Panics
+### Panics
 Panics if an image is outside the permutation's degree.
 
 ## `numerical_vector.num_permgroup_identity` (Experimental)
@@ -76129,8 +76129,8 @@ Moore-Penrose pseudoinverse.
 
 Moore-Penrose pseudo-inverse through the SVD.
 
-# Errors
-As [`svd`].
+### Errors
+As `svd`.
 
 ## `numerical_special.num_poincare_disk_distance` (Experimental)
 
@@ -76152,10 +76152,10 @@ Fit a polynomial in x/coordinate_scale. Positive scale carries coordinate units;
 
 The coefficients of the least-squares polynomial of `degree`, ascending.
 
-# Errors
+### Errors
 
-[`InterpError::ShapeMismatch`] when the samples differ in length, and
-[`InterpError::Domain`] when there are fewer points than coefficients.
+`InterpError::ShapeMismatch` when the samples differ in length, and
+`InterpError::Domain` when there are fewer points than coefficients.
 
 ## `numerical_vector.num_polynomial_model_add` (Experimental)
 
@@ -76180,7 +76180,7 @@ once, at the end. Composition is ill-conditioned whenever the
 intermediate terms $`c_k` Q(x)^k$ are much larger than the result: a `f64`
 Horner and a `f64` Brent-Kung composition then disagree in the last
 digits, not because either is wrong but because they round at different
-points. Carrying the same two algorithms over [`Dd`] drops the
+points. Carrying the same two algorithms over `Dd` drops the
 accumulated error to about `1e-32` relative, so both round to the same
 `f64` and the answer is the correctly-rounded one rather than whichever
 strategy happened to run.
@@ -76208,7 +76208,7 @@ Returns the derivative of the polynomial.
 The derivative is computed by applying the power rule to each term.
 For a term `c*x^n`, its derivative is `(c*n)*x^(n-1)`.
 
-# Returns
+### Returns
 A new `Polynomial` representing the derivative.
 
 ## `numerical_vector.num_polynomial_model_div` (Experimental)
@@ -76229,13 +76229,13 @@ Portable descending-coefficient Polynomial of normalized x/coordinate_scale. Coe
 
 Divides the polynomial by a scalar.
 
-# Arguments
+### Arguments
 * `rhs` - The scalar to divide by.
 
-# Returns
+### Returns
 A `Result` containing the new `Polynomial`, or an error if the scalar is zero.
 
-# Errors
+### Errors
 Returns an error if the divisor scalar is zero.
 
 ## `numerical_vector.num_polynomial_model_eval` (Experimental)
@@ -76252,10 +76252,10 @@ Horner's method is an efficient algorithm for evaluating polynomials.
 For a polynomial `P(x) = c_n*x^n + c_{n-1}*x^{n-1} + ... + c_1*x + c_0`,
 it computes `P(x) = (...((c_n*x + c_{n-1})*x + c_{n-2})*x + ... + c_1)*x + c_0`.
 
-# Arguments
+### Arguments
 * `x` - The point at which to evaluate the polynomial.
 
-# Returns
+### Returns
 The value of the polynomial at `x` as an `f64`.
 
 ## `numerical_vector.num_polynomial_model_eval_batch` (Experimental)
@@ -76272,7 +76272,7 @@ workload exceeds the execution threshold.
 
 The points are split into disjoint contiguous chunks; every chunk runs
 the same unrolled kernel, so each output element is produced by exactly
-one call and the result is bit-identical to [`Self::eval`] for every
+one call and the result is bit-identical to `Self::eval` for every
 thread count.
 
 ## `numerical_vector.num_polynomial_model_find_roots` (Experimental)
@@ -76290,11 +76290,11 @@ for refining the roots. Sturm's theorem provides disjoint intervals, each
 containing exactly one real root, which are then used as starting points
 for Newton's method to converge to the root.
 
-# Returns
+### Returns
 A `Result` containing a `Vec<f64>` of the real roots found, or an error string
 if root isolation or refinement fails.
 
-# Errors
+### Errors
 Returns an error if root isolation or refinement fails.
 
 ## `numerical_vector.num_polynomial_model_from_roots` (Experimental)
@@ -76330,7 +76330,7 @@ Computes the unique interpolating polynomial of degree `< xs.len()` passing
 through `(xs[i], ys[i])` using Newton divided differences converted to the
 descending power basis.
 
-# Errors
+### Errors
 Returns an error if `xs` and `ys` have different lengths, are empty,
 contain non-finite values or duplicate `x` nodes, or the divided differences
 or power-basis coefficients overflow.
@@ -76356,12 +76356,12 @@ Portable descending-coefficient Polynomial of normalized x/coordinate_scale. Coe
 Performs polynomial long division.
 
 The divisor must have a nonzero leading coefficient. Use
-[`Self::try_long_division`] to validate the inputs and results.
+`Self::try_long_division` to validate the inputs and results.
 
-# Returns
+### Returns
 A tuple `(quotient, remainder)` as `Polynomial`s.
 
-# Panics
+### Panics
 Panics if the divisor has no coefficients.
 
 ## `numerical_vector.num_polynomial_model_mul` (Experimental)
@@ -76381,18 +76381,18 @@ Portable descending-coefficient Polynomial of normalized x/coordinate_scale. Coe
 Multiply two descending-coefficient polynomials with the same coordinate reference using the native FFT kernel. Coefficient units multiply.
 
 Multiplies two polynomials using a packed 2-for-1 real-input complex FFT
-backed by [`crate::kernels::reuse::fft_plan`] and [`crate::kernels::reuse::fft_scratch_for`].
+backed by `crate::kernels::reuse::fft_plan` and `crate::kernels::reuse::fft_scratch_for`.
 
-Falls back to [`Self::mul_karatsuba`] if any input coefficient is non-finite.
+Falls back to `Self::mul_karatsuba` if any input coefficient is non-finite.
 
-# Accuracy
+### Accuracy
 
 The FFT accumulates a relative error of a few `f64` epsilons times
 `log n`, where the schoolbook loop stays at one or two epsilons and
 Karatsuba at a handful. That is a deliberate trade for the 1.4–3x
 speedup above the threshold; a caller that needs the tighter
-association should call [`Self::mul_karatsuba`] directly, and
-[`Self::compose`] sidesteps the question by accumulating in
+association should call `Self::mul_karatsuba` directly, and
+`Self::compose` sidesteps the question by accumulating in
 double-double. `pow` inherits whatever tier its operands select, which
 is why `p.pow(3)` and `p * p * p` agree exactly: both go through this
 same dispatch.
@@ -76406,7 +76406,7 @@ same dispatch.
 Multiply two descending-coefficient polynomials with the same coordinate reference using the native Karatsuba kernel. Coefficient units multiply.
 
 Multiplies two polynomials using recursive Karatsuba multiplication
-backed by a reusable scratch buffer from [`crate::kernels::reuse::f64_scratch`].
+backed by a reusable scratch buffer from `crate::kernels::reuse::f64_scratch`.
 
 ## `numerical_vector.num_polynomial_model_mul_schoolbook` (Experimental)
 
@@ -76457,7 +76457,7 @@ Divides finite coefficients by a nonzero descending-coefficient polynomial.
 Leading zeros in the divisor are skipped. A fused update can retain a
 finite coefficient when a product overflows before it is subtracted.
 
-# Errors
+### Errors
 Returns an error for zero divisors, nonfinite inputs or nonfinite results.
 
 ## `numerical_vector.num_polynomial_roots_scaled` (Experimental)
@@ -76474,9 +76474,9 @@ Aberth-Ehrlich method with Cauchy-bound initial guesses.
 Leading zero coefficients are dropped; roots at zero are handled by
 the iteration itself.
 
-# Errors
-[`RootError::Invalid`] for constant polynomials,
-[`RootError::NoConvergence`] if 500 iterations do not suffice.
+### Errors
+`RootError::Invalid` for constant polynomials,
+`RootError::NoConvergence` if 500 iterations do not suffice.
 
 ## `numerical_vector.num_polyval_normalized` (Experimental)
 
@@ -76500,7 +76500,7 @@ Projects vector `v1` onto vector `v2`.
 
 Formula: $\text{proj}_{\mathbf{v2}}(\mathbf{v1}) = \frac{\mathbf{v1} \cdot \mathbf{v2}}{||\mathbf{v2}||^2} \mathbf{v2}$
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_matrix.num_qr` (Experimental)
@@ -76526,8 +76526,8 @@ where k is the minimum of m and n.
 
 Avoids materialising an m × m orthogonal matrix when m is much larger than n.
 
-# Errors
-Returns [`DenseError::Shape`] for inconsistent storage, or [`DenseError::NonFinite`]
+### Errors
+Returns `DenseError::Shape` for inconsistent storage, or `DenseError::NonFinite`
 for nonfinite input or unrepresentable factors.
 
 ## `numerical_vector.num_quadrature_clenshaw_curtis_rule` (Experimental)
@@ -76575,8 +76575,8 @@ SVD rank using a nonnegative absolute singular-value tolerance.
 Numerical rank: singular values above `tol` (or the default
 `max(m, n) * eps * sigma_max` when `tol` is `None`).
 
-# Errors
-As [`svd`].
+### Errors
+As `svd`.
 
 ## `numerical_vector.num_rbf_scaled` (Experimental)
 
@@ -76588,11 +76588,11 @@ RBF interpolation with independent coordinate and value units. Positive coordina
 
 Radial basis function (RBF) scattered-data interpolation in `R^d`.
 
-# Errors
-[`InterpError::Empty`] for no samples, [`InterpError::ShapeMismatch`] for
-inconsistent dimensions, [`InterpError::Domain`] for non-finite data,
+### Errors
+`InterpError::Empty` for no samples, `InterpError::ShapeMismatch` for
+inconsistent dimensions, `InterpError::Domain` for non-finite data,
 an invalid kernel scale, or an unrepresentable result, and
-[`InterpError::Singular`] for a singular interpolation matrix.
+`InterpError::Singular` for a singular interpolation matrix.
 
 ## `numerical_special.num_real_polynomial_barycentric_eval` (Experimental)
 
@@ -76605,7 +76605,7 @@ Interpolates finite samples with up to 2048 distinct nodes. The nodes and query 
 Evaluates the Lagrange interpolating polynomial through `(xs[i], ys[i])`
 directly at `x` using the second (true) barycentric interpolation formula.
 
-# Errors
+### Errors
 Returns an error if `xs` and `ys` have different lengths, are empty,
 contain non-finite values or duplicate `x` nodes, or if the weights
 or result cannot be represented reliably in Float.
@@ -76646,7 +76646,7 @@ Formula: $\mathbf{r} = \mathbf{v} - 2(\mathbf{v} \cdot \mathbf{n})\mathbf{n}$
 Note: The normal vector `n` must be normalized.
 The result can remain finite even when the intermediate correction overflows.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_callback.num_riemann_hilbert_cauchy_checked` (Experimental)
@@ -76768,7 +76768,7 @@ Evaluates both Plemelj boundary limits inside (-1, 1), using singularity subtrac
 
 Computes the Plemelj boundary limits on the open arc. Their jump is `phi(x)`.
 
-# Errors
+### Errors
 Rejects invalid inputs, nonfinite results, or failure to meet the absolute tolerance.
 
 ## `numerical_matrix.num_riemann_hilbert_solution_eval` (Experimental)
@@ -76796,7 +76796,7 @@ Solves the 2x2 matrix Riemann–Hilbert problem $Y^+(t) = Y^-(t) G(t)$ on $(-1, 
 with $Y(\infty) = I$ (assuming $G(\pm 1) = I$) via spectral collocation on `n_nodes`
 Gauss–Legendre nodes using the singular integral equation $U - C_-\[U\](G - I) = G - I$.
 
-# Errors
+### Errors
 
 Returns an error for fewer than four collocation nodes or when the collocation system cannot be assembled or solved.
 
@@ -76808,7 +76808,7 @@ Returns an error for fewer than four collocation nodes or when the collocation s
 
 Computes the Riemann zeta function ζ(s) for real `s`.
 
-* `s > 1`: Euler-Maclaurin summation (via [`hurwitz_zeta`] with q = 1):
+* `s > 1`: Euler-Maclaurin summation (via `hurwitz_zeta` with q = 1):
   the first terms directly, the tail by its integral plus
   Bernoulli-number corrections; accurate to about 1e-15.
 * `s = 1`: `+∞` (the pole).
@@ -77053,7 +77053,7 @@ Multiplies a vector by a scalar.
 
 Formula: $\mathbf{r}_i = s \cdot \mathbf{v}_i$
 
-# Arguments
+### Arguments
 * `v` - The vector to scale.
 * `s` - The scalar factor.
 
@@ -77065,9 +77065,9 @@ Formula: $\mathbf{r}_i = s \cdot \mathbf{v}_i$
 
 Generalized eigenvalues `alpha_i / beta_i` of `A v = lambda B v`.
 
-# Errors
+### Errors
 
-As [`qz`].
+As `qz`.
 
 ## `numerical_matrix.num_schur_lyapunov` (Experimental)
 
@@ -77077,8 +77077,8 @@ As [`qz`].
 
 Solves the continuous-time Lyapunov equation `A X + X A^T = Q`.
 
-# Errors
-As [`sylvester`].
+### Errors
+As `sylvester`.
 
 ## `numerical_matrix.num_schur_norm_inf` (Experimental)
 
@@ -77096,9 +77096,9 @@ Infinity norm `max_i sum_j |A_{i,j}|`.
 
 Real QZ (generalized Schur) decomposition of `(A, B)`.
 
-# Errors
+### Errors
 
-[`DenseError::Shape`], [`DenseError::NonFinite`], or [`DenseError::NoConvergence`].
+`DenseError::Shape`, `DenseError::NonFinite`, or `DenseError::NoConvergence`.
 
 ## `numerical_matrix.num_schur_schur` (Experimental)
 
@@ -77127,15 +77127,15 @@ Adaptive stochastic path with exact declared callback dimensions and finite budg
 Integrates `dX = a(t, X) dt + G(t, X) dW` from `y0`.
 
 `drift` returns `n` values; `diffusion` returns `n` values for
-[`Structure::Diagonal`] (the diagonal entries) or `n × m` values in
-row-major order for [`Structure::General`].
+`Structure::Diagonal` (the diagonal entries) or `n × m` values in
+row-major order for `Structure::General`.
 
 Fixed/uniform-grid schedules use prescribed increments. Adaptive schedules
 retain the requested method and use a bounded noise tree with coupled step
 doubling, a separate drift-error check, and explicit resolution/work errors.
 See the module documentation for tolerance scaling and finite allocations.
 
-# Errors
+### Errors
 
 `E0802` for shapes/parameters, `E0806` for a non-finite state, `E0807` for a
 step collapse. No method/structure/step-policy combination is refused with
@@ -77152,15 +77152,15 @@ Adaptive stochastic path with exact declared callback dimensions and finite budg
 Integrates `dX = a(t, X) dt + G(t, X) dW` from `y0`.
 
 `drift` returns `n` values; `diffusion` returns `n` values for
-[`Structure::Diagonal`] (the diagonal entries) or `n × m` values in
-row-major order for [`Structure::General`].
+`Structure::Diagonal` (the diagonal entries) or `n × m` values in
+row-major order for `Structure::General`.
 
 Fixed/uniform-grid schedules use prescribed increments. Adaptive schedules
 retain the requested method and use a bounded noise tree with coupled step
 doubling, a separate drift-error check, and explicit resolution/work errors.
 See the module documentation for tolerance scaling and finite allocations.
 
-# Errors
+### Errors
 
 `E0802` for shapes/parameters, `E0806` for a non-finite state, `E0807` for a
 step collapse. No method/structure/step-policy combination is refused with
@@ -77194,11 +77194,11 @@ mark components processed across all jumps. The expected jump count
 must fit the event budget before sampling. If the realized count exceeds
 the budget, the solver stops before applying that step's jumps.
 
-# Errors
+### Errors
 
-[`SdeError::Invalid`] for invalid parameters or a non-finite per-step
-Poisson mean, [`SdeError::StepLimit`] for an exceeded work budget,
-[`SdeError::Shape`] for invalid shapes, or [`SdeError::NonFinite`] for a
+`SdeError::Invalid` for invalid parameters or a non-finite per-step
+Poisson mean, `SdeError::StepLimit` for an exceeded work budget,
+`SdeError::Shape` for invalid shapes, or `SdeError::NonFinite` for a
 non-finite state.
 
 ## `numerical_callback.num_sde_jump_adaptive_general` (Experimental)
@@ -77229,11 +77229,11 @@ mark components processed across all jumps. The expected jump count
 must fit the event budget before sampling. If the realized count exceeds
 the budget, the solver stops before applying that step's jumps.
 
-# Errors
+### Errors
 
-[`SdeError::Invalid`] for invalid parameters or a non-finite per-step
-Poisson mean, [`SdeError::StepLimit`] for an exceeded work budget,
-[`SdeError::Shape`] for invalid shapes, or [`SdeError::NonFinite`] for a
+`SdeError::Invalid` for invalid parameters or a non-finite per-step
+Poisson mean, `SdeError::StepLimit` for an exceeded work budget,
+`SdeError::Shape` for invalid shapes, or `SdeError::NonFinite` for a
 non-finite state.
 
 ## `numerical_callback.num_sde_levy_adaptive_diag` (Experimental)
@@ -77248,9 +77248,9 @@ Integrates an `\alpha`-stable Lévy-driven SDE
 `dX_t = a(t, X_{t-}) dt + G(t, X_{t-}) dL_t^{(\alpha, \beta)}`
 where `dL_t` has independent `S_\alpha(dt^{1/\alpha}, \beta, 0)` increments.
 
-# Errors
+### Errors
 
-Returns [`SdeError`] for invalid `\alpha \notin (0, 2]`, `\beta \notin [-1, 1]`,
+Returns `SdeError` for invalid `\alpha \notin (0, 2]`, `\beta \notin [-1, 1]`,
 mismatched callback shapes, non-finite states, or a Brownian-only method
 requested for non-Gaussian stable noise.
 
@@ -77266,9 +77266,9 @@ Integrates an `\alpha`-stable Lévy-driven SDE
 `dX_t = a(t, X_{t-}) dt + G(t, X_{t-}) dL_t^{(\alpha, \beta)}`
 where `dL_t` has independent `S_\alpha(dt^{1/\alpha}, \beta, 0)` increments.
 
-# Errors
+### Errors
 
-Returns [`SdeError`] for invalid `\alpha \notin (0, 2]`, `\beta \notin [-1, 1]`,
+Returns `SdeError` for invalid `\alpha \notin (0, 2]`, `\beta \notin [-1, 1]`,
 mismatched callback shapes, non-finite states, or a Brownian-only method
 requested for non-Gaussian stable noise.
 
@@ -77298,7 +77298,7 @@ Computes the logistic (sigmoid) function σ(x) = 1 / (1 + e^(-x)).
 
 Returns the amplitude envelope `hypot(x, hilbert(x))` of real samples.
 
-# Errors
+### Errors
 Returns an error for non-finite samples or an unrepresentable envelope.
 
 ## `numerical_vector.num_signal_analytic_signal` (Experimental)
@@ -77314,7 +77314,7 @@ discrete Hilbert transform. Positive-frequency bins are doubled and
 negative bins removed. DC and the Nyquist bin of an even-length signal
 are preserved. An empty input gives an empty result.
 
-# Errors
+### Errors
 Returns an error for non-finite samples or an unrepresentable transform.
 
 ## `numerical_vector.num_signal_autocorrelation` (Experimental)
@@ -77330,7 +77330,7 @@ autocovariance. The lag-zero result is one. Input scaling cancels before
 the division, so the correlation remains computable when the variance
 itself would overflow or underflow.
 
-# Errors
+### Errors
 
 Returns an error for empty or non-finite samples, a lag at least as large as
 the sample count, a constant series, or an unrepresentable work extent.
@@ -77349,7 +77349,7 @@ Lag zero is the population variance of the input. A constant series gives
 zero at all lags. Computes short lag ranges directly and uses a zero-padded
 FFT for sufficiently long ranges.
 
-# Errors
+### Errors
 
 Returns an error for empty or non-finite samples, a lag at least as large as
 the sample count, or an unrepresentable autocovariance or work extent.
@@ -77365,7 +77365,7 @@ Generates a Blackman window of length `n`.
 `w[i] = 0.42 - 0.5 cos(2 pi i / (n - 1)) + 0.08 cos(4 pi i / (n - 1))`,
 symmetric with both endpoints at zero (in exact arithmetic).
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `numerical_vector.num_signal_butterworth_lowpass` (Experimental)
@@ -77388,14 +77388,14 @@ Convolution is a mathematical operation that blends two functions to produce a t
 In signal processing, it is used to describe the effect of a linear time-invariant system
 on an input signal.
 
-# Arguments
+### Arguments
 * `a` - The first input sequence.
 * `v` - The second input sequence.
 
-# Returns
+### Returns
 The discrete linear convolution of `a` and `v`.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::signal::convolve;
 
@@ -77418,14 +77418,14 @@ Computes the discrete cross-correlation of two sequences.
 
 Cross-correlation is a measure of similarity of two series as a function of the displacement of one relative to the other.
 
-# Arguments
+### Arguments
 * `a` - The first input sequence.
 * `v` - The second input sequence.
 
-# Returns
+### Returns
 The discrete cross-correlation of `a` and `v`.
 
-# Example
+### Example
 ```rust
 use rssn::kernels::signal::cross_correlation;
 
@@ -77467,7 +77467,7 @@ Uses odd reflection up to `3 * (max(b.len(), a.len()) - 1)` samples on
 each side, capped at the signal length minus one. Coefficients are
 normalized by `a[0]`. The returned vector has the same length as `x`.
 
-# Errors
+### Errors
 Rejects empty coefficient vectors, a zero leading denominator, an
 undefined steady state, non-finite inputs or intermediate values, and
 an unallocatable output extent.
@@ -77483,7 +77483,7 @@ Designs a symmetric band-pass FIR with unit gain at the passband center.
 The cutoffs are ordered and normalized to Nyquist, with
 `0 < low < high < 1`. The window is Kaiser, parameterized by `beta`.
 
-# Errors
+### Errors
 
 Errors for invalid parameters or unrepresentable coefficients.
 
@@ -77499,7 +77499,7 @@ The cutoff is normalized to Nyquist and must lie strictly between zero
 and one. A larger absolute `beta` improves sidelobe attenuation at the
 expense of transition width.
 
-# Errors
+### Errors
 
 Errors for invalid parameters or unrepresentable coefficients.
 
@@ -77511,10 +77511,10 @@ Errors for invalid parameters or unrepresentable coefficients.
 
 Evaluates a digital transfer function at frequencies in cycles per sample.
 
-Uses the coefficient convention of [`lfilter`]. Frequencies are periodic
+Uses the coefficient convention of `lfilter`. Frequencies are periodic
 modulo one, with Nyquist at `0.5`. Returns a complex response per frequency.
 
-# Errors
+### Errors
 
 Errors for empty coefficients, non-finite inputs or a singular or
 unrepresentable response at a requested frequency.
@@ -77527,7 +77527,7 @@ unrepresentable response at a requested frequency.
 
 Generates a Hamming window of length `n`.
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `numerical_vector.num_signal_hann_window` (Experimental)
@@ -77538,7 +77538,7 @@ Generates a Hamming window of length `n`.
 
 Generates a Hann window of length `n`.
 
-# Arguments
+### Arguments
 * `n` - The number of points in the output window.
 
 ## `numerical_vector.num_signal_hilbert` (Experimental)
@@ -77550,9 +77550,9 @@ Generates a Hann window of length `n`.
 Returns the discrete Hilbert transform of real periodic samples.
 
 A positive-frequency cosine becomes a sine, and DC and Nyquist components
-contribute zero. See [`analytic_signal`] for the boundary convention.
+contribute zero. See `analytic_signal` for the boundary convention.
 
-# Errors
+### Errors
 Returns an error for non-finite samples or an unrepresentable transform.
 
 ## `numerical_vector.num_signal_idct` (Experimental)
@@ -77561,7 +77561,7 @@ Returns an error for non-finite samples or an unrepresentable transform.
 (Tensor<1, Float[_]>) -> Tensor<1, Float[_]>
 ```
 
-Inverse of [`dct`] (orthonormal Type-III DCT).
+Inverse of `dct` (orthonormal Type-III DCT).
 
 ## `numerical_vector.num_signal_idst` (Experimental)
 
@@ -77569,7 +77569,7 @@ Inverse of [`dct`] (orthonormal Type-III DCT).
 (Tensor<1, Float[_]>) -> Tensor<1, Float[_]>
 ```
 
-Inverse of [`dst`] (orthonormal Type-III DST).
+Inverse of `dst` (orthonormal Type-III DST).
 
 ## `numerical_vector.num_signal_inverse_stft` (Experimental)
 
@@ -77577,7 +77577,7 @@ Inverse of [`dst`] (orthonormal Type-III DST).
 (Tensor<2, Complex[_]>, Tensor<1, Float[_]>, Int) -> Tensor<1, Float[_]>
 ```
 
-Reconstructs a real signal from full [`stft`] spectra.
+Reconstructs a real signal from full `stft` spectra.
 
 Applies the same window on synthesis and divides each sample by its sum of
 squared window weights. Returns the interval covered by the frames, of
@@ -77586,7 +77586,7 @@ the inverse transform is discarded. Use a window and hop that have
 nonzero overlap weights across that interval, or pad the analysis when
 endpoint samples must be preserved.
 
-# Errors
+### Errors
 
 Returns an error for invalid parameters, inconsistent or non-finite frames,
 uncovered samples, output size overflow or non-finite reconstruction.
@@ -77624,7 +77624,7 @@ autoregression. The lag-zero result is one. After calculating the
 autocorrelations, the recursion takes `O(max_lag²)` time and `O(max_lag)`
 space.
 
-# Errors
+### Errors
 
 Returns the same input errors as [autocorrelation] and also rejects an
 autoregression with numerically singular prediction-error variance.
@@ -77643,7 +77643,7 @@ Kaiser low-pass filter with 10 taps on each side per rate phase
 time zero aligns with input time zero, and the output contains
 `ceil(samples.len() * up / down)` samples.
 
-# Errors
+### Errors
 
 Errors for a zero factor, non-finite input or output, or unallocatable
 filter or output dimensions.
@@ -77676,7 +77676,7 @@ Each row of `sections` is `[b0, b1, b2, a0, a1, a2]`. The coefficients
 are normalized by `a0` and evaluated with transposed direct form II.
 An empty cascade is the identity.
 
-# Errors
+### Errors
 
 Errors for a zero leading denominator, non-finite input, or
 unrepresentable state or output.
@@ -77706,7 +77706,7 @@ supplied taps determine gain, passband, alias rejection and delay.
 If either input slice is empty the result is empty. Otherwise the output
 length is `floor(((samples.len() - 1) * up + taps.len() - 1) / down) + 1`.
 
-# Errors
+### Errors
 
 Returns an error for a zero factor, non-finite data, non-finite output
 or an output extent that overflows or cannot be allocated.
@@ -77719,15 +77719,15 @@ or an output extent that overflows or cannot be allocated.
 
 Estimates one-sided cross-spectral density and magnitude-squared coherence.
 
-Applies the same complete-frame Welch convention as [`welch_psd`] to
+Applies the same complete-frame Welch convention as `welch_psd` to
 both inputs. For the Fourier bins `X` and `Y`, it averages `conj(X) * Y`
 across frames to obtain the cross-spectral density `Pxy`, and computes
 `abs(Pxy)^2 / (Pxx * Pyy)`. Auto-spectra and cross-spectra share the
 same window energy and one-sided scaling.
 
-# Errors
+### Errors
 Returns an error on unequal lengths or on the invalid input domains
-described by [`welch_psd`].
+described by `welch_psd`.
 
 ## `numerical_vector.num_signal_welch_psd` (Experimental)
 
@@ -77739,7 +77739,7 @@ Estimates the one-sided power spectral density of real samples by Welch's method
 
 Averages the periodograms of complete windowed frames, whose starts are
 `hop` samples apart. Pass the window coefficients explicitly, for example
-with [`hann_window`]. The transform uses the window length and
+with `hann_window`. The transform uses the window length and
 performs no detrending. Frequencies have the same unit as `sample_rate`.
 Only bins with a negative-frequency partner are doubled. Multiplying each
 bin by the frequency spacing and summing gives the mean window-weighted
@@ -77747,7 +77747,7 @@ frame power. Trailing samples that do not complete a frame are ignored.
 Large batches average fixed blocks in order so the result is independent
 of the worker count.
 
-# Errors
+### Errors
 
 Returns an error for an invalid window, hop or sample rate, insufficient
 samples, non-finite data in a complete frame or non-finite computed power.
@@ -77770,7 +77770,7 @@ using an FFT of length `next_power_of_two(x.len() + bins - 1)`.
 Repeated moderate transforms with the same input length, bin count, and
 step can share the transformed chirp, even when the start varies.
 
-# Errors
+### Errors
 Returns an error for non-finite frequencies or input, unrepresentable
 intermediate arithmetic, or an output or work extent that is too large.
 
@@ -77830,7 +77830,7 @@ Integrates `q_t + ∇·F(q) = 0` with nodal DG to `t_end`.
 
 `bcs` lists `[XMin, XMax, YMin, YMax]`; 1D meshes use the first two.
 
-# Errors
+### Errors
 If the mesh is invalid, periodic faces are inconsistent or the initial
 data have the wrong number of components.
 
@@ -77846,7 +77846,7 @@ Integrates `q_t + ∇·F(q) = 0` on a hexahedral mesh to `t_end` with SSP-RK3.
 
 `bcs` lists `[XMin, XMax, YMin, YMax, ZMin, ZMax]`.
 
-# Errors
+### Errors
 For an invalid mesh, inconsistent periodic faces, a wrong component count in the
 initial state or a fixed face used by the spatial operator, or a non-finite wave speed.
 
@@ -77869,7 +77869,7 @@ Actual native DG method with explicit geometry/time and per-component physical r
 Integrates `q_t + ∇·F(q) = 0` with nodal DG and the full option set
 (characteristic / hierarchical / WENO limiters, entropy-stable fluxes).
 
-# Errors
+### Errors
 If the mesh is invalid, periodic faces are inconsistent or the initial
 data have the wrong number of components.
 
@@ -77884,10 +77884,10 @@ Solves a finite dense square system A x = b. The solution has the units of b div
 Solves a dense square linear system `A x = b` given as row slices, checking
 that the solution is finite.
 
-# Errors
-Returns [`DenseError::Shape`] for mismatched dimensions,
-[`DenseError::Singular`] if the matrix is singular or produces a non-finite
-solution, or [`DenseError::NonFinite`] if inputs contain NaN/Inf.
+### Errors
+Returns `DenseError::Shape` for mismatched dimensions,
+`DenseError::Singular` if the matrix is singular or produces a non-finite
+solution, or `DenseError::NonFinite` if inputs contain NaN/Inf.
 
 ## `numerical_matrix.num_sparse_auto_model_apply` (Experimental)
 
@@ -77907,8 +77907,8 @@ Writes `M^-1 r` into `z`.
 
 Operates on a portable sparse factor record `{format, matrix, kind}` produced by `num_sparse_*_model_build` (from a 5-field CSR record built by `num_csr_model_from_triplets`).
 
-Borrows the selected factors as a [`Preconditioner`] for
-[`cg_with`], [`gmres_with`] and [`bicgstab_with`].
+Borrows the selected factors as a `Preconditioner` for
+`cg_with`, `gmres_with` and `bicgstab_with`.
 
 ## `numerical_matrix.num_sparse_auto_model_build` (Experimental)
 
@@ -77929,7 +77929,7 @@ chain always terminates with Jacobi, so this never fails.
 
 Operates on a portable sparse factor record `{format, matrix, kind}` produced by `num_sparse_*_model_build` (from a 5-field CSR record built by `num_csr_model_from_triplets`).
 
-The preconditioner that [`AutoPreconditioner::new`] selected.
+The preconditioner that `AutoPreconditioner::new` selected.
 
 ## `numerical_matrix.num_sparse_ic_model_apply` (Experimental)
 
@@ -77956,9 +77956,9 @@ The lower triangular factor uses the strictly lower pattern of `A`;
 the upper triangle of `A` is ignored, so the matrix must be symmetric
 and positive definite for `M = L D L^T` to be a valid CG
 preconditioner. On a symmetric matrix this is the same operator as
-[`Csr::ilu0`] written as `L D L^T` instead of `L U`.
+`Csr::ilu0` written as `L D L^T` instead of `L U`.
 
-# Returns
+### Returns
 `None` for malformed CSR, a missing diagonal, a nonpositive pivot,
 or unrepresentable lower-triangular factor entries. The factor
 stores only the strict lower triangle, its transpose and the pivots.
@@ -77987,11 +77987,11 @@ The factors are stored in the pattern of `A`: the strictly lower
 entries of `L` (unit diagonal) and the entries of `U` in the same
 arrays. No fill is created and no pivoting is performed.
 
-# Returns
+### Returns
 `None` when the matrix has no entry on the diagonal of some row or
 when a zero pivot is met (structurally or after elimination). The
 factorisation never returns `NaN`: on `None` the caller keeps the
-unpreconditioned path or falls back to [`Csr::jacobi_inverse`].
+unpreconditioned path or falls back to `Csr::jacobi_inverse`.
 
 ## `numerical_matrix.num_sparse_lu_model_build` (Experimental)
 
@@ -78003,10 +78003,10 @@ Builds a portable sparse factor record `{format, matrix, kind}` from a 5-field C
 
 Sparse LU factorisation with a fill-reducing symmetric ordering
 and threshold partial pivoting (left-looking Gilbert-Peierls with
-a depth-first symbolic reach); see [`SparseLu`].
+a depth-first symbolic reach); see `SparseLu`.
 
-# Errors
-[`SparseLuError::NotSquare`] or [`SparseLuError::Singular`].
+### Errors
+`SparseLuError::NotSquare` or `SparseLuError::Singular`.
 
 ## `numerical_matrix.num_sparse_lu_model_dim` (Experimental)
 
@@ -78082,7 +78082,7 @@ Modified Bessel function of the first kind `I_ν(x)`, by `(1/π)∫_0^π e^{x co
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`bessel_i0`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`bessel_i0` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_bessel_i0e` (Experimental)
 
@@ -78109,7 +78109,7 @@ Bessel function of the first kind `J_ν(x)` for real order `ν` and real `x` (`x
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`bessel_j0`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`bessel_j0` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_bessel_j1_batch` (Experimental)
 
@@ -78117,7 +78117,7 @@ Bessel function of the first kind `J_ν(x)` for real order `ν` and real `x` (`x
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`bessel_j1`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`bessel_j1` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_bessel_k` (Experimental)
 
@@ -78427,7 +78427,7 @@ Complex Weber function `E_nu(z) = (1/pi) * int_0^pi sin(nu*t - z*sin(t)) dt`.
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`digamma_numerical`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`digamma_numerical` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_double_factorial` (Experimental)
 
@@ -78477,7 +78477,7 @@ Prepares the third-kind elliptic integral at fixed characteristic n and paramete
 
 Prepares a complete integral and its incomplete continuation.
 
-# Errors
+### Errors
 
 The characteristic or parameter is non-finite or greater than or
 equal to one, or the computed complete integral is unrepresentable.
@@ -78488,7 +78488,7 @@ equal to one, or the computed complete integral is unrepresentable.
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`erf_numerical`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`erf_numerical` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_erfc_batch` (Experimental)
 
@@ -78496,7 +78496,7 @@ equal to one, or the computed complete integral is unrepresentable.
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`erfc_numerical`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`erfc_numerical` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_vector.num_special_exact_chebyshev_t_exact` (Experimental)
 
@@ -78578,7 +78578,7 @@ Appell's first double hypergeometric function `F_1(a; b_1, b_2; c; x, y)` `= Σ_
 
 Modified Bessel function of the first kind `I_n(x)` for integer order.
 
-Use [`bessel_in_scaled`] or [`bessel_in_log_abs`] when the unscaled
+Use `bessel_in_scaled` or `bessel_in_log_abs` when the unscaled
 magnitude is outside the floating-point range. Nonfinite inputs return NaN.
 
 ## `numerical_special.num_special_ext_bessel_in_log_abs` (Experimental)
@@ -78663,7 +78663,7 @@ The Coulomb normalising constant `C_l(η)` (DLMF 33.2.5), `C_l(η) = 2^l e^{-π�
 
 The regular Coulomb function `F_l(η, ρ)` (DLMF 33.2.4).
 
-Domain and accuracy: see [`coulomb_fg`]; `None` where no representation
+Domain and accuracy: see `coulomb_fg`; `None` where no representation
 is available.
 
 ## `numerical_special.num_special_ext_coulomb_f_prime` (Experimental)
@@ -78674,7 +78674,7 @@ is available.
 
 The derivative `dF_l/dρ` of the regular Coulomb function.
 
-Domain and accuracy: see [`coulomb_fg`].
+Domain and accuracy: see `coulomb_fg`.
 
 ## `numerical_special.num_special_ext_coulomb_fg` (Experimental)
 
@@ -78718,7 +78718,7 @@ The irregular Coulomb function `G_l(η, ρ)` and its derivative from the Tricomi
 
 Unlike Steed's continued fraction for `H⁺'/H⁺`, which converges slowly and loses digits at small
 `ρ`, this needs no certification; its accuracy is that of
-[`crate::kernels::hypergeometric::hyp_u_cplx`] on the imaginary axis. `None` for `ρ <= 0`, `l >
+`crate::kernels::hypergeometric::hyp_u_cplx` on the imaginary axis. `None` for `ρ <= 0`, `l >
 64` or non-finite input.
 
 ## `numerical_special.num_special_ext_coulomb_g_prime` (Experimental)
@@ -78729,7 +78729,7 @@ Unlike Steed's continued fraction for `H⁺'/H⁺`, which converges slowly and l
 
 The derivative `dG_l/dρ` of the irregular Coulomb function.
 
-Domain and accuracy: see [`coulomb_fg`].
+Domain and accuracy: see `coulomb_fg`.
 
 ## `numerical_special.num_special_ext_coulomb_sigma` (Experimental)
 
@@ -78814,7 +78814,7 @@ Accuracy is about `1e-13` generically; when `c - a - b` is within
 analytic continuation of the differential equation, which has no
 cancellation (exact integers use the logarithmic limit formulas).
 A non-positive integer `c` (other than a terminating series) gives NaN.
-For `z > 1` use [`hyp2f1_complex`].
+For `z > 1` use `hyp2f1_complex`.
 
 ## `numerical_special.num_special_ext_hyp2f1_complex` (Experimental)
 
@@ -78830,7 +78830,7 @@ Gauss hypergeometric function `2F1(a, b; c; z)` for a complex argument and real 
 (Float, Float) -> Float
 ```
 
-Jacobi amplitude `am(u | m)`, the continuous real inverse of [`elliptic_f`] for `m` in `[0, 1]`.
+Jacobi amplitude `am(u | m)`, the continuous real inverse of `elliptic_f` for `m` in `[0, 1]`.
 
 ## `numerical_special.num_special_ext_jacobi_elliptic` (Experimental)
 
@@ -78849,7 +78849,7 @@ Jacobi elliptic functions `(sn, cn, dn)` of `u` with parameter `m = k^2` in `[0,
 Evaluates the Jacobi elliptic functions at several points with one parameter.
 
 Each output row holds `[sn, cn, dn]` for the corresponding input. Invalid
-arguments produce the same NaN rows as [`jacobi_elliptic`].
+arguments produce the same NaN rows as `jacobi_elliptic`.
 The Landen plan is reused across all rows, and large batches can run in
 parallel without changing result order or arithmetic.
 
@@ -78859,7 +78859,7 @@ parallel without changing result order or arithmetic.
 (Int, Float) -> Float
 ```
 
-The Kelvin function `bei_ν(x) = Im J_ν(x e^(3πi/4))`; domain and accuracy as [`kelvin_ber`].
+The Kelvin function `bei_ν(x) = Im J_ν(x e^(3πi/4))`; domain and accuracy as `kelvin_ber`.
 
 ## `numerical_special.num_special_ext_kelvin_ber` (Experimental)
 
@@ -78875,7 +78875,7 @@ The Kelvin function `ber_ν(x) = Re J_ν(x e^(3πi/4))` for an integer order `ν
 (Int, Float) -> Float
 ```
 
-The Kelvin function `kei_ν(x)`, the imaginary part of `e^(-iπν/2) K_ν(x e^(iπ/4))`; domain and accuracy as [`kelvin_ker`].
+The Kelvin function `kei_ν(x)`, the imaginary part of `e^(-iπν/2) K_ν(x e^(iπ/4))`; domain and accuracy as `kelvin_ker`.
 
 ## `numerical_special.num_special_ext_kelvin_ker` (Experimental)
 
@@ -78929,7 +78929,7 @@ The Weber function `E_ν(x) = (1/π) ∫_0^π sin(νθ - x sin θ) dθ` for real
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`gamma_numerical`] over a slice.
+`gamma_numerical` over a slice.
 
 Elements are independent and the outputs are collected in input order, so
 the result is bit-identical to calling the scalar function on each element,
@@ -79018,7 +79018,7 @@ and an infinite argument of infinite order give NaN.
 Computes the natural logarithm of the beta function, ln(B(a, b)).
 
 Defined for `a, b > 0`; other arguments give NaN (see
-[`beta_numerical`]).
+`beta_numerical`).
 
 ## `numerical_special.num_special_ln_gamma_batch` (Experimental)
 
@@ -79026,7 +79026,7 @@ Defined for `a, b > 0`; other arguments give NaN (see
 (Tensor<1, Float>) -> Tensor<1, Float>
 ```
 
-[`ln_gamma_numerical`] over a slice, with the same bit-identical contract as [`gamma_batch`].
+`ln_gamma_numerical` over a slice, with the same bit-identical contract as `gamma_batch`.
 
 ## `numerical_special.num_special_lower_incomplete_gamma` (Experimental)
 
@@ -79088,10 +79088,10 @@ The upper incomplete gamma function `Gamma(s, x)`, computed from the complementa
 
 Largest absolute eigenvalue.
 
-Spectral radius estimate through [`eigenvalues`].
+Spectral radius estimate through `eigenvalues`.
 
-# Errors
-As [`eigenvalues`].
+### Errors
+As `eigenvalues`.
 
 ## `numerical_vector.num_spline_clamped` (Experimental)
 
@@ -79104,8 +79104,8 @@ Clamped cubic spline with explicit endpoint derivatives, each in ordinate per ab
 Cubic spline interpolation with selectable boundary conditions
 (`Natural`, `Clamped`, or `NotAKnot`).
 
-# Errors
-[`InterpError::ShapeMismatch`], [`InterpError::Empty`], or [`InterpError::Domain`]
+### Errors
+`InterpError::ShapeMismatch`, `InterpError::Empty`, or `InterpError::Domain`
 when knots are not strictly increasing.
 
 ## `numerical_vector.num_spline_not_a_knot` (Experimental)
@@ -79119,8 +79119,8 @@ Not-a-knot cubic spline with independent coordinate and ordinate dimensions.
 Cubic spline interpolation with selectable boundary conditions
 (`Natural`, `Clamped`, or `NotAKnot`).
 
-# Errors
-[`InterpError::ShapeMismatch`], [`InterpError::Empty`], or [`InterpError::Domain`]
+### Errors
+`InterpError::ShapeMismatch`, `InterpError::Empty`, or `InterpError::Domain`
 when knots are not strictly increasing.
 
 ## `numerical_callback.num_sqp_oracle_constraints` (Experimental)
@@ -79189,7 +79189,7 @@ Solves a normalized nonlinear program with bounded typed evaluation and Lagrangi
 
 Solves a sparse nonlinear program by sequential quadratic programming.
 
-# Errors
+### Errors
 Returns an error string when the dimensions reported by the oracle are
 inconsistent or a working-set system is singular.
 
@@ -79213,7 +79213,7 @@ Cumulative probability at the dimensionless query point.
 
 The cumulative probability at `x`.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid.
 
 ## `numerical_stats.num_statrs_distribution_entropy` (Experimental)
@@ -79226,7 +79226,7 @@ Returns the discrete or differential entropy in nats when defined.
 
 The differential (or discrete) entropy, when `statrs` defines it.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid.
 
 ## `numerical_stats.num_statrs_distribution_is_discrete` (Experimental)
@@ -79257,7 +79257,7 @@ Returns a finite distribution mean when defined.
 
 The mean, when it exists.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid or the mean is
 infinite.
 
@@ -79279,7 +79279,7 @@ The names are the `statrs` type names in kebab case: `normal`,
 `discrete-uniform`, `geometric`, `hypergeometric`,
 `negative-binomial` and `poisson`.
 
-# Errors
+### Errors
 Returns an error for an unknown name or a wrong parameter count.
 
 ## `numerical_stats.num_statrs_distribution_pdf` (Experimental)
@@ -79292,7 +79292,7 @@ Evaluates the dimensionless density or discrete mass. A density singularity may 
 
 The density (continuous) or mass (discrete) at `x`.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid.
 
 ## `numerical_stats.num_statrs_distribution_sf` (Experimental)
@@ -79305,7 +79305,7 @@ Upper-tail probability evaluated directly to avoid subtracting a cdf rounded to 
 
 The survival probability `1 - cdf(x)`, computed without cancellation.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid.
 
 ## `numerical_stats.num_statrs_distribution_variance` (Experimental)
@@ -79318,7 +79318,7 @@ Returns a finite distribution variance when defined.
 
 The variance, when it exists.
 
-# Errors
+### Errors
 Returns an error when the parameters are invalid or the variance is
 infinite.
 
@@ -79342,8 +79342,8 @@ The guarantee holds under independence or positive regression dependence
 of the null tests.
 Results retain the original order. An empty input yields an empty vector.
 
-# Errors
-[`StatsExtError::Domain`] if any p-value is outside `[0, 1]` or non-finite.
+### Errors
+`StatsExtError::Domain` if any p-value is outside `[0, 1]` or non-finite.
 
 ## `numerical_stats.num_stats_ext_adjust_p_by` (Experimental)
 
@@ -79371,9 +79371,9 @@ One-way Analysis of Variance (ANOVA) across `k >= 2` groups.
 
 Returns `TestResult` with `statistic = F`, `df = Some(df_between)`, and upper-tail `p_value`.
 
-# Errors
+### Errors
 
-[`StatsExtError::Domain`] if fewer than 2 groups, any group is empty,
+`StatsExtError::Domain` if fewer than 2 groups, any group is empty,
 total observations `<= groups.len()`, or within-group variance is zero.
 
 ## `numerical_stats.num_stats_ext_chi_squared_goodness_of_fit` (Experimental)
@@ -79384,9 +79384,9 @@ total observations `<= groups.len()`, or within-group variance is zero.
 
 Pearson's chi-squared goodness-of-fit test.
 
-# Errors
+### Errors
 
-[`StatsExtError::ShapeMismatch`] if lengths differ, or [`StatsExtError::Domain`]
+`StatsExtError::ShapeMismatch` if lengths differ, or `StatsExtError::Domain`
 if fewer than 2 categories or any expected count is `<= 0`.
 
 ## `numerical_stats.num_stats_ext_chi_squared_independence` (Experimental)
@@ -79397,10 +79397,10 @@ if fewer than 2 categories or any expected count is `<= 0`.
 
 Pearson's chi-squared test of independence on a row-major `rows × cols` contingency table.
 
-# Errors
+### Errors
 
-[`StatsExtError::ShapeMismatch`] if `observed.len() != rows * cols`, or
-[`StatsExtError::Domain`] if `rows < 2`, `cols < 2`, any entry is negative,
+`StatsExtError::ShapeMismatch` if `observed.len() != rows * cols`, or
+`StatsExtError::Domain` if `rows < 2`, `cols < 2`, any entry is negative,
 or any row/column marginal total is zero.
 
 ## `numerical_stats.num_stats_ext_kde` (Experimental)
@@ -79413,9 +79413,9 @@ Gaussian Kernel Density Estimation evaluated at `points`.
 
 When `bandwidth` is `None`, uses Silverman's rule of thumb.
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`] if `samples` is empty, or [`StatsExtError::Domain`]
+`StatsExtError::Empty` if `samples` is empty, or `StatsExtError::Domain`
 if `bandwidth <= 0` or cannot be determined from a zero-spread sample.
 
 ## `numerical_stats.num_stats_ext_kendall` (Experimental)
@@ -79429,7 +79429,7 @@ Kendall's tau-b rank correlation, adjusted for ties in either sample.
 Lexicographic sorting and merge-based inversion counting take
 `O(n log n)` time and `O(n)` scratch space.
 
-# Errors
+### Errors
 Returns an error for mismatched lengths, fewer than two observations,
 non-finite observations, or a constant sample.
 
@@ -79441,9 +79441,9 @@ non-finite observations, or a constant sample.
 
 Two-sample Kolmogorov–Smirnov test comparing two empirical distributions.
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`] when either sample is empty.
+`StatsExtError::Empty` when either sample is empty.
 
 ## `numerical_stats.num_stats_ext_lasso` (Experimental)
 
@@ -79463,10 +79463,10 @@ Binary logistic regression via Newton-Raphson (IRLS).
 
 Expects `y[i]` in `[0, 1]` (typically `0.0` or `1.0`).
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`], [`StatsExtError::ShapeMismatch`], [`StatsExtError::Domain`]
-for invalid `y` or tolerances, or [`StatsExtError::NotConverged`].
+`StatsExtError::Empty`, `StatsExtError::ShapeMismatch`, `StatsExtError::Domain`
+for invalid `y` or tolerances, or `StatsExtError::NotConverged`.
 
 ## `numerical_stats.num_stats_ext_mann_whitney_u` (Experimental)
 
@@ -79484,7 +79484,7 @@ Two-sided Mann–Whitney U test (Wilcoxon rank-sum test) with tie-corrected norm
 
 Ordinary least squares with a minimum-norm solution for deficient designs.
 
-# Errors
+### Errors
 
 Rejects invalid dimensions, non-finite data or results, or failed decomposition.
 
@@ -79499,10 +79499,10 @@ Principal Component Analysis via SVD of the mean-centered data matrix.
 `data` is row-major `rows × cols`. If `n_components` is `None`, retains
 `min(rows, cols)` components.
 
-# Errors
+### Errors
 
-[`StatsExtError::Empty`], [`StatsExtError::ShapeMismatch`], [`StatsExtError::Domain`]
-when `n_components` is 0 or exceeds `min(rows, cols)`, or [`StatsExtError::NotConverged`].
+`StatsExtError::Empty`, `StatsExtError::ShapeMismatch`, `StatsExtError::Domain`
+when `n_components` is 0 or exceeds `min(rows, cols)`, or `StatsExtError::NotConverged`.
 
 ## `numerical_stats.num_stats_ext_ridge` (Experimental)
 
@@ -79514,11 +79514,11 @@ Ridge (L2-regularized) linear regression minimizing `||y - Xβ||₂² + alpha ||
 
 Uses the thin SVD of the design without allocating a square feature matrix.
 
-# Errors
+### Errors
 
 Rejects invalid dimensions, non-finite data or results, and failed decomposition.
 A negative or non-finite `alpha` is invalid. For `alpha == 0`, a design without
-full column rank returns [`StatsExtError::Singular`].
+full column rank returns `StatsExtError::Singular`.
 
 ## `numerical_stats.num_stats_ext_spearman` (Experimental)
 
@@ -79528,9 +79528,9 @@ full column rank returns [`StatsExtError::Singular`].
 
 Spearman's rank correlation coefficient (with average ranks for ties).
 
-# Errors
+### Errors
 
-[`StatsExtError::ShapeMismatch`] when lengths differ, or [`StatsExtError::Domain`]
+`StatsExtError::ShapeMismatch` when lengths differ, or `StatsExtError::Domain`
 when either sample has zero variance.
 
 ## `numerical_stats.num_stats_ext_t_test_one_sample` (Experimental)
@@ -79541,8 +79541,8 @@ when either sample has zero variance.
 
 One-sample Student's t-test against population mean `mu0`.
 
-# Errors
-[`StatsExtError::Domain`] for fewer than two observations, non-finite
+### Errors
+`StatsExtError::Domain` for fewer than two observations, non-finite
 observations or null mean, or a sample with zero variance.
 
 ## `numerical_stats.num_stats_ext_t_test_paired` (Experimental)
@@ -79553,9 +79553,9 @@ observations or null mean, or a sample with zero variance.
 
 Paired-samples t-test on `left - right`.
 
-# Errors
+### Errors
 
-[`StatsExtError::ShapeMismatch`] if lengths differ, or [`StatsExtError::Domain`]
+`StatsExtError::ShapeMismatch` if lengths differ, or `StatsExtError::Domain`
 if fewer than 2 pairs or differences have zero variance.
 
 ## `numerical_stats.num_stats_ext_t_test_two_sample` (Experimental)
@@ -79566,8 +79566,8 @@ if fewer than 2 pairs or differences have zero variance.
 
 Two-sample t-test with pooled variance or Welch's unequal-variance formula.
 
-# Errors
-[`StatsExtError::Domain`] for fewer than two observations per sample,
+### Errors
+`StatsExtError::Domain` for fewer than two observations per sample,
 non-finite data, or zero combined standard error.
 
 ## `numerical_stats.num_stats_kruskal_wallis` (Experimental)
@@ -79584,10 +79584,10 @@ Pools all observations, assigns average ranks to ties, and returns the
 tie-corrected H statistic and its upper-tail chi-squared approximation
 with `df = groups.len() - 1`.
 
-# Errors
+### Errors
 
-Returns [`StatsExtError::Empty`] for no groups or an empty group.
-Returns [`StatsExtError::Domain`] for one group, non-finite observations,
+Returns `StatsExtError::Empty` for no groups or an empty group.
+Returns `StatsExtError::Domain` for one group, non-finite observations,
 all observations tied, or pooled data that cannot be allocated.
 
 ## `numerical_stats.num_stats_mode` (Experimental)
@@ -79609,10 +79609,10 @@ One-way ANOVA on independently sized groups encoded as CSR offsets/values. Input
 Performs a One-Way Analysis of Variance (ANOVA) test.
 Tests the null hypothesis that the means of two or more groups are equal.
 
-# Arguments
+### Arguments
 * `groups` - A slice of slices, where each inner slice is a group of data.
 
-# Returns
+### Returns
 A tuple containing the F-statistic and the p-value.
 
 ## `numerical_stats.num_stats_percentile` (Experimental)
@@ -79625,11 +79625,11 @@ Measured percentile with a private mutable copy of the input. The native sorting
 
 Computes the p-th percentile of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `f64` data points.
 * `p` - The desired percentile (e.g., 50.0 for median).
 
-# Returns
+### Returns
 The p-th percentile of the data (fractional `p` allowed), or NaN for empty
 data, data containing NaN, or `p` outside `0..=100`.
 
@@ -79656,7 +79656,7 @@ when the unscaled moments exceed the Float range.
 
 Performs an independent two-sample t-test to determine if two samples have different means.
 
-# Returns
+### Returns
 A tuple containing the t-statistic and the p-value.
 
 ## `numerical_vector.num_stats_variance_with_type` (Experimental)
@@ -79670,11 +79670,11 @@ Computes the variance of a slice of data with a specified variance type (Populat
 This implementation uses Welford's algorithm to compute the variance in a single pass,
 which is highly numerically stable even for very large numbers or shifted datasets.
 
-# Arguments
+### Arguments
 * `data` - A slice of `f64` data points.
 * `var_type` - The type of variance to compute (Population or Sample).
 
-# Returns
+### Returns
 `Some(variance)` if `data.len() >= 2`, otherwise `None`.
 
 ## `numerical_stats.num_stats_welch_t_test` (Experimental)
@@ -79695,10 +79695,10 @@ Sample standard deviation.
 
 Computes the standard deviation of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A slice of `f64` data points.
 
-# Returns
+### Returns
 The standard deviation of the data as an `f64`.
 
 ## `numerical_stats.num_survival_fit_cox` (Experimental)
@@ -79716,9 +79716,9 @@ likelihood, with step halving when a full step lowers the likelihood.
 and `event` whether the observation ended in the event. The iteration stops
 when the largest absolute change of a coefficient falls below `tol` or
 after `max_iter` iterations; the fit reports which happened through
-[`CoxFit::converged`].
+`CoxFit::converged`.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite values, an empty
 design matrix, a covariate column with zero variance, a sample in which
 every observation is censored, a singular observed information matrix, or a
@@ -79740,7 +79740,7 @@ are not modified; the estimate is computed on an internal sorted copy.
 `conf` is the two-sided confidence level and must lie strictly between 0
 and 1.
 
-# Errors
+### Errors
 Returns an error for empty or mismatched inputs, non-finite times, a
 confidence level outside `(0, 1)`, or a sample in which every observation
 is censored.
@@ -79766,7 +79766,7 @@ Predicts finite relative hazards exp(row*beta) from a portable fitted Cox model 
 
 Relative hazards `exp(x . beta)` for new covariate rows.
 
-# Errors
+### Errors
 Returns an error when a row does not have one entry per fitted coefficient.
 
 ## `numerical_matrix.num_svd` (Experimental)
@@ -79783,9 +79783,9 @@ Rank-deficient matrices retain orthonormal null-space columns. No Gram
 matrix is formed, so small singular values do not lose accuracy through
 squaring the condition number.
 
-# Errors
-Returns [`DenseError::Shape`] for inconsistent storage or non-finite input,
-and [`DenseError::NoConvergence`] if the backend does not converge.
+### Errors
+Returns `DenseError::Shape` for inconsistent storage or non-finite input,
+and `DenseError::NoConvergence` if the backend does not converge.
 
 ## `numerical_callback.num_tanh_sinh` (Experimental)
 
@@ -79808,7 +79808,7 @@ levels to keep its exponentially growing node count bounded.
 
 Undo repeated first differences using the original leading samples. Input vectors share a dimension, which the result preserves. The returned length is the sum of the input lengths.
 
-Inverse of [`difference`].
+Inverse of `difference`.
 
 `initial` holds the first `initial.len()` values of the undifferenced
 series, which fixes the integration order. The returned vector has
@@ -79828,7 +79828,7 @@ Runs the Kalman filter for a linear Gaussian state-space model
 `y_t = H x_t + v_t` with `v_t ~ N(0, R)`, started from
 `x_0 ~ N(x0, p0)`.
 
-# Errors
+### Errors
 Returns a diagnostic for invalid shapes, non-finite data, nonsymmetric
 or indefinite model covariances and an innovation covariance that is not
 positive definite. Model covariances may be positive semidefinite.
@@ -79847,8 +79847,8 @@ Runs the filter and then the backward recursion
 `x_t^s = x_t + C_t (x_{t+1}^s - x_{t+1})` with
 `C_t = P_t F' P_{t+1}^{-1}`, returning one smoothed state per observation.
 
-# Errors
-Returns the errors of [`kalman_filter`], plus a message when a predicted
+### Errors
+Returns the errors of `kalman_filter`, plus a message when a predicted
 covariance is singular and the smoother cannot be formed.
 
 ## `numerical_vector.num_timeseries_rolling_moments` (Experimental)
@@ -79873,11 +79873,11 @@ fixed blocks of window starts combine suffix and prefix moments. Large
 inputs use the configured worker pool, with identical arithmetic order
 for any worker count.
 
-# Errors
-Returns [`RollingError`] for a zero window width, `ddof >= window`, a
+### Errors
+Returns `RollingError` for a zero window width, `ddof >= window`, a
 non-finite sample, an overflowing variance, or host cancellation.
 
-# Example
+### Example
 ```
 use rssn::kernels::timeseries::rolling::RollingMoment;
 use rssn::kernels::timeseries::rolling::rolling_moments;
@@ -79953,11 +79953,11 @@ The dimension of a closed complex (`None` if empty).
 
 The persistence diagrams of a point cloud, `max_dim` and below.
 
-This is a compatibility wrapper around [`persistent_homology_rips`]: the
+This is a compatibility wrapper around `persistent_homology_rips`: the
 diagrams are now exact, not sampled on a grid of radii, so `steps` is
 ignored. Intervals of classes still alive at `max_epsilon` are closed at
 `max_epsilon` (the convention of the former grid-based routine; use
-[`persistent_homology_rips`] to get `f64::INFINITY` instead). If the
+`persistent_homology_rips` to get `f64::INFINITY` instead). If the
 filtration is too large to build, empty diagrams are returned.
 
 ## `numerical_vector.num_topology_euclidean_distance` (Experimental)
@@ -80028,13 +80028,13 @@ optimisation): dimensions are processed from the top down, and a column
 that is the pivot of a reduced column of the next dimension is known to
 reduce to zero and is skipped.
 
-Returns one [`PersistenceDiagram`] per dimension `0..=max_dim`; each
+Returns one `PersistenceDiagram` per dimension `0..=max_dim`; each
 interval is an exact `(birth, death)` pair of filtration values and a
 class that never dies has `death = f64::INFINITY`. Zero-length
 intervals are omitted. Intervals are sorted by birth then death.
 
-# Errors
-[`PersistenceError::InvalidFiltration`] if the input is not a filtration.
+### Errors
+`PersistenceError::InvalidFiltration` if the input is not a filtration.
 
 ## `numerical_vector.num_topology_persistent_homology_rips` (Experimental)
 
@@ -80046,13 +80046,13 @@ Exact Vietoris-Rips persistent homology of a point cloud.
 
 The filtration contains every simplex up to dimension `max_dim + 1`
 whose edges are all at most `max_epsilon` long, entering at its diameter
-(the longest edge); it is processed by [`persistent_homology`], so every
+(the longest edge); it is processed by `persistent_homology`, so every
 `(birth, death)` pair is exact (a distance between two input points).
 Classes alive at `max_epsilon` get `death = f64::INFINITY`.
 
-# Errors
-[`PersistenceError::TooManySimplices`] if more than `simplex_limit`
-simplices are needed (use [`DEFAULT_SIMPLEX_LIMIT`] when in doubt).
+### Errors
+`PersistenceError::TooManySimplices` if more than `simplex_limit`
+simplices are needed (use `DEFAULT_SIMPLEX_LIMIT` when in doubt).
 
 ## `numerical_vector.num_topology_simplex_boundary` (Experimental)
 
@@ -80152,7 +80152,7 @@ Finite Hilbert transform with a real density and singularity subtraction.
 
 Estimates a finite Hilbert transform by subtracting the removable singularity.
 
-# Errors
+### Errors
 Rejects invalid bounds or nonfinite estimates.
 
 ## `numerical_callback.num_transform_inverse_mellin_checked` (Experimental)
@@ -80175,7 +80175,7 @@ Unshifted parabolic Laplace inversion with an empirical error from a second grid
 
 Inverts Laplace on Weideman's unshifted parabolic contour.
 
-# Errors
+### Errors
 Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_parabola_shifted_checked` (Experimental)
@@ -80188,7 +80188,7 @@ Shifted parabolic Laplace inversion. The caller selects a shift to the right of 
 
 Inverts Laplace on Weideman's parabolic contour shifted by `sigma`.
 
-# Errors
+### Errors
 Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_stehfest_checked` (Experimental)
@@ -80201,7 +80201,7 @@ Real-axis Gaver–Stehfest inversion, comparing successive even orders to estima
 
 Gaver–Stehfest real-axis inverse Laplace transform with even order 2 through 14.
 
-# Errors
+### Errors
 Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_talbot_checked` (Experimental)
@@ -80214,7 +80214,7 @@ Unshifted Talbot Laplace inversion with an empirical error from a second grid.
 
 Inverts Laplace with the unshifted truncated Talbot contour.
 
-# Errors
+### Errors
 Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_laplace_talbot_shifted_checked` (Experimental)
@@ -80227,7 +80227,7 @@ Shifted Talbot Laplace inversion. The caller selects a shift to the right of rel
 
 Inverts Laplace along the optimized truncated Talbot contour shifted by `sigma`.
 
-# Errors
+### Errors
 Rejects invalid or nonfinite inputs, nonfinite evaluations and cancellation.
 
 ## `numerical_callback.num_transform_meijer_g_checked` (Experimental)
@@ -80272,7 +80272,7 @@ Estimates the finite Stieltjes transform off the principal cut `(-∞, 0]`.
 (Tensor<1, Complex[_]>, Int) -> Tensor<1, Float[_]>
 ```
 
-Inverts [`rfft`]: reconstructs the real signal of length `n` from its `n/2 + 1` non-redundant bins, with the `1/n` normalisation of [`ifft`].
+Inverts `rfft`: reconstructs the real signal of length `n` from its `n/2 + 1` non-redundant bins, with the `1/n` normalisation of `ifft`.
 
 ## `numerical_vector.num_transforms_rfft` (Experimental)
 
@@ -80371,7 +80371,7 @@ Prepares the geometry, boundary flags and reference quadrature of a triangular m
 
 Prepares the P1 or P2 finite-element layout on `mesh`.
 
-# Errors
+### Errors
 Rejects non-finite vertex coordinates, invalid indices and degenerate triangles.
 
 ## `numerical_vector.num_triangle_prepared_dofs` (Experimental)
@@ -80424,7 +80424,7 @@ Actual triangular FEM with explicit Length/Time/field references, variable compi
 
 Solves the problem on `mesh` with elements of `degree`.
 
-# Errors
+### Errors
 For invalid mesh geometry, callback values or a non-finite solve.
 
 ## `numerical_vector.num_triangle_solve_adaptive` (Experimental)
@@ -80442,7 +80442,7 @@ fraction `theta` of `Σ η²` (Dörfler), refine; `steps` times. Returns the
 final mesh, solution and the estimator history `(degrees of freedom,
 (Σ η²)^(1/2))`.
 
-# Errors
+### Errors
 A degenerate triangle.
 
 ## `numerical_vector.num_triangle_solve_prepared` (Experimental)
@@ -80455,7 +80455,7 @@ Solves a triangular diffusion–reaction problem using a prepared mesh. The prob
 
 Solves another problem on the prepared layout.
 
-# Errors
+### Errors
 Rejects invalid callback values or non-finite assembled systems or solutions.
 
 ## `numerical_callback.num_trust_region_scaled` (Experimental)
@@ -80485,7 +80485,7 @@ returned truncation estimate. Zero tensors use bond rank one. A one-mode
 tensor is stored exactly. Input is normalized before decomposition to
 avoid squaring the input's scale in intermediate norm computations.
 
-# Errors
+### Errors
 Returns an error for invalid shape/options, non-finite input, SVD failure,
 allocation/size overflow or unrepresentable rescaling.
 
@@ -80562,7 +80562,7 @@ Tests the complex bilinear Grunsky inequality for a supplied vector and checks a
 
 Verifies the Grunsky inequality $\left|\sum_{m,n=1}^M G_{m,n} `x_m` `x_n\right`| \le \sum_{m=1}^M |`x_m|^2` + \text{tol}$.
 
-# Errors
+### Errors
 
 Returns an error if the supplied vector length does not match the matrix dimension.
 
@@ -80580,7 +80580,7 @@ Computes the $M \times M$ Grunsky matrix $G_{m,n} = \sqrt{mn} \, c_{m,n}$ for $1
 from the Taylor coefficients $f(z) = z + `a_2` z^2 + \dots$ (`taylor_coeffs[k]` = $`a_k`$, $`a_1` = 1$),
 defined via $\ln \frac{f(z) - f(\zeta)}{z - \zeta} = -\sum_{m,n \ge 1} c_{m,n} z^m \zeta^n$.
 
-# Errors
+### Errors
 
 Returns an error when the Taylor coefficients are missing, have a zero linear term, or do not reach the requested order.
 
@@ -80594,7 +80594,7 @@ Returns the dimensionless Hankel determinant with entry coefficients[start+i+j].
 
 Computes the $q \times q$ Hankel determinant $`H_q(n)` = \det [c_{n + i + j}]_{i,j=0}^{q-1}$.
 
-# Errors
+### Errors
 
 Returns an error if the supplied series has too few coefficients for the requested determinant.
 
@@ -80620,7 +80620,7 @@ Checks Nehari’s inequality on a finite angular/radial grid in the normalized u
 Checks Nehari's sufficient univalence criterion $(1 - |z|^2)^2 |\{f, z\}| \le 2$
 across sample radii in $(0, 1)$ and `n_angles` angles per radius.
 
-# Errors
+### Errors
 
 Returns an error for invalid sample radii, a zero angular sample count, or failed Schwarzian evaluation.
 
@@ -80635,7 +80635,7 @@ Estimates the measured Schwarzian derivative from one 64-sample Cauchy circle. P
 Computes the Schwarzian derivative $\{f, z\} = \frac{f'''(z)}{f'(z)} - \frac{3}{2} \left(\frac{f''(z)}{f'(z)}\right)^2$
 using Cauchy–FFT derivatives on a circle of radius `h`.
 
-# Errors
+### Errors
 
 Returns an error when derivative evaluation fails or the first derivative vanishes.
 
@@ -80660,10 +80660,10 @@ Population variance; zero for an empty sample.
 
 Computes the variance of a slice of f64 values (defaults to population variance).
 
-# Arguments
+### Arguments
 * `data` - An immutable slice of `f64` data points.
 
-# Returns
+### Returns
 The variance of the data as an `f64`.
 
 ## `numerical_vector.num_vector_add` (Experimental)
@@ -80678,14 +80678,14 @@ Adds two vectors element-wise.
 
 Formula: $\mathbf{r}_i = \mathbf{v1}_i + \mathbf{v2}_i$
 
-# Arguments
+### Arguments
 * `v1` - The first vector.
 * `v2` - The second vector.
 
-# Returns
+### Returns
 * `Ok(Vec<f64>)` - The sum of the two vectors.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_axpby` (Experimental)
@@ -80698,7 +80698,7 @@ Returns an error if the vectors have different lengths.
 
 Computes `y[i] = alpha * x[i] + beta * y[i]` in place (BLAS-1 AXPBY).
 
-# Errors
+### Errors
 Returns an error if `x` and `y` have different lengths.
 
 ## `numerical_vector.num_vector_axpy` (Experimental)
@@ -80711,7 +80711,7 @@ Returns an error if `x` and `y` have different lengths.
 
 Computes `y[i] += alpha * x[i]` in place (BLAS-1 AXPY).
 
-# Errors
+### Errors
 Returns an error if `x` and `y` have different lengths.
 
 ## `numerical_vector.num_vector_hadamard_div` (Experimental)
@@ -80722,7 +80722,7 @@ Returns an error if `x` and `y` have different lengths.
 
 Computes the element-wise (Hadamard) quotient `v1[i] / v2[i]`.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_hadamard_mul` (Experimental)
@@ -80733,7 +80733,7 @@ Returns an error if the vectors have different lengths.
 
 Computes the element-wise (Hadamard) product `v1[i] * v2[i]`.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_is_orthogonal` (Experimental)
@@ -80744,7 +80744,7 @@ Returns an error if the vectors have different lengths.
 
 Checks if two vectors are orthogonal.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_is_parallel` (Experimental)
@@ -80755,7 +80755,7 @@ Returns an error if the vectors have different lengths.
 
 Checks if two vectors are parallel.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_lerp` (Experimental)
@@ -80768,10 +80768,10 @@ Linearly interpolates between two vectors.
 
 Formula: $\mathbf{r} = (1 - t)\mathbf{v1} + t\mathbf{v2}$
 
-# Arguments
+### Arguments
 * `t` - Interpolation factor, typically in $[0, 1]$.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_vector_outer_product` (Experimental)
@@ -80796,14 +80796,14 @@ Subtracts one vector from another element-wise.
 
 Formula: $\mathbf{r}_i = \mathbf{v1}_i - \mathbf{v2}_i$
 
-# Arguments
+### Arguments
 * `v1` - The first vector (minuend).
 * `v2` - The second vector (subtrahend).
 
-# Returns
+### Returns
 * `Ok(Vec<f64>)` - The difference of the two vectors.
 
-# Errors
+### Errors
 Returns an error if the vectors have different lengths.
 
 ## `numerical_vector.num_voronoi_2d` (Experimental)
@@ -80814,7 +80814,7 @@ Returns an error if the vectors have different lengths.
 
 Planar Voronoi diagram dual to Delaunay, with measured vertices and dimensionless topology/unit ray directions. Input requires 3..=1024 finite nondegenerate sites. Cells are CSR-style cell_offsets/cell_indices; unbounded cells are described by ray_vertices/ray_directions rather than fabricated finite polygons.
 
-Computes the 2D Voronoi diagram of `points` as the dual of [`delaunay_2d`].
+Computes the 2D Voronoi diagram of `points` as the dual of `delaunay_2d`.
 
 ## `numerical_vector.num_wavelets_frft` (Experimental)
 
@@ -80833,9 +80833,9 @@ Discrete fractional Fourier transform of order `a` of the complex signal `x`.
 The row-major matrix of the discrete fractional Fourier transform of order `a`.
 
 `a = 1` is the unitary DFT. The unitary transforms compose by addition
-of their orders. For repeated orders, construct one [`FrftPlan`].
+of their orders. For repeated orders, construct one `FrftPlan`.
 
-# Errors
+### Errors
 Returns an error for `n < 2`, a non-finite order, an unrepresentable matrix
 size or an eigensolver failure.
 
@@ -80845,10 +80845,10 @@ size or an eigensolver failure.
 (Tensor<2, Float[_]>, String) -> Tensor<1, Float[_]>
 ```
 
-Reconstructs a signal from the complete leaf level of [`wavelet_packet`].
+Reconstructs a signal from the complete leaf level of `wavelet_packet`.
 
-# Errors
-[`WaveletError::Shape`] when the number of bands is not a power of two,
+### Errors
+`WaveletError::Shape` when the number of bands is not a power of two,
 their lengths differ, or they are empty.
 
 ## `numerical_vector.num_wavelets_iswt` (Experimental)
@@ -80857,12 +80857,12 @@ their lengths differ, or they are empty.
 (Tensor<2, Float[_]>, String) -> Tensor<1, Float[_]>
 ```
 
-Reconstructs a periodic signal from [`swt`] bands.
+Reconstructs a periodic signal from `swt` bands.
 
 Uses the dual synthesis filters and averages all decimation phases.
-Input bands must be equal length and in the order returned by [`swt`].
+Input bands must be equal length and in the order returned by `swt`.
 
-# Errors
+### Errors
 
 Errors for malformed or non-finite bands, unsupported level counts
 or non-finite reconstruction.
@@ -80881,7 +80881,7 @@ giving a shift-equivariant decomposition. Odd lengths are supported.
 At least one level is required, and the longest tap spacing must be
 strictly less than the signal length.
 
-# Errors
+### Errors
 
 Errors for an unsupported length or level count or non-finite inputs
 or computed coefficients.
@@ -80894,12 +80894,12 @@ or computed coefficients.
 
 Denoises a signal by zeroing wavelet details below a magnitude threshold.
 
-Uses the same decomposition and threshold units as [`wavelet_soft_threshold`].
+Uses the same decomposition and threshold units as `wavelet_soft_threshold`.
 A detail coefficient exactly at the threshold is retained.
 
-# Errors
+### Errors
 
-As [`wavelet_soft_threshold`].
+As `wavelet_soft_threshold`.
 
 ## `numerical_vector.num_wavelets_wavelet_packet` (Experimental)
 
@@ -80913,8 +80913,8 @@ Returns `2^levels` equally sized leaf bands in tree order, with each low
 child before its high sibling. For example, level two returns `LL`, `LH`,
 `HL`, `HH`. Level zero returns one band containing the input.
 
-# Errors
-[`WaveletError::TooManyLevels`] when the signal is empty or its length is
+### Errors
+`WaveletError::TooManyLevels` when the signal is empty or its length is
 incompatible with the requested depth.
 
 ## `numerical_vector.num_wavelets_wavelet_soft_threshold` (Experimental)
@@ -80925,11 +80925,11 @@ incompatible with the requested depth.
 
 Denoises a signal by soft-thresholding its wavelet detail coefficients.
 
-Keeps the coarsest approximation and uses [`wavedec_with`] with the
+Keeps the coarsest approximation and uses `wavedec_with` with the
 chosen wavelet and boundary rule. Detail magnitudes are shrunk toward
 zero by the threshold, in the same units as `samples`.
 
-# Errors
+### Errors
 
 Errors for non-finite data, a negative threshold, an unrepresentable
 signal or unsupported depth or shape.
@@ -81309,14 +81309,14 @@ Computes an `nx` by `ny` 2D occupancy histogram of `points` over `[xmin, xmax] �
 
 Computes the density distribution of orbit points in a 2D histogram.
 
-# Arguments
+### Arguments
 * `points` - The orbit trajectory.
 * `x_bins` - Number of bins in x direction.
 * `y_bins` - Number of bins in y direction.
 * `x_range` - Range for x axis.
 * `y_range` - Range for y axis.
 
-# Returns
+### Returns
 A 2D vector of counts for each bin.
 
 ## `discrete.orbit_entropy` (Stable)
@@ -81332,10 +81332,10 @@ Computes the entropy of an orbit from its density distribution.
 
 Uses Shannon entropy: H = -`sum(p_i` * `log(p_i)`)
 
-# Arguments
+### Arguments
 * `density` - A 2D density histogram from `orbit_density`.
 
-# Returns
+### Returns
 The Shannon entropy of the distribution.
 
 ### Examples
@@ -81863,11 +81863,11 @@ in `|arg(z)| < 3*pi/4` and `1F1` connection formula with `rgamma` elsewhere.
 
 Computes the p-th percentile of a slice of data.
 
-# Arguments
+### Arguments
 * `data` - A mutable slice of `f64` data points.
 * `p` - The desired percentile (e.g., 50.0 for median).
 
-# Returns
+### Returns
 The p-th percentile of the data (fractional `p` allowed), or NaN for empty
 data, data containing NaN, or `p` outside `0..=100`.
 
@@ -82310,13 +82310,13 @@ optimisation): dimensions are processed from the top down, and a column
 that is the pivot of a reduced column of the next dimension is known to
 reduce to zero and is skipped.
 
-Returns one [`PersistenceDiagram`] per dimension `0..=max_dim`; each
+Returns one `PersistenceDiagram` per dimension `0..=max_dim`; each
 interval is an exact `(birth, death)` pair of filtration values and a
 class that never dies has `death = f64::INFINITY`. Zero-length
 intervals are omitted. Intervals are sorted by birth then death.
 
-# Errors
-[`PersistenceError::InvalidFiltration`] if the input is not a filtration.
+### Errors
+`PersistenceError::InvalidFiltration` if the input is not a filtration.
 
 ## `discrete.perspective` (Stable)
 
@@ -82364,7 +82364,7 @@ Tunes a PID controller for `plant` with the selected rule.
 `lambda` is the closed-loop time constant of the IMC rule; it is ignored by
 the other rules and defaults to `max(0.1 tau, theta)`.
 
-# Errors
+### Errors
 Returns an error when the plant step response does not identify a finite
 first-order-plus-dead-time model or when `lambda` is not positive.
 
@@ -82379,8 +82379,8 @@ first-order-plus-dead-time model or when `lambda` is not positive.
 
 Moore-Penrose pseudo-inverse through the SVD.
 
-# Errors
-As [`svd`].
+### Errors
+As `svd`.
 
 ### Examples
 
@@ -82685,7 +82685,7 @@ branch (cut along `[1, ∞)`).
   for `|z| <= 3/2` and Kummer's inversion relation beyond, so every `z` is
   covered;
 * real `s >= -15.5` and real `z < 1` outside the series' fast region:
-  the same continuation as [`lerch`] with `a = 1`;
+  the same continuation as `lerch` with `a = 1`;
 * other `s`: the logarithmic expansion about `z = 1` for `|ln z| < 4.5`
   (the expansion is valid for `|ln z| < 2π`, but `ζ(s-k)` overflows
   `f64` before it converges near that bound);
@@ -82729,14 +82729,14 @@ Solves the square polynomial system `system[i] = 0` (terms of equation
 homotopy continuation in projective coordinates with a Cauchy endgame
 and path-jumping protection; see the module documentation.
 
-One [`PathEnd`] is returned per start solution (the product of the
+One `PathEnd` is returned per start solution (the product of the
 degrees). Regular finite endpoints are Newton-polished; singular finite
 endpoints and endpoints at infinity are classified with their winding
-number. [`HomotopyOptions::precision`] selects double, double-double or
+number. `HomotopyOptions::precision` selects double, double-double or
 adaptive extended-precision tracking.
 
-# Errors
-[`RootError::Invalid`] for an empty system, exponent vectors of the wrong
+### Errors
+`RootError::Invalid` for an empty system, exponent vectors of the wrong
 length, nonfinite coefficients, equations without a positive declared
 degree, or a product of equation degrees above 100 000.
 
@@ -83061,7 +83061,7 @@ Symbolic bounds can reduce through factorials or a known finite-product formula.
 
 Solves a convex quadratic program.
 
-# Errors
+### Errors
 Returns an error string when the dimensions disagree, when an entry is not
 finite, when `q` has a negative eigenvalue (a non-convex problem), when the
 problem is infeasible, when a positive semidefinite problem is unbounded
@@ -83099,9 +83099,9 @@ numerical rank. Column norms are downdated and recomputed when
 cancellation makes the downdate unreliable. Each reflector applies to
 contiguous columns, with large independent column batches running in parallel.
 
-# Errors
-[`LowRankError::Shape`] for inconsistent storage or non-finite entries,
-and [`LowRankError::NoConvergence`] if the resulting factor exceeds the
+### Errors
+`LowRankError::Shape` for inconsistent storage or non-finite entries,
+and `LowRankError::NoConvergence` if the resulting factor exceeds the
 representable floating-point range.
 
 ## `numeric.qr_pivoted_permutation` (Stable)
@@ -83121,9 +83121,9 @@ numerical rank. Column norms are downdated and recomputed when
 cancellation makes the downdate unreliable. Each reflector applies to
 contiguous columns, with large independent column batches running in parallel.
 
-# Errors
-[`LowRankError::Shape`] for inconsistent storage or non-finite entries,
-and [`LowRankError::NoConvergence`] if the resulting factor exceeds the
+### Errors
+`LowRankError::Shape` for inconsistent storage or non-finite entries,
+and `LowRankError::NoConvergence` if the resulting factor exceeds the
 representable floating-point range.
 
 ## `numeric.qr_pivoted_rank` (Stable)
@@ -83143,9 +83143,9 @@ numerical rank. Column norms are downdated and recomputed when
 cancellation makes the downdate unreliable. Each reflector applies to
 contiguous columns, with large independent column batches running in parallel.
 
-# Errors
-[`LowRankError::Shape`] for inconsistent storage or non-finite entries,
-and [`LowRankError::NoConvergence`] if the resulting factor exceeds the
+### Errors
+`LowRankError::Shape` for inconsistent storage or non-finite entries,
+and `LowRankError::NoConvergence` if the resulting factor exceeds the
 representable floating-point range.
 
 ## `number_theory.quadratic_residues` (Stable)
@@ -83562,7 +83562,7 @@ the largest area it may have. New vertices are inserted at circumcentres
 (or at convex-hull edge midpoints when the circumcentre leaves the mesh),
 and the triangulation is rebuilt as a Delaunay mesh after every pass.
 
-# Errors
+### Errors
 
 Returns `Err` when fewer than three points are given, when a triangle index
 is out of range, when `min_angle_deg` is not in `(0, 60)`, or when
@@ -83690,7 +83690,7 @@ Regularized upper incomplete gamma `Q(a, z) = Gamma(a, z) / Gamma(a)`.
 
 Relativistic momentum: p = γmv
 
-# Arguments
+### Arguments
 * `mass` - Rest mass (kg)
 * `velocity` - Velocity (m/s)
 
@@ -83844,7 +83844,7 @@ chains, and the ratio of the pooled variance estimate to the mean
 within-chain variance is returned. Values near one indicate that the chains
 have mixed; values well above one indicate that they disagree.
 
-# Errors
+### Errors
 Returns an error for fewer than two chains, chains of different lengths,
 chains shorter than four draws, or a zero within-chain variance.
 
@@ -83871,7 +83871,7 @@ chains shorter than four draws, or a zero within-chain variance.
 
 Ricci scalar `R = g^{μν} R_{μν}` at `point`.
 
-# Errors
+### Errors
 
 Returns an error for an invalid or singular metric at a connection stencil
 point, or an unrepresentable stencil or result.
@@ -85030,7 +85030,7 @@ Constructs a 4x4 homogeneous 3D scaling matrix for `(sx, sy, sz)`.
 
 Solves a semidefinite program by SDPAD.
 
-# Errors
+### Errors
 Returns an error string when the dimensions disagree, when an entry is not
 finite, when `max_iter` is zero, or when the `x`-update system is singular.
 
@@ -85473,7 +85473,7 @@ Returns `NaN` for fewer than three points and `0.0` for constant data.
 
 Solves a second-order cone program.
 
-# Errors
+### Errors
 Returns an error string when the dimensions disagree, when an entry is not
 finite, when `max_iter` is zero, or when the KKT system is singular.
 
@@ -85649,17 +85649,17 @@ the CPU stencil, which retains IEEE double precision.
 `solve_pde(pde, u, ...)`: alias for `pdsolve`; solves `pde` for unknown `u`.
 
 Unified time-dependent PDE evolution driver supporting both fixed and
-adaptive step sizes via [`OdeStepMode`](crate::kernels::ode::OdeStepMode).
+adaptive step sizes via `OdeStepMode`.
 
 `step_fn(t, state, dt)` advances `state` by a single step `dt` from time
-`t`. In [`OdeStepMode::Fixed`](crate::kernels::ode::OdeStepMode::Fixed),
+`t`. In `OdeStepMode::Fixed`,
 it takes uniform steps of size `dt` (with the final step landing on
 `t_span.1`). In
-[`OdeStepMode::Adaptive`](crate::kernels::ode::OdeStepMode::Adaptive), it
-delegates to [`adaptive_evolve`] with Richardson step-doubling of `order`.
+`OdeStepMode::Adaptive`, it
+delegates to `adaptive_evolve` with Richardson step-doubling of `order`.
 
-# Errors
-Returns [`FdmError::Domain`] for invalid time spans, step sizes,
+### Errors
+Returns `FdmError::Domain` for invalid time spans, step sizes,
 tolerances, non-finite states, or step-budget exhaustion.
 
 ## `pde.solve_pde_by_characteristics` (Stable)
@@ -86293,7 +86293,7 @@ pair, ordered output-major (output `0` against every input, then output
 The denominator is obtained by the Faddeev-LeVerrier algorithm and the
 numerator from the Markov parameters `C A^k B` plus the feedthrough term.
 
-# Errors
+### Errors
 Returns an error when the model has inconsistent dimensions or the
 polynomial construction fails.
 
@@ -86518,9 +86518,9 @@ Rank-deficient matrices retain orthonormal null-space columns. No Gram
 matrix is formed, so small singular values do not lose accuracy through
 squaring the condition number.
 
-# Errors
-Returns [`DenseError::Shape`] for inconsistent storage or non-finite input,
-and [`DenseError::NoConvergence`] if the backend does not converge.
+### Errors
+Returns `DenseError::Shape` for inconsistent storage or non-finite input,
+and `DenseError::NoConvergence` if the backend does not converge.
 
 ### Examples
 
@@ -86731,10 +86731,10 @@ Constructs the symmetric group `S_n` (`n <= 6`) of permutations in lexicographic
 Contracts two tensors along the paired axes in `axes_a` and `axes_b`.
 
 The free axes of `a` precede the free axes of `b`, each in its original
-order. See [`tensordot_views`] for the shape and borrowing rules.
+order. See `tensordot_views` for the shape and borrowing rules.
 
-# Errors
-Returns the axis and output shape errors of [`tensordot_views`].
+### Errors
+Returns the axis and output shape errors of `tensordot_views`.
 
 ## `numeric.tf_bode` (Stable)
 
@@ -86747,7 +86747,7 @@ Returns the axis and output shape errors of [`tensordot_views`].
 
 Bode data: magnitude in decibels and unwrapped phase in degrees.
 
-# Errors
+### Errors
 Returns an error when a frequency is negative or not finite.
 
 ## `numeric.tf_nyquist` (Stable)
@@ -86761,7 +86761,7 @@ Returns an error when a frequency is negative or not finite.
 
 Nyquist plot points `(Re G(j w), Im G(j w))`.
 
-# Errors
+### Errors
 Returns an error when a frequency is negative or not finite.
 
 ## `numeric.tf_poles` (Stable)
@@ -86787,7 +86787,7 @@ Poles: roots of the denominator.
 Converts to a continuous-time state-space model in controllable
 canonical form.
 
-# Errors
+### Errors
 Returns an error when the numerator is improper or the denominator has
 no nonzero leading coefficient.
 
@@ -86831,7 +86831,7 @@ Computes an `n`-step orbit of the 2D Tinkerbell map `(p0, n, a, b, c, d)` starti
 
 Inverse map to Cartesian: converts a point of `from` to Cartesian.
 
-# Errors
+### Errors
 
 Returns an error if `point` has the wrong number of components.
 
@@ -86931,7 +86931,7 @@ Computes the index of `subgroup_gens` in the finitely presented group `<gens | r
 
 Computes the trace of a square sparse matrix.
 
-# Errors
+### Errors
 Returns an error if the matrix is not square.
 
 ## `geometry.transform_covector` (Stable)
@@ -87106,7 +87106,7 @@ Dense conversion with an explicit limit on the output element count.
 Use this when loading cores supplied by another process or when the
 logical tensor may be exponentially larger than its compressed storage.
 
-# Errors
+### Errors
 Returns an error when size exceeds the limit, allocation fails, or arithmetic overflows.
 
 ## `numeric.tt_svd` (Stable)
@@ -87126,7 +87126,7 @@ returned truncation estimate. Zero tensors use bond rank one. A one-mode
 tensor is stored exactly. Input is normalized before decomposition to
 avoid squaring the input's scale in intermediate norm computations.
 
-# Errors
+### Errors
 Returns an error for invalid shape/options, non-finite input, SVD failure,
 allocation/size overflow or unrepresentable rescaling.
 
@@ -87143,7 +87143,7 @@ allocation/size overflow or unrepresentable rescaling.
 The dense tensor `core x_1 U_1 .. x_N U_N` of a Tucker model, with
 `factors[k]` of size `n_k x r_k` and `core` of shape `r_1 x .. x r_N`.
 
-# Errors
+### Errors
 Returns an error if the number of factors differs from the rank of the
 core, a factor's column count differs from its core extent, or the result
 would be empty.
@@ -87217,10 +87217,10 @@ Upper incomplete gamma function `Gamma(a, z) = int_z^oo t^(a-1) e^(-t) dt`.
 
 Computes the variance of a slice of f64 values (defaults to population variance).
 
-# Arguments
+### Arguments
 * `data` - An immutable slice of `f64` data points.
 
-# Returns
+### Returns
 The variance of the data as an `f64`.
 
 ### Examples
@@ -87434,10 +87434,10 @@ no longer than the radius.
 
 Multilevel decomposition: `[approximation_L, detail_L, ..., detail_1]`.
 
-Requires `2^levels` to divide the length, as before; use [`wavedec_with`] for the general case.
+Requires `2^levels` to divide the length, as before; use `wavedec_with` for the general case.
 
-# Errors
-[`WaveletError::TooManyLevels`] when `2^levels` does not divide the length, or the length is
+### Errors
+`WaveletError::TooManyLevels` when `2^levels` does not divide the length, or the length is
 shorter than the filter at some level.
 
 ## `numeric.wavelet_packet` (Stable)
@@ -87455,8 +87455,8 @@ Returns `2^levels` equally sized leaf bands in tree order, with each low
 child before its high sibling. For example, level two returns `LL`, `LH`,
 `HL`, `HH`. Level zero returns one band containing the input.
 
-# Errors
-[`WaveletError::TooManyLevels`] when the signal is empty or its length is
+### Errors
+`WaveletError::TooManyLevels` when the signal is empty or its length is
 incompatible with the requested depth.
 
 ## `numeric.waverec` (Stable)
@@ -87469,10 +87469,10 @@ incompatible with the requested depth.
 
 `waverec(coeffs, wavelet)`: reconstruct signal from a `wavedec` coefficient list.
 
-Inverse of [`wavedec`].
+Inverse of `wavedec`.
 
-# Errors
-[`WaveletError::Shape`] for an inconsistent list.
+### Errors
+`WaveletError::Shape` for an inconsistent list.
 
 ## `combinatorics.weak_compositions` (Stable)
 
