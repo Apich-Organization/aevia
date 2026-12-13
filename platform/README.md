@@ -37,6 +37,18 @@ sh platform/install.sh --version 0.1.0
 
 The default channel is `stable` (`--channel nightly` or `-Channel nightly` for daily builds). Linux and macOS install to `~/.aevia`; Windows installs to `%LOCALAPPDATA%\aevia`. Override with `AEVIA_HOME`, `--home`, or `-HomeDirectory`. Pass `--no-activate` / `-NoActivate` to keep your active toolchain, and `--no-path` / `-NoPath` to skip `PATH` and shell completion changes. [Linux and macOS installer](install.sh) · [Windows installer](install.ps1)
 
+## Read offline
+
+Start with [the first program](manuals/book/en/01-getting-started.md), follow the [compiler and runtime](manuals/architecture/en/02-language-toolchain.md), then look up the [language rules](../spec/en/00-overview.md). With a registered toolchain or from the repository root, try
+
+```sh
+aevia docs --local --section book --lang zh --open
+aevia docs --local --section architecture --lang en --open
+aevia docs --local --section spec --lang zh --open
+```
+
+Remove `--open` to print the path. Inside any package, run `aevia docs --local . --open`. For an already fetched dependency use `aevia docs --local owner/name@1.2.3 --open` with its actual name and version. To share the result, run `aevia doc --out api` and copy `api/index.html`. See [offline exports](docs/book-export.md) for editions with interactive diagrams.
+
 ## Develop the registry
 
 Run `bazel run //:platform_dev -- run` from the repository root and open `http://127.0.0.1:8080/playground`. The launcher starts PostgreSQL 18 with Podman or Docker, stores archives in `platform/target/packages` and starts a local interpreter for a loopback registry. This interpreter runs as your OS user. Use it for trusted local programs. A shared registry requires a separately configured rootless Podman worker to execute programs. [Worker deployment](docs/DEPLOY.md#enable-book-execution)

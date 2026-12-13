@@ -18,6 +18,7 @@ gpu-wgpu = ["aevia-core/gpu-wgpu"]
 npy = ["aevia-core/npy"]
 
 [dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 aevia-dim.workspace = true
 aevia-syntax.workspace = true
 aevia-types.workspace = true

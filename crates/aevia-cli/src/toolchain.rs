@@ -32,7 +32,8 @@ fn executable(
     clippy::single_call_fn,
     reason = "reads a standalone CLI installation location"
 )]
-fn home() -> io::Result<PathBuf> {
+/// Directory for managed toolchains and cached documentation.
+pub fn home() -> io::Result<PathBuf> {
     env::var_os("AEVIA_HOME")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
@@ -204,6 +205,7 @@ fn register(
         for name in TOOLS {
             fs::copy(executable(unpacked, name), executable(&payload, name))?;
         }
+        crate::offline::install(unpacked, &payload.join("docs"))?;
         let kernel_commit = unpacked.join("RSSN-COMMIT");
         if kernel_commit.is_file() {
             fs::copy(kernel_commit, payload.join("RSSN-COMMIT"))?;

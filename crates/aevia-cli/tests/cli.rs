@@ -409,6 +409,8 @@ fn doc_writes_one_page_per_module_and_an_index() {
     // The undocumented declaration is listed and no prose was invented for it.
     let tail = page.split("## `fn plain`").nth(1).expect("listed");
     assert!(!tail.contains("A circle"), "{tail}");
+    let html = std::fs::read_to_string(demo.join("docs/index.html")).expect("HTML index");
+    assert!(html.contains("fn circle(r: Real[L])") && html.contains("href=\"#chapter-"));
     let index = std::fs::read_to_string(demo.join("docs/index.md")).expect("reads");
     assert!(index.contains("geometry.md"), "{index}");
     assert!(index.contains("main.md"), "{index}");

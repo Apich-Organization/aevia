@@ -37,6 +37,18 @@ sh platform/install.sh --version 0.1.0
 
 默认渠道为 `stable`（每日构建使用 `--channel nightly` 或 `-Channel nightly`）。Linux 与 macOS 默认安装至 `~/.aevia`，Windows 默认安装至 `%LOCALAPPDATA%\aevia`，可通过 `AEVIA_HOME`、`--home` 或 `-HomeDirectory` 覆盖。使用 `--no-activate` / `-NoActivate` 可并行安装并保留当前活动工具链；使用 `--no-path` / `-NoPath` 可跳过 `PATH` 和 Shell 补全配置。[Linux 与 macOS 安装脚本](install.sh) · [Windows 安装脚本](install.ps1)
 
+## 离线阅读
+
+从[第一个程序](manuals/book/zh/01-getting-started.md)入手，沿着[编译与执行流程](manuals/architecture/zh/02-language-toolchain.md)了解实现，再查阅[语言规则](../spec/00-overview.md)。安装并注册工具链后，或在仓库根目录执行
+
+```sh
+aevia docs --local --section book --lang zh --open
+aevia docs --local --section architecture --lang en --open
+aevia docs --local --section spec --lang zh --open
+```
+
+省略 `--open` 可只打印路径。在任意包内运行 `aevia docs --local . --open`。对于已下载的依赖，将 `aevia docs --local owner/name@1.2.3 --open` 中的名称和版本换成实际值。若要分享文档，运行 `aevia doc --out api` 并复制 `api/index.html`。带图表渲染的版本见[离线导出](docs/book-export.zh.md)。
+
 ## 开发注册中心
 
 在仓库根目录运行 `bazel run //:platform_dev -- run`，然后打开 `http://127.0.0.1:8080/playground`。启动器通过 Podman 或 Docker 启动 PostgreSQL 18，将归档写入 `platform/target/packages`。注册中心监听地址和站点地址均为本机回环地址时，启动器还会启动本地解释器。解释器以当前操作系统用户的身份运行，适合运行可信的本地程序。对外提供在线执行服务时，应单独配置无根 Podman 工作进程。[部署运行服务](docs/DEPLOY.zh.md#启用教程运行功能)

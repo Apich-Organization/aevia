@@ -52,6 +52,7 @@ mod terminal;
 
 mod debugger;
 mod doctest;
+mod offline;
 mod package;
 mod registry;
 mod repl_doc;

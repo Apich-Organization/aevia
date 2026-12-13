@@ -199,10 +199,9 @@ fn preflight() -> bool {
     true
 }
 
-/// Resolves a hosted package page or a language documentation section.
+/// Resolves a hosted or offline package page or language documentation section.
 ///
-/// Prints a package documentation link or the documentation index and can
-/// open the link in the default browser.
+/// Prints the address or local path and optionally opens it in a browser.
 #[allow(
     clippy::single_call_fn,
     reason = "the docs command validates language, section and package coordinates"
@@ -261,15 +260,24 @@ pub fn docs(args: &[String]) -> ExitCode {
             eprintln!("aevia docs: --download describes a hosted page; drop it with --local");
             return ExitCode::from(2);
         }
-        let path = match local_docs_root()
-            .and_then(|root| local_documentation_in(&root, section, language))
-        {
-            | Ok(path) => path,
-            | Err(message) => {
-                eprintln!("aevia docs: {message}");
-                return ExitCode::from(2);
+        let result = match (target, section) {
+            | (Some(_), Some(_)) => Err("choose a package or a documentation section".to_owned()),
+            | (Some("."), None) => crate::offline::package(None),
+            | (Some(id), None) => {
+                package_target(id).and_then(|target| crate::offline::package(Some(target)))
+            },
+            | (None, _) => {
+                local_docs_root().and_then(|root| local_documentation_in(&root, section, language))
             },
         };
+        let path =
+            match result.and_then(|path| std::path::absolute(path).map_err(|e| e.to_string())) {
+                | Ok(path) => path,
+                | Err(message) => {
+                    eprintln!("aevia docs: {message}");
+                    return ExitCode::from(2);
+                },
+            };
         println!("{}", path.display());
         if open {
             open_url(&path.to_string_lossy());
@@ -302,7 +310,7 @@ pub fn docs(args: &[String]) -> ExitCode {
 /// The local documentation root, for an offline `aevia docs --local`.
 ///
 /// Checked in order: `AEVIA_DOCS`, `AEVIA_DOCS_HOME`, `$AEVIA_HOME/docs`, the
-/// installed toolchain's `share/doc`, and finally a source checkout (a
+/// active toolchain or unpacked release, shared documentation, and a checkout (a
 /// directory holding both `spec/` and `platform/stdlib-docs/`).
 #[allow(
     clippy::single_call_fn,
@@ -330,6 +338,14 @@ fn local_docs_root() -> Result<PathBuf, String> {
     if let Ok(exe) = std::env::current_exe()
         && let Some(root) = exe.ancestors().nth(2)
     {
+        if let Some(dir) = exe.parent() {
+            if dir.join("docs").is_dir() {
+                return Ok(dir.join("docs"));
+            }
+            if dir.join("platform/manuals").is_dir() {
+                return Ok(dir.to_owned());
+            }
+        }
         for candidate in [root.join("share/doc"), root.join("docs")] {
             if candidate.is_dir() {
                 return Ok(candidate);
@@ -370,22 +386,16 @@ fn local_documentation_in(
     };
     match section {
         | Some("spec") => {
-            let name = if chinese {
-                "Aevia-Language-Specification.md"
+            let stem = if chinese {
+                "Aevia-Language-Specification"
             } else {
-                "Aevia-Language-Specification.en.md"
+                "Aevia-Language-Specification.en"
             };
-            let full = root.join(name);
-            if full.is_file() {
-                return Ok(full);
+            let html = root.join(format!("{stem}.html"));
+            if html.is_file() {
+                return Ok(html);
             }
-            // A chapter-by-chapter checkout keeps the same text under `spec/`.
-            let directory = if chinese {
-                root.join("spec")
-            } else {
-                root.join("spec/en")
-            };
-            existing(directory.join("08-stdlib.md"))
+            existing(root.join(format!("{stem}.md")))
         },
         | Some("stdlib") => {
             let directory = root.join("platform/stdlib-docs");
@@ -395,13 +405,20 @@ fn local_documentation_in(
             }
             existing(directory.join("stdlib.md"))
         },
-        | Some("architecture") => existing(root.join("ARCHITECTURE.md")),
-        | Some("book") => {
-            Err(
-                "the book is only published online; use --section spec or --section stdlib \
-             with --local, or drop --local for the hosted book"
-                    .to_owned(),
-            )
+        | Some(kind @ ("book" | "architecture")) => {
+            let lang = language.unwrap_or("en");
+            let html = root.join(format!("aevia-{kind}-{lang}.html"));
+            if html.is_file() {
+                return Ok(html);
+            }
+            if kind == "architecture" && !root.join("platform/manuals/architecture").is_dir() {
+                return existing(root.join(if chinese {
+                    "ARCHITECTURE.zh-CN.md"
+                } else {
+                    "ARCHITECTURE.md"
+                }));
+            }
+            crate::offline::manual(root, kind, lang)
         },
         | Some(other) => Err(format!("unknown documentation section `{other}`")),
         | None => Ok(root.to_path_buf()),
@@ -464,6 +481,14 @@ fn docs_url(
     let Some(target) = target else {
         return Ok(format!("{base}/docs"));
     };
+    let (id, version) = package_target(target)?;
+    Ok(match version {
+        | Some(parsed) => format!("{base}/docs/{id}/{parsed}"),
+        | None => format!("{base}/docs/{id}"),
+    })
+}
+
+fn package_target(target: &str) -> Result<(&str, Option<aevia_resolve::Version>), String> {
     let (id, version) = match target.split_once('@') {
         | Some((id, version)) => (id, Some(version)),
         | None => (target, None),
@@ -482,13 +507,13 @@ fn docs_url(
             "`{target}` is not `owner/name[@version]` (packages are scoped, `apich/units`)"
         ));
     }
-    if let Some(version) = version {
-        let parsed = aevia_resolve::Version::parse(version)
-            .map_err(|error| format!("invalid package version `{version}`: {error}"))?;
-        Ok(format!("{base}/docs/{id}/{parsed}"))
-    } else {
-        Ok(format!("{base}/docs/{id}"))
-    }
+    let version = version
+        .map(|v| {
+            aevia_resolve::Version::parse(v)
+                .map_err(|error| format!("invalid package version `{v}`: {error}"))
+        })
+        .transpose()?;
+    Ok((id, version))
 }
 
 /// Opens `url` in the default browser, when standard output is a terminal.
@@ -607,6 +632,35 @@ mod tests {
             root
         );
         assert!(local_documentation_in(&root, Some("book"), None).is_err());
+        let installed = root.join("installed");
+        for lang in ["en", "zh"] {
+            for kind in ["architecture", "book"] {
+                let src = root.join("platform/manuals").join(kind).join(lang);
+                std::fs::create_dir_all(&src).expect("manual");
+                std::fs::write(
+                    src.join("01-intro.md"),
+                    format!("# {kind} {lang}\n[next](02-next.md)"),
+                )
+                .expect("intro");
+                std::fs::write(src.join("02-next.md"), "# Next").expect("next");
+            }
+        }
+        std::fs::write(root.join("Aevia-Language-Specification.html"), "zh").expect("spec");
+        crate::offline::install(&root, &installed).expect("register docs");
+        for lang in ["en", "zh"] {
+            for kind in ["architecture", "book"] {
+                let path =
+                    local_documentation_in(&installed, Some(kind), Some(lang)).expect("installed");
+                let html = std::fs::read_to_string(path).expect("read manual");
+                assert!(html.contains(&format!("{kind} {lang}")));
+                assert!(html.contains("href=\"#chapter-1\">next</a>"));
+            }
+        }
+        assert_eq!(
+            local_documentation_in(&installed, Some("spec"), Some("zh")).expect("installed spec"),
+            installed.join("Aevia-Language-Specification.html")
+        );
+
         let _ = std::fs::remove_dir_all(&root);
     }
 
