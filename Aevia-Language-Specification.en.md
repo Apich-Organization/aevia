@@ -1077,9 +1077,9 @@ x!                                   # factorial (Int)
 
 - There are no one-element tuples (`(1,)` is `E0202`); use the value or a record.
 - A type annotation `e : T` has the lowest precedence and covers the whole expression.
-- The rules for `x!` are in §2.7.5. `√x` is the prefix form of `sqrt(x)`; the operand's type
-  MUST already be known at that point (`√x` works for an annotated `x`; `√4.0` cannot yet be
-  inferred, so write `sqrt(4.0)`).
+- The rules for `x!` are in §2.7.5. The scalar form of `√x` uses the same overload as
+  `sqrt(x)`. Numeric literals such as `√4` and `√4.0` infer a `Real` or `Float` representation.
+  An explicitly typed `Int` or `Complex` operand does not match this overload.
 
 ## 2.4 Patterns
 
@@ -1285,6 +1285,16 @@ fn main(): IO Unit = do
 The example uses records, field access, units, dimension inference, mixing `Float` and `Real`,
 tensors, ODE integration, `do` and string interpolation (chapter 11 walks through it line by
 line). Chapter 03 explains where the types of these expressions come from.
+
+## 2.9 Scoped assumptions, constraints, and proof attributes
+
+- **`assuming` blocks**: `assuming <Prop> { <expr> }` introduces a structured `Prop` premise into the deduction scope for the evaluation of the braced block (e.g., `assuming x > 0 { simplify(sqrt(x^2)) }`).
+- **Function `where` constraints**: Function declarations may attach `where <Prop>` premises after the return type (e.g., `fn f(x: Real): Prop where x > 0 = ...`).
+- **Formal attributes**:
+  - `@theorem`: Marks a closed theorem declaration replayable by the proof checker.
+  - `@predicate`: Marks a symbolic predicate usable in `Prop` contexts.
+  - `@budget(nodes = N, time_ms = M)`: Sets explicit node and time budgets for proof search.
+  - `@contract(requires = ..., ensures = ..., when = ...)`: Declares callable pre/postconditions (see §13).
 
 
 <a id="ch-03-types"></a>
@@ -3495,13 +3505,15 @@ RSSN's `Config` and `Budget`.
 - A self tail call uses a trampoline and constant stack.
 - Non-tail recursion has two bounds: the library default call-depth limit of 2048
   (`Interp::max_depth`); and, under the `aevia` CLI, which runs the interpreter on a thread
-  stack of `--max-stack <MiB>` (default 1024), a depth limit raised to 10⁷ and replaced in
+  stack of `--max-stack <MiB>` (minimum 9 MiB, default 1024), a depth limit raised to 10⁷ and replaced in
   practice by the **remaining stack** (an eighth of the stack, 8–64 MiB, is kept in reserve).
   Exceeding either is `E0805` with a call stack.
 - A **non-terminating** tail loop is bounded by the consecutive-tail-call budget: default
   100,000,000 (`Interp::max_tail_calls`, changed by the CLI's `--budget`); exceeding it is
   `E0805`. This is runaway protection, not a semantic limit (§9.3.4).
-- Expression nesting depth is also bounded (default 16,384 nodes) and exceeding it is `E0805`.
+- The parser allows 256 nested grammar calls. A single expression can consume several calls.
+  The interpreter separately limits expression nesting to 16,384 nodes by default.
+  Exceeding either limit reports `E0805`.
   A `panic` prints the call stack.
 
 ## 6.10 Determinism and parallelism
@@ -3580,6 +3592,12 @@ let b = approx(a)      # Ok(9.0)
 `approx(9)` gives `Ok(9.0)`. If `f` were `fn t => if t > 0 then t^2 else -t^2`, `t > 0` is a
 `Prop` and the error is `E0302`. For a symbolic piecewise function use `by_cases`, which
 builds an `exact_ite` term. A numeric derivative can be used at concrete points.
+
+## 6.14 Native `Prop` proving and nonlinear polynomial signs
+
+- `prove(p)` and `prove_report(p)` accept first-class `Prop` values directly.
+- Evaluation queries the active `assuming`/`where` `DeductionContext` first and falls back to `rssn::deduction::prove_sparse_poly_sign` (diagonal SOS and CAD) for polynomial comparisons.
+- Proven goals report their verified premises and theorem attribution (`DeductionContext` or `PolySign(SOS/CAD)`); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.
 
 The next chapter defines modules, packages and visibility.
 
@@ -4051,7 +4069,7 @@ explain_convergence : (Real[d] -> Real[e], Real[d], Real[d]) -> Option<String>
 explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
-`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` can select `x` under its guard.
+`by_cases(p, yes, no)` selects a branch when `p` is decidable. Otherwise it builds a symbolic piecewise term `exact_ite`. Numeric evaluation uses the exact proposition to choose a branch. If the bindings leave the proposition undecided, the piecewise term has no value at those bindings. Each branch can use the corresponding premise. `assuming` supports exact affine comparisons, supported squares and combinations using `&&`, `||` and `!`. For example, `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` can select `x` under its guard.
 
 With a `Bool` condition, `assuming` runs its closure when the condition is true and raises `E0804` when it is false. `by_cases` runs the closure selected by the Boolean. Scalar closures eligible for native execution can use checked floating-point conditions within the selected branch.
 
@@ -4059,12 +4077,12 @@ With a `Bool` condition, `assuming` runs its closure when the condition is true 
 
 `prove_report(formula, context?, mapping?)` takes the same arguments. It returns a record `{status, sources}` with status `"Proven"`, `"Budget"`, or `"Unresolved"`. The optional sources record contains the premises and theorems used after independent replay. Open goals can combine universal elimination, implication elimination, conjunction projection, and equality substitution.
 
-A symbol mapping can relate a proof parameter to an exact sum, product, or square in the symbolic graph. Each free scalar in the expression needs its own bare mapping entry. For example, with four `Real` parameters declared in `context`, the following query checks a symbolic equality using the active lexical premise.
+Inside an `assuming` scope, `prove_report` directly uses the active lexical premises to check a typed equality.
 
 ```aevia
-assuming(a == b, fn () =>
-    prove_report("selected == endpoint", context,
-        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
 ```
 
 The report records the checked symbolic equality and the premises it used. A symbol with the same display name has its own identity.
@@ -4149,7 +4167,7 @@ fold     : ((b, a) -> b, b, Tensor<1, a>) -> b
 fold_left: same as fold
 zip      : (Tensor<1, a>, Tensor<1, b>) -> Tensor<1, (a, b)>
 zip_with : ((a, b) -> c, Tensor<n, a>, Tensor<n, b>) -> Tensor<n, c>
-enumerate: Tensor<1, a> -> Tensor<1, (Int, a)>
+enumerate: Tensor<1, a> -> Tensor<1, { index: Int, value: a }>
 range    : (Int, Int) -> Tensor<1, Int>
 range    : (Int, Int, Int) -> Tensor<1, Int>
 take     : (Int, Tensor<1, a>) -> Tensor<1, a>
@@ -4178,7 +4196,7 @@ sort_axis : TotalOrd a => (Tensor<n, a>, Int) -> Tensor<n, a>   # sorts every 1-
 argsort  : TotalOrd a => Tensor<n, a> -> Tensor<1, Int>        # permutation of a stable sort (row indices)
 fold     : ((b, Tensor<n-1, a>) -> b, b, Tensor<n, a>) -> b    # n ≥ 2: the accumulator sees one row
 zip      : (Tensor<n, a>, Tensor<m, b>) -> Tensor<1, (Tensor<n-1, a>, Tensor<m-1, b>)>   # pairs row by row
-enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>    # n ≥ 2: index and row
+enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>    # n ≥ 2: index and row
 concat   : (Tensor<1, a>, Tensor<1, a>) -> Tensor<1, a>
 flatten  : Tensor<n, Tensor<m, a>> -> Tensor<n+m, a>   # regular nesting only
 any      : ((a -> Bool), Tensor<1, a>) -> Bool
@@ -4234,6 +4252,23 @@ is_subset    : (Set<a>, Set<a>) -> Bool
 ```
 
 `Set<a>` (§3.2, §6.6) is a persistent ordered set and requires `TotalOrd a` (`Set<Float>` is `E0310`). The representation is canonical — elements ascending by `total_compare` and unique — so `==` on sets is set equality regardless of insertion order; `show` prints `{1, 2, 3}` and `repr` prints `set_of([1, 2, 3])`. Set operations are linear merges and `member` is a binary search. Nothing is updated in place: `set_insert` returns a new set and the old value is unchanged (§0.4, principle 3).
+
+### 8.1.5.2 Maps
+
+```
+map_empty    : () -> Map<k, v>
+map_of       : TotalOrd k => Tensor<1, (k, v)> -> Map<k, v>   # deduplicated by key (last wins), ordered by total_compare
+length       : Map<k, v> -> Int                               # fourth overload of length
+map_get      : (k, Map<k, v>) -> Option<v>                    # O(log n)
+map_contains : (k, Map<k, v>) -> Bool                         # O(log n)
+map_insert   : (Map<k, v>, k, v) -> Map<k, v>
+map_remove   : (Map<k, v>, k) -> Map<k, v>
+map_keys     : Map<k, v> -> Tensor<1, k>                      # ascending by key
+map_values   : Map<k, v> -> Tensor<1, v>                      # ascending by key
+map_entries  : Map<k, v> -> Tensor<1, (k, v)>                 # ascending by key
+```
+
+`Map<k, v>` (§3.2, §6.7) is a persistent ordered map and requires `TotalOrd k` (`Map<Float, v>` is `E0310`). Entries are stored ascending by `total_compare` on the key with unique keys, so `==` on maps is key-value structural equality; `show` prints `Map { k1 => v1, k2 => v2 }` (`Map {}` when empty) and `repr` prints `map_of([(k1, v1), ...])` (`map_empty()` when empty). `map_get` and `map_contains` are binary searches; nothing is updated in place.
 
 ### 8.1.6 Option / Result
 
@@ -4304,10 +4339,10 @@ log2     : Scalar<ρ,1> -> Scalar<ρ,1>
 log10    : Scalar<ρ,1> -> Scalar<ρ,1>
 sin cos tan          : Scalar<ρ,1> -> Scalar<ρ,1>
 asin acos atan        : Scalar<ρ,1> -> Scalar<ρ,1>
-atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>
+atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>     # ρ ∈ {Real,Float}
 sinh cosh tanh        : Scalar<ρ,1> -> Scalar<ρ,1>
 asinh acosh atanh     : Scalar<ρ,1> -> Scalar<ρ,1>
-hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>
+hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>     # ρ ∈ {Real,Float}
 ```
 
 ### 8.2.2 Special functions
@@ -4551,6 +4586,8 @@ For separable integrands, an absolute-convergence certificate can also verify nu
 
 The index of `sum` is a dimensionless `Real`, so `k` may be symbolic; `product` supports dimensionless values only — use `product_dyn` (returning `Dyn<Real>`) for dimensioned ones.
 
+For integer bounds with `b < a`, `sum(f, a, b)` returns exact zero in the result dimension of `f` without evaluating `f`.
+
 Both bounds of `sum(f, a, b)`/`product(f, a, b)` MUST be integers (an exact non-integer bound is `E0302`). A concrete range of at most 10^4 terms is summed exactly term by term; an infinite bound (`oo`), a symbolic bound or a longer range asks the kernel for a closed form (`sum(fn k => 1/k^2, 1, oo) = pi^2/6`, `sum(fn k => k, 1, n) = n^2/2 + n/2`, the geometric series `sum(fn k => 2^(-k), 0, oo) = 2`). When the kernel finds no closed form the result is `E0808`; an unevaluated `sum(…)` is never returned as if it were an answer.
 
 ### 8.5.1 Algebraic forms
@@ -4571,6 +4608,7 @@ These functions change the **form** of an exact expression without changing its 
 
 ```
 solve        : (Real[d] -> Real[e]) -> Result<Solutions<Real,d>, MathError>
+solve_complex: (Real[d] -> Real[e]) -> Result<Solutions<Complex,d>, MathError>
 solve_complex: (Real[d] -> Complex[e]) -> Result<Solutions<Complex,d>, MathError>
 nsolve       : (Real[d] -> Real[e], Real[d]) -> Result<Real[d], MathError>
 nsolve_f     : (Float[d] -> Float[e], Float[d]) -> Result<Float[d], MathError>
@@ -4593,9 +4631,9 @@ linsolve     : (Tensor<2, Scalar<ρ,d>>, Tensor<1, Scalar<ρ,e>>)
 
 The record is rssn's `Solutions` record (`Solutions::to_value`): field names, order and meaning correspond one-to-one and the bridge does not reinterpret them, so "multiplicities not reported" from the kernel is an empty table and "incomplete" is `false`. The only reshaping is `variable` — a symbol on the rssn side (the empty string when there is no unknown), an `Option<String>` on the Aevia side.
 
-- `multiplicities` is the solver's multiplicity table; empty means **not reported**. rssn's `multiplicity()` accessor returns 1 for an empty table, but that is a default answer when there is no information, not a declaration; Aevia keeps the empty meaning, does not treat it as "all 1", and does not infer multiplicities from repeated roots. The kernel fills it when it **can prove** it: when the equation is a univariate rational polynomial and every root is an exact number, an exact square-free decomposition gives the multiplicities (`(x-1)^2*(x+2)` → `[1, 2]`); for irrational or symbolic roots the table stays empty (matching symbolic roots to factors numerically would be a guess).
-- `conditions` holds only conditions the solver can declare **by construction**, e.g. the root `-b/a` of `solve(a*x + b = 0, x)` carries `a != 0`; reality and branch conditions are not filled. When `complete = false`, both `multiplicities` and `conditions` stay empty: a single root found along the way is not enough to declare multiplicity or validity.
-- `complete` is the solver's declaration: `true` means it returned an exhaustive form (rssn's `list(...)`); for a single value rssn gives `false`. The bridge passes this value through unchanged and never writes a constant. Symbolic roots inside `list(...)` are expanded one by one into elements of `roots`, so "the solver gave an exhaustive list" and "the bridge got a single root" are distinguishable. **`complete` is not a mathematical proof**, only "the solver did not declare incompleteness".
+- `multiplicities` is empty when unreported. The kernel can prove simple roots by square-free decomposition even for symbolic roots. Aevia preserves the solver's table without inferring multiplicities from duplicates.
+- `conditions` records requirements derived by the solver, such as `a != 0` for `-b/a`, real-domain restrictions and principal branch conditions. For a periodic equation such as `sin(x) = 0`, principal roots may be listed with a branch condition and `complete = false`.
+- `complete` describes coverage in the selected domain. For `x^2 + 1 = 0`, `solve` returns no real roots and `solve_complex` returns two distinct roots. Both paths expand symbolic lists element by element. An unresolved solver call yields `Err`. A single candidate outside a list carries no completeness claim or metadata.
 
 `Condition` is `{ kind: String, text: String, expression: Option<Value> }`: `kind` is the lower-case name of rssn's `ConditionKind` (`nonzero`, `positive`, `real`, …), `text` is the human-readable predicate, and `expression` is the structured condition the solver kept (a `Value` on the rssn side), absent when the solver kept none. The language has no type named like `ConditionKind`, so the element type is the opaque `Condition` and fields are read by value.
 
@@ -5365,10 +5403,12 @@ Payload types and dimensions are still checked, and an empty `None` supplies no 
 Reachability and limits of the fixed entry points:
 
 - `type_rep<T>()` makes an unforgeable `TypeRep` from a concrete checked type; an unresolved generic cannot be reflected without a run-time type dictionary. `Rssn.typed` performs the dynamic call and checks the result against that witness; a mismatch or insufficient evidence returns `Err(OpError)`, and a successful result is still an opaque `Value` to be validated and converted with `from_value<T>`.
-- `to_callback(f)` checks the concrete function type of a checked source closure in the current evaluator session and builds an opaque `Callback` (aliases and concretised generic functions keep this evidence; wrap built-in functions in a source lambda first). The callback bridge supports concrete numbers, `Bool`, `String`, the sealed host type `NativeAdVar`, and tensors and closed records built recursively from them; same-named source types and other opaque callback types remain rejected. Concrete dimensions, ranks and fully known shapes are checked, and an empty structured tensor needs independent element-type and dimension evidence. Each operator may restrict signatures further; for example the numeric solvers use `Float` scalars and vectors. The call runs synchronously on the original thread and the handle expires when the outer call returns; calls across threads, re-entry in the same scope and callback errors all return errors; an empty callback list is equivalent to a dynamic call.
+- `to_callback(f)` checks the concrete function type of a checked source closure in the current evaluator session and builds an opaque `Callback` (aliases and concretised generic functions keep this evidence; wrap built-in functions in a source lambda first). The callback bridge supports concrete numbers, `Bool`, `String`, the sealed host type `NativeAdVar`, and tensors and closed records built recursively from them; same-named source types and other opaque callback types remain rejected. Concrete dimensions, ranks and fully known shapes are checked, and an empty structured tensor needs independent element-type and dimension evidence. Each operator may restrict signatures further; for example the numeric solvers use `Float` scalars and vectors. The call runs synchronously on the original thread and the handle expires when the outer call returns; calls across threads, re-entry in the same scope and callback errors all return errors; an empty callback list is equivalent to a dynamic call. Callback input schemas must match the declared parameters. A result tensor may refine unknown extents. For example, a vector of length two satisfies a rank-one result. The bridge retains and checks the more precise shape on return. Known extents, element representations and physical dimensions must agree.
   In `Rssn.call_ho` and `Rssn.call_ho_key`, supply ordinary values and callbacks in their respective order in the manifest signature. The bridge combines both lists at the declared parameter positions.
 - The host `Plugin` interface is reserved for RSSN hosts. Calling `Rssn.register` or `Rssn.register_plugin` with Aevia values reports `E0302`. Aevia registers `@op` and `@rule` functions at module load. `load_plugin(path) : String -> IO (Result<Int, String>)` loads a local source file under the conditions in §13.5.2 and §13.5.3.
 - `core.callback` marks the restricted callback bridge as available, and `core.plugin.source` marks source plugins as available. Generated higher-order bindings keep the explicit `(values, callbacks)` dynamic interface; for a single overload with an exact declaration whose callbacks and results can be certified, a typed alias pinned to the signature is also generated, which certifies the concrete callback signature at call time and validates the result against the instantiated type; signatures whose type or dimension cannot be proved offer only the dynamic entry. For example the `num_least_squares` alias of `Rssn_numerical_callback`: parameters and residuals have dimensions `D` and `E`, the residual tolerance uses `E`, the other controls are dimensionless, and the result carries `converged` and `status` (residual/gradient convergence, budget exhausted, stagnation).
+
+The kernel carrier `Value` has a `Show` instance. Interpolation and `show` render the payload, including symbolic terms and any established nontrivial scalar dimension. `repr` returns the opaque marker `<Value>`. Rendering does not establish a type or dimension witness.
 
 `Rssn.dynamic` is a **first-class capability**, not a degraded path: plugin operators, leaf operators and experimental entries all use it. With several registrations rssn chooses at run time by `Exact > Widened > Shaped > Generic > No` and reports `E1002` on ties; an argument accepted by no overload is `OpError::Type` (`check_args`). Each name in the standard set has one registration, so this path does no registration-level scoring, but it **does** validate at the signature level. `Rssn.call_key` does not resolve at all and runs the overload named by name + `signature_hash` directly.
 
@@ -6081,7 +6121,7 @@ Global flags (before the program-argument separator `--`):
 
 | Flag | Effect |
 |---|---|
-| `--max-stack MiB` | the interpreter thread's stack (default 1024) |
+| `--max-stack MiB` | the interpreter thread's stack (minimum 9 MiB, default 1024) |
 | `--budget STEPS` | tail-call/IO step budget before `E0805` (default 100,000,000; not seconds, §9.3.4) |
 | `--caps LIST` | grant only these capabilities: `fs,net,env,rand,gpu` (empty list = sandbox everything; default all, §9.14) |
 | `--backend NAME` | select execution backend: `auto`, `ir`, `ast`, `cpu`, `cpu-parallel`, or `gpu` |
@@ -6544,7 +6584,7 @@ The flat `Rssn.<op>` and the per-rule-set `Rssn_<rule_set>` follow the **kernel'
 - **The witnessed tier (automatic typing).** At the end of each engine run, the request (`factorint(360)`) and the answer (`list(list(2, 3), ...)`) sit in one equivalence class, which is itself a type judgement; the kernel records these judgements as "sort facts", clusters them by argument kind and then **replays** each witness call, producing `signatures.witnessed.json` (rssn `docs/KERNEL.md` §3a). Each overload in the manifest carries `overload_sources`. For a witnessed overload that has no `sig` but has a usable Aevia type, the domain module generates a wrapper of the same shape as the typed tier (`fn divisors(n: Int): Result<Tensor<1, Int>, OpError>`). Type mapping: `Int` → `Int`; rationals, symbolic expressions and symbols → `Real`; floats → `Float`; `Bool` → `Bool`; rectangular lists → `Tensor<rank, element>`; tuples, opaque objects and ragged lists stay in the dynamic tier. When an operator has several witnessed overloads, the one with the most evidence takes the operator name and the others get `_int`/`_real`/`_float` suffixes. A witnessed signature is **evidence, not a universal proof**: the parameter side may be narrower than what the operator actually accepts (`Rssn.dynamic` is always available), and the result is validated by `from_value<T>`, so going outside the observed range gives `Err`, never a wrongly typed value. `dynamic op | reason` can force an operator to stay in the dynamic tier.
 - **Conversions are generic**: arguments `to_value(x)`, results `from_value<T>(v)`; rich types declare a pair of conversion functions with `codec Type to_fn from_fn` (one pair per type): `Perm` (0-based, ±1 at the boundary), `Graph`/`Group` (nominal types wrapping an opaque `Value` handle), `PermGroup`.
 - **Error channel.** A kernel failure is `Err(OpError)`; a graph-backend operator whose argument leaves its domain returns an unreduced call term (`invmod(6, 15)`), which `from_value` reports as a `TypeMismatch` carrying the text of that term.
-- **Diagnostic channel: why it did not reduce.** When a numeric operator rejects its arguments (shape mismatch, axis out of range, singular system, incompatible Neumann data, …) the kernel leaves only the unreduced call term. `Session::explain(term)` (`rssn::kernel::{Diag, DiagKind}`) replays the operator's evaluator on the calling thread and returns `Diag { op, arg, kind, message }`. When the result is exactly the operator's own unreduced call and `kind` is not `Symbolic`, the bridge (`Kernel::call_with_witnesses`, `call_key`, `call_key_with_witnesses`) returns `KernelError::from_diag`, with the stable code `rssn.diag.<kind>` (`arity`, `shape`, `domain`, `singular`, `incompatible`, `not_converged`, `unsupported`, `symbolic`, `unspecified`). `Rssn.dynamic` writes it in user form — function name, parameter name, position — inside `Err`: ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``. Parameter names come from the overlay's `sig`; witnessed/dynamic wrappers give only a position (`argument #3`). `OpError` stays an opaque type: `"{e}"` gives `code: message`, and no constructor or `Rssn.*` member was added. At a **throwing** site (a typed call `Rssn.<op>(..)`) the same finding is `E0807` with the stable code in a note. Only operators of `rules::numeric::TABLES` record reasons.
+- **Diagnostic channel: why it did not reduce.** When a numeric operator rejects its arguments (shape mismatch, axis out of range, singular system, incompatible Neumann data, …) the kernel may return an unreduced call or a direct domain error. `Session::explain(term)` (`rssn::kernel::{Diag, DiagKind}`) replays the operator's evaluator on the calling thread and returns `Diag { op, arg, kind, message }`. When the result is exactly the operator's own unreduced call and `kind` is not `Symbolic`, the bridge (`Kernel::call_with_witnesses`, `call_key`, `call_key_with_witnesses`) returns `KernelError::from_diag`, with the stable code `rssn.diag.<kind>` (`arity`, `shape`, `domain`, `singular`, `incompatible`, `not_converged`, `unsupported`, `symbolic`, `unspecified`). `Rssn.dynamic` writes it in user form — function name, parameter name, position — inside `Err`: ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``. Parameter names come from the overlay's `sig`; witnessed/dynamic wrappers give only a position (`argument #3`). `OpError` stays an opaque type: `"{e}"` gives `code: message`, and no constructor or `Rssn.*` member was added. At a **throwing** site (a typed call `Rssn.<op>(..)`) the same finding is `E0807` with the stable code in a note. For a direct domain or numeric refusal, `Session::explain_call_error` reconstructs the numeric arguments using the original call context and, where supplied, the pinned overload key. If the numeric table provides a concrete finding, the bridge returns the same structured diagnostic as for an unreduced call. Otherwise it preserves the original error. It never retries a host callback.
 - **Dimension evidence.** `sig` also declares "this operator is a pure function of dimensionless arguments"; rules the kernel declares `Dimensionless`, and `List/NonMetric/Compare/Angle` rules when the arguments are known to be dimensionless, give bare-number results `Scalar(1)` evidence; other rules (`Same`, `Sum`, `Custom`, …) are not trusted. A `list(...)` term result is read back as a tensor when trusted (equal-length rows merge into a higher-rank tensor; unequal ones stay a tensor of tensors).
 - **Generated at run time.** A module is rendered from the live manifest when `import Rssn_NumberTheory` is resolved (`codegen::namespace_source`), and no generated source is committed, so it cannot drift from the linked kernel. The committed overlay and coverage report `tools/rssn-api-audit/RSSN-COVERAGE.md` are checked by `bazel test //:contracts_test`. Use `bazel run //:refresh_kernel` to regenerate the checked-in artifacts after changing the contract.
 
@@ -7613,20 +7653,16 @@ Dimensionless scalar conditions can use addition, subtraction, multiplication, a
 
 A checked scalar postcondition can also supply an input guard when the same binary64 value reaches another native call through an alias or generic callback. The machine verifier checks the emitted guard before an intrinsic may omit its own check. If the guard fails, evaluation continues through the ordinary evaluator.
 
-#### Verified rules with binders
+#### Verified rewrite rules
 
-`@rule("name", verified = true)` publishes a checked theorem candidate. Its nullary function body is a literal tuple of strings `(pattern, template)` or `(pattern, template, condition)`. The strings use RSSN term syntax. A `meta(f, j, i)` in a pattern captures an expression abstracted over the distinct variables `j` and `i` bound at that position. Use `meta(a)` for a capture without bound parameters. A template can apply a capture to arbitrary terms.
+`@rule("name", verified = true)` publishes a checked rewrite theorem. Its function body must be a typed equality `lhs == rhs`, optionally guarded by `where` preconditions.
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points() = (
-  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
-  "meta(f,meta(a),meta(a))",
-  "eq(meta(a),meta(b))"
-)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
 
-The checker reads these quotations when it checks the module. Publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and the optional condition independently. The example uses equality of the two evaluation points to justify a smaller result. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
+All parameters used on the right or in the guard must occur on the left. Patterns support named parameters, integer literals, arithmetic, square roots, comparisons and Boolean connectives. The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
 
 ### 13.5.3 Security
 

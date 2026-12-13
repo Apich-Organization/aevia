@@ -221,8 +221,8 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
   （每个类型一对）：`Perm`（0 起始，边界上 ±1）、`Graph`/`Group`（包装不透明 `Value` 句柄）、`PermGroup`。
 - **错误通道。** kernel 失败是 `Err(OpError)`；图后端算子参数越出定义域时返回未约化的调用项（`invmod(6, 15)`），
   `from_value` 把它报告为带该项文本的 `TypeMismatch`。
-- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 只留下
-  未约化的调用项。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
+- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 可能返回
+  未约化的调用项，也可能直接报告定义域错误。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
   `Diag { op, arg, kind, message }`。桥（`Kernel::call_with_witnesses`、`call_key`、`call_key_with_witnesses`）在结果恰好
   是该算子自己的未约化调用、且 `kind` 不是 `Symbolic` 时，返回 `KernelError::from_diag`，代码为稳定的
   `rssn.diag.<kind>`（`arity`、`shape`、`domain`、`singular`、`incompatible`、`not_converged`、`unsupported`、
@@ -230,7 +230,9 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
   ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``。
   参数名取自 overlay 的 `sig`；witnessed/dynamic 包装器只给位置（`argument #3`）。`OpError` 仍是不透明类型，
   `"{e}"` 给出 `代码: 消息`，没有新增构造子或 `Rssn.*` 成员。在**抛出**位置（`Rssn.<op>(..)` 的类型化调用）同一发现是
-  `E0807`，附注给出稳定代码。只有 `rules::numeric::TABLES` 的算子记录原因。
+  `E0807`，附注给出稳定代码。若内核直接报告定义域或数值求值错误，
+  `Session::explain_call_error` 会使用原调用上下文及已固定的重载键（如有）重建数值参数。
+  数值算子表给出具体原因时，桥返回与未约化调用相同的结构化诊断，否则保留原始错误。此过程不会重试宿主回调。
 - **维度证据。** `sig` 同时声明“该算子是无量纲参数的纯函数”；kernel 声明的 `Dimensionless` 规则、以及参数已知无量纲时的
   `List/NonMetric/Compare/Angle` 规则，会让裸数结果携带 `Scalar(1)` 证据；其余规则（`Same`、`Sum`、`Custom`…）不被信任。
   `list(...)` 项结果在可信时被读回成张量（等长行合并成高阶张量，不等长保留为张量的张量）。

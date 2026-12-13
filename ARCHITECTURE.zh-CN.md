@@ -8,6 +8,12 @@ Aevia 是基于 **RSSN** 符号与数值引擎的量纲检查科学编程语言�
 
 ---
 
+## 数值回调与证书
+
+内核清单提供可调用签名。Aevia 将归一化坐标传入数值回调，并在接口处检查物理参考尺度。积分报告分别记录估计值、误差指标、回调次数和收敛标志。回调失败通过宿主错误通道返回。
+
+根隔离与延拓证书由创建它们的会话保存。[源码清单](tools/rssn-api-audit/inventory.tsv) 将声明映射到适配器。[宿主边界审查表](tools/rssn-api-audit/source-boundaries.tsv) 记录依赖 Rust 所有权、线程安全回调或调用方证书的操作。新增公开内核接口需要映射或明确的审查记录。
+
 ## 1. 双工作区与相邻 `rssn` Crate 拓扑
 
 根工作区（`Cargo.toml`）构建编译器、运行时、标准库和开发工具。平台工作区（`platform/Cargo.toml`）构建包命令行工具（`aevia-pkg`）、注册表服务器（`aevia-registry-server`）、PostgreSQL 存储、Leptos SSR 前端及文档渲染器——仅通过路径依赖共享 `aevia-syntax`、`aevia-doc` 和 `aevia-resolve`，使 Web 注册表无需链接数值引擎。
@@ -129,6 +135,7 @@ flowchart TD
 ```
 
 - **内核清单与 `OpKey`**：`aevia-rssn/src/registry.rs` 从 RSSN 清单索引全部内核算子、重载签名、单位与物理常数。`OpKey` 在类型检查阶段固定已解析的重载（`aevia-types/src/rssn_resolve.rs`）。
+- **领域签名来源**。[覆盖报告](tools/rssn-api-audit/RSSN-COVERAGE.md) 分别统计 Aevia 手写包装、由 RSSN 审核签名生成的包装和从回放证据推导的包装。只有最后一组引用内核调用记录。生成的包装会校验解码结果，无法表达签名的算子保留动态接口。
 - **41 个标准库模块（`crates/aevia-std`）**：实现 §8.1–§8.20（`calc`、`complex`、`dist`、`fft`、`geom`、`interp`、`linalg`、`npy`、`number`、`ode`、`pde`、`sde`、`sim`、`sparse`、`special`、`stats`、`table` 及 `stdlib.rs` 中嵌入的 `.aev` 源码），且不与 `aevia-core::Value` 耦合。
 - **宿主回调与 `HostWitness`（`crates/aevia-core/src/{callback,host_witness}.rs`）**：`@op` 和 `@rule` 回调通过能力作用域的回调库跨越内核边界。`host_witness.rs` 确保名义构造器标识与张量模式仅由受检构造器和受检张量创建过程签发，绝不从原始内核标签推断。
 
@@ -143,6 +150,14 @@ AST 与核心 IR 求值器共用 `aevia-core/src/assumptions.rs` 中的假设作
 每次省去运行时检查，降级器都会在生成的指令处记录所需的值类别。RSSN 从可执行 LIR 独立验证该前提。若某项前提无法验证，Aevia 会保留运行时检查重新降级，仍可使用原生代码。
 
 `@contract` 义务随受检声明经过别名、泛型调用和接口序列化。已核查的 binary64 返回值可为后续本机调用建立具体的入口守卫。机器验证器检查守卫对所需指令的支配关系，并能跨链接的标量函数重放返回事实。
+
+### 带作用域的多项式证明
+
+AST 与 Core IR 共用 [proof_source](crates/aevia-core/src/proof_source.rs)。解释器线程将带正负极性的条件转换为稀疏有理多项式，对析取保留按集合包含关系极小的合取分支。上限为 32 个分支。超限后只允许无条件证明，不能截取部分分支。无法翻译的带符号原子按真处理，因而扩大搜索域，此时丢弃放宽后得到的反例。
+
+有局部前提时，先尝试一次全局平方和证明。无法证明时，每批至多分派四个分支，限制并存的 CAD 单元表数量。对相关仿射约束，选择独立法向量并以坐标行补齐矩阵 $M$，核对 $MM^{-1}=M^{-1}M=I$ 后将 $x=M^{-1}y$ 代入原式。固定由等式决定的坐标，其他不能化为轴向界的条件可安全放宽。贪心择基可能漏掉可行的换元。
+
+在每个区间或半轴上取射影坐标 $x_i=N_i(t_i)/D_i(t_i)$，其中 $N_i,D_i$ 仿射且 $D_i$ 在所含点上为正。若另有自由坐标，则用 $(2t-1)/(t(1-t))$ 将开区间 $(0,1)$ 映到整条实轴，该轴的张量次数翻倍。对原次数向量 $d$，核查 $p(x)\prod_i D_i^{d_i}$ 的张量 Bernstein 系数非负。严格正性另要求每个包含在定义域中的极小面都有正系数贡献。搜索以 de Casteljau 细分，证书只记录广度优先的切分轴。回放重建覆盖树，并从原始多项式重新计算每个叶子的系数。超出预算或无法判定的分支再交给 RSSN 的 SOS/CAD 路径。
 
 ---
 

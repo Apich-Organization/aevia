@@ -22,9 +22,11 @@ test "restoring force at three metres" =
     approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
+The [adaptive quadrature example](examples/native_adaptive_quadrature.aev) shows how to integrate across a jump, pass a vector to a sparse grid integrand, and recover the physical units of the answer.
+
 ## Reason about a formula in scope
 
-Use `assuming` to refine a symbolic expression, `prove_report` to see which premises or `PolySign` SOS/CAD witnesses establish a typed goal (with abductive diagnostics when unresolved), and `explain_interchange` / `swap_measure_integrals` to check and execute certified calculus transformations. Callable contracts carry verified conditions across aliases and generic calls.
+Use `assuming` to refine a symbolic expression, `prove_report` to see which premises or `PolySign` Bernstein, SOS or CAD witnesses establish a typed goal (with abductive diagnostics when unresolved), and `explain_interchange` / `swap_measure_integrals` to check and execute certified calculus transformations. Callable contracts carry verified conditions across aliases and generic calls.
 
 ```aevia,test
 let x = symbol("x")

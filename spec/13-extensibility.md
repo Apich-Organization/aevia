@@ -318,8 +318,10 @@ fn nonnegative_root(x: Real): Real = sqrt(x)
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
+
+右侧和前置条件用到的参数都必须在左侧出现。模式支持具名参数、整数字面量、四则运算、幂、平方根、比较和布尔运算。
 
 模块检查阶段读取这些类型化等式模式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
 

@@ -20,9 +20,11 @@ test "位移三米时的回复力" =
     approx(-gradient(3 m)) == Ok(-6.0 N)
 ```
 
+[自适应积分示例](examples/native_adaptive_quadrature.aev) 展示了如何处理跳跃间断点、向稀疏网格被积函数传入向量，并恢复积分结果的物理单位。
+
 ## 在作用域内推理符号公式
 
-用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提或 `PolySign` SOS/CAD 见证足以证明类型化目标（未决时返回可溯因诊断与反例），用 `explain_interchange` / `swap_measure_integrals` 核查并执行经认证的微积分变换。可调用契约能经别名和泛型调用传播受检条件。
+用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提或 `PolySign` Bernstein、SOS 或 CAD 见证足以证明类型化目标（未决时返回可溯因诊断与反例），用 `explain_interchange` / `swap_measure_integrals` 核查并执行经认证的微积分变换。可调用契约能经别名和泛型调用传播受检条件。
 
 ```aevia,test
 let x = symbol("x")

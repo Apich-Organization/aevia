@@ -8,6 +8,12 @@ For narrative deep dives, read the [Aevia and RSSN architecture manual](platform
 
 ---
 
+## Numerical callbacks and certificates
+
+The kernel manifest supplies the callable signatures. Aevia passes normalized coordinates to numerical callbacks and checks the physical reference scales at the boundary. The quadrature report separates the estimate, its error indicator, the number of callback invocations and the convergence flag. A callback failure propagates through the host error channel.
+
+Root and continuation certificates stay in the session that created them. The [source inventory](tools/rssn-api-audit/inventory.tsv) maps declarations to adapters. The [boundary review](tools/rssn-api-audit/source-boundaries.tsv) records operations that require Rust ownership, a thread-safe callback or a caller-supplied certificate. A new public kernel entry must have a mapping or an explicit review.
+
 ## 1. Dual-Workspace & Sibling `rssn` Crate Topology
 
 The root workspace (`Cargo.toml`) builds the compiler, runtime, standard library, and developer tools. The platform workspace (`platform/Cargo.toml`) builds the package CLI (`aevia-pkg`), registry server (`aevia-registry-server`), PostgreSQL store, Leptos SSR frontend, and documentation renderer—sharing only `aevia-syntax`, `aevia-doc`, and `aevia-resolve` via path dependencies so the web registry never links the numerical engine.
@@ -129,6 +135,7 @@ flowchart TD
 ```
 
 - **Kernel Manifest & `OpKey`**: `aevia-rssn/src/registry.rs` indexes kernel operators, overload signatures, units, and physical constants from RSSN's manifest. `OpKey` pins resolved overloads at type-checking time (`aevia-types/src/rssn_resolve.rs`).
+- **Domain signature sources**. The [coverage report](tools/rssn-api-audit/RSSN-COVERAGE.md) counts curated Aevia wrappers, wrappers generated from reviewed RSSN overlays, and wrappers inferred from replayed calls separately. Only the last group cites observed kernel calls. Each generated wrapper validates decoded results. Operators without a representable signature retain a dynamic interface.
 - **41 Standard Library Modules (`crates/aevia-std`)**: Implements §8.1–§8.20 (`calc`, `complex`, `dist`, `fft`, `geom`, `interp`, `linalg`, `npy`, `number`, `ode`, `pde`, `sde`, `sim`, `sparse`, `special`, `stats`, `table`, and embedded `.aev` sources in `stdlib.rs`) without coupling to `aevia-core::Value`.
 - **Host Callbacks & `HostWitness` (`crates/aevia-core/src/{callback,host_witness}.rs`)**: `@op` and `@rule` callbacks cross the kernel boundary via capability-scoped callback banks. `host_witness.rs` ensures nominal constructor identity and tensor schemas are minted only by checked constructors and tensor creation, never inferred from raw kernel tags.
 
@@ -143,6 +150,14 @@ The numeric JIT tracks binary64 classes along comparisons and classification pre
 For each skipped runtime check, lowering records the required class set at the generated instruction. RSSN verifies it from the executable LIR. If verification cannot establish a requirement, Aevia lowers again with the runtime checks and can still use native code.
 
 `@contract` obligations follow the checked declaration through aliases, generic calls and interface serialization. A verified binary64 return can establish a concrete entry guard for a later native caller. The machine verifier checks guard dominance and can replay return facts across linked scalar functions.
+
+### Scoped polynomial proofs
+
+AST and Core IR share [proof_source](crates/aevia-core/src/proof_source.rs). The interpreter lowers signed conditions to sparse rational polynomials and keeps inclusion-minimal conjunctions in a cover of at most 32 cases. Overflow permits only an unconditional proof. Weakening an unsupported signed atom to true enlarges the domain, so diagnostics suppress countermodels of that relaxation.
+
+With local premises, the checker attempts a single global sum-of-squares proof first. Batches of at most four cases limit simultaneous CAD tables. For correlated affine constraints, independent normals and coordinate rows form $M$. The checker verifies $MM^{-1}=M^{-1}M=I$ before substituting $x=M^{-1}y$, fixing coordinates determined by equalities and safely relaxing any remaining non-axis constraints. Greedy basis selection can miss a useful transformation.
+
+On intervals and rays, each chart has $x_i=N_i(t_i)/D_i(t_i)$ with affine $N_i,D_i$ and $D_i>0$ at every included point. Any additional free coordinate uses $(2t-1)/(t(1-t))$ on $(0,1)$, doubling the tensor degree on that axis. For original multidegree $d$ the checker tests nonnegativity of the tensor Bernstein coefficients of $p(x)\prod_i D_i^{d_i}$. Strict positivity also requires a positive contribution on each minimal included face. Search uses de Casteljau subdivision and emits breadth-first split axes. Replay reconstructs the cover and recomputes every leaf from the original polynomial. RSSN SOS/CAD handles inconclusive or over-budget charts.
 
 ---
 

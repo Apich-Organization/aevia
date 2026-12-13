@@ -366,9 +366,9 @@ x!                                   # factorial (Int)
 
 - There are no one-element tuples (`(1,)` is `E0202`); use the value or a record.
 - A type annotation `e : T` has the lowest precedence and covers the whole expression.
-- The rules for `x!` are in §2.7.5. `√x` is the prefix form of `sqrt(x)`; the operand's type
-  MUST already be known at that point (`√x` works for an annotated `x`; `√4.0` cannot yet be
-  inferred, so write `sqrt(4.0)`).
+- The rules for `x!` are in §2.7.5. The scalar form of `√x` uses the same overload as
+  `sqrt(x)`. Numeric literals such as `√4` and `√4.0` infer a `Real` or `Float` representation.
+  An explicitly typed `Int` or `Complex` operand does not match this overload.
 
 ## 2.4 Patterns
 

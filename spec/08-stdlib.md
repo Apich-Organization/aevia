@@ -665,6 +665,8 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 `sum` 的索引是无量纲的 `Real`，所以 `k` 可以是符号；`product` 只支持
 无量纲，带量纲用 `product_dyn` 返回 `Dyn<Real>`。
 
+整数界满足 `b < a` 时，`sum(f, a, b)` 返回带有 `f` 的返回值量纲的精确零，不调用 `f`。
+
 `sum(f, a, b)`/`product(f, a, b)` 的两个界都是整数（精确非整数界是 `E0302`）。
 不超过 10^4 项的具体区间逐项精确求和；无穷界（`oo`）、符号界或更长的区间向
 内核请求闭式（`sum(fn k => 1/k^2, 1, oo) = pi^2/6`、
@@ -696,6 +698,7 @@ degree   : (Real[d], Real[e]) -> Int     # 关于变量的多项式次数
 
 ```
 solve        : (Real[d] -> Real[e]) -> Result<Solutions<Real,d>, MathError>
+solve_complex: (Real[d] -> Real[e]) -> Result<Solutions<Complex,d>, MathError>
 solve_complex: (Real[d] -> Complex[e]) -> Result<Solutions<Complex,d>, MathError>
 nsolve       : (Real[d] -> Real[e], Real[d]) -> Result<Real[d], MathError>
 nsolve_f     : (Float[d] -> Float[e], Float[d]) -> Result<Float[d], MathError>
@@ -724,21 +727,9 @@ linsolve     : (Tensor<2, Scalar<ρ,d>>, Tensor<1, Scalar<ρ,e>>)
 就是 `false`。唯一的改形是 `variable`——RSSN 侧是符号（无未知量时是空串），
 Aevia 侧是 `Option<String>`。
 
-- `multiplicities` 是求解器给出的重数表，空表示**未报告**。RSSN 的
-  `multiplicity()` 访问器对空表返回 1，但那是“没有信息时的默认回答”，
-  不是声明；Aevia 保留空语义，不把它当“全 1”，也不从重复的根里反推重数。
-  当前 kernel 在**能证明**时填它：方程是一元有理多项式、且每个根都是精确
-  数时，用精确 square-free 分解给出重数（`(x-1)^2*(x+2)` → `[1, 2]`）；
-  根是无理/符号表达式时保持空表（把符号根数值匹配到因式是猜测）。
-- `conditions` 只填求解器**由构造就能声明**的条件，例如
-  `solve(a*x + b = 0, x)` 的根 `-b/a` 带 `a != 0`；实性/分支条件不填。
-  `complete = false` 时 `multiplicities`/`conditions` 都保持空表：沿途找到的
-  单个根不足以声明重数或合法性。
-- `complete` 是求解器的声明：`true` 表示它返回了穷尽形式（RSSN 的
-  `list(...)`），返回单个值时 RSSN 给 `false`。桥原样传递这个值，不写成常量。
-  `list(...)` 里的符号根由桥逐个展开为 `roots` 的元素（不再把整张表当作
-  一个不透明根），所以“求解器给了穷尽列表”与“桥只拿到一个根”是可区分的。
-  **`complete` 不是数学证明**，只是“求解器没有声明不完整”。
+- `multiplicities` 为空表示求解器未报告重数。即使根是符号表达式，内核也能通过无平方因子分解证明单根。Aevia 保留求解器的重数表，不从重复根推断重数。
+- `conditions` 记录求解器推导的条件，例如 `-b/a` 要求 `a != 0`，以及实数域限制和主分支条件。对于 `sin(x) = 0` 等周期方程，求解器可以列出主分支上的根，同时报告分支条件并令 `complete = false`。
+- `complete` 描述所选数域中的覆盖情况。对 `x^2 + 1 = 0`，`solve` 返回空的实根表，`solve_complex` 返回两个不同的根。两条路径都逐个展开符号根列表。未化简的求解调用返回 `Err`。列表之外的单个候选根不声明完整性，也不附带重数或条件。
 
 `Condition` 是 `{ kind: String, text: String, expression: Option<Value> }`：
 `kind` 是 RSSN `ConditionKind` 的小写名（`nonzero`、`positive`、`real` 等），
@@ -1621,7 +1612,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 
 - `type_rep<T>()` 从具体的检查后类型生成不可伪造的 `TypeRep`；未解析的泛型不能在没有运行时类型字典时反射。`Rssn.typed` 执行动态调用并用该见证检查返回值；不匹配或证据不足返回 `Err(OpError)`，
   成功结果仍为不透明 `Value`，需用 `from_value<T>` 验证并转换。
-- `to_callback(f)` 对当前 evaluator 会话中已检查的源码闭包验证具体函数类型，构造不透明的 `Callback`（别名和已具体化的泛型函数保留此证据；内建函数先包装在源码 lambda 中）。回调桥支持具体数值、
+- `to_callback(f)` 对当前 evaluator 会话中已检查的源码闭包验证具体函数类型，构造不透明的 `Callback`（别名和已具体化的泛型函数保留此证据；内建函数先包装在源码 lambda 中）。回调桥支持具体数值、 回调的输入类型必须与调用方声明一致。返回张量可以提供更精确的长度，例如在要求秩为 1 的位置返回长度为 2 的向量。桥接层保留这些长度并校验实际返回值，已知的长度、元素表示和物理量纲必须一致。
   `Bool`、`String`、密封宿主类型 `NativeAdVar` 及由它们递归组成的张量和闭合记录；源码同名类型及其他不透明回调类型仍拒绝。具体量纲、秩和完整已知形状都会校验，空结构张量需要独立的元素类型及量纲证据。各算子可进一步限制签名，例如当前数值求解器使用 `Float` 标量与向量。
   调用在原线程同步执行，句柄在外层调用返回后失效；跨线程、同一作用域重入及回调错误均返回错误；空回调列表等价于动态调用。
   在 `Rssn.call_ho` 和 `Rssn.call_ho_key` 中，普通值和回调分别按各自在 manifest 签名中的顺序传入。桥接层按签名将两组参数合并。
@@ -1629,6 +1620,8 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 - `core.callback` 标记受限回调桥可用，`core.plugin.source` 标记源码插件可用。生成的高阶绑定保留显式 `(values, callbacks)` 动态接口；对声明精确、回调和结果结构均可认证的单重载，另生成钉住签名的 typed
   别名，在调用时认证回调的具体签名并按实例化结果类型验证返回值；无法证明类型或维度的签名只提供动态入口。例如 `Rssn_numerical_callback` 的 `num_least_squares` 别名：参数与残差分别具有量纲 `D`、`E`，
   残差容差用 `E`，其余控制量无量纲，结果带 `converged` 与 `status`（残差/梯度收敛、预算耗尽、停滞）。
+
+内核载体 `Value` 具有 `Show` 实例。字符串插值和 `show` 渲染载荷，包括符号项及已确认的非平凡标量量纲。`repr` 返回不透明标记 `<Value>`。渲染不会产生类型或量纲见证。
 
 `Rssn.dynamic` 是**正式能力**，不是降级路径：插件算子、叶子算子、实验性入口都走它。多注册时 rssn 在运行时按 `Exact > Widened > Shaped > Generic > No` 选择，并列报 `E1002`；参数不被任何 overload 接受报
 `OpError::Type`（`check_args`）。标准集每个名字只有 1 个注册，所以这条路径不做注册级评分，但会做签名级校验。`Rssn.call_key` 则不解析，直接执行 name + `signature_hash` 指定的 overload。

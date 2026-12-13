@@ -609,7 +609,7 @@ Global flags (before the program-argument separator `--`):
 
 | Flag | Effect |
 |---|---|
-| `--max-stack MiB` | the interpreter thread's stack (default 1024) |
+| `--max-stack MiB` | the interpreter thread's stack (minimum 9 MiB, default 1024) |
 | `--budget STEPS` | tail-call/IO step budget before `E0805` (default 100,000,000; not seconds, §9.3.4) |
 | `--caps LIST` | grant only these capabilities: `fs,net,env,rand,gpu` (empty list = sandbox everything; default all, §9.14) |
 | `--backend NAME` | select execution backend: `auto`, `ir`, `ast`, `cpu`, `cpu-parallel`, or `gpu` |

@@ -983,8 +983,9 @@ x!                                   # 阶乘（Int）
 
 - 不支持单元素元组（`(1,)` 是 `E0202`），用值本身或记录。
 - 类型标注 `e : T` 优先级最低，作用于整个表达式。
-- `x!` 的规则见 §2.7.5。`√x` 是 `sqrt(x)` 的前缀写法，操作数类型必须在该处已知
-  （`√x` 对已标注的 `x` 有效，`√4.0` 尚不能推断，写 `sqrt(4.0)`）。
+- `x!` 的规则见 §2.7.5。标量前缀表达式 `√x` 与 `sqrt(x)` 使用相同的标量重载。
+  `√4` 和 `√4.0` 等数字字面量可推断为 `Real` 或 `Float` 表示。显式标注为 `Int` 或
+  `Complex` 的操作数不匹配该重载。
 
 ## 2.4 模式
 
@@ -1172,6 +1173,16 @@ fn main(): IO Unit = do
 
 这个例子用到记录、字段访问、单位、量纲推断、`Float` 与 `Real` 混用、张量、ODE 积分、
 `do` 和字符串插值（第 11 章逐行解释）。第 03 章说明这些表达式的类型从何而来。
+
+## 2.9 作用域假设、约束与证明属性
+
+- **`assuming` 作用域块**：`assuming <Prop> { <expr> }` 在求值花括号块期间向演绎上下文引入结构化前提（如 `assuming x > 0 { simplify(sqrt(x^2)) }`）。
+- **函数 `where` 约束**：函数声明可在返回类型后附带 `where <Prop>` 约束前提（如 `fn f(x: Real): Prop where x > 0 = ...`）。
+- **形式化属性**：
+  - `@theorem`：声明可被证明检索器与检查器重放的闭定理函数。
+  - `@predicate`：声明可在 `Prop` 语境中引用的抽象符号谓词。
+  - `@budget(nodes = N, time_ms = M)`：为定理证明或饱和化查询设定节点与时间预算。
+  - `@contract(requires = ..., ensures = ..., when = ...)`：声明前置/后置契约（详见第 13 章）。
 
 
 <a id="ch-03-types"></a>
@@ -3095,11 +3106,12 @@ CLI 的 `--budget` 限制 Aevia 的尾调用和 IO 步数（§9.3.4）。符号�
 
 - 自递归尾调用用 trampoline，常量栈。
 - 非尾递归受两个界限：库默认的调用深度上限 2048（`Interp::max_depth`）；`aevia` CLI 在
-  `--max-stack <MiB>`（默认 1024）指定的线程栈上运行解释器，把深度上限放宽为 10⁷ 并改由**剩余栈空间**
+  `--max-stack <MiB>`（最小 9 MiB，默认 1024）指定的线程栈上运行解释器，把深度上限放宽为 10⁷ 并改由**剩余栈空间**
   限制（留出栈的 1/8，8–64 MiB）。超过任一界限报 `E0805` 并带调用栈。
 - 一个**不终止**的尾循环由“连续尾调用预算”限制：默认 100,000,000（`Interp::max_tail_calls`，CLI
   `--budget` 修改），超过报 `E0805`；这是 runaway 保护，不是语义上限（§9.3.4）。
-- 表达式嵌套深度另有上限（默认 16,384 个节点），超过同样是 `E0805`。`panic` 打印调用栈。
+- 解析器允许 256 层语法递归，一个表达式可能占用多层。解释器另有限制，默认允许表达式嵌套
+  16,384 个节点。超过任一上限均报 `E0805`。`panic` 打印调用栈。
 
 ## 6.10 确定性与并行
 
@@ -3160,6 +3172,12 @@ let b = approx(a)      # Ok(9.0)
 `diff(f)` 创建 `ξ`，应用 `f` 得 `ξ^3 - 3ξ + 1`，rssn 化简导数为 `3ξ^2 - 3`，返回闭包；`df(2)` 代入
 `ξ=2` 精确得 `9`；`approx(9)` 得 `Ok(9.0)`。若 `f` 写成 `fn t => if t > 0 then t^2 else -t^2`，
 `t > 0` 是 `Prop`，报 `E0302`。符号分段函数用 `by_cases` 构造 `exact_ite` 项，也可以在具体点使用数值导数。
+
+## 6.14 原生 `Prop` 证明与非线性符号判定
+
+- `prove(p)` 与 `prove_report(p)` 直接接受一等 `Prop` 值。
+- 求值器依次查询当前 `assuming`/`where` 作用域的 `DeductionContext` 与 `rssn::deduction::prove_sparse_poly_sign`（对角 SOS 与柱形代数分解 CAD）。
+- 若目标成立，返回已核查的来源与定理归因（`DeductionContext` 或 `PolySign(SOS/CAD)`）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。
 
 下一章定义模块、包和可见性。
 
@@ -3558,7 +3576,7 @@ explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 ```
 
 `by_cases(p, yes, no)` 在 `p` 可判定时选分支，其余情况构造符号分段项 `exact_ite`。数值求值按精确命题选分支。当前绑定仍不足以判定命题时，分段项未定。各分支可以使用对应的前提。`assuming` 支持精确实数的仿射比较、受支持的平方项，以及通过 `&&`、`||`、`!` 构造的复合命题。
-例如 `assuming(x > y && y > 1, fn () => simplify(sqrt(x^2)))` 可在守卫成立时选用 `x`。
+例如 `assuming x > y && y > 1 { simplify(sqrt(x^2)) }` 可在守卫成立时选用 `x`。
 
 条件为 `Bool` 时，`assuming` 在条件为真时执行闭包，为假时报 `E0804`。`by_cases` 只执行该布尔值选中的闭包。适合本机编译的标量闭包可以在选定分支中使用已验证的浮点条件。
 
@@ -3566,12 +3584,12 @@ explain_series_convergence : (Real -> Real[e], Real, Real) -> Option<String>
 
 `prove_report(formula, context?, mapping?)` 接受相同的参数。它返回记录 `{status, sources}`，其中 `status` 为 `"Proven"`、`"Budget"` 或 `"Unresolved"`。只有独立重放成功时，`sources` 才包含前提及定理来源。开放目标可组合全称消去、蕴含消去、合取投影和等式代换。
 
-映射可将证明参数关联到符号图中的精确和、积或平方。表达式里的每个自由标量都要有一条单独的符号映射。例如，若 `context` 声明了四个 `Real` 参数，下面的查询会使用当前词法前提来检查符号等式。
+在 `assuming` 作用域中，证明查询会直接使用当前词法前提来检查类型化等式。
 
 ```aevia
-assuming(a == b, fn () =>
-    prove_report("selected == endpoint", context,
-        { selected = a + 1, endpoint = b + 1, base_a = a, base_b = b }))
+let a = symbol("a")
+let b = symbol("b")
+let report = assuming a == b { prove_report(a + 1 == b + 1) }
 ```
 
 报告列出已核验的符号等式和实际用到的前提。显示名称相同的符号仍拥有独立身份。
@@ -3666,7 +3684,7 @@ fold     : ((b, a) -> b, b, Tensor<1, a>) -> b
 fold_left: 同上
 zip      : (Tensor<1, a>, Tensor<1, b>) -> Tensor<1, (a, b)>
 zip_with : ((a, b) -> c, Tensor<n, a>, Tensor<n, b>) -> Tensor<n, c>
-enumerate: Tensor<1, a> -> Tensor<1, (Int, a)>
+enumerate: Tensor<1, a> -> Tensor<1, { index: Int, value: a }>
 range    : (Int, Int) -> Tensor<1, Int>
 range    : (Int, Int, Int) -> Tensor<1, Int>
 take     : (Int, Tensor<1, a>) -> Tensor<1, a>
@@ -3695,7 +3713,7 @@ sort_axis : TotalOrd a => (Tensor<n, a>, Int) -> Tensor<n, a>   # 沿一个轴�
 argsort  : TotalOrd a => Tensor<n, a> -> Tensor<1, Int>        # 稳定排序的置换（行的下标）
 fold     : ((b, Tensor<n-1, a>) -> b, b, Tensor<n, a>) -> b    # n ≥ 2：累加器看一行
 zip      : (Tensor<n, a>, Tensor<m, b>) -> Tensor<1, (Tensor<n-1, a>, Tensor<m-1, b>)>   # 逐行配对
-enumerate : Tensor<n, a> -> Tensor<1, (Int, Tensor<n-1, a>)>    # n ≥ 2：下标与行
+enumerate : Tensor<n, a> -> Tensor<1, { index: Int, value: Tensor<n-1, a> }>    # n ≥ 2：下标与行
 concat   : (Tensor<1, a>, Tensor<1, a>) -> Tensor<1, a>
 flatten  : Tensor<n, Tensor<m, a>> -> Tensor<n+m, a>   # 仅规则嵌套
 any      : ((a -> Bool), Tensor<1, a>) -> Bool
@@ -3763,6 +3781,26 @@ is_subset    : (Set<a>, Set<a>) -> Bool
 `E0310`）。表示是规范的——元素按 `total_compare` 升序且唯一——所以集合的 `==`
 就是集合相等，与插入顺序无关；`show` 打印为 `{1, 2, 3}`，`repr` 打印为
 `set_of([1, 2, 3])`。集合运算是线性归并，`member` 是二分查找。修改不在原处进行：`set_insert` 返回新集合，旧值不变（§0.4 原则三）。
+
+### 8.1.5.2 映射
+
+```
+map_empty    : () -> Map<k, v>
+map_of       : TotalOrd k => Tensor<1, (k, v)> -> Map<k, v>   # 按键去重（后者覆盖），按 total_compare 排序
+length       : Map<k, v> -> Int                               # length 的第四个重载
+map_get      : (k, Map<k, v>) -> Option<v>                    # O(log n)
+map_contains : (k, Map<k, v>) -> Bool                         # O(log n)
+map_insert   : (Map<k, v>, k, v) -> Map<k, v>
+map_remove   : (Map<k, v>, k) -> Map<k, v>
+map_keys     : Map<k, v> -> Tensor<1, k>                      # 按键升序
+map_values   : Map<k, v> -> Tensor<1, v>                      # 按键升序
+map_entries  : Map<k, v> -> Tensor<1, (k, v)>                 # 按键升序
+```
+
+`Map<k, v>`（§3.2、§6.7）是持久有序映射，要求 `TotalOrd k`（`Map<Float, v>` 是
+`E0310`）。表示按键 `total_compare` 升序且唯一——`==` 为键值结构相等，`show` 打印为
+`Map { k1 => v1, k2 => v2 }`（空映射为 `Map {}`），`repr` 打印为
+`map_of([(k1, v1), ...])`（空映射为 `map_empty()`）。`map_get` 与 `map_contains` 是二分查找；修改不在原处进行。
 
 ### 8.1.6 Option / Result
 
@@ -3841,10 +3879,10 @@ log2     : Scalar<ρ,1> -> Scalar<ρ,1>
 log10    : Scalar<ρ,1> -> Scalar<ρ,1>
 sin cos tan          : Scalar<ρ,1> -> Scalar<ρ,1>
 asin acos atan        : Scalar<ρ,1> -> Scalar<ρ,1>
-atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>
+atan2                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,1>     # ρ ∈ {Real,Float}
 sinh cosh tanh        : Scalar<ρ,1> -> Scalar<ρ,1>
 asinh acosh atanh     : Scalar<ρ,1> -> Scalar<ρ,1>
-hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>
+hypot                : (Scalar<ρ,d>, Scalar<ρ,d>) -> Scalar<ρ,d>     # ρ ∈ {Real,Float}
 ```
 
 ### 8.2.2 特殊函数
@@ -4139,6 +4177,8 @@ laplacian     : ((Tensor<1, Real[d]> -> Real[e]), Tensor<1, Real[d]>)
 `sum` 的索引是无量纲的 `Real`，所以 `k` 可以是符号；`product` 只支持
 无量纲，带量纲用 `product_dyn` 返回 `Dyn<Real>`。
 
+整数界满足 `b < a` 时，`sum(f, a, b)` 返回带有 `f` 的返回值量纲的精确零，不调用 `f`。
+
 `sum(f, a, b)`/`product(f, a, b)` 的两个界都是整数（精确非整数界是 `E0302`）。
 不超过 10^4 项的具体区间逐项精确求和；无穷界（`oo`）、符号界或更长的区间向
 内核请求闭式（`sum(fn k => 1/k^2, 1, oo) = pi^2/6`、
@@ -4170,6 +4210,7 @@ degree   : (Real[d], Real[e]) -> Int     # 关于变量的多项式次数
 
 ```
 solve        : (Real[d] -> Real[e]) -> Result<Solutions<Real,d>, MathError>
+solve_complex: (Real[d] -> Real[e]) -> Result<Solutions<Complex,d>, MathError>
 solve_complex: (Real[d] -> Complex[e]) -> Result<Solutions<Complex,d>, MathError>
 nsolve       : (Real[d] -> Real[e], Real[d]) -> Result<Real[d], MathError>
 nsolve_f     : (Float[d] -> Float[e], Float[d]) -> Result<Float[d], MathError>
@@ -4198,21 +4239,9 @@ linsolve     : (Tensor<2, Scalar<ρ,d>>, Tensor<1, Scalar<ρ,e>>)
 就是 `false`。唯一的改形是 `variable`——RSSN 侧是符号（无未知量时是空串），
 Aevia 侧是 `Option<String>`。
 
-- `multiplicities` 是求解器给出的重数表，空表示**未报告**。RSSN 的
-  `multiplicity()` 访问器对空表返回 1，但那是“没有信息时的默认回答”，
-  不是声明；Aevia 保留空语义，不把它当“全 1”，也不从重复的根里反推重数。
-  当前 kernel 在**能证明**时填它：方程是一元有理多项式、且每个根都是精确
-  数时，用精确 square-free 分解给出重数（`(x-1)^2*(x+2)` → `[1, 2]`）；
-  根是无理/符号表达式时保持空表（把符号根数值匹配到因式是猜测）。
-- `conditions` 只填求解器**由构造就能声明**的条件，例如
-  `solve(a*x + b = 0, x)` 的根 `-b/a` 带 `a != 0`；实性/分支条件不填。
-  `complete = false` 时 `multiplicities`/`conditions` 都保持空表：沿途找到的
-  单个根不足以声明重数或合法性。
-- `complete` 是求解器的声明：`true` 表示它返回了穷尽形式（RSSN 的
-  `list(...)`），返回单个值时 RSSN 给 `false`。桥原样传递这个值，不写成常量。
-  `list(...)` 里的符号根由桥逐个展开为 `roots` 的元素（不再把整张表当作
-  一个不透明根），所以“求解器给了穷尽列表”与“桥只拿到一个根”是可区分的。
-  **`complete` 不是数学证明**，只是“求解器没有声明不完整”。
+- `multiplicities` 为空表示求解器未报告重数。即使根是符号表达式，内核也能通过无平方因子分解证明单根。Aevia 保留求解器的重数表，不从重复根推断重数。
+- `conditions` 记录求解器推导的条件，例如 `-b/a` 要求 `a != 0`，以及实数域限制和主分支条件。对于 `sin(x) = 0` 等周期方程，求解器可以列出主分支上的根，同时报告分支条件并令 `complete = false`。
+- `complete` 描述所选数域中的覆盖情况。对 `x^2 + 1 = 0`，`solve` 返回空的实根表，`solve_complex` 返回两个不同的根。两条路径都逐个展开符号根列表。未化简的求解调用返回 `Err`。列表之外的单个候选根不声明完整性，也不附带重数或条件。
 
 `Condition` 是 `{ kind: String, text: String, expression: Option<Value> }`：
 `kind` 是 RSSN `ConditionKind` 的小写名（`nonzero`、`positive`、`real` 等），
@@ -5095,7 +5124,7 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 
 - `type_rep<T>()` 从具体的检查后类型生成不可伪造的 `TypeRep`；未解析的泛型不能在没有运行时类型字典时反射。`Rssn.typed` 执行动态调用并用该见证检查返回值；不匹配或证据不足返回 `Err(OpError)`，
   成功结果仍为不透明 `Value`，需用 `from_value<T>` 验证并转换。
-- `to_callback(f)` 对当前 evaluator 会话中已检查的源码闭包验证具体函数类型，构造不透明的 `Callback`（别名和已具体化的泛型函数保留此证据；内建函数先包装在源码 lambda 中）。回调桥支持具体数值、
+- `to_callback(f)` 对当前 evaluator 会话中已检查的源码闭包验证具体函数类型，构造不透明的 `Callback`（别名和已具体化的泛型函数保留此证据；内建函数先包装在源码 lambda 中）。回调桥支持具体数值、 回调的输入类型必须与调用方声明一致。返回张量可以提供更精确的长度，例如在要求秩为 1 的位置返回长度为 2 的向量。桥接层保留这些长度并校验实际返回值，已知的长度、元素表示和物理量纲必须一致。
   `Bool`、`String`、密封宿主类型 `NativeAdVar` 及由它们递归组成的张量和闭合记录；源码同名类型及其他不透明回调类型仍拒绝。具体量纲、秩和完整已知形状都会校验，空结构张量需要独立的元素类型及量纲证据。各算子可进一步限制签名，例如当前数值求解器使用 `Float` 标量与向量。
   调用在原线程同步执行，句柄在外层调用返回后失效；跨线程、同一作用域重入及回调错误均返回错误；空回调列表等价于动态调用。
   在 `Rssn.call_ho` 和 `Rssn.call_ho_key` 中，普通值和回调分别按各自在 manifest 签名中的顺序传入。桥接层按签名将两组参数合并。
@@ -5103,6 +5132,8 @@ Rssn.register_plugin : Plugin -> Result<PluginId, PluginError>   # alias
 - `core.callback` 标记受限回调桥可用，`core.plugin.source` 标记源码插件可用。生成的高阶绑定保留显式 `(values, callbacks)` 动态接口；对声明精确、回调和结果结构均可认证的单重载，另生成钉住签名的 typed
   别名，在调用时认证回调的具体签名并按实例化结果类型验证返回值；无法证明类型或维度的签名只提供动态入口。例如 `Rssn_numerical_callback` 的 `num_least_squares` 别名：参数与残差分别具有量纲 `D`、`E`，
   残差容差用 `E`，其余控制量无量纲，结果带 `converged` 与 `status`（残差/梯度收敛、预算耗尽、停滞）。
+
+内核载体 `Value` 具有 `Show` 实例。字符串插值和 `show` 渲染载荷，包括符号项及已确认的非平凡标量量纲。`repr` 返回不透明标记 `<Value>`。渲染不会产生类型或量纲见证。
 
 `Rssn.dynamic` 是**正式能力**，不是降级路径：插件算子、叶子算子、实验性入口都走它。多注册时 rssn 在运行时按 `Exact > Widened > Shaped > Generic > No` 选择，并列报 `E1002`；参数不被任何 overload 接受报
 `OpError::Type`（`check_args`）。标准集每个名字只有 1 个注册，所以这条路径不做注册级评分，但会做签名级校验。`Rssn.call_key` 则不解析，直接执行 name + `signature_hash` 指定的 overload。
@@ -5692,7 +5723,7 @@ aevia --version
 
 | flag | 作用 |
 |---|---|
-| `--max-stack MiB` | 解释器线程的栈（默认 1024） |
+| `--max-stack MiB` | 解释器线程的栈（最小 9 MiB，默认 1024） |
 | `--budget STEPS` | 尾调用/IO 步骤预算，超出 `E0805`（默认 100,000,000；不是秒，§9.3.4） |
 | `--caps LIST` | 只授予这些 capability：`fs,net,env,rand,gpu`（空列表 = 全部沙箱；默认全部，§9.14） |
 | `--backend NAME` | 选择执行后端：`auto`、`ir`、`ast`、`cpu`、`cpu-parallel` 或 `gpu` |
@@ -6126,8 +6157,8 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
   （每个类型一对）：`Perm`（0 起始，边界上 ±1）、`Graph`/`Group`（包装不透明 `Value` 句柄）、`PermGroup`。
 - **错误通道。** kernel 失败是 `Err(OpError)`；图后端算子参数越出定义域时返回未约化的调用项（`invmod(6, 15)`），
   `from_value` 把它报告为带该项文本的 `TypeMismatch`。
-- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 只留下
-  未约化的调用项。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
+- **诊断通道：为什么没有约化。** 数值算子拒绝参数（形状不符、轴越界、系统奇异、Neumann 数据不相容……）时，kernel 可能返回
+  未约化的调用项，也可能直接报告定义域错误。`Session::explain(term)`（`rssn::kernel::{Diag, DiagKind}`）在调用线程上重放该算子的求值器，给出
   `Diag { op, arg, kind, message }`。桥（`Kernel::call_with_witnesses`、`call_key`、`call_key_with_witnesses`）在结果恰好
   是该算子自己的未约化调用、且 `kind` 不是 `Symbolic` 时，返回 `KernelError::from_diag`，代码为稳定的
   `rssn.diag.<kind>`（`arity`、`shape`、`domain`、`singular`、`incompatible`、`not_converged`、`unsupported`、
@@ -6135,7 +6166,9 @@ rssn 的场景目录（`rssn::sim::schema`）在导入时生成（§8.17）。`i
   ``Err(rssn.diag.domain: tensordot_2_2_1: argument `axes_a` (#3): an axis is past the rank of the first tensor (rank 2): [2])``。
   参数名取自 overlay 的 `sig`；witnessed/dynamic 包装器只给位置（`argument #3`）。`OpError` 仍是不透明类型，
   `"{e}"` 给出 `代码: 消息`，没有新增构造子或 `Rssn.*` 成员。在**抛出**位置（`Rssn.<op>(..)` 的类型化调用）同一发现是
-  `E0807`，附注给出稳定代码。只有 `rules::numeric::TABLES` 的算子记录原因。
+  `E0807`，附注给出稳定代码。若内核直接报告定义域或数值求值错误，
+  `Session::explain_call_error` 会使用原调用上下文及已固定的重载键（如有）重建数值参数。
+  数值算子表给出具体原因时，桥返回与未约化调用相同的结构化诊断，否则保留原始错误。此过程不会重试宿主回调。
 - **维度证据。** `sig` 同时声明“该算子是无量纲参数的纯函数”；kernel 声明的 `Dimensionless` 规则、以及参数已知无量纲时的
   `List/NonMetric/Compare/Angle` 规则，会让裸数结果携带 `Scalar(1)` 证据；其余规则（`Same`、`Sum`、`Custom`…）不被信任。
   `list(...)` 项结果在可信时被读回成张量（等长行合并成高阶张量，不等长保留为张量的张量）。
@@ -7254,20 +7287,18 @@ fn nonnegative_root(x: Real): Real = sqrt(x)
 同一个 binary64 值经别名或泛型回调进入另一次原生调用时，已检查的标量后置条件可提供入口守卫。机器验证器先检查生成的守卫，再允许数学内建函数省去对应检查。守卫未通过时，使用普通求值器。
 
 
-#### 带绑定变量的可校验规则
+#### 可校验重写规则
 
-`@rule("name", verified = true)` 发布待校验的定理。其零参函数体必须是字符串字面元组 `(pattern, template)` 或 `(pattern, template, condition)`，字符串使用 RSSN 项语法。模式中的 `meta(f, j, i)` 捕获对该位置可见且彼此不同的绑定变量 `j`、`i` 做抽象后的表达式。用 `meta(a)` 表示没有绑定参数的捕获。模板可将捕获应用于任意项。
+`@rule("name", verified = true)` 发布待校验的重写定理。其函数体必须是类型化等式 `lhs == rhs`，并可通过 `where` 附加前提条件。
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points() = (
-  "evaluate_at(evaluate_at(meta(f,j,i),j,meta(b)),i,meta(a))",
-  "meta(f,meta(a),meta(a))",
-  "eq(meta(a),meta(b))"
-)
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
 
-模块检查阶段读取这些字面式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。例中的两个求值点相等才足以推出较小形式。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
+右侧和前置条件用到的参数都必须在左侧出现。模式支持具名参数、整数字面量、四则运算、幂、平方根、比较和布尔运算。
+
+模块检查阶段读取这些类型化等式模式，发布时直接安装定理模式。每次应用都以避免捕获自由变量的方式实例化，再独立检查等式和附加条件。证明失败时，表达式仍可交给其他规则。声明格式错误报 `E0210`，内核拒绝定理模式报 `E1006`。
 
 ### 13.5.3 安全
 

@@ -281,10 +281,10 @@ A checked scalar postcondition can also supply an input guard when the same bina
 
 ```aevia
 @rule("demo/equal-points", verified = true)
-fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + 1 == b + 1
+fn equal_points(a: Real[1], b: Real[1]): Prop where a == b = a + b == 2 * a
 ```
 
-The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
+All parameters used on the right or in the guard must occur on the left. Patterns support named parameters, integer literals, arithmetic, square roots, comparisons and Boolean connectives. The checker reads these typed equality patterns when it checks the module, and publication installs the schema without calling the function. At each application the kernel instantiates it without capturing free variables and checks the equality and any preconditions independently. A failed proof leaves the expression eligible for other rules. A malformed source declaration reports `E0210`, and an invalid kernel schema reports `E1006`.
 
 ### 13.5.3 Security
 

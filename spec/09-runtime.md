@@ -460,7 +460,7 @@ aevia --version
 
 | flag | 作用 |
 |---|---|
-| `--max-stack MiB` | 解释器线程的栈（默认 1024） |
+| `--max-stack MiB` | 解释器线程的栈（最小 9 MiB，默认 1024） |
 | `--budget STEPS` | 尾调用/IO 步骤预算，超出 `E0805`（默认 100,000,000；不是秒，§9.3.4） |
 | `--caps LIST` | 只授予这些 capability：`fs,net,env,rand,gpu`（空列表 = 全部沙箱；默认全部，§9.14） |
 | `--backend NAME` | 选择执行后端：`auto`、`ir`、`ast`、`cpu`、`cpu-parallel` 或 `gpu` |
