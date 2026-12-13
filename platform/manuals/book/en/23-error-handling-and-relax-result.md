@@ -69,6 +69,18 @@ Aevia provides two distinct relaxation mechanisms that solve different problems:
 
 > **Pitfall:** Passing `--relax-result` on the command line does **not** disable `Result`/`Option` checking. When prototyping a quick script where a `Result` or `Option` is intentionally handled loosely on one helper, annotate that specific declaration with `@relax_result` and remove it before publishing.
 
+## Return a failure to the shell
+
+An entry action can return `Result<Unit, String>`. Save the following file as `reading.aev`.
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+Run `aevia run reading.aev`. Success is silent. Change the duration to `0.0 s` and run again. The diagnostic includes `invalid reading` on standard error. Immediately inspect `echo $?` in a POSIX shell or `$LASTEXITCODE` in PowerShell. Both report 1. Printing a message alone would leave the calling script without this failure signal.
+
 ## Next steps
 
 Continue to [Symbolic and numeric workflows](24-symbolic-and-numeric-workflows.md), or review [Validate external input](19-validate-external-input.md) for boundary parsing patterns.

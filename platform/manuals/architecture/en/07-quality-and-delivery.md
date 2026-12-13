@@ -54,3 +54,14 @@ Default and all-feature language jobs have distinct cache keys. Platform tests c
 The manual checker pairs chapter sources, assembles multi-file examples and invokes the toolchain. Standard-library gates compare generated source, rendered declarations and the reference used by the site. LSP and DAP checks drive real protocol processes. Release packaging consumes the editor builds that passed CI. It also probes native toolchain archives and validates names and sidecars against the installer contract.
 
 A failed release gate identifies the producer to examine. Check registration and generator tables for kernel contract diffs, CLI rendering and source comments for reference diffs, and the target triple and archive contents for packaging failures. Hosted release jobs check tag identity and existing releases before upload. A later release uses its own immutable tag, and the installer can keep and run previous published versions alongside it.
+
+## Reproduce the documentation checks
+
+From the Aevia repository root, keep the matching RSSN checkout at `../rssn`. For a prose-only edit to the book, run the manual checker against a built CLI. For language changes, update both specification editions first. The following commands regenerate the bundles and exercise the relevant Bazel tests.
+
+```sh
+bazel run //:refresh_spec
+bazel test //:contracts_test //:doc_snippets_test
+```
+
+For an operator change, first run `//:refresh_kernel`, `//:refresh_stdlib`, `//:refresh_stdlib_reference` and `//:rssn_api_audit` with `bazel run`. Review the generated diff together with the domain test. After changing dependencies, refresh notices with `bazel run //:refresh_attributions` and verify them with `bazel test //:attributions_check_test` in each affected repository.

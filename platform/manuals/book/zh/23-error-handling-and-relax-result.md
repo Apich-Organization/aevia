@@ -69,6 +69,18 @@ Aevia 提供两种不同的放宽机制，各自针对不同的场景：
 
 > **常见陷阱：** 在命令行传入 `--relax-result` **不会** 关闭 `Result`/`Option` 检查。在快速原型阶段，若某个辅助函数需要临时放宽 `Result` 或 `Option` 处理，应在该声明上标注 `@relax_result`，并在发布前移除。
 
+## 向命令行调用者报告失败
+
+入口动作可以返回 `Result<Unit, String>`。将以下内容保存为 `reading.aev`。
+
+```aevia,run
+fn main(): IO (Result<Unit, String>) = do
+    let elapsed = 2.0 s
+    if elapsed > 0.0 s then pure(Ok(())) else pure(Err("invalid reading"))
+```
+
+执行 `aevia run reading.aev`，成功时没有输出。将时长改为 `0.0 s` 并再次运行，标准错误流中的诊断包含 `invalid reading`。紧接着在 POSIX shell 中执行 `echo $?`，或在 PowerShell 中查看 `$LASTEXITCODE`，结果均为 1。只打印消息无法向调用脚本传递这一失败信号。
+
 ## 下一步
 
 继续阅读[符号与数值工作流](24-symbolic-and-numeric-workflows.md)，或回顾[先验证输入，再分配计算资源](19-validate-external-input.md)了解边界解析模式。

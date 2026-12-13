@@ -86,6 +86,22 @@ Replace the constant acceleration term with a cubic term representing a constant
 
 Choose a point away from singularities and evaluate the symbolic derivative there. Approximate the same derivative with a centered difference using the original function. Halve the step and compare again. Agreement checks your model in that neighborhood. Domain assumptions and a successful evaluation at one point have distinct roles in the symbolic calculation.
 
+## Inspect the scope of a proof
+
+Is the fourth power greater than 16? The two branches below exclude the entire closed interval from −2 to 2. Compare the same claim after leaving the block.
+
+```aevia,run
+fn main(): IO Unit = do
+    let x: Real = symbol("x")
+    let bounded = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+    let free = prove_report(x^4 > 16)
+    match (bounded, free) with
+    | (Ok(a), Ok(b)) -> println((a.status, b.status))
+    | _ -> println("proof request failed")
+```
+
+Expect `("Proven", "Unresolved")`. The first query needs a proof on both branches. The second has no bound on `x`. An unresolved report is a successful query without a proof. An `Err` means the request itself failed. Try replacing `x < -2` with `x < 0` and use −1 to explain the new result.
+
 ## Common pitfalls
 
 - **`Real` vs `Float` in symbolic expressions**: Annotate symbolic parameters with `Real[...]` so decimal literals remain exact rationals instead of rounding to binary `Float` before RSSN simplifies them.

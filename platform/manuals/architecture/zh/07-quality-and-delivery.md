@@ -52,3 +52,14 @@ flowchart TD
 手册检查器配对章节、组合多文件示例并调用工具链。标准库门槛核对生成源码、渲染声明与站点参考。LSP 和 DAP 测试驱动真实协议进程。发布直接消费通过 CI 的编辑器包，并验证原生归档的启动、命名与校验和。
 
 门槛失败后从相应产物的生产入口定位。内核契约差异检查注册与生成表，参考差异检查 CLI 渲染与源码注释，打包问题检查三元组和归档内容。托管发布在上传前校验标签身份和已有发布。后续发布使用独立不可变标签，安装器能并存运行已发布旧版。
+
+## 复现文档检查
+
+在 Aevia 仓库根目录操作，将配套的 RSSN 检出到 `../rssn`。如果只改入门教程，可用已构建的 CLI 运行手册检查器。语言规则改变时，先更新两种语言的规范。以下命令重新生成合订本并执行相关 Bazel 测试。
+
+```sh
+bazel run //:refresh_spec
+bazel test //:contracts_test //:doc_snippets_test
+```
+
+算子变更时，先用 `bazel run` 依次运行 `//:refresh_kernel`、`//:refresh_stdlib`、`//:refresh_stdlib_reference` 和 `//:rssn_api_audit`。将生成物差异与领域测试一起审查。修改依赖后，在受影响的仓库中用 `bazel run //:refresh_attributions` 刷新许可声明，再用 `bazel test //:attributions_check_test` 校验。

@@ -176,6 +176,15 @@ fn read_edition(directory: &Path) -> Result<BTreeMap<String, ChapterSource>, Str
     Ok(chapters)
 }
 
+// A file opened from disk has no registry origin for routes such as /spec.
+fn external_link(href: &str) -> String {
+    if href.starts_with('/') && !href.starts_with("//") {
+        format!("https://aevia.apich.org{href}")
+    } else {
+        href.to_owned()
+    }
+}
+
 fn render_edition(sources: &BTreeMap<String, ChapterSource>) -> Vec<ManualChapter> {
     sources
         .iter()
@@ -183,7 +192,7 @@ fn render_edition(sources: &BTreeMap<String, ChapterSource>) -> Vec<ManualChapte
             let html = aevia_registry_docs::render_manual_markdown(&source.body, &|href| {
                 match local_chapter(sources, href) {
                     | Some((target, fragment)) => format!("{target}.html{fragment}"),
-                    | None => href.to_string(),
+                    | None => external_link(href),
                 }
             });
             let (html, toc) = extract_headings(&html, "");
@@ -197,7 +206,7 @@ fn render_edition(sources: &BTreeMap<String, ChapterSource>) -> Vec<ManualChapte
                         | None => format!("#section-{target}"),
                     }
                 } else {
-                    href.to_string()
+                    external_link(href)
                 }
             });
             let (combined_html, _) = extract_headings(&combined, &format!("section-{slug}-"));
@@ -463,4 +472,29 @@ fn render_root_index() -> String {
         <li><a href=\"architecture/zh/index.html\">中文（多页版）</a> · <a href=\"aevia-architecture-zh.html\">单文件</a></li>\
         </ul></section></div>";
     render_shell(Lang::En, "Documentation", "", body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exported_chapters_keep_local_navigation_and_resolve_registry_routes() {
+        let sources = BTreeMap::from([(
+            "01-start".to_owned(),
+            ChapterSource {
+                title: "Start".to_owned(),
+                body: "[local](01-start.md) [spec](/spec?lang=zh) [other](https://example.org/x)"
+                    .to_owned(),
+            },
+        )]);
+        let chapters = render_edition(&sources);
+        let chapter = &chapters[0];
+        assert!(chapter.html.contains("href=\"01-start.html\""));
+        assert!(chapter.combined_html.contains("href=\"#section-01-start\""));
+        for html in [&chapter.html, &chapter.combined_html] {
+            assert!(html.contains("href=\"https://aevia.apich.org/spec?lang=zh\""));
+            assert!(html.contains("href=\"https://example.org/x\""));
+        }
+    }
 }

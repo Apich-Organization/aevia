@@ -29,6 +29,12 @@ The documentation worker claims pending versions within a database transaction. 
 
 Simple Markdown paragraphs render directly from escaped text and inline formatting events. Content with links, tables or raw HTML goes through the full renderer and sanitizer. Builds without the compiler renderer recognize the common single-line declaration visibility attributes.
 
+## Which time does a signature check use?
+
+For a new action the registry calls `verify_current` with the current UTC Unix time. OpenPGP certificate, signing subkey and signature validity are checked for that action. A missing expiration does not impose a deadline. An explicit lifetime ends at the expiration instant. A future creation time is invalid.
+
+Historical archive checks use `verify_detached` to verify the signed bytes. Keep the original statement, key and archive digest together. When diagnosing a failure, first compare the downloaded digest with the statement, then inspect the signer and the operation being authorized. An archive that still verifies does not grant permission to publish another version.
+
 ## Public reading and private execution
 
 The first-party Markdown representations and the JSON standard-library catalog come from the same validated snapshots as the public HTML. Readers can discover them through `/llms.txt` or HTML response links. The sitemap lists published chapters and translations. Package data has independent JSON search, resolution and index routes. These endpoints publish data and require no execution permissions.

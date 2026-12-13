@@ -66,8 +66,12 @@ The editor analysis tracks edit overlays and positions in the protocol encoding.
 
 Repeated queries reuse outlines, semantic tokens and source indexes attached to the cached program snapshot. Clients can request semantic tokens for the whole document or for a visible range. The first cursor query builds the index it needs for the module's name occurrences, lexical scopes or checked expressions. Outline and navigation ranges share the module's line index. Formatting parses the buffer directly and skips loading and checking its imports. Document highlights use the same declaration identity as references and return only occurrences in the focused buffer. A change to a loaded input creates a new snapshot with its own indexes.
 
-## Scoped formal constructs, IR verification, and editor sync
+## Where proof obligations are checked
 
-- **First-class formal syntax**: `assuming <Prop> { ... }` scoped blocks, `where <Prop>` function constraints, `Prop` type, and `@theorem` / `@predicate` / `@budget` / `@contract` attributes flow from `aevia-syntax` through `aevia-types` and `.aevi` v5 disk caches.
-- **IR & Native Proving (`aevia-ir`, `aevia-core/src/proof_source.rs`)**: `aevia-ir` propagates `facts`, verifies domain/contract obligations (`verify.rs`), and preserves `BooleanFacts` without unsafe float reassociation (`optimize.rs`). Native `prove(Prop)` / `prove_report(Prop)` queries `DeductionContext` and falls back to `rssn::deduction::prove_sparse_poly_sign` (SOS/CAD).
-- **LSP & Editor Plugins (`aevia-analysis`, `editors/`)**: `aevia-analysis` provides hover diagnostics and quick-fixes for formal obligations, and all 9 editor syntax definitions (`vscode`, `jetbrains`, `sublime`, `vim`, `emacs`, `kate`, `tree-sitter-aevia`, `helix`, `zed`) highlight `assuming`, `where`, and `Prop`.
+The parser retains the source scope of `assuming`, `where`, `@predicate`, `@theorem` and `@contract`. The type checker distinguishes propositions from runtime booleans. A callable can carry obligations through aliases and generic forwarding. The IR verifier checks which facts hold at a use site before an optimization can remove a runtime guard.
+
+For a polynomial comparison, `aevia-core/src/proof_source.rs` lowers the two sides to a difference. The case solver in `proof_source/cases.rs` can first try a global sum-of-squares witness. If a disjunction matters, each required branch must discharge its goal. The solver can reuse affine bounds and replay rational Bernstein certificates. An exhausted budget leaves a diagnostic. It cannot turn a missing proof into permission to rewrite.
+
+Compare `prove_report(x^4 > 16)` inside and outside `assuming (x > 2) || (x < -2)`. The first proof needs both alternatives. Outside the scope the report is unresolved. The [worked example](/book/07-symbolic-calculation?lang=en) demonstrates the distinction between an unresolved report and a failed request. The regression case lives in `tests/domain_proof_scope.aev`.
+
+Editor hovers and quick fixes use source analysis. A hover describes a contract or theorem. Only an executed proof request yields the report for the current arguments and assumptions.

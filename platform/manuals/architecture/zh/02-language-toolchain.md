@@ -66,8 +66,12 @@ flowchart LR
 
 重复查询复用程序快照中的文档大纲、语义标记和源码索引。客户端可以请求整篇文档或指定可见范围的语义标记。光标查询在首次用到模块的名称位置、词法作用域或已检查的表达式时建立相应索引。大纲和导航共用模块的行号索引来计算范围。格式化直接解析当前缓冲区，跳过导入加载和类型检查。文档内的同符号高亮与引用查询共用声明身份，只返回当前缓冲区中的出现位置。加载器观察到输入变更后，新快照会建立自己的索引。
 
-## 作用域形式化结构、IR 验证与编辑器同步
+## 证明义务在哪里检查
 
-- **一等形式化语法**：`assuming <Prop> { ... }` 作用域块、`where <Prop>` 函数约束、`Prop` 类型及 `@theorem` / `@predicate` / `@budget` / `@contract` 属性贯穿 `aevia-syntax`、`aevia-types` 与 `.aevi` v5 磁盘缓存。
-- **IR 与原生证明（`aevia-ir`、`aevia-core/src/proof_source.rs`）**：`aevia-ir` 传播 `facts`、验证定义域与契约义务（`verify.rs`），并在不重排浮点运算的前提下运行 `optimize.rs`。原生 `prove(Prop)` / `prove_report(Prop)` 依次查询 `DeductionContext` 与 `rssn::deduction::prove_sparse_poly_sign`（SOS/CAD）。
-- **LSP 与编辑器插件（`aevia-analysis`、`editors/`）**：`aevia-analysis` 提供形式化义务的悬停诊断与快速修复，全部 9 个编辑器插件（`vscode`、`jetbrains`、`sublime`、`vim`、`emacs`、`kate`、`tree-sitter-aevia`、`helix`、`zed`）已同步 `assuming`、`where` 与 `Prop` 语法高亮。
+解析器保留 `assuming`、`where`、`@predicate`、`@theorem` 与 `@contract` 的源码作用域。类型检查器区分命题和运行时布尔值。可调用对象经过别名和泛型转发仍可携带证明义务。优化器消除运行时检查之前，IR 验证器先核实使用点有哪些成立的事实。
+
+对于多项式比较，`aevia-core/src/proof_source.rs` 将两端降为差式。`proof_source/cases.rs` 中的分支求解器可先尝试寻找全局平方和见证。若结论依赖析取条件，每个必要分支都要完成证明。求解器可复用仿射边界，回放有理 Bernstein 证书。预算耗尽会产生诊断，缺少证明时不能据此授权重写。
+
+比较在 `assuming (x > 2) || (x < -2)` 内外查询 `prove_report(x^4 > 16)` 的结果。块内证明需要覆盖两种情况，离开作用域后报告为未决。[完整示例](/book/07-symbolic-calculation?lang=zh)展示了未决报告与请求失败的区别。对应回归用例在 `tests/domain_proof_scope.aev`。
+
+编辑器悬浮提示与快速修复来自源码分析。悬浮提示描述契约或定理，执行证明请求才能获得基于本次实参和假设的报告。

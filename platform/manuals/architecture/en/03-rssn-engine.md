@@ -77,8 +77,12 @@ The concrete expression and the equivalence class have different lifetimes. Extr
 
 An integrator that needs adaptive time stepping owns its work arrays and termination criteria. A graph routine may call it through a typed adapter. Compiled scalar code takes a separate register-and-buffer path. Choosing that path can change supported precision or execution resources. The backend feature and capability predicates therefore belong in a reproducible numerical run. [Call and ownership contracts](04-abi-and-persistence.md)
 
-## Unified CERG–TPK & Risch–Trager–Bronstein Integration
+## Reading a kernel result
 
-- **Revision-Cached SOS Facts**: `Graph::derive_facts` runs bounded `O(n)` diagonal sum-of-squares inference (`infer_polynomial_facts`) on real polynomial e-nodes so conditional rewrites (`abs`, `sqrt`, `atan`, `ln`) unlock automatically in normal `Session::compute`.
-- **`CertifiedKernelBridge` & Interchange**: `Installer::certified_kernel` wraps `CertifiedKernel` implementations (`SchwarzSymmetry`, `LimitIntegralInterchange`) into `Tier::Reduce` e-graph kernels, automatically verifying `Judgment`s against `deduction::Context` and recording proof-trace edges alongside `DifferentiateIntegral` (fixed-interval & `ImproperLeibniz`).
-- **Unified Mixed Integration**: `rules::calculus::risch` and `trager` share `TowerCache`, small-matrix `rref_small` / `modular_linear` Dixon lifting, `SpecialResidualRegistry`, and `Session::diagnose_integral`.
+Track three different questions when debugging a symbolic computation.
+
+1. **Was the transformation justified?** The equality graph proposes alternatives. The proposition graph tracks facts and their support. A checked judgment can be shared through a proof DAG. Branch-specific facts must stay with their premises when branches merge.
+2. **Did search finish?** A rule can hit its result limit or exhaust its matching budget. A stationary graph lets the scheduler skip idle backoff rounds. A partial search does not establish that no equivalent expression exists.
+3. **What was returned?** A symbolic integral may retain a residual. `Session::diagnose_integral` exposes the decision for supported towers. Risch and Trager reductions can produce checkable identities. Reversing integrals also needs analytic premises, such as absolute integrability for signed Fubini interchange.
+
+Numerical work has different checks. A continuation routine verifies a path, a Krylov solver checks residuals, and an adaptive quadrature routine compares local error estimates against a tolerance. Record the solver configuration and the evidence it returned. A small numerical residual alone cannot certify a symbolic identity.

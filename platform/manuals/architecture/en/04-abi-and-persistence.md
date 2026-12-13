@@ -14,6 +14,19 @@ A pinned native call can borrow a large contiguous `Float` tensor from the inter
 
 An exact native `Option` tensor carries its declared element schema even when empty. Populated tensors also carry each observed tag and its payload evidence. Both the generated binding and `from_value` use that evidence to check the requested type.
 
+## From a kernel signature to a source call
+
+For the paired release snapshot, the two inventories answer different questions.
+
+| Inventory | Breakdown | What it establishes |
+|---|---|---|
+| RSSN manifest | 4,608 declarations, 1,179 reviewed overlays, 586 witnessed operators | The origin of the kernel signature for each of 6,373 operators. All `num_*` entries require source declarations. |
+| Aevia domain modules | 931 curated, 965 from reviewed overlays, 368 from replay evidence, 4,109 dynamic | Which calls expose specific parameter and result types. All 6,373 have a route, but only 2,264 have typed domain interfaces. |
+
+For example, `graph_shortest_path_unweighted` accepts a graph handle and a starting vertex. Its typed wrapper returns `Result<Tensor<2, Int>, OpError>`. An invalid start is an error. In contrast, a valid search for a primitive root can succeed without finding one. `primitive_root_option` represents that case with `Ok(None)`. Preserve both layers when writing adapters.
+
+To review a new overload, inspect the manifest source, `crates/aevia-rssn/domains.overlay`, the generated coverage report and the matching domain test. A replay sample demonstrates an observed call. Optional arities and parameter constraints still need explicit review. See the [graph example](/book/24-symbolic-and-numeric-workflows?lang=en).
+
 ## Binary and text formats
 
 RSSN uses native bincode-next encoding for its binary manifest and compute records. The binary layout of existing public records is checked against the previous Serde encoder. JSON remains the self-describing text form. The deterministic CBOR interface retains the Serde data model and field names. C stores term handles as integers and returns allocated text or byte buffers through explicit ownership functions.

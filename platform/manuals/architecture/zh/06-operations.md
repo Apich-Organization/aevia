@@ -38,6 +38,16 @@ flowchart LR
 
 每个来源有独立轮询器，文件扫描在阻塞线程运行。连续两次扫描观察到相同候选才开始读取。扫描和读取有上限。Unix 指纹除字节数和修改时间外还包含设备、inode 和变更时间。解析前后核对指纹。成功后用短写锁交换共享 `Arc`，持有旧快照的请求可以完成。损坏 JSON、已发布规范译本或模块缺失，以及不完整的双语手册，都会保留上一份有效版本。重复错误不会持续刷日志，并会延迟重试。确实需要删除受保护的规范章节或标准库模块时，在新实例启动时生效。
 
+## 排查页面没有更新
+
+| 现象 | 优先检查 |
+|---|---|
+| 规范章节的修改没有出现 | 检查 `AEVIA_SPEC_DIR` 及其 `en/` 下的对应文件。独立 HTML 合订本是另一份产物。 |
+| 教程保留旧版章节 | 在 `AEVIA_MANUALS_DIR` 下比较对应手册两种语言的文件名，在服务日志中查找 `documentation reload deferred`。 |
+| 只有标准库没有更新 | 先查看 `AEVIA_STDLIB_DOCS_DIR` 下的 `stdlib-docs.json`。当 JSON 与 Markdown 并存时，加载器优先使用 JSON。 |
+
+三条监听路径独立工作。一起发布配套版本，并在每个路由上检查一项已知变化。重启进程会丢失内存中上一次成功加载的快照，因此应在重启前验证挂载内容。
+
 ## 部署验收
 
 检查 HTTPS 和真实包查询，读取双语章节并下载独立 HTML。请求 `/llms.txt`、其链接到的 Markdown 和 `/stdlib/catalog.json`。核对规范链接与站点地图的域名。在预演部署中替换内容，验证无效更新后的恢复。启用运行器时检查正常程序、失败程序和超时。命令和恢复步骤见[部署手册](https://github.com/Apich-Organization/aevia/blob/v0.1/platform/docs/DEPLOY.zh.md)，实现入口是 `main.rs`、`config.rs`、`reload.rs` 和 `state.rs`。

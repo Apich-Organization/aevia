@@ -30,6 +30,10 @@ Use sparse representations for matrices with few nonzero entries, such as graph 
 
 Add a third sensor and write down the new shape before changing the literal. Then test whether one row sums to one, the invariant that makes its prediction a weighted average. Look up axis-specific reductions before applying a global reduction to a multidimensional dataset.
 
+## Select the end of a sample window
+
+For `v = [10, 20, 30, 40]`, `v[..2]` stops before index 2 and `v[..=1]` includes index 1. Both give `[10, 20]`. Use `v[2..=]` for the remaining samples. On a matrix, `a[0]` removes the row axis while `a[0..=0]` keeps one row and both axes. Preserve that axis when the next operation expects a matrix.
+
 ## Check your understanding
 
 Label each axis with its meaning and units where applicable. Calculate one row by hand before comparing the full result. Swap the two columns without changing the readings and explain the changed result. The shape checker verifies extents, while the hand calculation verifies which sensor each column represents. [Solve and check a residual](20-solve-with-a-residual.md)

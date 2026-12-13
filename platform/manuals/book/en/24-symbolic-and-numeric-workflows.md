@@ -53,6 +53,24 @@ fn main(): IO Unit = do
 
 > **Tip:** Keep symbolic models in `Real[...]` when deriving formulas and identities, then lower to `Float[...]` at the numerical solver boundary. Use `aevia rssn --describe <op>` to inspect any linked RSSN operator's dimension rule.
 
+## Follow a typed graph across the kernel boundary
+
+A graph handle preserves connectivity while two calls share the current RSSN session. Construct a path and query it before converting any values to text.
+
+```aevia,run
+import Rssn_Graph as Graph
+
+fn main(): IO Unit =
+    match Graph.graph_path(3) with
+    | Err(_) -> println("could not construct the path")
+    | Ok(path) ->
+        match Graph.graph_shortest_path_unweighted(path, 0) with
+        | Ok(rows) -> println(rows)
+        | Err(_) -> println("invalid graph or start vertex")
+```
+
+The rows are `[[0, 0, -1], [1, 1, 0], [2, 2, 1]]`. Each row gives the vertex, distance in edges and predecessor. The source has no predecessor. Follow the third column from 2 back to 0. Changing the start to 3 reaches the error branch because the vertices are numbered from 0 to 2. For the distinction between an invalid request and a missing mathematical answer, see [Error handling](23-error-handling-and-relax-result.md).
+
 ## Next steps
 
 Continue to [Performance, JIT, and parallelism](25-performance-jit-and-parallelism.md) to accelerate pure numerical kernels.

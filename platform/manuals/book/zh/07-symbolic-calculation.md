@@ -83,6 +83,22 @@ fn demo(): _ = do
 
 选一个远离奇点的点，对符号导数求值。再用原函数的中心差分近似同一导数，将步长减半后继续比较。相符说明模型在该邻域的结果一致。定义域假设和单点求值分别约束符号计算的不同环节。
 
+## 检查证明的作用域
+
+四次方是否大于 16？下面两个分支合起来排除了从 −2 到 2 的整个闭区间。离开假设块后，再查询一次同一命题。
+
+```aevia,run
+fn main(): IO Unit = do
+    let x: Real = symbol("x")
+    let bounded = assuming (x > 2) || (x < -2) { prove_report(x^4 > 16) }
+    let free = prove_report(x^4 > 16)
+    match (bounded, free) with
+    | (Ok(a), Ok(b)) -> println((a.status, b.status))
+    | _ -> println("proof request failed")
+```
+
+预期输出为 `("Proven", "Unresolved")`。第一次查询需要在两个分支上都证明命题。第二次没有对 `x` 的约束。未决报告表示查询成功但未获得证明，`Err` 表示请求本身失败。把 `x < -2` 改为 `x < 0`，尝试用 −1 解释新结果。
+
 ## 常见陷阱
 
 - **符号表达式中的 `Real` 与 `Float`**：为符号参数标注 `Real[...]`，使十进制字面量保持精确有理数，避免在 RSSN 化简前被舍入为二进制 `Float`。
