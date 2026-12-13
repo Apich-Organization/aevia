@@ -426,8 +426,17 @@ jobs:
           module-root: aevia
           bazelisk-cache: true
           repository-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+      - name: Install offline documentation test driver
+        run: |
+          google-chrome --version
+          npm ci --prefix tools/doc-browser --ignore-scripts --no-audit --no-fund
       - name: Verify contracts, documentation and editor protocols
         run: bazel test //:contracts_test //:doc_snippets_test //:rssn_api_audit_test //:editor_protocol_test //:release_inputs_test
+      - name: Test offline documentation in Chrome
+        run: bazel test //:doc_browser_test
       - name: Verify release notes and source links
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')

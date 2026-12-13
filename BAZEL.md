@@ -50,6 +50,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test --define=rssn_bounded_tests=1 //:joint_test` | Run the default suites in both workspaces and discard completed test executables in batches of two. |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | Run both workspaces while discarding completed integration binaries one batch at a time |
 | `bazel test //:platform_scripts_test` | Deployment and development script fixtures |
+| `bazel test //:doc_browser_test` | Open offline CLI pages, manual exports and package documentation in Chrome or Chromium. Install Node.js and run `npm ci --prefix tools/doc-browser --ignore-scripts` first. The browser must be on PATH. |
 | `bazel test //:platform_test` | PostgreSQL integration and compiler-free documentation crate tests |
 | `bazel test //:editor_config_test //:editor_protocol_test` | Editor configuration, Tree-sitter parser, LSP and DAP |
 | `bazel test //:editor_kate_test //:editor_zed_runnables_test //:editor_zed_wasm_test` | Kate highlighting, Zed queries and the WASI extension |
