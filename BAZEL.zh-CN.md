@@ -47,6 +47,7 @@ bazel test --override_module=rssn=/work/rssn-worktree //:joint_test
 | `bazel test //:integration_test` | 两个仓库的全特性、数据库、编辑器和语言绑定集成测试 |
 | `bazel test //:rust_all_features_test` | Aevia 全特性 Rust 测试 |
 | `bazel test //:joint_all_features_test` | RSSN 和 Aevia 的全特性 Rust 测试 |
+| `bazel test --define=rssn_bounded_tests=1 //:joint_test` | 两个工作区的默认测试每批运行两个集成测试目标，运行后回收测试程序。 |
 | `bazel test --define=rssn_bounded_tests=1 //:joint_all_features_test` | 运行两个工作区的全特性测试，每批回收已完成的集成测试二进制文件 |
 | `bazel test //:platform_scripts_test` | 运行部署和开发脚本的测试用例 |
 | `bazel test //:platform_test` | PostgreSQL 平台测试和无编译器特性的文档包测试 |
@@ -67,6 +68,23 @@ Linux 基准任务默认检查尾调用和 CLI。手动触发 CI 时启用 `full
 即可运行完整基准组。耗时会写入任务日志。
 
 运行平台数据库测试时，请设置 `AEVIA_TEST_DATABASE_URL` 指向可供测试的数据源。测试自行建立临时 GPG 密钥。编辑器目标根据所选测试使用 Node.js、PyYAML、Vim、Emacs、Helix、`ksyntaxhighlighter6` 或 `tree-sitter`。Zed WASI 测试需要 `wasm32-wasip2` 和 Clippy。打包需要 npm、Java 21 和 Gradle。RSSN 的 header、manifest、witness 和绑定更新目标也可以从 Aevia 使用，例如 `bazel run @rssn//:refresh_witness` 或 `bazel build @rssn//:manifest`。更新命令只在生成成功后发布指定文件，并会检查生成期间是否有人改动同一文件。
+
+## 第三方许可清单
+
+修改锁文件、依赖、许可配置或模板后，在 Aevia 根目录更新 `ATTRIBUTIONS.md` 和
+`platform/ATTRIBUTIONS.md`。两个工作区分别读取各自的 `about.toml`，共用根目录的 `about.hbs`。
+
+```sh
+cargo install --locked cargo-about@0.9.3
+cargo fetch --locked
+cargo fetch --locked --manifest-path platform/Cargo.toml
+bazel run //:refresh_attributions
+bazel test //:attributions_check_test
+```
+
+CI 在 `//:test` 之外单独执行此项检查，用 `--frozen` 在临时目录重新生成两份清单，任一文件缺失或过期都会报错。
+在 `../rssn` 运行 `cargo fetch --locked` 后，也可以从 Aevia 根目录用
+`bazel run @rssn//:refresh_attributions` 和 `bazel test @rssn//:attributions_check_test` 更新和检查库的清单。
 
 ## 发布与测速
 
