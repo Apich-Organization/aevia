@@ -148,6 +148,23 @@ fn a_name_list_imports_only_those_names() {
 }
 
 #[test]
+fn an_unselected_export_does_not_replace_a_prelude_function() {
+    let scratch = Scratch::new("unselected");
+    scratch.write("Values.aev", "module Values\nlet cg = 7\nlet two = 2.0\n");
+    let entry = scratch.write(
+        "main.aev",
+        r#"import Values { two }
+
+fn main(): IO Unit = do
+    let a = convert<Csr>(sparse_coo([1, 1], [(0, 0)], [two]))
+    let result = cg(a, [two], 1e-10, 500)
+    println("{result.converged}")
+"#,
+    );
+    assert_eq!(run(&entry), "true\n");
+}
+
+#[test]
 fn a_missing_export_points_to_the_import_that_requested_it() {
     let scratch = Scratch::new("missing-export-span");
     scratch.write("Values.aev", "module Values\nlet present = 1\n");

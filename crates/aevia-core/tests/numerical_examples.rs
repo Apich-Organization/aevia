@@ -12,11 +12,14 @@ fn dimensioned_math_and_portable_models_work_in_both_engines() {
         .spawn(|| {
             for name in [
                 "riemann_hilbert_jump.aev",
+                "rssn.aev",
+                "symbolic_poisson_boundary.aev",
                 "point_cloud_persistence.aev",
                 "dimensioned_numerics.aev",
                 "portable_models.aev",
                 "physical_functions.aev",
                 "native_autodiff.aev",
+                "native_adaptive_quadrature.aev",
                 "native_backend.aev",
                 "native_execution.aev",
                 "native_jacobian.aev",

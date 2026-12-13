@@ -2377,16 +2377,7 @@ fn publish_constructors(
         };
         let qualified = format!("{}.{name}", module.path.join("."));
         crate::value::bump_environment();
-        interp.globals.insert(qualified, value.clone());
-        for alias in &module.aliases {
-            let key = if alias.is_empty() {
-                name.clone()
-            } else {
-                format!("{alias}.{name}")
-            };
-            crate::value::bump_environment();
-            interp.globals.insert(key, value.clone());
-        }
+        interp.globals.insert(qualified, value);
     }
 }
 
@@ -2437,10 +2428,6 @@ fn replica_file_key(module: &LoadedModule) -> std::sync::Arc<str> {
 /// Each module gets its own scope so that two modules may both define a
 /// private helper, and every top-level name is also exported under its
 /// qualified name so that importers can reach it.
-#[expect(
-    clippy::too_many_lines,
-    reason = "install module scopes and their exports in source dependency order"
-)]
 pub fn run_modules(
     interp: &mut crate::Interp,
     program: &Program,
@@ -2485,6 +2472,12 @@ pub fn run_modules(
                         format!("{}.{name}", import.prefix)
                     };
                     crate::value::bump_environment();
+                    // Only expose the entry point's actual imports for REPL
+                    // inspection. Publishing every alias from every dependency
+                    // lets unselected names replace unrelated prelude functions.
+                    if index == last {
+                        interp.globals.insert(key.clone(), value.clone());
+                    }
                     scope.vars.borrow_mut().insert(key, value.clone());
                 }
             }
@@ -2541,25 +2534,6 @@ pub fn run_modules(
         // its identity is A's type, not whichever same-named type was checked
         // first (D6).
         publish_constructors(interp, module);
-        // The checker resolved `G.f` and the bare `f` of an `open`; the
-        // runtime has to publish the same keys or the two disagree.
-        let qualified = module.path.join(".");
-        let names = crate::top_level_names(&module.module);
-        for prefix in &module.aliases {
-            for name in &names {
-                let from = format!("{qualified}.{name}");
-                let Some(value) = interp.globals.get(&from).cloned() else {
-                    continue;
-                };
-                let to = if prefix.is_empty() {
-                    name.clone()
-                } else {
-                    format!("{prefix}.{name}")
-                };
-                crate::value::bump_environment();
-                interp.globals.insert(to, value);
-            }
-        }
     }
     diagnostics
 }

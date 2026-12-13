@@ -10,7 +10,6 @@
 //! The output is a [`CheckedModule`] whose export table the runtime consumes:
 //! it records which names are values, constructors, types or units, and their
 //! types after defaulting.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -28,6 +27,10 @@
         clippy::unreachable,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use crate::CallableId;
@@ -3530,7 +3533,7 @@ impl Checker {
         }
 
         self.declare_module_types(module, imports);
-        let inherited_values = self.inherited_initializers(module);
+        let inherited_values = self.inherited_initializers(module, imports.exports);
         let signatures = self.seed_module_signatures(module);
         let schemes = self.check_module_bodies(module, &signatures, &inherited_values);
         self.finalize_top_level_bindings(&signatures.pending, schemes);
@@ -3608,29 +3611,58 @@ impl Checker {
     fn inherited_initializers(
         &self,
         module: &Module,
+        imports: &[Import],
     ) -> HashMap<String, InheritedValue> {
         // Keep imported values available inside a first nonrecursive
         // initializer that shadows them. Everywhere else forward references
         // must select the new local reservation and its own evidence.
+        let mut seen = HashSet::new();
         module
             .decls
             .iter()
             .filter_map(|decl| {
-                if let DeclKind::Let { pattern, .. } = &decl.kind
-                    && let PatKind::Var(name) = &pattern.kind
-                    && let Some(scheme) = self.globals.get(name)
-                {
-                    Some((
-                        name.clone(),
-                        InheritedValue {
-                            scheme: scheme.clone(),
-                            headers: self.generic_bindings.get(name).cloned(),
-                            callable: self.global_callables.get(name).cloned(),
-                        },
-                    ))
-                } else {
-                    None
+                let DeclKind::Let {
+                    pattern,
+                    ty,
+                    value,
+                    rec: false,
+                    ..
+                } = &decl.kind
+                else {
+                    return None;
+                };
+                let PatKind::Var(name) = &pattern.kind else {
+                    return None;
+                };
+                if !seen.insert(name) {
+                    return None;
                 }
+                let mut scheme = self.globals.get(name).cloned();
+                // A direct primitive re-export (`let cg = cg`) forwards
+                // the value namespace, even when the unit table also
+                // recognises the spelling (centigram). Keep actual imports
+                // and ordinary bare unit references (`let mass = cg`) intact.
+                if ty.is_none()
+                    && matches!(&value.kind, ExprKind::Var(rhs) if rhs == name)
+                    && matches!(scheme.as_ref().map(|s| &s.ty), None | Some(Type::UnitOf(_)))
+                    && self.units.lookup(name).is_some()
+                    && !self.checked.exports.contains_key(name)
+                    && !imports
+                        .iter()
+                        .any(|(prefix, exports)| prefix.is_empty() && exports.contains_key(name))
+                    && let Some(candidate) =
+                        builtins::schemes(name).and_then(|v| v.into_iter().next())
+                {
+                    scheme = Some(candidate);
+                }
+                Some((
+                    name.clone(),
+                    InheritedValue {
+                        scheme: scheme?,
+                        headers: self.generic_bindings.get(name).cloned(),
+                        callable: self.global_callables.get(name).cloned(),
+                    },
+                ))
             })
             .collect()
     }
@@ -6211,6 +6243,17 @@ impl Checker {
                 };
                 Type::tensor(shape, elem)
             },
+            | Type::Record(row) => {
+                // Tuples are also records. Preserve open row tails while
+                // allocating a separate extent variable for each field.
+                let mut row = row.clone();
+                let mut next = &mut row;
+                while let Row::Extend { ty, tail, .. } = next {
+                    **ty = self.replace_shape_wildcards(ty, wildcards);
+                    next = tail;
+                }
+                Type::Record(row)
+            },
             | Type::Fn(params, ret) => {
                 Type::func(
                     params
@@ -6711,8 +6754,7 @@ impl Checker {
                 then_branch,
                 else_branch,
             } => {
-                let cond_ty = self.synth(cond);
-                self.expect_bool(&cond_ty, cond.span);
+                self.check_condition(cond);
                 let branch = self.infer.fresh_type();
                 self.check(then_branch, &branch);
                 self.check(else_branch, &branch);
@@ -6731,15 +6773,7 @@ impl Checker {
             | ExprKind::Do { stmts } => self.synth_do(stmts, expr.span),
             | ExprKind::Record { base, fields } => self.synth_record(base.as_deref(), fields),
             | ExprKind::Field { base, name } => self.synth_field(base, name, expr.span),
-            | ExprKind::Tuple(items) => {
-                let types: Vec<Type> = items.iter().map(|item| self.synth(item)).collect();
-                Type::record(
-                    types
-                        .into_iter()
-                        .enumerate()
-                        .map(|(index, ty)| (index.to_string(), ty)),
-                )
-            },
+            | ExprKind::Tuple(items) => Type::tuple(items.iter().map(|item| self.synth(item))),
             | ExprKind::Tensor(items) => self.synth_tensor(items, expr.span),
             | ExprKind::Index { base, indices } => self.synth_index(base, indices, expr.span),
             | ExprKind::Annot { expr: inner, ty } => {
@@ -6786,18 +6820,30 @@ impl Checker {
             | Some(ty) => self.convert_type(ty),
             | None => self.infer.fresh_type(),
         };
-        let saved_return = self.return_type.replace(ret_ty.clone());
-        self.function_inputs.insert(expr.span, arg_types.clone());
-        self.function_stack.push(expr.span);
-        self.check(body, &ret_ty);
-        self.commit_function_literals(expr.span);
+        self.check_lambda_body(expr.span, body, &arg_types, &ret_ty);
+        let ty = Type::func(arg_types.clone(), ret_ty);
+        self.publish_lambda_evidence(expr, &arg_types, &ty);
+        ty
+    }
+
+    /// Both inferred and contextual lambdas enter a level and bind their
+    /// parameters before checking the body. Commit literals before leaving it.
+    fn check_lambda_body(
+        &mut self,
+        site: Span,
+        body: &Expr,
+        inputs: &[Type],
+        result: &Type,
+    ) {
+        let saved_return = self.return_type.replace(result.clone());
+        self.function_inputs.insert(site, inputs.to_vec());
+        self.function_stack.push(site);
+        self.check(body, result);
+        self.commit_function_literals(site);
         self.function_stack.pop();
         self.return_type = saved_return;
         self.scopes.pop();
         self.infer.leave_level();
-        let ty = Type::func(arg_types.clone(), ret_ty);
-        self.publish_lambda_evidence(expr, &arg_types, &ty);
-        ty
     }
 
     fn publish_lambda_evidence(
@@ -6865,8 +6911,7 @@ impl Checker {
                 unguarded.push(arm.pattern.clone());
             }
             if let Some(guard) = &arm.guard {
-                let guard_ty = self.synth(guard);
-                self.expect_bool(&guard_ty, guard.span);
+                self.check_condition(guard);
             }
             self.check(&arm.body, &result);
             self.scopes.pop();
@@ -7239,16 +7284,7 @@ impl Checker {
                         self.report_unify(error, annotation.span);
                     }
                 }
-                let saved_return = self.return_type.replace((**expected_ret).clone());
-                self.function_inputs
-                    .insert(expr.span, expected_params.clone());
-                self.function_stack.push(expr.span);
-                self.check(body, expected_ret);
-                self.commit_function_literals(expr.span);
-                self.function_stack.pop();
-                self.return_type = saved_return;
-                self.scopes.pop();
-                self.infer.leave_level();
+                self.check_lambda_body(expr.span, body, expected_params, expected_ret);
                 self.publish_lambda_evidence(expr, expected_params, &resolved_expected);
                 return;
             },
@@ -7266,8 +7302,7 @@ impl Checker {
                 },
                 _,
             ) => {
-                let cond_ty = self.synth(cond);
-                self.expect_bool(&cond_ty, cond.span);
+                self.check_condition(cond);
                 self.check(then_branch, expected);
                 self.check(else_branch, expected);
                 return;
@@ -7406,7 +7441,7 @@ impl Checker {
         span: Span,
     ) -> Type {
         let resolved = match op {
-            | UnOp::Neg | UnOp::Pos | UnOp::Sqrt => self.force_scalar(ty),
+            | UnOp::Neg | UnOp::Pos => self.force_scalar(ty),
             | _ => self.infer.resolve(ty),
         };
         match op {
@@ -7449,12 +7484,18 @@ impl Checker {
             },
             | UnOp::Sqrt => {
                 match resolved {
-                    | Type::Scalar(rep, dim) => {
-                        // §3.4.2: a root divides, so an integer becomes `Real`.
-                        Type::Scalar(
-                            self.div_rep(rep),
-                            dim.pow(&BigRational::new(1.into(), 2.into())),
-                        )
+                    | Type::Scalar(..) | Type::Var(_) => {
+                        // §2.8: instantiate the same scalar overload as sqrt(x).
+                        // Division would also accept typed Int and Complex,
+                        // neither of which belongs to this overload (§8.2.1).
+                        let signature = self.infer.instantiate(&builtins::scalar_sqrt_scheme());
+                        let result = self.infer.fresh_type();
+                        let call = Type::func(vec![resolved], result.clone());
+                        if let Err(error) = self.infer.unify(&call, &signature) {
+                            self.report_unify(error, span);
+                            return Type::Error;
+                        }
+                        self.infer.resolve(&result)
                     },
                     // §4.9.3: `sqrt : Dyn<ρ> -> Dyn<ρ>`, halving the runtime
                     // exponent.
@@ -11992,6 +12033,14 @@ impl Checker {
         }
     }
 
+    fn check_condition(
+        &mut self,
+        condition: &Expr,
+    ) {
+        let ty = self.synth(condition);
+        self.expect_bool(&ty, condition.span);
+    }
+
     fn expect_bool(
         &mut self,
         ty: &Type,
@@ -12614,26 +12663,89 @@ fn string_constant(expr: &Expr) -> Option<String> {
     reason = "check and store a verified quotation without evaluating its source function"
 )]
 fn verified_theorem_quotation(decl: &DeclKind) -> Option<VerifiedTheoremQuotation> {
+    use aevia_syntax::ast::BinOp;
+    // Fingerprints encode AST identity, not kernel syntax. Only emit fixed
+    // operator names and positional metavariables (including for Unicode
+    // identifiers). Never reinterpret a user function as a kernel primitive.
+    fn quote(
+        expr: &Expr,
+        names: &[&str],
+        fuel: &mut usize,
+    ) -> Option<String> {
+        *fuel = fuel.checked_sub(1)?;
+        match &expr.kind {
+            | ExprKind::Int(n) => Some(n.to_string()),
+            | ExprKind::Var(name) => {
+                let index = names.iter().position(|arg| *arg == name)?;
+                Some(format!("meta(arg{index})"))
+            },
+            | ExprKind::Unary { op, operand } => {
+                let arg = quote(operand, names, fuel)?;
+                Some(match op {
+                    | UnOp::Pos => arg,
+                    | UnOp::Neg => format!("(-{arg})"),
+                    | UnOp::Not => format!("not({arg})"),
+                    | UnOp::Sqrt => format!("sqrt({arg})"),
+                })
+            },
+            | ExprKind::Binary { op, left, right } => {
+                let a = quote(left, names, fuel)?;
+                let b = quote(right, names, fuel)?;
+                let name = match op {
+                    | BinOp::Add => "add",
+                    | BinOp::Sub => return Some(format!("({a}-{b})")),
+                    | BinOp::Mul => "mul",
+                    | BinOp::Div => return Some(format!("({a}/{b})")),
+                    | BinOp::Pow => "pow",
+                    | BinOp::Eq => "eq",
+                    | BinOp::Ne => "ne",
+                    | BinOp::Lt => "lt",
+                    | BinOp::Le => "le",
+                    | BinOp::Gt => "gt",
+                    | BinOp::Ge => "ge",
+                    | BinOp::And => "and",
+                    | BinOp::Or => "or",
+                    | _ => return None,
+                };
+                Some(format!("{name}({a},{b})"))
+            },
+            | _ => None,
+        }
+    }
     let DeclKind::Fn {
-        where_clause, body, ..
+        args,
+        where_clause,
+        body,
+        ..
     } = decl
     else {
         return None;
     };
     let ExprKind::Binary {
-        op: aevia_syntax::ast::BinOp::Eq,
+        op: BinOp::Eq,
         left,
         right,
     } = &body.kind
     else {
         return None;
     };
+    let names = args
+        .iter()
+        .map(|arg| {
+            match &arg.pattern.kind {
+                | PatKind::Var(name) => Some(name.as_str()),
+                | _ => None,
+            }
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let mut fuel = 96;
     Some(VerifiedTheoremQuotation {
-        left: aevia_syntax::fingerprint::expression(left),
-        right: aevia_syntax::fingerprint::expression(right),
-        condition: where_clause
-            .as_deref()
-            .map(aevia_syntax::fingerprint::expression),
+        left: quote(left, &names, &mut fuel)?,
+        right: quote(right, &names, &mut fuel)?,
+        condition: match where_clause {
+            | Some(expr) => Some(quote(expr, &names, &mut fuel)?),
+            | None => None,
+        },
     })
 }
 

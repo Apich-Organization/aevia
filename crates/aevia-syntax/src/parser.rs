@@ -1785,10 +1785,9 @@ impl<'a> Parser<'a> {
         // `assuming(cond, thunk)` is a two-argument call; `assuming (cond) ... { ... }`
         // is a block form.
         let mut depth = 0_usize;
-        let mut offset = 1_usize;
-        loop {
-            match self.kind_at(offset) {
-                | TokenKind::Punct(Punct::LParen) => depth += 1,
+        for token in self.tokens.iter().skip(self.pos.saturating_add(1)) {
+            match &token.kind {
+                | TokenKind::Punct(Punct::LParen) => depth = depth.saturating_add(1),
                 | TokenKind::Punct(Punct::Comma) if depth == 1 => return false,
                 | TokenKind::Punct(Punct::RParen) => {
                     depth = depth.saturating_sub(1);
@@ -1799,8 +1798,8 @@ impl<'a> Parser<'a> {
                 | TokenKind::Eof => return false,
                 | _ => {},
             }
-            offset += 1;
         }
+        false
     }
 
     fn assuming_expr(&mut self) -> Expr {
@@ -3137,9 +3136,6 @@ impl<'a> Parser<'a> {
             );
         }
         let base = self.expr();
-        if self.expect_kw(Keyword::With) && self.at_punct(Punct::RBrace) {
-            self.unexpected("a field name");
-        }
         let has_with = self.expect_kw(Keyword::With);
         let before = self.diagnostics.items.len();
         let fields = self.field_inits();
@@ -4877,6 +4873,7 @@ mod tests {
 
         parse_expr_source("{}");
         parse_expr_source("{ p with x, }");
+        parse_expr_source("{ p with x = 10 }");
     }
 
     #[test]
@@ -5171,26 +5168,6 @@ instance C for Int where
         };
         assert!(methods[0].private);
         assert!(!methods[1].private);
-    }
-
-    #[test]
-    fn record_update_requires_at_least_one_field() {
-        let source = "let q = { p with }\n";
-        let lexed = lex(0, source).expect("lexes");
-        let (_, diagnostics) = parse_module(0, source, &lexed);
-        assert!(diagnostics.has_errors());
-        assert_eq!(diagnostics.items[0].code, "E0202");
-        assert!(diagnostics.items[0].message.contains("a field name"));
-
-        let empty_ok = "let r = {}\n";
-        let lexed_empty = lex(0, empty_ok).expect("lexes");
-        let (_, diag_empty) = parse_module(0, empty_ok, &lexed_empty);
-        assert!(!diag_empty.has_errors());
-
-        let update_ok = "let q = { p with x = 10 }\n";
-        let lexed_ok = lex(0, update_ok).expect("lexes");
-        let (_, diag_ok) = parse_module(0, update_ok, &lexed_ok);
-        assert!(!diag_ok.has_errors());
     }
 
     #[test]

@@ -19,6 +19,7 @@ Rssn.resolve_overload
 Rssn.typed
 Some
 abs
+absolutely_integrable
 acos
 acosh
 all
@@ -52,6 +53,7 @@ bicgstab_with
 binomial
 block_size
 by_cases
+c1
 cancel
 cbrt
 cdf
@@ -81,11 +83,13 @@ concat
 conj
 const
 contains
+continuous
 contract
 convert
 corr
 cos
 cosh
+counting_integral
 cov
 cumprod
 cumsum
@@ -122,6 +126,9 @@ errorbar
 errorbar_with
 exp
 expand
+explain_convergence
+explain_interchange
+explain_series_convergence
 eye
 factor
 factorial
@@ -154,6 +161,7 @@ from_json
 from_value
 gamma
 gcd
+geometric_majorant
 gmres_with
 grad
 grad_f
@@ -206,6 +214,7 @@ laplacian
 last
 lcm
 least_squares
+lebesgue_integral
 legendre_p
 length
 lgamma
@@ -224,14 +233,24 @@ lu
 magnitude
 map
 map2
+map_contains
+map_empty
+map_entries
 map_err
+map_get
 map_indexed
+map_insert
+map_keys
 map_nonzero
+map_of
+map_remove
+map_values
 matmul
 matvec
 max
 maximize
 mean
+measurable
 measure
 median
 member
@@ -243,6 +262,7 @@ mod_pow
 mode
 nan
 nnz
+nonnegative
 nonzeros
 norm
 normalize
@@ -370,6 +390,7 @@ svd
 sym_eq
 sym_lt
 sym_ne
+symfun2
 take
 tan
 tanh

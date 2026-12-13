@@ -9,7 +9,6 @@
 //! (`{ x: Real[L], ...r }`). Variants are nominal: two structurally identical
 //! declarations are still different types, which is what makes `Shape` and
 //! `Rect` in different modules distinct.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -23,6 +22,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use aevia_dim::Dim;
@@ -1224,6 +1227,12 @@ impl Type {
     #[must_use]
     pub fn io(inner: Self) -> Self {
         Self::Io(Box::new(inner))
+    }
+
+    /// Tuples are closed records whose labels are zero-based positions.
+    #[must_use]
+    pub(crate) fn tuple(items: impl Iterator<Item = Self>) -> Self {
+        Self::record(items.enumerate().map(|(index, ty)| (index.to_string(), ty)))
     }
 
     /// A record from fields.

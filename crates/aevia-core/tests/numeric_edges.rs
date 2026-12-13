@@ -302,3 +302,13 @@ fn sum_preserves_summand_runtime_dimension() {
         "6 m"
     );
 }
+
+#[test]
+fn empty_sum_uses_checked_dimension_without_evaluating_the_summand() {
+    for source in [
+        "fn f(k: Real): Real[L] = (1 m) / k\nlet v = to(m, sum(f, 1, 0))\n",
+        "let v = to(m, sum(fn k => (1 m) / k, 1, 0))\n",
+    ] {
+        assert_eq!(observe(source, "v").unwrap(), "0 m");
+    }
+}

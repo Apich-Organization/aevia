@@ -15,7 +15,8 @@ let fraction: Float[L^(3/4)] = sqrt(17.0 m^(3/2))
 let equal = decimal == fraction
 let exact: Real[L] = (1 m^0.1)^10
 let scaled = 4 cm^0.5
-let same_scaled = scaled == 4 cm^(1/2)
+let same_scaled: Prop = scaled == 4 cm^(1/2)
+let decided = decide(same_scaled)
 let custom: Real[L^(1/2)] = 3 root_m
 "#;
     let compilation = compile("decimal.aev", source);
@@ -29,12 +30,18 @@ let custom: Real[L^(1/2)] = 3 root_m
         interp.optimize_ir = optimized;
         let diagnostics = interp.load(compilation.module.as_ref().unwrap());
         assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
-        for name in ["equal", "same_scaled"] {
-            assert!(matches!(
-                interp.eval_toplevel(name).unwrap(),
-                Value::Bool(true)
-            ));
-        }
+        assert!(matches!(
+            interp.eval_toplevel("equal").unwrap(),
+            Value::Bool(true)
+        ));
+        assert!(matches!(
+            interp.eval_toplevel("same_scaled").unwrap(),
+            Value::Prop(_)
+        ));
+        assert_eq!(
+            show(&interp.eval_toplevel("decided").unwrap()),
+            "Some(true)"
+        );
         assert_eq!(show(&interp.eval_toplevel("exact").unwrap()), "1 m");
         for (name, expected) in [
             ("scaled", aevia_dim::rat::ratio(2, 5)),

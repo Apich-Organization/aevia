@@ -69,6 +69,18 @@ fn code(output: &Output) -> i32 {
 }
 
 #[test]
+fn minimum_stack_runs_a_program_and_smaller_sizes_fail_at_option_parsing() {
+    let scratch = Scratch::new("minimum-stack");
+    scratch.write("plain.aev", "fn main(): IO Unit = println(\"hi\")\n");
+    let rejected = aevia(scratch.path(), &["--max-stack", "8", "run", "plain.aev"]);
+    assert_eq!(code(&rejected), 2);
+    assert!(stderr(&rejected).contains("at least 9 MiB"));
+    let output = aevia(scratch.path(), &["--max-stack", "9", "run", "plain.aev"]);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert_eq!(stdout(&output), "hi\n");
+}
+
+#[test]
 fn rssn_backend_selectors_are_available_from_the_cli() {
     let scratch = Scratch::new("rssn-backend");
     for name in ["interpreter", "cpu", "cpu-parallel"] {
@@ -1938,7 +1950,7 @@ fn project_commands_report_incomplete_source_discovery() {
     scratch.write("demo/src/Unavailable/Hidden.aev", "let broken = !!!\n");
     let hidden = demo.join("src/Unavailable");
     let original = std::fs::metadata(&hidden).unwrap().permissions();
-    std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0)).unwrap();
+    std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0o000)).unwrap();
     if std::fs::read_dir(&hidden).is_ok() {
         // A privileged test user can enumerate mode-000 directories.
         std::fs::set_permissions(&hidden, original).unwrap();

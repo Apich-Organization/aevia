@@ -1036,12 +1036,7 @@ impl Interp {
     pub fn new(checked: &CheckedModule) -> Self {
         let session = Rc::new(());
         let context = crate::evidence::ModuleContext::new(checked, &session);
-        let mut dictionaries: HashMap<Span, Vec<DictionaryUse>> = HashMap::new();
-        for use_site in checked.dictionaries.iter().cloned() {
-            let calls = dictionaries.entry(use_site.span).or_default();
-            calls.push(use_site);
-        }
-        let interp = Self {
+        let mut interp = Self {
             session,
             context,
             active_scope: None,
@@ -1090,14 +1085,10 @@ impl Interp {
             lambda_name: Rc::from("<lambda>"),
             constants_seeded: false,
             program_args: Vec::new(),
-            rssn_calls: checked
-                .rssn_calls
-                .iter()
-                .map(|call| (call.span, call.key.clone()))
-                .collect(),
-            dictionaries,
-            rssn_call_sites: checked.rssn_calls.clone(),
-            dictionary_sites: checked.dictionaries.clone(),
+            rssn_calls: HashMap::with_capacity(checked.rssn_calls.len()),
+            dictionaries: HashMap::with_capacity(checked.dictionaries.len()),
+            rssn_call_sites: Vec::with_capacity(checked.rssn_calls.len()),
+            dictionary_sites: Vec::with_capacity(checked.dictionaries.len()),
             dyn_calls: checked
                 .dyn_calls
                 .iter()
@@ -1135,6 +1126,8 @@ impl Interp {
                 .map(|(name, ty)| (name.clone(), ty.clone()))
                 .collect(),
         };
+        interp.add_rssn_calls(&checked.rssn_calls);
+        interp.add_dictionaries(&checked.dictionaries);
         for def in checked.predicates.values() {
             let _ = aevia_rssn::kernel().register_custom_predicate(&def.name, def.params.len());
         }
@@ -4708,11 +4701,14 @@ impl Interp {
             .at(span)
         })?;
         let function = self.reify_callable(argument, &expected)?;
-        let schema = Self::concrete_callable_type(&function)
-            .filter(|schema| crate::host_witness::strict_schema_equal(schema, &expected))
-            .ok_or_else(|| {
-                EvalError::new("E0302", "callback signature does not match its callable").at(span)
-            })?;
+        let schema = Self::concrete_callable_type(&function).ok_or_else(|| {
+            EvalError::new("E0304", "callback signature is not concrete").at(span)
+        })?;
+        if !crate::host_witness::callback_schema_matches(&schema, &expected) {
+            return Err(
+                EvalError::new("E0302", "callback signature does not match its callable").at(span),
+            );
+        }
         Ok(Value::Callback(Rc::new(value::CallbackValue {
             function,
             schema,

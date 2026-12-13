@@ -999,7 +999,7 @@ fn call_inner(
                 let len = flat.len();
                 let mut result = build_tensor(flat, vec![len], template.dim.clone());
                 if let Value::Tensor(ref mut out) = result {
-                    Rc::make_mut(out).display = template.display.clone();
+                    Rc::make_mut(out).display.clone_from(&template.display);
                 }
                 return Ok(crate::host_witness::preserve_tensor_schema(
                     result, &template,
@@ -2115,6 +2115,14 @@ fn call_inner(
                     free.join(", ")
                 ))));
             }
+            // Scale exact operands together before binary64 conversion.
+            // atan2(inf, inf) otherwise silently loses their ratio.
+            if let Term::Fun(crate::sym::Fun::Other("atan2" | "hypot"), args) = &term
+                && matches!(args.as_slice(), [Term::Num(_), Term::Num(_)])
+                && let Some(number) = direct_approx(&term, dim.clone())
+            {
+                return Ok(number);
+            }
             if crate::sym::contains_infinity(&term)
                 && let Some(number) = eval_extended_real(&term)
             {
@@ -2148,7 +2156,7 @@ fn call_inner(
                         },
                         | Some(number) => Ok(ok(Value::Num(NumVal::float(number, dim)))),
                         | None => {
-                            Ok(direct_approx(&term, dim.clone())
+                            Ok(direct_approx(&term, dim)
                                 .unwrap_or_else(|| err(Value::string("not numeric"))))
                         },
                     }
@@ -2917,9 +2925,19 @@ fn call_inner(
                 .at(span));
             }
             let (Some(real), Some(imaginary)) = (re.to_f64(), im.to_f64()) else {
-                return Err(
-                    EvalError::new("E0806", "`complex` expects concrete real parts").at(span),
-                );
+                // A symbolic callback can construct a polynomial with complex
+                // coefficients before the unknown has a numeric value.
+                let real = number_to_term(&re)?;
+                let imaginary = number_to_term(&im)?;
+                let term = if matches!(&imaginary, Term::Num(n) if n.is_zero()) {
+                    real
+                } else {
+                    Term::Add(vec![
+                        real,
+                        Term::Mul(vec![imaginary, Term::Fun(Fun::Other("I"), Vec::new())]),
+                    ])
+                };
+                return Ok(Value::Num(NumVal::symbolic(term, re.dim)));
             };
             Ok(Value::Num(NumVal {
                 kind: NumKind::Complex(real, imaginary),
@@ -5713,6 +5731,9 @@ fn dsolve(
     };
     let text = kernel.try_text(*answer).unwrap_or_default();
     if !computed.reduced {
+        if let Some(reason) = computed.operator_diagnostics.first() {
+            return failure(reason.to_string());
+        }
         return failure(format!("dsolve found no closed-form solution: {text}"));
     }
     let explicit = kernel.structure(*answer).ok().and_then(|(op, children)| {
@@ -6267,7 +6288,26 @@ fn sum_range(
     };
     let concrete = match (integer(&lower_num), integer(&upper_num)) {
         | (Some(lower), Some(upper)) if upper < lower => {
-            return Ok(Value::Num(NumVal::int(BigInt::zero())));
+            // No term can supply the dimension, and evaluating f outside
+            // the range could raise a domain error. Use the checked codomain.
+            use aevia_types::Type;
+            let result = interp
+                .resolved_expr_type(span)
+                .filter(|ty| matches!(ty, Type::Scalar(_, dim) if dim.is_concrete()))
+                .or_else(|| {
+                    match Interp::concrete_callable_type(function) {
+                        | Some(Type::Fn(_, result)) => Some(*result),
+                        | _ => None,
+                    }
+                });
+            let Some(Type::Scalar(_, dim)) = result else {
+                return Err(EvalError::new(
+                    "E0809",
+                    "an empty sum requires a known summand dimension",
+                )
+                .at(span));
+            };
+            return Ok(Value::Num(NumVal::exact(BigRational::zero(), dim)));
         },
         | (Some(lower), Some(upper)) if upper.abs_diff(lower) < 10_000 => Some((lower, upper)),
         | _ => None,
@@ -6291,15 +6331,12 @@ fn sum_range(
         // form (`sum(1/k^2, 1, oo) = pi^2/6`) instead of looping.
         return symbolic_range("sum", interp, args, &lower_num, &upper_num, span);
     };
-    let mut total: Option<Value> = None;
-    for step in lower..=upper {
+    let mut total = interp.apply(function.clone(), vec![Value::int(lower)], span)?;
+    for step in (lower..=upper).skip(1) {
         let term = interp.apply(function.clone(), vec![Value::int(step)], span)?;
-        total = Some(match total {
-            | None => term,
-            | Some(acc) => interp.apply_binary("+", acc, term, span)?,
-        });
+        total = interp.apply_binary("+", total, term, span)?;
     }
-    Ok(total.unwrap_or_else(|| Value::Num(NumVal::int(BigInt::zero()))))
+    Ok(total)
 }
 
 /// `sum`/`product` of `f(k)` for `k` from `lower` to `upper` by the kernel.
@@ -11782,10 +11819,7 @@ fn eval_extended_real(term: &crate::sym::Term) -> Option<f64> {
                 return Some(match *name {
                     | "atan2" => first.atan2(second),
                     | "hypot" => first.hypot(second),
-                    | "round" => {
-                        let scale = 10.0_f64.powi(second as i32);
-                        (first * scale).round() / scale
-                    },
+                    | "round" => crate::sym::round_evaluated_digits(first, second),
                     | _ => return None,
                 });
             }

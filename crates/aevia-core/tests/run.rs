@@ -881,6 +881,34 @@ fn integer_roots(record: &aevia_core::value::RecordValue) -> Vec<i64> {
 }
 
 #[test]
+fn complex_solutions_have_usable_roots_for_both_coefficient_domains() {
+    for expression in ["t^2 + 1", "complex(t^2 + 1, 0)", "complex(t^2, -1)"] {
+        let solutions = solutions_of(
+            &format!("let s = solve_complex(fn t => {expression})\n"),
+            "s",
+        );
+        assert!(bool_field(&solutions, "complete"));
+        let roots = field_elements(&solutions, "roots");
+        assert_eq!(roots.len(), 2);
+        for root in roots {
+            let Value::Num(num) = root else {
+                panic!("expected numeric root")
+            };
+            let aevia_core::value::NumKind::Complex(re, im) = num.kind else {
+                panic!("expected complex root")
+            };
+            let (a, b) = if expression == "complex(t^2, -1)" {
+                (0.0, 1.0)
+            } else {
+                (-1.0, 0.0)
+            };
+            assert!((re * re - im * im - a).abs() < 1e-10);
+            assert!((2.0 * re * im - b).abs() < 1e-10);
+        }
+    }
+}
+
+#[test]
 fn solutions_carry_variable_and_completeness() {
     let solutions = solutions_of("let s = solve(fn t => t^2 - 4)\n", "s");
     for field in [
@@ -996,21 +1024,22 @@ fn sum_over_a_range_is_a_runtime_overload() {
         .expect("sums the range");
     assert_eq!(aevia_core::value::repr(&total), "30");
 
-    // An empty range is the zero of the sum, not an error.
+    // A native callback has no checked codomain. Never invent units or
+    // evaluate outside its domain to discover them.
     let zero = interp
         .call_named(
             "sum",
             vec![
                 Value::Native(Rc::new(NativeFn(Box::new(|_interp, _args, _span| {
-                    Ok(Value::int(0))
+                    panic!("empty sum called its summand")
                 })))),
                 Value::int(5),
                 Value::int(4),
             ],
             aevia_syntax::Span::default(),
         )
-        .expect("an empty range sums to zero");
-    assert_eq!(aevia_core::value::repr(&zero), "0");
+        .expect_err("missing summand dimension");
+    assert_eq!(zero.code, "E0809");
 }
 
 // --- item 8: recursion and stack safety ------------------------------------

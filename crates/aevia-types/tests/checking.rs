@@ -3250,3 +3250,38 @@ let c = cbrt(2)
     expect_error("fn fs(x: Int) = sqrt(x)\n", "E0302");
     expect_error("fn fc(x: Int) = cbrt(x)\n", "E0302");
 }
+
+#[test]
+fn prefix_root_shares_the_scalar_sqrt_overload() {
+    let module = expect_ok(
+        r#"let exact_root = √2
+let float_root = √4.0
+let contextual: Float = √4
+let length_root: Float[L] = √(4.0 m^2)
+fn render_root(): String = "{√4}"
+"#,
+    );
+    assert_eq!(
+        scheme_of(&module, "exact_root").ty,
+        Type::real(aevia_dim::Dim::one())
+    );
+    assert_eq!(
+        scheme_of(&module, "float_root").ty,
+        Type::float(aevia_dim::Dim::one())
+    );
+    expect_error("let n: Int = √2\n", "E0302");
+    expect_error("fn f(x: Int) = √x\n", "E0302");
+    expect_error("fn f(x: Complex) = √x\n", "E0302");
+}
+
+#[test]
+fn record_fields_infer_independent_shape_extents() {
+    let source =
+        "let data: { xs: Tensor<[?], Int>, ys: Tensor<[?], Int> } = { xs = [1], ys = [2,3] }\n";
+    expect_ok(&format!("{source}let pair: Tensor<[2], Int> = data.ys\n"));
+    expect_error(
+        &format!("{source}let bad: Tensor<[2], Int> = data.xs\n"),
+        "E0302",
+    );
+    expect_error(&format!("{source}let bad = data.ys[2]\n"), "E0802");
+}

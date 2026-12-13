@@ -4,7 +4,6 @@
 //! framed, dimension binders are numbered by parameter position, and nominal
 //! edges use a sorted graph index. Recursive graphs therefore terminate without
 //! hashing an entire source file or retaining process-global `AdtId`s.
-
 #![cfg_attr(
     not(test),
     deny(
@@ -18,6 +17,10 @@
         clippy::single_call_fn,
         clippy::unwrap_used
     )
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "bincode-next 3.2.1 derives generate mutable flags for field layout checks"
 )]
 
 use crate::ModulePath;
