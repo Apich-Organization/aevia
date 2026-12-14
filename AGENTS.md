@@ -35,9 +35,7 @@ Whenever language rules, stdlib, or `rssn` bindings change, regenerate and updat
 - **Spec-code parity**: type inference, dimensional checks, stdlib exports, and error codes (`E0xxx`) must match `spec/` and `spec/en/` without drift.
 
 ## Search, Output & Exploration Delegation
-
 **Core Principle:** Main agent context is scarce. Retain only synthesized conclusions and key evidence—never raw search dumps, massive diffs, or minified files.
-
 - **Delegation Economics:** Delegate early when expected raw search volume exceeds the final summary (e.g., open-ended research, cross-module tracing, unknown entry points); handle narrow, known entry points directly. State your approach and rationale in 1–2 sentences up front.
 - **Standing Authorization & Trust:** Subagents and parallel work are permanently authorized—do not ask per task. Authorization is permissive, not mandatory. Trust subagent conclusions and completed work; do not re-verify or repeat covered searches. Only spot-check critical uncertainties.
 - **Subagent Briefing & Roles:** Provide goal, motivation, scope (in/out), known leads, and expected output format without micromanaging steps. Split parallel tasks along non-overlapping boundaries.
