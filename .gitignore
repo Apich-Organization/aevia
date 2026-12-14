@@ -36,3 +36,4 @@ __pycache__/
 /.bazelrc.local
 /bazel-*
 /dist/
+.cloudflare/cache/cloudflare-account.json
