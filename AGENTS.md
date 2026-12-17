@@ -2,6 +2,10 @@
 
 Aevia scientific programming language workspace (lexer/parser, type & dimension checker, IR, interpreter/LLVM backend, stdlib, LSP, CLI, platform, editor plugins), built on `rssn`.
 
+## Internal Toolchain (`cargo-jit`)
+- For daily development and testing, prefer the internal `cargo-jit` toolchain (resident `rustc` + Cranelift JIT + in-memory `.rmeta` + incremental `DepGraph` test filtering) for fast iteration (`cargo jit check|build|run|test`).
+- Download prebuilt archives (`cargo-jit-v*`) from https://github.com/Apich-Organization/rust/releases, run `./install.sh` (Linux) or `.\install.ps1` (Windows) to link `cargo-jit` in `rustup`, and run via `rustup run cargo-jit cargo jit <cmd>` (or `cargo +cargo-jit jit <cmd>`).
+
 ## Bazel Configuration
 - Uses Bzlmod (`--enable_bzlmod --noenable_workspace`, `--lockfile_mode=off`) with `local_path_override(module_name = "rssn", path = "../rssn")` in `MODULE.bazel` — local `rssn` changes apply directly.
 - Build configs in `.bazelrc`: `--config=release` (`opt` + `llvm-overlay` + distribution baseline), `--config=llvm-overlay`, `--config=release-max` (fat LTO), `--config=release-local` (`opt`, LTO off).
