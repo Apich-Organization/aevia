@@ -6,6 +6,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+- `prove` and `prove_report` can establish polynomial signs under nonlinear constraints by lifting inequalities to squares, checking a polynomial identity in the typed kernel and verifying the remaining sum of squares. Strict comparisons retain the distinction between positive and nonnegative factors.
+
 ## [0.1.1] - 2026-12-13
 
 This release updates the toolchain to RSSN 0.3.1.

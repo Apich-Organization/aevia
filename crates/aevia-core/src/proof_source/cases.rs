@@ -4,6 +4,7 @@
 
 mod affine;
 mod bernstein;
+mod quotient;
 
 use std::collections::BTreeSet;
 
@@ -229,6 +230,9 @@ pub(super) fn prove(
         }
         if let Some(leaves) = affine::prove(goal, &atoms, relation) {
             return Ok(("AffineBernstein", leaves));
+        }
+        if quotient::prove(goal, builder.vars.len(), &atoms, relation).is_some() {
+            return Ok(("TPK+SOS", 0));
         }
         prove_sparse_poly_sign(goal, builder.vars.len(), &atoms, relation).map(|proof| {
             match proof {

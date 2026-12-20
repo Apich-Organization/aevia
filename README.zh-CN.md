@@ -24,11 +24,13 @@ test "位移三米时的回复力" =
 
 ## 在作用域内推理符号公式
 
-用 `assuming` 局部化简符号表达式，用 `prove_report` 查看哪些前提或 `PolySign` Bernstein、SOS 或 CAD 见证足以证明类型化目标（未决时返回可溯因诊断与反例），用 `explain_interchange` / `swap_measure_integrals` 核查并执行经认证的微积分变换。可调用契约能经别名和泛型调用传播受检条件。
+用 `assuming` 在局部化简符号表达式。`prove_report` 列出证明目标所用的前提和方法。下例中，`x^2 > y` 保证第一个因子为正。第二个因子等于 $(y-1)^2+1$，恒为正。若前提改为 `x^2 >= y`，则乘积可能为零。
+
+多项式证明报告可列出 Bernstein、TPK+SOS、SOS 或 CAD。未决目标附有诊断。用 `explain_interchange` 和 `swap_measure_integrals` 核查并执行经认证的微积分变换。可调用契约能经别名和泛型调用传播受检条件。
 
 ```aevia,test
-let x = symbol("x")
-let y = symbol("y")
+let x: Real = symbol("x")
+let y: Real = symbol("y")
 fn refined_sqrt(t: Real): Real = assuming t > 0 { simplify(sqrt(t^2)) }
 
 test "自动 SOS 证明与作用域化简" =
@@ -36,6 +38,12 @@ test "自动 SOS 证明与作用域化简" =
         | Ok(r) -> r.status == "Proven"
         | Err(_) -> false
     sos && approx(refined_sqrt(3)) == Ok(3.0)
+
+test "严格非线性约束保证乘积为正" =
+    let p = (x^2 - y)*(y^2 - 2*y + 2)
+    match assuming x^2 > y { prove_report(p > 0) } with
+    | Ok(r) -> r.status == "Proven"
+    | Err(_) -> false
 ```
 
 ```console

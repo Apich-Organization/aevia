@@ -11,3 +11,19 @@ test "proof sources include the premises of every successful branch" =
             source.premises != "" && proven.status == "Proven" && partial.status == "Unresolved" && free.status == "Unresolved"
         | _ -> false
     | _ -> false
+
+test "a zero on the boundary blocks only the strict conclusion" =
+    let x: Real = symbol("x")
+    let y: Real = symbol("y")
+    let z: Real = symbol("z")
+    let p = (x^2 - y)*(z^2 - 2*z + 2)
+    let strict = assuming x^2 > y { prove_report(p > 0) }
+    let weak = assuming x^2 >= y { prove_report(p >= 0) }
+    let boundary = assuming x^2 >= y { prove_report(p > 0) }
+    match (strict, weak, boundary) with
+    | (Ok(a), Ok(b), Ok(c)) ->
+        match (a.sources, b.sources, c.sources) with
+        | (Some(sa), Some(sb), None) ->
+            sa.premises != "" && sb.premises != "" && a.status == "Proven" && b.status == "Proven" && c.status != "Proven"
+        | _ -> false
+    | _ -> false
