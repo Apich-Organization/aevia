@@ -3597,8 +3597,9 @@ builds an `exact_ite` term. A numeric derivative can be used at concrete points.
 ## 6.14 Native `Prop` proving and nonlinear polynomial signs
 
 - `prove(p)` and `prove_report(p)` accept first-class `Prop` values directly.
-- Evaluation queries the active `assuming`/`where` `DeductionContext` first and falls back to `rssn::deduction::prove_sparse_poly_sign` (diagonal SOS and CAD) for polynomial comparisons.
-- Proven goals report their verified premises and theorem attribution (`DeductionContext` or `PolySign(SOS/CAD)`); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.
+- Evaluation queries the active `assuming`/`where` `DeductionContext` first and can then check polynomial comparisons by cases. Every case must establish the goal.
+- `TPK+SOS` in a proof report means the typed kernel checked a polynomial identity under lifted constraints and the solver checked the remainder’s sign. A strict inequality permits cancellation of its positive slack square. A weak inequality permits that square to vanish.
+- Proven goals report their verified premises and theorem attribution (`DeductionContext` or `PolySign`); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.
 
 The next chapter defines modules, packages and visibility.
 

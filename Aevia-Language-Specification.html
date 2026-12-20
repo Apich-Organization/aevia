@@ -3331,8 +3331,9 @@ random   : () -&gt; IO Float[1]</code></pre>
 <h2 id="06-semantics--614-原生-prop-证明与非线性符号判定">6.14 原生 <code>Prop</code> 证明与非线性符号判定</h2>
 <ul>
 <li><code>prove(p)</code> 与 <code>prove_report(p)</code> 直接接受一等 <code>Prop</code> 值。</li>
-<li>求值器依次查询当前 <code>assuming</code>/<code>where</code> 作用域的 <code>DeductionContext</code> 与 <code>rssn::deduction::prove_sparse_poly_sign</code>（对角 SOS 与柱形代数分解 CAD）。</li>
-<li>若目标成立，返回已核查的来源与定理归因（<code>DeductionContext</code> 或 <code>PolySign(SOS/CAD)</code>）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。</li>
+<li>求值器先查询当前 <code>assuming</code>/<code>where</code> 作用域的 <code>DeductionContext</code>，随后可对多项式比较分情况核查。每种情况都必须证明目标成立。</li>
+<li>报告中的 <code>TPK+SOS</code> 表示类型化证明核已核查提升约束下的多项式恒等式，且求解器已核查余式的符号。严格不等式对应的松弛变量平方为正，可以约去。非严格不等式允许该平方为零。</li>
+<li>若目标成立，返回已核查的来源与定理归因（<code>DeductionContext</code> 或 <code>PolySign</code>）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。</li>
 </ul>
 <p>下一章定义模块、包和可见性。</p>
 </section><section class="chapter" id="ch-07-modules"><h1>07 — 模块、包与可见性</h1><p>模块系统是<strong>文件级、无 functor、无隐式全局状态</strong>的：一个文件是一个模块，一个包是一组模块加一个 清单。名字解析在编译期完成，运行时没有动态导入。</p>

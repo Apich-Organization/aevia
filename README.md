@@ -26,11 +26,13 @@ The [adaptive quadrature example](examples/native_adaptive_quadrature.aev) shows
 
 ## Reason about a formula in scope
 
-Use `assuming` to refine a symbolic expression, `prove_report` to see which premises or `PolySign` Bernstein, SOS or CAD witnesses establish a typed goal (with abductive diagnostics when unresolved), and `explain_interchange` / `swap_measure_integrals` to check and execute certified calculus transformations. Callable contracts carry verified conditions across aliases and generic calls.
+Use `assuming` to refine a symbolic expression. `prove_report` lists the premises and proof methods that establish a goal. In the example below, `x^2 > y` makes the first factor positive. The second is $(y-1)^2+1$, so it is always positive. With `x^2 >= y`, the product could be zero.
+
+Polynomial reports can cite Bernstein, TPK+SOS, SOS or CAD. Unresolved goals include diagnostics. Use `explain_interchange` and `swap_measure_integrals` to check and execute certified calculus transformations. Callable contracts carry verified conditions across aliases and generic calls.
 
 ```aevia,test
-let x = symbol("x")
-let y = symbol("y")
+let x: Real = symbol("x")
+let y: Real = symbol("y")
 fn refined_sqrt(t: Real): Real = assuming t > 0 { simplify(sqrt(t^2)) }
 
 test "automated SOS proving and scoped simplification" =
@@ -38,6 +40,12 @@ test "automated SOS proving and scoped simplification" =
         | Ok(r) -> r.status == "Proven"
         | Err(_) -> false
     sos && approx(refined_sqrt(3)) == Ok(3.0)
+
+test "a strict nonlinear bound preserves positivity" =
+    let p = (x^2 - y)*(y^2 - 2*y + 2)
+    match assuming x^2 > y { prove_report(p > 0) } with
+    | Ok(r) -> r.status == "Proven"
+    | Err(_) -> false
 ```
 
 ```console

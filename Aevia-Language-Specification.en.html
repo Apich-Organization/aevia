@@ -3334,8 +3334,9 @@ random   : () -&gt; IO Float[1]</code></pre>
 <h2 id="06-semantics--614-native-prop-proving-and-nonlinear-polynomial-signs">6.14 Native <code>Prop</code> proving and nonlinear polynomial signs</h2>
 <ul>
 <li><code>prove(p)</code> and <code>prove_report(p)</code> accept first-class <code>Prop</code> values directly.</li>
-<li>Evaluation queries the active <code>assuming</code>/<code>where</code> <code>DeductionContext</code> first and falls back to <code>rssn::deduction::prove_sparse_poly_sign</code> (diagonal SOS and CAD) for polynomial comparisons.</li>
-<li>Proven goals report their verified premises and theorem attribution (<code>DeductionContext</code> or <code>PolySign(SOS/CAD)</code>); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.</li>
+<li>Evaluation queries the active <code>assuming</code>/<code>where</code> <code>DeductionContext</code> first and can then check polynomial comparisons by cases. Every case must establish the goal.</li>
+<li><code>TPK+SOS</code> in a proof report means the typed kernel checked a polynomial identity under lifted constraints and the solver checked the remainder’s sign. A strict inequality permits cancellation of its positive slack square. A weak inequality permits that square to vanish.</li>
+<li>Proven goals report their verified premises and theorem attribution (<code>DeductionContext</code> or <code>PolySign</code>); unresolved or refuted goals surface structured diagnostics with attempted strategies, minimal missing premises, or exact rational counterexamples.</li>
 </ul>
 <p>The next chapter defines modules, packages and visibility.</p>
 </section><section class="chapter" id="ch-07-modules"><h1>07 — Modules, packages and visibility</h1><p>The module system is <strong>file-level, functor-free and free of implicit global state</strong>: a file is a module, and a package is a set of modules plus a manifest. Name resolution is complete at compile time; there is no dynamic import at run time.</p>

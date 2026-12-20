@@ -409,7 +409,8 @@ let b = approx(a)      # Ok(9.0)
 ## 6.14 原生 `Prop` 证明与非线性符号判定
 
 - `prove(p)` 与 `prove_report(p)` 直接接受一等 `Prop` 值。
-- 求值器依次查询当前 `assuming`/`where` 作用域的 `DeductionContext` 与 `rssn::deduction::prove_sparse_poly_sign`（对角 SOS 与柱形代数分解 CAD）。
-- 若目标成立，返回已核查的来源与定理归因（`DeductionContext` 或 `PolySign(SOS/CAD)`）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。
+- 求值器先查询当前 `assuming`/`where` 作用域的 `DeductionContext`，随后可对多项式比较分情况核查。每种情况都必须证明目标成立。
+- 报告中的 `TPK+SOS` 表示类型化证明核已核查提升约束下的多项式恒等式，且求解器已核查余式的符号。严格不等式对应的松弛变量平方为正，可以约去。非严格不等式允许该平方为零。
+- 若目标成立，返回已核查的来源与定理归因（`DeductionContext` 或 `PolySign`）；若无法证明或被反驳，则返回包含已尝试策略、最小缺失前提或精确有理数反例的结构化诊断。
 
 下一章定义模块、包和可见性。
