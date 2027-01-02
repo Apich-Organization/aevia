@@ -29,7 +29,7 @@ license = "Apache-2.0"
 repository = "https://github.com/Apich-Organization/aevia"
 
 [workspace.dependencies]
-num-bigint = { version = "0.4", features = ["serde"] }
+num-bigint = { version = "0.5", features = ["serde"] }
 num-rational = { version = "0.4", features = ["serde"] }
 num-integer = "0.1"
 num-traits = "0.2"
